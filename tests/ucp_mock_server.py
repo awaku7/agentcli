@@ -22,8 +22,17 @@ dual_app は版フォールバックの検証用: ルートプロファイルは
 広告し、supported_versions で 2026-04-08 リーフ（宛先は app 側）を指す。
 dual_app 自身に commerce ルートは無いので、ルート宛先へのリクエストは 404 に
 なり、リーフ宛先が使われたことの証拠になる。
+
+mcp_app は MCP バインディング専用の事業者: プロファイルは transport が
+mcp のエンドポイントだけを広告し (REST は無い)、/mcp で JSON-RPC の
+initialize / tools/list / tools/call を受ける。各ツール呼び出しは
+arguments.meta の ucp-agent.profile を必須とし、リソース id はトップ
+レベルの arguments.id に分離され、ラップされた cart / checkout オブ
+ジェクトに id が含まれていたらエラーにする (識別子パターンの検証)。
+ストア (カート/チェックアウト/注文) は REST 側と共有する。
 """
 
+import json
 import uuid
 import uvicorn
 from fastapi import FastAPI, Header, Request
@@ -953,6 +962,316 @@ async def dual_well_known():
 @dual_app.get("/profiles/2026-04-08")
 async def dual_leaf_profile():
     return DUAL_LEAF_PROFILE
+
+
+# ---------------------------------------------------------------------------
+# MCP-only business (mcp_app)
+#
+# Advertises only the MCP transport (2026-08-25) and serves the
+# shopping operations as MCP tools on /mcp, sharing the in-memory
+# store with the REST apps. Tool arguments follow the MCP binding:
+# "meta" with the agent profile on every call, the payload wrapped
+# in the capability container, and resource ids as top-level
+# arguments (a wrapped cart/checkout object carrying "id" is an
+# error, so a client that fails to separate them cannot pass).
+# ---------------------------------------------------------------------------
+def _mcp_profile_for(version: str, endpoint: str) -> dict:
+    """Build a single-version profile advertising only MCP transport."""
+    profile = _profile_for(version, endpoint)
+    profile["ucp"]["services"]["dev.ucp.shopping"][0]["transport"] = "mcp"
+    return profile
+
+
+MCP_PROFILE = _mcp_profile_for("2026-08-25", "http://localhost:8080/mcp")
+
+mcp_app = FastAPI(title="UCP Mock Merchant (MCP binding)", version="0.7.0")
+
+
+@mcp_app.get("/.well-known/ucp")
+async def mcp_well_known():
+    return MCP_PROFILE
+
+
+def _mcp_result(request_id, payload: dict) -> JSONResponse:
+    return JSONResponse(
+        content={
+            "jsonrpc": "2.0",
+            "id": request_id,
+            "result": {
+                "content": [
+                    {"type": "text", "text": json.dumps(payload, ensure_ascii=False)}
+                ],
+                "structuredContent": payload,
+            },
+        }
+    )
+
+
+def _mcp_tool_error(request_id, message: str) -> JSONResponse:
+    return JSONResponse(
+        content={
+            "jsonrpc": "2.0",
+            "id": request_id,
+            "result": {
+                "content": [{"type": "text", "text": message}],
+                "isError": True,
+            },
+        }
+    )
+
+
+def _mcp_envelope(payload: dict) -> dict:
+    """Wrap a resource payload with the response's ucp metadata."""
+    return {"ucp": {"version": "2026-08-25"}, **payload}
+
+
+_MCP_TOOL_NAMES = (
+    "search_catalog",
+    "lookup_catalog",
+    "create_cart",
+    "get_cart",
+    "update_cart",
+    "create_checkout",
+    "get_checkout",
+    "update_checkout",
+    "complete_checkout",
+    "get_order",
+)
+
+
+def _mcp_dispatch(name: str, arguments: dict):
+    """Run one MCP tool call against the shared store.
+
+    Returns (payload, None) on success or (None, error_message).
+    """
+    global _order_seq
+    meta = arguments.get("meta") or {}
+    agent = meta.get("ucp-agent") or {}
+    if not agent.get("profile"):
+        return None, "meta.ucp-agent.profile is required"
+
+    if name == "search_catalog":
+        catalog = arguments.get("catalog") or {}
+        query = str(catalog.get("query", "")).lower()
+        results = [
+            p
+            for p in PRODUCTS
+            if query in p["title"].lower() or query in p["description"].lower()
+        ]
+        return _mcp_envelope({"results": results, "total": len(results)}), None
+
+    if name == "lookup_catalog":
+        catalog = arguments.get("catalog") or {}
+        item_ids = catalog.get("ids", [])
+        results = [p for p in PRODUCTS if p["id"] in item_ids]
+        return _mcp_envelope({"results": results}), None
+
+    if name == "create_cart":
+        cart_body = arguments.get("cart") or {}
+        cart_id = "cart_" + str(uuid.uuid4())[:8]
+        enriched, total = _enrich_line_items(cart_body.get("line_items", []))
+        cart = {
+            "id": cart_id,
+            "line_items": enriched,
+            "currency": cart_body.get("currency", "USD"),
+            "totals": _totals(total),
+            "status": "active",
+        }
+        cart.update(_copy_present(cart_body, _CART_WRITABLE_FIELDS))
+        _carts[cart_id] = cart
+        return _mcp_envelope(cart), None
+
+    if name == "get_cart":
+        cart = _carts.get(str(arguments.get("id", "")))
+        if not cart:
+            return None, "cart not found"
+        return _mcp_envelope(cart), None
+
+    if name == "update_cart":
+        cart = _carts.get(str(arguments.get("id", "")))
+        if not cart:
+            return None, "cart not found"
+        cart_body = arguments.get("cart") or {}
+        if "id" in cart_body:
+            return None, "the cart object must not contain an id"
+        if "line_items" not in cart_body:
+            return None, "line_items is required"
+        return _mcp_envelope(_apply_cart_replacement(cart, cart_body)), None
+
+    if name == "create_checkout":
+        checkout_body = arguments.get("checkout") or {}
+        checkout_id = "chk_" + str(uuid.uuid4())[:8]
+        cart_id = checkout_body.get("cart_id", "")
+        if cart_id and cart_id in _carts:
+            line_items = _carts[cart_id].get("line_items", [])
+            total = sum(
+                item.get("item", {}).get("price", 0) * item.get("quantity", 1)
+                for item in line_items
+            )
+        else:
+            line_items, total = _enrich_line_items(checkout_body.get("line_items", []))
+        checkout_data = {
+            "id": checkout_id,
+            "line_items": line_items,
+            "status": "ready_for_complete",
+            "currency": checkout_body.get("currency", "USD"),
+            "totals": _totals(total),
+            "messages": [],
+            "payment": checkout_body.get("payment") or {"instruments": []},
+            "buyer": checkout_body.get("buyer"),
+        }
+        checkout_data.update(
+            _copy_present(
+                checkout_body, ("context", "signals", "attribution", "discounts")
+            )
+        )
+        if checkout_body.get("fulfillment"):
+            checkout_data["fulfillment"] = checkout_body["fulfillment"]
+        if checkout_body.get("extensions"):
+            checkout_data["extensions"] = checkout_body["extensions"]
+        _checkouts[checkout_id] = checkout_data
+        return _mcp_envelope(checkout_data), None
+
+    if name == "get_checkout":
+        checkout = _checkouts.get(str(arguments.get("id", "")))
+        if not checkout:
+            return None, "checkout not found"
+        return _mcp_envelope(checkout), None
+
+    if name == "update_checkout":
+        checkout = _checkouts.get(str(arguments.get("id", "")))
+        if not checkout:
+            return None, "checkout not found"
+        checkout_body = arguments.get("checkout") or {}
+        if "id" in checkout_body:
+            return None, "the checkout object must not contain an id"
+        if "line_items" not in checkout_body:
+            return None, "line_items is required"
+        line_items, total = _enrich_line_items(checkout_body["line_items"])
+        replaced = {
+            "id": checkout["id"],
+            "line_items": line_items,
+            "status": checkout.get("status", "ready_for_complete"),
+            "currency": checkout_body.get("currency", "USD"),
+            "totals": _totals(total),
+            "messages": checkout.get("messages", []),
+            "payment": checkout_body.get("payment") or {"instruments": []},
+            "buyer": checkout_body.get("buyer"),
+        }
+        replaced.update(_copy_present(checkout_body, _CHECKOUT_WRITABLE_FIELDS))
+        _checkouts[checkout["id"]] = replaced
+        return _mcp_envelope(replaced), None
+
+    if name == "complete_checkout":
+        checkout = _checkouts.get(str(arguments.get("id", "")))
+        if not checkout:
+            return None, "checkout not found"
+        checkout_body = arguments.get("checkout") or {}
+        if "id" in checkout_body:
+            return None, "the checkout object must not contain an id"
+        payment = checkout_body.get("payment")
+        instruments = payment.get("instruments") if isinstance(payment, dict) else None
+        if not isinstance(instruments, list) or not instruments:
+            return None, "payment.instruments is required"
+        instrument = instruments[0] if isinstance(instruments[0], dict) else {}
+        credential = instrument.get("credential") or {}
+        if (
+            not instrument.get("handler_id")
+            or not instrument.get("type")
+            or not credential.get("type")
+            or not credential.get("token")
+        ):
+            return None, "each instrument requires handler_id, type and credential"
+        token = credential["token"]
+        if token == "fail_token":
+            return None, "payment declined: insufficient funds"
+        if token != "success_token":
+            return None, "unknown credential token"
+        _order_seq += 1
+        order_id = "ord_" + str(_order_seq).zfill(6)
+        order = {
+            "id": order_id,
+            "checkout_id": checkout["id"],
+            "status": "completed",
+            "line_items": checkout.get("line_items", []),
+            "currency": checkout.get("currency", "USD"),
+            "totals": checkout.get("totals", []),
+        }
+        _orders[order_id] = order
+        checkout["status"] = "completed"
+        checkout["order_id"] = order_id
+        return (
+            _mcp_envelope(
+                {
+                    "id": order_id,
+                    "checkout_id": checkout["id"],
+                    "status": "completed",
+                    "order": order,
+                }
+            ),
+            None,
+        )
+
+    if name == "get_order":
+        order = _orders.get(str(arguments.get("id", "")))
+        if not order:
+            return None, "order not found"
+        return _mcp_envelope(order), None
+
+    return None, f"Tool not found: {name}"
+
+
+@mcp_app.post("/mcp")
+async def mcp_endpoint(request: Request):
+    body = await request.json()
+    method = body.get("method", "")
+    request_id = body.get("id")
+    if method == "initialize":
+        return JSONResponse(
+            content={
+                "jsonrpc": "2.0",
+                "id": request_id,
+                "result": {
+                    "protocolVersion": "2025-03-26",
+                    "capabilities": {"tools": {}},
+                    "serverInfo": {"name": "ucp-mock-mcp", "version": "0.1.0"},
+                },
+            }
+        )
+    if request_id is None:
+        # Notification (e.g. notifications/initialized): no response.
+        return JSONResponse(content=None, status_code=202)
+    if method == "tools/list":
+        tools = [
+            {
+                "name": name,
+                "description": f"UCP mock tool: {name}",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"meta": {"type": "object"}},
+                    "required": ["meta"],
+                },
+            }
+            for name in _MCP_TOOL_NAMES
+        ]
+        return JSONResponse(
+            content={"jsonrpc": "2.0", "id": request_id, "result": {"tools": tools}}
+        )
+    if method == "tools/call":
+        params = body.get("params") or {}
+        payload, error = _mcp_dispatch(
+            str(params.get("name", "")), params.get("arguments") or {}
+        )
+        if error is not None:
+            return _mcp_tool_error(request_id, error)
+        return _mcp_result(request_id, payload or {})
+    return JSONResponse(
+        content={
+            "jsonrpc": "2.0",
+            "id": request_id,
+            "error": {"code": -32601, "message": f"Method not found: {method}"},
+        }
+    )
 
 
 # ---------------------------------------------------------------------------

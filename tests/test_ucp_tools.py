@@ -65,6 +65,18 @@ The 2026-08-25 follow-up (dual-version support) additionally pins:
   returns are never resent on an update; the Aug mock rejects
   either in a PUT body with 422, so the flow tests cannot pass
   vacuously.
+
+The MCP binding follow-up additionally pins:
+
+- a business advertising only the MCP transport is served end to
+  end over MCP (discover -> catalog -> cart -> checkout -> order):
+  operations map to the binding's tool names, the agent profile
+  rides in ``arguments.meta``, payloads are wrapped in the
+  capability container, and resource ids travel as top-level
+  arguments — the MCP mock requires the profile and rejects a
+  wrapped object repeating the id, so the flow cannot pass
+  vacuously;
+- REST keeps priority: the REST-backed flows above run unchanged.
 """
 
 from __future__ import annotations
@@ -181,6 +193,20 @@ def aug_business_url(business_url):
     # Depends on business_url for the UCP_AGENT_PROFILE_URL setup.
     base, server, thread = _start_mock(mock_server.aug_app)
     mock_server.AUG_PROFILE["ucp"]["services"]["dev.ucp.shopping"][0]["endpoint"] = base
+    yield base
+    server.should_exit = True
+    thread.join(timeout=5)
+
+
+@pytest.fixture(scope="module")
+def mcp_business_url(business_url):
+    # Depends on business_url for the UCP_AGENT_PROFILE_URL setup.
+    # The MCP mock advertises only the MCP transport, so every call
+    # below exercises the MCP binding fallback in ucp_request.
+    base, server, thread = _start_mock(mock_server.mcp_app)
+    mock_server.MCP_PROFILE["ucp"]["services"]["dev.ucp.shopping"][0]["endpoint"] = (
+        base + "/mcp"
+    )
     yield base
     server.should_exit = True
     thread.join(timeout=5)
@@ -1766,3 +1792,439 @@ def test_requests_use_version_selected_leaf_endpoint(dual_business_url, business
     )["result"]
     assert cart["id"] == created["cart_id"]
     assert [li["item"]["id"] for li in cart["line_items"]] == ["item_001"]
+
+
+def test_mcp_operation_mapping():
+    # Pure mapping checks for the MCP binding: REST operations map
+    # to the spec's tool names, payloads are wrapped in the
+    # capability container, and resource ids move to a top-level
+    # argument (never repeated inside the wrapped object).
+    from uagent.tools import ucp_mcp
+
+    assert ucp_mcp.map_mcp_operation("POST", "catalog/search", {"query": "x"}) == (
+        "search_catalog",
+        {"catalog": {"query": "x"}},
+    )
+    assert ucp_mcp.map_mcp_operation("POST", "catalog/lookup", {"ids": ["a"]}) == (
+        "lookup_catalog",
+        {"catalog": {"ids": ["a"]}},
+    )
+    assert ucp_mcp.map_mcp_operation("POST", "carts", {"line_items": []}) == (
+        "create_cart",
+        {"cart": {"line_items": []}},
+    )
+    assert ucp_mcp.map_mcp_operation("GET", "carts/cart_1") == (
+        "get_cart",
+        {"id": "cart_1"},
+    )
+    assert ucp_mcp.map_mcp_operation(
+        "PUT", "carts/cart_1", {"id": "cart_1", "line_items": []}
+    ) == ("update_cart", {"id": "cart_1", "cart": {"line_items": []}})
+    assert ucp_mcp.map_mcp_operation("POST", "checkout-sessions", {"cart_id": "c"}) == (
+        "create_checkout",
+        {"checkout": {"cart_id": "c"}},
+    )
+    assert ucp_mcp.map_mcp_operation("GET", "checkout-sessions/chk_1") == (
+        "get_checkout",
+        {"id": "chk_1"},
+    )
+    assert ucp_mcp.map_mcp_operation(
+        "PUT", "checkout-sessions/chk_1", {"id": "chk_1", "line_items": []}
+    ) == ("update_checkout", {"id": "chk_1", "checkout": {"line_items": []}})
+    assert ucp_mcp.map_mcp_operation(
+        "POST",
+        "checkout-sessions/chk_1/complete",
+        {"payment": {"instruments": []}},
+    ) == (
+        "complete_checkout",
+        {"id": "chk_1", "checkout": {"payment": {"instruments": []}}},
+    )
+    assert ucp_mcp.map_mcp_operation("GET", "orders/ord_1") == (
+        "get_order",
+        {"id": "ord_1"},
+    )
+    # Resource ids containing slashes (Shopify gid:// identifiers)
+    # stay intact: everything after the collection segment is the id.
+    assert ucp_mcp.map_mcp_operation("GET", "orders/gid://shopify/Order/1") == (
+        "get_order",
+        {"id": "gid://shopify/Order/1"},
+    )
+    assert ucp_mcp.map_mcp_operation("GET", "carts/gid://shopify/Cart/abc") == (
+        "get_cart",
+        {"id": "gid://shopify/Cart/abc"},
+    )
+    assert ucp_mcp.map_mcp_operation(
+        "POST",
+        "checkout-sessions/gid://shopify/Checkout/xyz/complete",
+        {"payment": {"instruments": []}},
+    ) == (
+        "complete_checkout",
+        {
+            "id": "gid://shopify/Checkout/xyz",
+            "checkout": {"payment": {"instruments": []}},
+        },
+    )
+    # Operations outside the shopping binding have no mapping.
+    assert ucp_mcp.map_mcp_operation("POST", "identity-link", {}) is None
+
+
+def test_mcp_sse_event_split_across_data_lines():
+    # An SSE event may split its JSON payload across several data:
+    # lines; the parser must join the event's lines before decoding,
+    # not discard each fragment as invalid JSON.
+    from uagent.tools import ucp_mcp
+
+    raw = (
+        b"event: message\n"
+        b'data: {"jsonrpc":"2.0",\n'
+        b'data: "id":2,"result":{"ok":true}}\n'
+        b"\n"
+    )
+    parsed = ucp_mcp._parse_rpc_message(raw, 2)
+    assert parsed == {"jsonrpc": "2.0", "id": 2, "result": {"ok": True}}
+
+
+def test_mcp_sse_response_returned_before_stream_closes():
+    # An MCP endpoint may keep its SSE stream open after sending
+    # the matching result (the spec only recommends closing it).
+    # The client must deliver that result as soon as its event is
+    # complete instead of waiting for EOF / the socket timeout.
+    import http.server
+
+    from uagent.tools import ucp_mcp
+
+    release = threading.Event()
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length") or 0)
+            body = json.loads(self.rfile.read(length) or b"{}")
+            request_id = body.get("id")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            if request_id is not None:
+                payload = json.dumps(
+                    {"jsonrpc": "2.0", "id": request_id, "result": {"ok": True}}
+                )
+                self.wfile.write(f"data: {payload}\n\n".encode())
+                self.wfile.flush()
+                # Keep the stream open well past the client call.
+                release.wait(timeout=10)
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        endpoint = f"http://127.0.0.1:{server.server_address[1]}/mcp"
+        session = ucp_mcp._McpSession(endpoint, timeout=10)
+        started = time.monotonic()
+        result = session.rpc("tools/call", {"name": "search_catalog"})
+        assert result == {"ok": True}
+        assert time.monotonic() - started < 5
+    finally:
+        release.set()
+        server.shutdown()
+        server.server_close()
+
+
+def test_mcp_negotiated_protocol_version_sent_as_header():
+    # When initialize negotiates MCP 2025-06-18 or newer, the
+    # transport spec requires the negotiated version in the
+    # MCP-Protocol-Version header of every subsequent request (the
+    # initialized notification and the tool call). A version older
+    # than that predates the header and must not gain one.
+    import http.server
+
+    from uagent.tools import ucp_mcp
+
+    for negotiated, expect_header in (("2025-06-18", True), ("2025-03-26", False)):
+        seen: dict[str, str | None] = {}
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(length) or b"{}")
+                method = body.get("method", "")
+                seen[method] = self.headers.get("MCP-Protocol-Version")
+                if method == "initialize":
+                    payload = {
+                        "jsonrpc": "2.0",
+                        "id": body.get("id"),
+                        "result": {"protocolVersion": negotiated},
+                    }
+                    raw = json.dumps(payload).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.end_headers()
+                    self.wfile.write(raw)
+                    return
+                if "id" not in body:
+                    self.send_response(202)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                payload = {
+                    "jsonrpc": "2.0",
+                    "id": body.get("id"),
+                    "result": {"ok": True},
+                }
+                raw = json.dumps(payload).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            endpoint = f"http://127.0.0.1:{server.server_address[1]}/mcp"
+            session = ucp_mcp._McpSession(endpoint, timeout=10)
+            session.initialize()
+            assert session.protocol_version == negotiated
+            assert session.rpc("tools/call", {"name": "search_catalog"}) == {"ok": True}
+        finally:
+            server.shutdown()
+            server.server_close()
+        expected = negotiated if expect_header else None
+        assert seen["initialize"] is None
+        assert seen["notifications/initialized"] == expected
+        assert seen["tools/call"] == expected
+
+
+def test_mcp_error_structured_content_requires_buyer_input():
+    # An error result whose structuredContent carries UCP messages
+    # must be classified from that payload (preserved as the error
+    # body), even when the text content is only a description, so a
+    # requires_buyer_input response reaches the escalation path with
+    # its continue_url intact.
+    from uagent.tools import ucp_mcp
+    from uagent.tools.ucp_shared import UCPBuyerInputError
+
+    structured = {
+        "ucp": {"version": "2026-08-25"},
+        "id": "chk_1",
+        "status": "requires_escalation",
+        "continue_url": "http://business.example/pay/chk_1",
+        "messages": [
+            {
+                "severity": "requires_buyer_input",
+                "code": "requires_3ds",
+                "detail": "Buyer must complete verification",
+            }
+        ],
+    }
+    result = {
+        "isError": True,
+        "content": [{"type": "text", "text": "verification required"}],
+        "structuredContent": structured,
+    }
+    with pytest.raises(UCPBuyerInputError) as excinfo:
+        ucp_mcp._unwrap_tool_result(result)
+    assert excinfo.value.body == structured
+    assert excinfo.value.body["continue_url"] == structured["continue_url"]
+
+
+def test_mcp_error_envelope_without_is_error():
+    # The order binding documents not-found / not-authorized as a
+    # normal result (no MCP isError) whose structuredContent is an
+    # error response: ucp.status == "error" with messages at the top
+    # level (their text in ``content``). It must be classified as the
+    # typed error its severity implies, not returned as a successful
+    # order. The same envelope in a text-decoded payload, and a
+    # checkout creation failure, classify the same way, while an
+    # ordinary response carrying warning messages stays a success.
+    from uagent.tools import ucp_mcp
+    from uagent.tools.ucp_shared import (
+        UCPRecoverableError,
+        UCPUnrecoverableError,
+    )
+
+    structured = {
+        "ucp": {
+            "version": "2026-08-25",
+            "status": "error",
+            "capabilities": {"dev.ucp.shopping.order": [{"version": "2026-08-25"}]},
+        },
+        "messages": [
+            {
+                "type": "error",
+                "code": "not_found",
+                "severity": "unrecoverable",
+                "content": "Order not found.",
+            }
+        ],
+    }
+    result = {
+        "content": [{"type": "text", "text": "Order not found."}],
+        "structuredContent": structured,
+    }
+    with pytest.raises(UCPUnrecoverableError) as excinfo:
+        ucp_mcp._unwrap_tool_result(result)
+    assert excinfo.value.body == structured
+    assert "Order not found." in str(excinfo.value)
+
+    text_only = {
+        "content": [{"type": "text", "text": json.dumps(structured)}],
+    }
+    with pytest.raises(UCPUnrecoverableError):
+        ucp_mcp._unwrap_tool_result(text_only)
+
+    checkout_error = {
+        "ucp": {"version": "2026-08-25", "status": "error"},
+        "messages": [
+            {
+                "type": "error",
+                "code": "out_of_stock",
+                "severity": "recoverable",
+                "content": "All items are unavailable.",
+            }
+        ],
+    }
+    with pytest.raises(UCPRecoverableError):
+        ucp_mcp._unwrap_tool_result({"structuredContent": checkout_error})
+
+    warning_payload = {
+        "ucp": {"version": "2026-08-25", "status": "success"},
+        "id": "ord_1",
+        "messages": [
+            {
+                "type": "warning",
+                "code": "partial_fulfillment",
+                "severity": "recoverable",
+                "content": "One item ships later.",
+            }
+        ],
+    }
+    assert (
+        ucp_mcp._unwrap_tool_result({"structuredContent": warning_payload})
+        == warning_payload
+    )
+
+
+def test_mcp_full_flow(mcp_business_url):
+    # The MCP mock advertises no REST endpoint, so the whole flow
+    # below runs over the MCP binding. Its dispatcher requires the
+    # agent profile in arguments.meta and rejects a wrapped cart /
+    # checkout object that repeats the resource id, so the flow only
+    # passes if the client follows the binding's identifier pattern.
+    discovered = _run_ok(ucp_discover_tool, {"business_url": mcp_business_url})
+    assert discovered["ucp_version"] == "2026-08-25"
+    assert discovered["rest_endpoint"] is None
+    assert discovered["mcp_endpoint"] == mcp_business_url + "/mcp"
+    assert "dev.ucp.shopping.checkout" in discovered["negotiated_capabilities"]
+
+    data = _run_ok(
+        ucp_catalog_tool,
+        {"mode": "search", "business_url": mcp_business_url, "query": "coffee"},
+    )
+    assert "item_010" in [r["id"] for r in data["results"]["results"]]
+
+    lookup = _run_ok(
+        ucp_catalog_tool,
+        {
+            "mode": "lookup",
+            "business_url": mcp_business_url,
+            "item_ids": ["item_001"],
+        },
+    )
+    assert [r["id"] for r in lookup["results"]["results"]] == ["item_001"]
+
+    # Cart: create, update (the tool reads the cart back first, so
+    # both calls cross the MCP transport), then read the result.
+    created = _run_ok(
+        ucp_cart_tool,
+        {
+            "mode": "create",
+            "business_url": mcp_business_url,
+            "line_items": [{"item_id": "item_001", "quantity": 1}],
+        },
+    )
+    cart_id = created["cart_id"]
+    assert cart_id
+    _run_ok(
+        ucp_cart_tool,
+        {
+            "mode": "update",
+            "business_url": mcp_business_url,
+            "cart_id": cart_id,
+            "line_items": [{"item_id": "item_002", "quantity": 2}],
+        },
+    )
+    cart = _run_ok(
+        ucp_cart_tool,
+        {"mode": "get", "business_url": mcp_business_url, "cart_id": cart_id},
+    )["result"]
+    assert [li["item"]["id"] for li in cart["line_items"]] == ["item_002"]
+    assert cart["line_items"][0]["quantity"] == 2
+
+    # Checkout: create from the cart, update it, complete with the
+    # mock handler, then fetch the order — all over MCP.
+    checkout = _run_ok(
+        ucp_checkout_tool,
+        {"mode": "create", "business_url": mcp_business_url, "cart_id": cart_id},
+    )
+    checkout_id = checkout["checkout_id"]
+    updated = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "update",
+            "business_url": mcp_business_url,
+            "checkout_id": checkout_id,
+            "line_items": [{"item_id": "item_001", "quantity": 1}],
+        },
+    )
+    assert updated["result"]["id"] == checkout_id
+    completed = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "complete",
+            "business_url": mcp_business_url,
+            "checkout_id": checkout_id,
+            "payment_handler_id": "gpay",
+            "payment_token": "success_token",
+        },
+    )
+    assert completed["status"] == "completed"
+    order_id = completed["result"]["order"]["id"]
+    order = _run_ok(
+        ucp_order_tool,
+        {"business_url": mcp_business_url, "order_id": order_id},
+    )
+    assert order["result"]["id"] == order_id
+    assert order["result"]["checkout_id"] == checkout_id
+
+
+def test_mcp_complete_with_declined_token_errors(mcp_business_url):
+    # A declined payment over MCP surfaces as a tool error, not a
+    # completed order (the mock reports it as an MCP error result).
+    checkout = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "create",
+            "business_url": mcp_business_url,
+            "line_items": [{"item_id": "item_001", "quantity": 1}],
+        },
+    )
+    payload = json.loads(
+        ucp_checkout_tool.run_tool(
+            {
+                "mode": "complete",
+                "business_url": mcp_business_url,
+                "checkout_id": checkout["checkout_id"],
+                "payment_handler_id": "gpay",
+                "payment_token": "fail_token",
+            }
+        )
+    )
+    assert payload["ok"] is False
+    assert "declined" in payload["d"]["error"]["message"]
