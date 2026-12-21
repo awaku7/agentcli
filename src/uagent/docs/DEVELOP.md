@@ -217,18 +217,35 @@ This document is developer-facing notes for **uag** (a local tool-execution agen
 ## Local CLI messaging
 
 `runtime/local_messaging.py` provides the shared SQLite mailbox and
-process-local poller. Interactive CLI/GUI processes participate automatically
-unless `UAGENT_LOCAL_MESSAGING=off`; authenticated Web private rooms also get a
+process-local poller for same-user, same-machine UAG processes. Interactive
+CLI/GUI processes participate automatically unless
+`UAGENT_LOCAL_MESSAGING=off`; authenticated Web private rooms also get a
 room/principal/project-scoped endpoint. A2A participation additionally requires
 `UAGENT_LOCAL_MESSAGING_A2A=on`; A2A tasks explicitly retrieve status replies.
-Peer request text is never injected into an agent conversation. Interactive
-endpoints answer a request with their explicitly published task purpose, then
-display received status replies as UI-only notices. Requests do not interrupt
-the current round or enqueue resume turns. A2A inbox retrieval suppresses
-request bodies and returns only status replies. Use natural-language requests
-to list peers or ask for status; there are no messaging colon commands.
-Run `tests/test_local_messaging.py`, `tests/test_local_messaging_tool.py`, and
-`tests/test_web_local_messaging.py` when changing this path. Design:
+Message kinds are `status_request`, `request`, and `status` (replies). The
+`local_messaging` tool's `send` action has a `mode`: `status` (default) sends a
+`status_request`, which the receiver auto-answers with its published status;
+`request` sends a genuine work request. The published status is the explicitly
+set purpose when one is set; otherwise the host's status provider supplies a
+short automatic status on each heartbeat (CLI/GUI: the core state — waiting for
+user input, busy with the current activity label such as the running tool, or
+idle; Web: room busy/idle).
+CLI/GUI hosts opt into request delivery: the runtime decides a `request`
+accepted and emits a `local_request_received` event, and the host prints a
+`[LOCAL]` line and runs the request text as the next turn's input, fenced by
+`external_message_text` as untrusted data. The sequential event loop queues it
+behind a running turn; it never interrupts. When a runtime cannot deliver (no
+event queue, or the host did not opt in), a `request` falls back to the status
+auto-answer so nothing is silently dropped. Web endpoints do not opt into
+delivery yet, so requests addressed to them get that fallback. The A2A `inbox`
+action collects `status` replies, auto-answers `status_request`, and leaves
+`request` messages undecided in the mailbox instead of swallowing them.
+Received status replies are displayed as UI-only notices. Use natural-language
+requests to list peers, ask for status, or send a work request; there are no
+messaging colon commands.
+Run `tests/test_local_messaging.py`, `tests/test_local_messaging_tool.py`,
+`tests/test_web_local_messaging.py`, and `tests/test_local_peer_i18n.py` when
+changing this path. Design:
 [`LOCAL_UAG_MESSAGING_DESIGN.ja.md`](../../../docs/LOCAL_UAG_MESSAGING_DESIGN.ja.md).
 
 - Entry points:

@@ -460,6 +460,12 @@ Mermaid形式のプロジェクト構造図:
 
 Microsoft APMが `apm_modules/` 以下に配置したパッケージ（依存の種類により `<alias>/`、git依存は `<owner>/<repo>/`、Azure DevOpsは `<org>/<project>/<repo>/`、ローカル依存は `_local/` 以下）の `.apm/skills/*/SKILL.md` を `:skills apm list/use/dir/help` から検出・有効化できる。APMのインストール自体はユーザーが行い、uagは生成済みファイルを読み込むだけである。
 
+### ローカルメッセージング
+
+`runtime/local_messaging.py` は、同じOSユーザー・同じマシンで動くUAGプロセス同士の共有SQLiteメールボックスと、プロセス内のpollerを提供する。対話CLI/GUIは `UAGENT_LOCAL_MESSAGING=off` でない限り自動で参加し、認証済みWeb private roomにもroom/principal/projectで範囲を絞ったendpointができる。A2Aの参加には追加で `UAGENT_LOCAL_MESSAGING_A2A=on` が要り、A2Aタスクは明示的にstatus返信を取得する。メッセージの種類は `status_request`、`request`、`status`（返信）。`local_messaging` Toolの `send` には `mode` があり、`status`（既定）は `status_request` を送って受信側が公開済みstatusで自動返信し、`request` は本物の作業依頼を送る。公開statusは、明示されたpurposeがあればそれが優先され、無ければホストのstatus providerがheartbeatごとに短い自動statusを出す（CLI/GUIはcoreの状態で、ユーザーの入力待ち・実行中ツールなどの現在のラベル付き処理中・待機中。Webはroomの処理中/待機中）。
+
+CLI/GUIホストはrequest配送を受け付ける。ランタイムは `request` を受理済みにし、`local_request_received` イベントを出し、ホストは `[LOCAL]` 行を表示して、依頼文を `external_message_text` で未信頼データとして囲んだうえで次のturnの入力として実行する。イベントループは直列なので、実行中のturnがあれば後ろに並び、割り込まない。配送できないランタイム（イベントキューが無い、ホストが受け付けていない）では、`request` はstatus自動返信に落として黙って捨てない。Web endpointはまだ配送を受け付けていないので、Web宛てのrequestはその自動返信になる。A2Aの `inbox` は `status` 返信を集め、`status_request` には自動返信し、`request` は飲み込まずにメールボックスへ未決定のまま残す。受信したstatus返信はUIだけの通知として表示する。peer一覧・status照会・作業依頼の送信は自然文で依頼し、メッセージング用のコロンコマンドは無い。この経路を変えるときは `tests/test_local_messaging.py`、`tests/test_local_messaging_tool.py`、`tests/test_web_local_messaging.py`、`tests/test_local_peer_i18n.py` を実行する。設計は `docs/LOCAL_UAG_MESSAGING_DESIGN.ja.md`。
+
 ### 6.1 実行時のプロセス終了方針
 
 復旧可能な実行時エラーでプロセス全体を終了させない。ランタイムヘルパは例外を送出し、CLI/GUI/Web/A2Aがエラーとして処理する。起動時の明示的なfail-fastを除き、裸の`sys.exit`を追加しない。ツールホストはツール内の`Exception`と`SystemExit`をエラー文字列へ変換するが、`KeyboardInterrupt`は握りつぶさない。
