@@ -190,8 +190,20 @@ class RoomAccessPolicy:
         *,
         project_id: str = "",
         session_id: str = "",
+        preserve_project_membership: bool = False,
     ) -> None:
-        """Create an opaque room whose only recipient is its authenticated owner."""
+        """Create an opaque room whose only recipient is its authenticated owner.
+
+        With ``preserve_project_membership`` the caller's project
+        membership is only checked, never created or widened. The
+        default keeps the single-user local path, where a principal
+        literally named ``local`` is granted editor access to the
+        workspace project; configuration-derived identities (such as
+        the A2A run principal) pass the flag because their operator
+        grant -- possibly viewer-only, possibly a global admin with
+        no membership row at all -- must survive room creation
+        exactly as granted.
+        """
         principal_id = str(principal_id or "").strip()
         room_id = str(room_id or "").strip()
         project_id = str(project_id or "").strip()
@@ -211,7 +223,7 @@ class RoomAccessPolicy:
                     "VALUES (?, 'active', ?, ?)",
                     (project_id, now, now),
                 )
-                if principal_id == "local":
+                if principal_id == "local" and not preserve_project_membership:
                     # Local mode is a single-user trust boundary. Grant editor access
                     # only to this workspace so private Memory CRUD works.
                     self._store.db.execute(

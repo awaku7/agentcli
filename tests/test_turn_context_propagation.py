@@ -112,12 +112,22 @@ def test_host_adapters_use_resolved_turn_context_helper() -> None:
         "src/uagent/cli_startup.py": 'entry_point="cli"',
         "src/uagent/scheckgui_impl/worker.py": 'entry_point="gui"',
         "src/uagent/web_impl/agent_worker.py": 'entry_point="web"',
-        "src/uagent/a2a/engine.py": 'entry_point="a2a"',
     }
     for relative, marker in expected.items():
         source = (root / relative).read_text(encoding="utf-8")
         assert "call_with_resolved_turn_context" in source
         assert marker in source
+
+    # The A2A adapter goes through its run-identity helper instead:
+    # call_with_a2a_run_turn resolves the same local turn through
+    # resolved_turn_context when no principal is configured, and binds
+    # the configured principal's scoped turn when one is.
+    engine = (root / "src/uagent/a2a/engine.py").read_text(encoding="utf-8")
+    assert "call_with_a2a_run_turn" in engine
+    assert 'entry_point="a2a"' in engine
+    run_identity = (root / "src/uagent/a2a/run_identity.py").read_text(encoding="utf-8")
+    assert "resolved_turn_context" in run_identity
+    assert 'entry_point="a2a"' in run_identity
 
 
 def test_scheduled_direct_tools_use_turn_context() -> None:
