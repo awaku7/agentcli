@@ -92,16 +92,16 @@ UCP_PAYMENT_CREDENTIAL_TOKEN= # checkout complete で送る支払い credential 
 ### インターフェース
 
 ```python
-class UCPClient:
-    def discover(business_url: str) -> UCPProfile
-    def negotiate(profile: UCPProfile, capabilities: list[str]) -> NegotiatedCaps
-    def request(method, path, body=None) -> UCPResponse
-    # 署名・認証は内部で自動付与
+# ucp_shared.py のモジュール関数群（各 ucp_* ツールはこの上に実装する）
+discover_business(business_url) -> dict            # /.well-known/ucp の取得
+resolve_business_profile(business_url, profile)    # 版選択済みプロファイルへ解決
+negotiate_capabilities(business_profile) -> dict   # 版の完全一致で交渉
+ucp_request(business_url, path, method="POST", body=None, profile=None)
+# 署名・認証は ucp_request の内部で自動付与。REST / MCP の振り分けもここで行う
 
-class AP2Client(UCPClient):
-    # AP2独自拡張: Payment Mandate管理、トークン生成
-    def execute_token(mandate_id: str) -> AP2Token
-    def complete_payment(checkout_id: str, token: AP2Token) -> PaymentResult
+# AP2: 仕様の dev.ucp.common.payment.ap2_mandate には未対応。
+# ucp_ap2 ツールが扱う mandate とトークンは UAG 独自のもの
+# （ucp_shared.py の ap2_* 関数群）で、checkout の complete には使わない
 ```
 
 ## ツール詳細
@@ -353,7 +353,7 @@ User: 「前回買ったスニーカーをもう一度注文して」
   ↓
 LLM: ucp_identity_status → linked (access_token有効)
   ↓
-LLM: ucp_list_orders → 前回注文を特定
+LLM: ucp_order（前回の注文IDを指定）→ 前回注文を特定
   ↓
 LLM: ucp_create_checkout（同一商品で再注文）
   → 住所・支払い方法が既に紐付いている
@@ -513,7 +513,7 @@ Business 側のレート制限（429 Too Many Requests）が発生した場合�
 
 目標: カタログ検索・カート構築・チェックアウト作成までの基本フロー
 
-- [x] `ucp_shared.py` - UCPClient（探索・認証・署名・リクエスト）
+- [x] `ucp_shared.py` - 共通処理（探索・認証・署名・リクエスト）
 - [x] `ucp_discover_tool.py`
 - [x] `ucp_catalog_tool.py`（search + lookup）
 - [x] `ucp_cart_tool.py`（create + get + update）
@@ -530,22 +530,22 @@ Business 側のレート制限（429 Too Many Requests）が発生した場合�
 - [x] チェックアウトステータス監視（poll モード）
 - [ ] Google Merchant Center Sandbox との結合テスト（外部依存のため未実施）
 
-### Phase 3 - AP2 Autonomous Payment (v0.6.2) ✅ 完了
+### Phase 3 - AP2 Autonomous Payment (v0.6.2) ⚠️ 部分対応（仕様AP2は未対応）
 
 目標: AP2 を使った完全自律エージェント決済（Scenario C）
 
 - [x] `ucp_ap2_tool.py`（mandate_create / mandate_list / execute / verify）
-- [x] AP2 Token Execution（RSA署名JWT）
+- [x] AP2 Token Execution（RSA署名JWT、UAG独自トークン）
 - [x] Payment Mandate 管理（作成・一覧・期限チェック）
-- [x] AP2 Token の `complete_checkout` への受け渡し
+- [ ] AP2 Token の `complete_checkout` への受け渡し（廃止済み。仕様AP2の mandate 連携は未対応）
 - [x] テスト（モックサーバー -> 全フロー確認）
 
 ### Phase 4 - Orders & Identity (v0.6.3) ✅ 完了
 
 目標: 注文管理・アカウント連携
 
-- [x] `ucp_order_tool.py`（list + get）
-- [x] `ucp_identity_tool.py`（link + status）
+- [x] `ucp_order_tool.py`（get のみ。仕様に一覧取得は無い）
+- [x] `ucp_identity_tool.py`（link + status。簡易実装で、仕様の identity_linking は未対応）
 - [x] OAuth 2.0 Authorization Code flow（モック）
 - [ ] アクセストークン管理（リフレッシュ・失効）は未実装
 
