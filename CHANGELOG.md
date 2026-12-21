@@ -1,9 +1,22 @@
-## [Unreleased]
+## [0.8.32] - 2026-12-21
+
+### Added
+
+- Add A2A `/agui` endpoints for settings, logs, tool enablement, memory CRUD, profile management, and project/room memories, including principal-scoped `/agui/me/memories`.
+- Stream image-generation progress through AG-UI `image_progress` events.
+- Add local-messaging status requests and deliver work requests to host status handlers and Web private rooms.
 
 ### Changed
 
-- Raise the minimum `llmcapa` version to `0.6.26`.
-- Keep the built-in fallback llmcapa floor (`LLMCAPA_VERSION_SPEC`) synchronized with `pyproject.toml` so source checkouts require the same minimum version.
+- Run A2A agent tasks under the configured memory principal, preserve project roles, and capture the startup workdir for workspace-project fallback.
+- Raise the minimum `llmcapa` version to `0.6.26` and keep the source-checkout fallback floor synchronized.
+- Expand Bedrock setup, credential, and tool-search documentation; require `mdformat` in the release workflow.
+
+### Fixed
+
+- Synchronize JSONL memory writers, resolve stable IDs for legacy memories, and avoid directory reconciliation for identities without verified groups.
+- Isolate profile-rebuild session stores, serialize settings mutations, and reject enabling tools when no sandbox backend exists.
+- Improve local-request handling across GUI, Web, and A2A, and dispatch commands entered at the instruction-file prompt correctly.
 
 ## [0.8.31] - 2026-12-20
 
