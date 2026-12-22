@@ -21,13 +21,17 @@ import re
 import threading
 from typing import Any
 
+from .provider_usage import context_after_response
+
 _NON_ASCII_RE = re.compile(r"[^\x00-\x7f]")
 _ASCII_TOKENS_PER_CHAR = 0.3
 _NON_ASCII_TOKENS_PER_CHAR = 0.9
 # Vision models bill an image by its size, not by its encoded bytes.
 _IMAGE_TOKENS = 1500
 _DATA_URL_PREFIX = "data:"
-_LONG_BASE64_RE = re.compile(r"[A-Za-z0-9+/=\s]{2000,}")
+# Fields that carry encoded files; the same characters elsewhere are text.
+_BINARY_FIELDS = frozenset({"data", "b64_json", "file_data"})
+_LONG_BASE64_RE = re.compile(r"[A-Za-z0-9+/=_-]{2000,}")
 _TOTAL_KEYS = ("input_tokens", "cache_read_input_tokens", "output_tokens")
 
 # Tools the provider runs itself. The model may run several times inside one
@@ -51,14 +55,22 @@ def estimate_added_tokens(value: Any) -> int:
     while stack:
         item = stack.pop()
         if isinstance(item, str):
-            if item.startswith(_DATA_URL_PREFIX) or _LONG_BASE64_RE.fullmatch(item):
+            if item.startswith(_DATA_URL_PREFIX):
                 images += 1
                 continue
             other = len(_NON_ASCII_RE.findall(item))
             other_chars += other
             ascii_chars += len(item) - other
         elif isinstance(item, Mapping):
-            stack.extend(item.values())
+            for key, field in item.items():
+                if (
+                    key in _BINARY_FIELDS
+                    and isinstance(field, str)
+                    and _LONG_BASE64_RE.fullmatch(field)
+                ):
+                    images += 1
+                else:
+                    stack.append(field)
         elif isinstance(item, (list, tuple)):
             stack.extend(item)
     return round(
@@ -135,7 +147,7 @@ class TokenLedger:
         """Book one response. *messages* already contains its reply."""
         counts = {
             key: value
-            for key in (*_TOTAL_KEYS, "context_input_tokens", "reasoning_output_tokens")
+            for key in _TOTAL_KEYS
             if type(value := usage.get(key)) is int and value >= 0
         }
         with self._lock:
@@ -157,21 +169,14 @@ class TokenLedger:
             if reply_index is None:
                 return
             reply = messages[reply_index]
-            prompt = counts.get("context_input_tokens")
-            if prompt is None and not (
-                ran_hosted_tools(output_items) or _message_ran_hosted_tools(reply)
+            tokens = context_after_response(usage)
+            if tokens is None or (
+                "context_tokens" not in usage
+                and (ran_hosted_tools(output_items) or _message_ran_hosted_tools(reply))
             ):
-                prompt = counts.get("input_tokens")
-            if prompt is None:
-                # Not a trustworthy prompt size: keep the older balance.
+                # Not a trustworthy size: keep the older balance.
                 return
-            # The reply becomes input next time; its reasoning does not.
-            answer = max(
-                0,
-                counts.get("output_tokens", 0)
-                - counts.get("reasoning_output_tokens", 0),
-            )
-            self._balance = _Balance(prompt + answer, model, reply_index + 1, reply)
+            self._balance = _Balance(tokens, model, reply_index + 1, reply)
 
     def context(
         self,

@@ -286,6 +286,7 @@ def test_gemini_reasoning_and_cache_are_non_additive_subsets() -> None:
         "output_tokens_delta": 20,
         "total_tokens_delta": 120,
         "cache_read_input_tokens_delta": 30,
+        "reasoning_output_tokens_delta": 15,
     }
 
 

@@ -9,7 +9,10 @@ import pytest
 import uagent.core as core
 from uagent import llm_message_helpers
 from uagent.core_impl import display
-from uagent.runtime.provider_usage import anthropic_usage_to_dict
+from uagent.runtime.provider_usage import (
+    add_side_request_usage,
+    anthropic_usage_to_dict,
+)
 from uagent.runtime.token_ledger import TokenLedger, estimate_added_tokens
 from uagent.util_cmd_session import _handle_cmd_tokens
 
@@ -110,23 +113,25 @@ def test_claude_tool_search_uses_the_last_model_run_as_the_context():
                     "type": "message",
                     "input_tokens": 100,
                     "cache_read_input_tokens": 4_000,
+                    "output_tokens": 40,
                 },
                 {
                     "type": "message",
                     "input_tokens": 200,
                     "cache_read_input_tokens": 5_000,
+                    "output_tokens": 20,
                 },
             ],
         }
     )
     assert usage["input_tokens"] == 9_300
-    assert usage["context_input_tokens"] == 5_200
+    assert usage["context_tokens"] == 5_220
 
     ledger = TokenLedger()
     messages = _history("a")
     ledger.record(usage, messages, model=MODEL)
     full, _narrow = ledger.lines(messages, model=MODEL)
-    assert full == "ctx 5,260 | Session: in 9,300 / cached 9,000 / out 60"
+    assert full == "ctx 5,220 | Session: in 9,300 / cached 9,000 / out 60"
 
 
 @pytest.mark.parametrize("where", ["message", "output_items"])
@@ -161,9 +166,32 @@ def test_client_executed_tool_search_is_a_normal_response():
     assert ledger.context(messages, model=MODEL).measured is True
 
 
-def test_image_data_is_not_counted_as_text():
-    image = {"url": "data:image/png;base64," + "A" * 400_000}
-    assert estimate_added_tokens([{"content": [image]}]) < 2_000
+def test_compaction_requests_do_not_grow_the_context():
+    usage = add_side_request_usage(
+        {"input_tokens": 100, "output_tokens": 10},
+        {"input_tokens": 5_000, "output_tokens": 200},
+    )
+    ledger = TokenLedger()
+    messages = _history("a")
+    ledger.record(usage, messages, model=MODEL)
+    full, _narrow = ledger.lines(messages, model=MODEL)
+    assert full == "ctx 110 | Session: in 5,100 / out 210"
+
+
+@pytest.mark.parametrize(
+    "part",
+    [
+        {"image_url": {"url": "data:image/png;base64," + "A" * 400_000}},
+        {"source": {"type": "base64", "data": "A" * 400_000}},
+    ],
+)
+def test_image_data_is_not_counted_as_text(part):
+    assert estimate_added_tokens([{"content": [part]}]) < 2_000
+
+
+@pytest.mark.parametrize("text", ["hello world " * 10_000, "a" * 120_000])
+def test_long_plain_text_is_not_mistaken_for_an_image(text):
+    assert estimate_added_tokens([{"role": "tool", "content": text}]) > 30_000
 
 
 @pytest.fixture

@@ -585,8 +585,8 @@ def record_run_usage(usage_delta: Any) -> None:
         if not isinstance(value, int) or isinstance(value, bool) or value < 0:
             continue
         field_name = key[: -len("_delta")]
-        if field_name == "context_input_tokens":
-            # The size of one prompt, not consumption: never add it up.
+        if field_name == "context_tokens":
+            # The size of the conversation, not consumption: never add it up.
             continue
         scope.usage_totals[field_name] = scope.usage_totals.get(field_name, 0) + value
 

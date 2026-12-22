@@ -133,7 +133,10 @@ def test_fresh_core_restore_rejects_late_mcp_response_after_host_cancel(
         payload = json.loads(out)
 
         assert payload["ok"] is False
-        assert payload["error"]["code"] == "MCP_STALE"
+        # The interrupt lands on the session pool's worker thread, so the wait
+        # may notice it before or after the response. Both discard the result.
+        assert payload["error"]["code"] in {"MCP_STALE", "MCP_CANCELLED"}
+        assert "LATE_AFTER_RESTORE" not in out
         assert core.mcp_request_generation == 9
         persisted = store.get_agent_state(session.session_id)
 

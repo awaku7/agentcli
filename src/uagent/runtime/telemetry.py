@@ -14,7 +14,7 @@ _TOKEN_FIELDS = (
     "cache_read_input_tokens",
     "cache_write_input_tokens",
     "reasoning_output_tokens",
-    "context_input_tokens",
+    "context_tokens",
 )
 
 

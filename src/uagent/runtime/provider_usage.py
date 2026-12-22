@@ -8,9 +8,9 @@ include. The functions here return the same keys for all of them:
 - ``output_tokens``: the whole output, reasoning included
 - ``reasoning_output_tokens``: subset of it
 - ``total_tokens``: input plus output
-- ``context_input_tokens``: only when ``input_tokens`` adds up several model
-  calls or orchestration work, so it is larger than the prompt. This is the
-  prompt of the last call, which is what fills the context window.
+- ``context_tokens``: only when the counts above add up several model calls or
+  orchestration work. This is the last call's prompt plus its answer, which is
+  what fills the context window after the response.
 
 Counts are only ever read, never estimated: an absent or implausible count
 stays absent.
@@ -198,8 +198,8 @@ def sakana_responses_usage_to_dict(usage: Any) -> dict[str, int]:
         return result
     result["input_tokens"] = prompt + more_input
     result["output_tokens"] = completion + more_output
-    if more_input:
-        result["context_input_tokens"] = prompt
+    if more_input or more_output:
+        result["context_tokens"] = prompt + completion
     more_cached = _read(
         usage, ("input_tokens_details", "orchestration_input_cached_tokens")
     )
@@ -243,7 +243,7 @@ def openai_compatible_usage_to_dict(
         ("input_tokens", shape["input"]),
         ("output_tokens", shape["output"]),
         ("total_tokens", "total_tokens"),
-        ("context_input_tokens", "context_input_tokens"),
+        ("context_tokens", "context_tokens"),
     ):
         value = usage_field(usage, source)
         if _valid(value):
@@ -290,8 +290,8 @@ def anthropic_usage_to_dict(usage: Any) -> dict[str, int]:
 
     When server-side tools (tool search, web search) make the model run
     several times inside one response, the top-level counts add those runs
-    up. ``usage.iterations`` lists them, and the last model run is the
-    prompt that actually filled the context window.
+    up. ``usage.iterations`` lists them, and the last model run is what
+    actually fills the context window.
     """
     if usage is None:
         return {}
@@ -314,8 +314,9 @@ def anthropic_usage_to_dict(usage: Any) -> dict[str, int]:
             if usage_field(item, "type") not in (None, "message"):
                 continue
             context, _parts = _claude_input(item)
-            if context is not None:
-                result["context_input_tokens"] = context
+            answer = usage_field(item, "output_tokens")
+            if context is not None and _valid(answer):
+                result["context_tokens"] = context + answer
             break
     return _add_total(result)
 
@@ -418,21 +419,38 @@ def converse_usage_to_dict(usage: Any) -> dict[str, int]:
 # -- Combining requests ------------------------------------------------------
 
 
+def context_after_response(usage: Mapping[str, Any]) -> int | None:
+    """Context size once a response was added, from its normalized usage.
+
+    The answer becomes input next time; its reasoning does not.
+    """
+    if _valid(usage.get("context_tokens")):
+        return usage["context_tokens"]
+    prompt = usage.get("input_tokens")
+    if not _valid(prompt):
+        return None
+    counts = [
+        value if _valid(value := usage.get(key)) else 0
+        for key in ("output_tokens", "reasoning_output_tokens")
+    ]
+    return prompt + max(0, counts[0] - counts[1])
+
+
 def add_side_request_usage(
     usage: dict[str, Any], extra: Mapping[str, Any] | None
 ) -> dict[str, Any]:
     """Add a compaction request's usage to the turn it was made for.
 
-    It is billed like any other request, but its prompt is not part of the
-    turn's context, so the turn's own prompt size is kept separately.
+    It is billed like any other request, but neither its prompt nor its
+    summary adds to the turn's context, so the turn's own size is kept.
     """
     if not extra:
         return usage
     merged = dict(usage)
     if "input_tokens" in usage:
-        merged.setdefault("context_input_tokens", usage["input_tokens"])
+        merged.setdefault("context_tokens", context_after_response(usage))
     for key, value in extra.items():
-        if type(value) is int and key != "context_input_tokens":
+        if type(value) is int and key != "context_tokens":
             merged[key] = int(merged.get(key, 0) or 0) + value
     return merged
 
@@ -440,6 +458,7 @@ def add_side_request_usage(
 __all__ = [
     "add_side_request_usage",
     "anthropic_usage_to_dict",
+    "context_after_response",
     "converse_usage_to_dict",
     "deepseek_chat_usage_to_dict",
     "gemini_interactions_usage_to_dict",

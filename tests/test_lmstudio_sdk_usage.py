@@ -111,11 +111,11 @@ def test_act_collects_all_completed_rounds_without_partial_totals(
             "prompt_tokens": 30,
             "completion_tokens": 10,
             "total_tokens": 40,
-            # The context is the last prediction's prompt, not the sum.
-            "context_input_tokens": 20,
+            # The context is the last prediction's size, not the sum.
+            "context_tokens": 27,
         }
     elif kind == "partial":
-        assert measured == {"prompt_tokens": 30, "context_input_tokens": 20}
+        assert measured == {"prompt_tokens": 30, "context_tokens": 20}
     else:
         assert measured == {}
 
