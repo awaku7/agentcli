@@ -17,6 +17,7 @@ from uagent.tools.context import ToolCallbacks, get_callbacks, init_callbacks
 from uagent.tools.safe_exec_ops import (
     ExecOutputBuffer,
     SubprocessInterrupted,
+    _process_group_live_state,
     run_interruptible,
 )
 
@@ -307,6 +308,110 @@ def test_background_poll_preserves_split_multibyte_characters(tmp_path):
     assert done["stderr"] == "é\n"
 
 
+def test_background_poll_keeps_decoder_until_descendant_stream_eof():
+    # The entry finishes when the main process exits, but a
+    # descendant holding the pipe can still write afterwards.  A
+    # multibyte character it splits across two polls after that
+    # point must survive: the terminal status alone must not flush
+    # the incremental decoder, only the stream's EOF may.
+    grandchild = (
+        "import os, time; time.sleep(3); os.write(1, b'\\xe2');"
+        " time.sleep(2); os.write(1, b'\\x82\\xac\\n')"
+    )
+    code = (
+        "import subprocess, sys;"
+        f" subprocess.Popen([sys.executable, '-c', {grandchild!r}]);"
+        " print('main', flush=True)"
+    )
+    entry = exec_background.start_background(
+        {
+            "args": _py(code),
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.PIPE,
+        },
+        tool="cmd_exec_json",
+        label="descendant-split-multibyte",
+        output_encoding="utf-8",
+    )
+    try:
+        done = exec_background.poll_exec(entry.exec_id, wait_ms=10000)
+        assert done is not None and done["status"] == "finished"
+        assert done["stdout"] == "main\n"
+
+        deadline = time.monotonic() + 10
+        while entry.streamed.buffer.total("stdout") <= len("main\n"):
+            assert time.monotonic() < deadline, "first byte never arrived"
+            time.sleep(0.02)
+        first = exec_background.poll_exec(entry.exec_id, wait_ms=0)
+        assert first is not None and first["status"] == "finished"
+        assert first["stdout"] == "", "incomplete byte was flushed at completion"
+
+        deadline = time.monotonic() + 10
+        rest = ""
+        while time.monotonic() < deadline:
+            snap = exec_background.poll_exec(entry.exec_id, wait_ms=0)
+            assert snap is not None
+            rest += snap["stdout"]
+            if "€" in rest:
+                break
+            time.sleep(0.1)
+        assert first["stdout"] + rest == "€\n"
+    finally:
+        entry.streamed.terminate_tree()
+
+
+def test_background_poll_checks_stream_eof_before_snapshot():
+    # Controlled interleaving of the race Codex found: the reader
+    # appends the rest of a split character and reaches EOF after
+    # this poll's delta snapshot but before a later EOF check.
+    # Sampling EOF after the delta would flush the decoder on the
+    # partial snapshot and corrupt the character; sampling it
+    # before the delta defers the flush to the next poll, whose
+    # delta includes every byte through EOF.
+    class RaceBuffer(ExecOutputBuffer):
+        def __init__(self):
+            super().__init__(empty=b"")
+            self.raced = False
+            self.eof_stdout = False
+
+        def delta(self, stream, cursor):
+            result = super().delta(stream, cursor)
+            if stream == "stdout" and not self.raced:
+                self.raced = True
+                self.append("stdout", b"\x82\xac")
+                self.eof_stdout = True
+            return result
+
+    buffer = RaceBuffer()
+    buffer.append("stdout", b"\xe2")
+
+    class FakeStreamed:
+        def __init__(self, buf):
+            self.buffer = buf
+
+        def stream_at_eof(self, name):
+            return self.buffer.eof_stdout if name == "stdout" else True
+
+    entry = exec_background.BackgroundExec(
+        exec_id="exec-race-test",
+        tool="cmd_exec_json",
+        label="race",
+        streamed=FakeStreamed(buffer),  # type: ignore[arg-type]
+        started_monotonic=time.monotonic(),
+        status="finished",
+        returncode=0,
+        output_encoding="utf-8",
+    )
+    with exec_background._REGISTRY_LOCK:
+        exec_background._REGISTRY[entry.exec_id] = entry
+
+    first = exec_background.poll_exec(entry.exec_id, wait_ms=0)
+    assert first is not None and first["stdout"] == ""
+    second = exec_background.poll_exec(entry.exec_id, wait_ms=0)
+    assert second is not None and second["stdout"] == "€"
+
+
 def test_background_poll_flushes_incomplete_trailing_bytes():
     # Output that genuinely ends mid-character surfaces as one
     # replacement character in the terminal snapshot, not silence.
@@ -367,6 +472,213 @@ def test_exec_kill_stops_the_whole_tree(tmp_path):
     assert status is not None and status["status"] == "killed"
     time.sleep(2.5)
     assert not marker.exists(), "grandchild survived the tree kill"
+
+
+def test_exec_kill_after_completion_stops_descendant(tmp_path):
+    # The main process exits and the entry finishes, but a
+    # descendant holding the pipes is still alive in the recorded
+    # process group.  exec_kill on the finished entry must still
+    # stop that descendant.
+    marker = tmp_path / "descendant-alive.txt"
+    grandchild = "import time; time.sleep(4); open(%r, 'w').write('x')" % str(marker)
+    code = (
+        "import subprocess, sys;"
+        " subprocess.Popen([sys.executable, '-c', %r]);"
+        " print('main-done', flush=True)" % grandchild
+    )
+    entry = _start(code)
+    assert entry.process_group is not None
+    done = exec_background.poll_exec(entry.exec_id, wait_ms=10000)
+    assert done is not None and done["status"] == "finished"
+    assert done["returncode"] == 0
+
+    killed = exec_background.kill_exec(entry.exec_id)
+    assert killed is not None
+    # The main result is unchanged; only the descendant is stopped.
+    assert killed.status == "finished"
+    assert killed.returncode == 0
+    time.sleep(3)
+    assert not marker.exists(), "descendant survived kill after completion"
+
+
+def test_kill_all_after_completion_stops_descendant(tmp_path):
+    # Same held-pipe descendant, cleaned up by the host-exit path:
+    # kill_all_background must stop it even though the entry is
+    # already finished.
+    marker = tmp_path / "descendant-alive-all.txt"
+    grandchild = "import time; time.sleep(4); open(%r, 'w').write('x')" % str(marker)
+    code = (
+        "import subprocess, sys;"
+        " subprocess.Popen([sys.executable, '-c', %r]);"
+        " print('main-done', flush=True)" % grandchild
+    )
+    entry = _start(code)
+    done = exec_background.poll_exec(entry.exec_id, wait_ms=10000)
+    assert done is not None and done["status"] == "finished"
+
+    exec_background.kill_all_background()
+    time.sleep(3)
+    assert not marker.exists(), "descendant survived kill_all after completion"
+
+
+def test_kill_after_completion_skips_group_that_is_gone(monkeypatch):
+    # Regression: a finished entry whose descendants have all
+    # exited must not have its recorded process group signalled by
+    # exec_kill or host-exit cleanup.  The numeric group id can be
+    # reused by an unrelated process group in a long-lived host, so
+    # cleanup ownership is retired once the original group is gone.
+    import os
+
+    if os.name == "nt":
+        pytest.skip("process-group retirement is POSIX-only")
+    attempts: list[tuple[int, int]] = []
+    real_killpg = os.killpg
+
+    def spy_killpg(pgid, sig):
+        if sig != 0:
+            attempts.append((pgid, sig))
+        return real_killpg(pgid, sig)
+
+    entry = _start("print('done', flush=True)")
+    done = exec_background.poll_exec(entry.exec_id, wait_ms=10000)
+    assert done is not None and done["status"] == "finished"
+    pgid = entry.process_group
+    assert pgid is not None
+    assert entry.streamed.descendants_may_be_alive() is False
+
+    monkeypatch.setattr(os, "killpg", spy_killpg)
+    killed = exec_background.kill_exec(entry.exec_id)
+    assert killed is not None and killed.status == "finished"
+    assert attempts == [], "kill_exec signalled a group that is gone"
+    # Ownership retired: the recorded group is forgotten, so a
+    # later cleanup cannot signal a reused id either.
+    assert entry.streamed.process_group is None
+
+    entry2 = _start("print('done2', flush=True)")
+    done2 = exec_background.poll_exec(entry2.exec_id, wait_ms=10000)
+    assert done2 is not None and done2["status"] == "finished"
+    attempts.clear()
+    exec_background.kill_all_background()
+    assert attempts == [], "kill_all signalled a group that is gone"
+    assert entry2.streamed.process_group is None
+
+
+def test_finished_entry_with_live_descendant_survives_pruning(tmp_path):
+    # A finished entry whose descendant is still alive must not be
+    # pruned when the finished-entry limit is exceeded: pruning
+    # would drop the recorded process group, leaving the descendant
+    # unstoppable by both exec_kill and host-exit cleanup.
+    marker = tmp_path / "descendant-pruned.txt"
+    grandchild = "import time; time.sleep(6); open(%r, 'w').write('x')" % str(marker)
+    code = (
+        "import subprocess, sys;"
+        " subprocess.Popen([sys.executable, '-c', %r]);"
+        " print('main-done', flush=True)" % grandchild
+    )
+    entry = _start(code)
+    done = exec_background.poll_exec(entry.exec_id, wait_ms=10000)
+    assert done is not None and done["status"] == "finished"
+
+    # Push the registry past the finished-entry limit; each filler
+    # registration prunes the oldest finished entries.
+    for _ in range(exec_background._MAX_FINISHED_KEPT + 2):
+        filler = _start("print('filler', flush=True)")
+        filled = exec_background.poll_exec(filler.exec_id, wait_ms=10000)
+        assert filled is not None and filled["status"] == "finished"
+
+    assert exec_background.get_exec(entry.exec_id) is not None
+    killed = exec_background.kill_exec(entry.exec_id)
+    assert killed is not None
+    time.sleep(4.5)
+    assert not marker.exists(), "descendant survived kill after pruning pressure"
+
+
+def _fake_stat(proc_root, pid: int, state: str, pgid: int) -> None:
+    proc_dir = proc_root / str(pid)
+    proc_dir.mkdir()
+    (proc_dir / "stat").write_text(
+        f"{pid} (fake comm) {state} 1 {pgid} {pgid} 0 -1 0 0 0 0\n"
+    )
+
+
+def test_process_group_live_state_distinguishes_zombies(tmp_path):
+    # A group whose only members are zombies has no running member:
+    # killpg(pgid, 0) would still report it as alive, so the /proc
+    # scan is what lets a finished entry be pruned on hosts whose
+    # init does not reap orphaned descendants.
+    proc_root = tmp_path / "proc"
+    proc_root.mkdir()
+    _fake_stat(proc_root, 101, "Z", 4242)
+    _fake_stat(proc_root, 102, "S", 7777)
+    assert _process_group_live_state(4242, str(proc_root)) is False
+    assert _process_group_live_state(7777, str(proc_root)) is True
+    assert _process_group_live_state(9999, str(proc_root)) is False
+    _fake_stat(proc_root, 103, "R", 4242)
+    assert _process_group_live_state(4242, str(proc_root)) is True
+    assert _process_group_live_state(4242, str(tmp_path / "missing")) is None
+
+
+def test_finished_entry_with_zombie_only_descendant_is_pruned(tmp_path):
+    # Regression (Linux): the descendant exits at once and, with the
+    # test process as subreaper, stays an unreaped zombie in the
+    # recorded process group after the main process finishes.  The
+    # entry must not be treated as owning a live descendant forever:
+    # it is pruned once the finished-entry limit is exceeded.
+    import ctypes
+    import os
+
+    if os.name == "nt" or not os.path.isdir("/proc"):
+        pytest.skip("zombie process groups need Linux /proc")
+    libc = ctypes.CDLL("libc.so.6", use_errno=True)
+    PR_SET_CHILD_SUBREAPER = 36
+    if libc.prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) != 0:
+        pytest.skip("cannot become a child subreaper")
+    grandchild_pid_file = tmp_path / "grandchild.pid"
+    grandchild_pid = None
+    try:
+        grandchild = "import os; open(%r, 'w').write(str(os.getpid()))" % str(
+            grandchild_pid_file
+        )
+        code = (
+            "import subprocess, sys;"
+            " subprocess.Popen([sys.executable, '-c', %r]);"
+            " print('main-done', flush=True)" % grandchild
+        )
+        entry = _start(code)
+        done = exec_background.poll_exec(entry.exec_id, wait_ms=10000)
+        assert done is not None and done["status"] == "finished"
+
+        # Wait for the orphaned grandchild to show up as a zombie
+        # under this process (it is never wait()ed for here).
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            if grandchild_pid is None and grandchild_pid_file.exists():
+                grandchild_pid = int(grandchild_pid_file.read_text())
+            if grandchild_pid is not None:
+                try:
+                    raw = open(f"/proc/{grandchild_pid}/stat", "rb").read().decode()
+                except OSError:
+                    raw = ""
+                fields = raw[raw.rfind(")") + 2 :].split() if raw else []
+                if fields and fields[0] == "Z":
+                    break
+            time.sleep(0.05)
+        else:
+            pytest.fail("orphaned descendant did not become a zombie")
+        assert entry.streamed.descendants_may_be_alive() is False
+
+        for _ in range(exec_background._MAX_FINISHED_KEPT + 2):
+            filler = _start("print('filler', flush=True)")
+            filled = exec_background.poll_exec(filler.exec_id, wait_ms=10000)
+            assert filled is not None and filled["status"] == "finished"
+        assert exec_background.get_exec(entry.exec_id) is None
+    finally:
+        libc.prctl(PR_SET_CHILD_SUBREAPER, 0, 0, 0, 0)
+        if grandchild_pid is not None:
+            try:
+                os.waitpid(grandchild_pid, 0)
+            except (ChildProcessError, OSError):
+                pass
 
 
 def test_concurrency_cap_refuses_the_fifth_start():
@@ -659,20 +971,72 @@ def test_foreground_timeout_applies_while_descendant_holds_pipe():
     assert time.monotonic() - started < 2.5
 
 
-def test_background_completion_waits_for_descendant_output():
-    # Same held-pipe setup, in the background: completion means the
-    # readers drained to EOF, not just that the child exited.  The
-    # descendant outlives the old 5s reader-join timeout, and its
-    # output must still arrive before the entry reports finished.
-    grandchild = "import time; time.sleep(6); print('descendant', flush=True)"
+def test_background_completion_on_process_exit_still_collects_descendant_output():
+    # Same held-pipe setup, in the background: completion is decided
+    # by the main process exiting, not by pipe EOF, so the entry
+    # reports finished promptly even though the descendant holds the
+    # pipe for seconds more.  The descendant's later output still
+    # lands in the buffer, and a later exec_poll delivers it.
+    grandchild = "import time; time.sleep(4); print('descendant', flush=True)"
     code = (
         "import subprocess, sys;"
         f" subprocess.Popen([sys.executable, '-c', {grandchild!r}])"
     )
     entry = _start(code)
+    started = time.monotonic()
     done = exec_background.poll_exec(entry.exec_id, wait_ms=15000)
     assert done is not None and done["status"] == "finished"
-    assert "descendant" in done["stdout"]
+    assert done["returncode"] == 0
+    assert time.monotonic() - started < 4, "completion waited for the descendant"
+    assert "descendant" not in done["stdout"]
+
+    deadline = time.monotonic() + 10
+    later = ""
+    while time.monotonic() < deadline:
+        snap = exec_background.poll_exec(entry.exec_id, wait_ms=0)
+        assert snap is not None
+        later += snap["stdout"]
+        if "descendant" in later:
+            break
+        time.sleep(0.1)
+    assert "descendant" in later
+
+
+def test_background_exec_completes_when_descendant_holds_pipes():
+    # Regression: the main process exits at once, but a descendant
+    # inherits stdout and holds the pipe open for 30s.  The entry
+    # must still complete on the main process's exit -- status
+    # finished, slot freed, completion notice queued -- instead of
+    # staying "running" until exec_kill.
+    notices: queue.Queue = queue.Queue()
+    init_callbacks(ToolCallbacks(event_queue=notices))
+    grandchild = "import time; time.sleep(30)"
+    code = (
+        "import subprocess, sys;"
+        f" subprocess.Popen([sys.executable, '-c', {grandchild!r}]);"
+        " print('main-done', flush=True)"
+    )
+    entry = _start(code)
+    try:
+        assert exec_background.running_count() == 1
+        deadline = time.monotonic() + 10
+        done = None
+        seen = ""
+        while time.monotonic() < deadline:
+            done = exec_background.poll_exec(entry.exec_id, wait_ms=500)
+            assert done is not None
+            seen += done["stdout"]
+            if done["status"] != "running":
+                break
+        assert done is not None and done["status"] == "finished"
+        assert done["returncode"] == 0
+        assert "main-done" in seen
+        assert exec_background.running_count() == 0
+        notice = notices.get(timeout=5)["notice"]
+        assert notice["exec_id"] == entry.exec_id
+        assert notice["state"] == "completed"
+    finally:
+        entry.streamed.terminate_tree()
 
 
 def test_progress_settings_disables_auto_slice_without_notice_consumer():

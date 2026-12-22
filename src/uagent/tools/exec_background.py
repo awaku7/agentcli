@@ -81,6 +81,10 @@ class BackgroundExec:
     # of delivering it to a different conversation.  None when the
     # host never bound a session (tests, embedded use).
     session_id: Optional[str] = None
+    # Process group recorded when the exec started, so descendants
+    # can be stopped even after the main process exits and the entry
+    # is finished (see StreamedProcess.process_group).
+    process_group: Optional[int] = None
     status: str = "running"  # running | finished | killed
     returncode: Optional[int] = None
     stdout_cursor: int = 0
@@ -146,7 +150,7 @@ class BackgroundExec:
         characters.  A per-stream incremental decoder retains the
         incomplete trailing bytes until the next delta and flushes
         them (as a replacement for genuinely incomplete output) when
-        ``final`` is set at completion.  Text-mode values are already
+        ``final`` is set once the stream reaches EOF.  Text-mode values are already
         str and pass through.  Callers must hold ``self.lock`` (or
         otherwise guarantee no concurrent poll of this entry).
 
@@ -340,6 +344,7 @@ def register(
             streamed=streamed,
             started_monotonic=time.monotonic(),
             session_id=_current_session_id(),
+            process_group=getattr(streamed, "process_group", None),
             on_finish=on_finish,
             stdout_cursor=int(stdout_cursor),
             stderr_cursor=int(stderr_cursor),
@@ -366,8 +371,24 @@ def register(
 def _prune_finished_locked() -> None:
     finished = [eid for eid, entry in _REGISTRY.items() if entry.status != "running"]
     excess = len(finished) - _MAX_FINISHED_KEPT
-    for exec_id in finished[: max(0, excess)]:
+    for exec_id in finished:
+        if excess <= 0:
+            break
+        entry = _REGISTRY[exec_id]
+        check = getattr(entry.streamed, "descendants_may_be_alive", None)
+        if callable(check):
+            try:
+                if check():
+                    # A descendant may still run in the recorded
+                    # process group; pruning now would drop the only
+                    # handle exec_kill and host-exit cleanup have for
+                    # stopping it.  Keep the entry until its
+                    # descendants are gone, even past the kept limit.
+                    continue
+            except Exception:
+                pass
         _REGISTRY.pop(exec_id, None)
+        excess -= 1
 
 
 def start_background(
@@ -491,9 +512,19 @@ def poll_exec(exec_id: str, wait_ms: int = 0) -> Optional[dict[str, Any]]:
     if entry.status == "running" and wait_ms and int(wait_ms) > 0:
         entry.finished_event.wait(timeout=min(int(wait_ms), 300_000) / 1000.0)
     with entry.lock:
+        # Each stream's EOF must be sampled before its delta: a
+        # reader that appends the rest of a split character and
+        # reaches EOF between the delta and a later EOF check would
+        # make this poll flush the decoder on a snapshot that does
+        # not yet include those bytes, corrupting the character.
+        # Sampling first is safe the other way: an EOF that arrives
+        # after the sample only defers the flush to the next poll,
+        # whose delta then includes every byte through EOF.
+        out_eof = entry.streamed.stream_at_eof("stdout")
         out, out_cursor, out_truncated = entry.streamed.buffer.delta(
             "stdout", entry.stdout_cursor
         )
+        err_eof = entry.streamed.stream_at_eof("stderr")
         err, err_cursor, err_truncated = entry.streamed.buffer.delta(
             "stderr", entry.stderr_cursor
         )
@@ -511,18 +542,23 @@ def poll_exec(exec_id: str, wait_ms: int = 0) -> Optional[dict[str, Any]]:
             # Binary-mode captures are decoded with the entry's
             # selected encoding here, so callers always get text.
             # Per-stream incremental decoding keeps a multibyte
-            # character split across two polls intact; the terminal
-            # snapshot flushes any incomplete trailing sequence.
+            # character split across two polls intact; a snapshot
+            # flushes any incomplete trailing sequence only once
+            # that stream reaches EOF.  The entry finishing is not
+            # EOF: a descendant that inherited the pipe can still
+            # write after the main process exits, so flushing on
+            # the terminal status alone would corrupt a character
+            # the descendant splits across two later polls.
             "stdout": entry.decode_stream(
                 "stdout",
                 out,
-                final=entry.status != "running",
+                final=entry.status != "running" and out_eof,
                 truncated=out_truncated,
             ),
             "stderr": entry.decode_stream(
                 "stderr",
                 err,
-                final=entry.status != "running",
+                final=entry.status != "running" and err_eof,
                 truncated=err_truncated,
             ),
             "stdout_truncated": out_truncated,
@@ -531,18 +567,54 @@ def poll_exec(exec_id: str, wait_ms: int = 0) -> Optional[dict[str, Any]]:
         }
 
 
+def _terminate_descendants(entry: BackgroundExec) -> None:
+    """Stop descendants of a finished entry via its recorded group.
+
+    Test doubles and older streamed objects may not provide
+    ``terminate_descendants``; fall back to ``terminate_tree`` and
+    stay silent when neither is available (e.g. a fake streamed
+    object used only for polling).
+    """
+    streamed = entry.streamed
+    # Keep the entry's recorded group in step with the streamed
+    # process if it was constructed without one.
+    if entry.process_group is None:
+        entry.process_group = getattr(streamed, "process_group", None)
+    fn = getattr(streamed, "terminate_descendants", None)
+    if callable(fn):
+        fn()
+        return
+    fn = getattr(streamed, "terminate_tree", None)
+    if callable(fn):
+        fn()
+
+
 def kill_exec(exec_id: str) -> Optional[BackgroundExec]:
-    """Stop one background exec's whole process tree (no-op if done)."""
+    """Stop one background exec's whole process tree.
+
+    For an entry that already finished, the main process is gone
+    but a descendant in the recorded process group (e.g. one
+    holding the output pipes) is still stopped; the entry's
+    status and returncode keep the main process's result.
+    """
     entry = get_exec(exec_id)
     if entry is None:
         return None
     with entry.lock:
         if entry.status != "running":
-            return entry
-        # Mark first: the monitor thread flips "running" to
-        # "finished" when the process dies, and a kill must win
-        # that race so the entry keeps its "killed" status.
-        entry.status = "killed"
+            was_running = False
+        else:
+            # Mark first: the monitor thread flips "running" to
+            # "finished" when the process dies, and a kill must win
+            # that race so the entry keeps its "killed" status.
+            entry.status = "killed"
+            was_running = True
+    if not was_running:
+        try:
+            _terminate_descendants(entry)
+        except Exception:
+            pass
+        return entry
     entry.streamed.terminate_tree()
     with entry.lock:
         entry.returncode = entry.streamed.proc.returncode
@@ -551,12 +623,16 @@ def kill_exec(exec_id: str) -> Optional[BackgroundExec]:
 
 
 def kill_all_background() -> None:
-    """Kill every still-running background exec (process-exit path)."""
+    """Kill every background exec, including finished entries'
+    descendants (process-exit path)."""
     with _REGISTRY_LOCK:
-        entries = [entry for entry in _REGISTRY.values() if entry.status == "running"]
+        entries = list(_REGISTRY.values())
     for entry in entries:
         try:
-            entry.streamed.terminate_tree()
+            if entry.status == "running":
+                entry.streamed.terminate_tree()
+            else:
+                _terminate_descendants(entry)
         except Exception:
             pass
 

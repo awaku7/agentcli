@@ -73,6 +73,116 @@ def _interrupt_requested() -> bool:
         return False
 
 
+def _record_process_group(proc: subprocess.Popen) -> Optional[int]:
+    """The process group to kill for ``proc``'s tree, recorded early.
+
+    Recorded while the main process is alive: after it exits,
+    ``getpgid(pid)`` no longer works, but a descendant that inherited
+    its pipes stays in this group and must remain killable.  Children
+    are started in their own session (see ``_prepare_popen_kwargs``),
+    so the group is the child's pid; on Windows the pid itself is the
+    ``taskkill /T`` tree root.  Returns None when the child shares
+    this process's group (no separate group to kill safely).
+    """
+    if os.name == "nt":
+        return proc.pid
+    try:
+        pgid = os.getpgid(proc.pid)
+    except Exception:
+        # Already exited: with start_new_session the group id is the
+        # pid, even if no member remains to look it up through.
+        return proc.pid
+    if pgid == os.getpgrp() and pgid != proc.pid:
+        return None
+    return pgid
+
+
+def _kill_recorded_group(pgid: Optional[int], proc: Optional[subprocess.Popen]) -> None:
+    """Kill the recorded process group (and reap ``proc`` if given)."""
+    try:
+        if os.name == "nt":
+            root = pgid if pgid is not None else (proc.pid if proc else None)
+            if root is not None:
+                try:
+                    subprocess.run(
+                        ["taskkill", "/PID", str(root), "/T", "/F"],
+                        stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        timeout=10,
+                    )
+                except Exception:
+                    pass
+            if proc is not None and proc.poll() is None:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+        elif pgid is not None and pgid != os.getpgrp():
+            # The recorded group is exactly the command's tree and
+            # never includes this process.
+            try:
+                os.killpg(pgid, signal.SIGKILL)
+            except Exception:
+                if proc is not None:
+                    try:
+                        proc.kill()
+                    except Exception:
+                        pass
+        elif proc is not None and proc.poll() is None:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+    finally:
+        if proc is not None:
+            try:
+                proc.wait(timeout=10)
+            except Exception:
+                pass
+
+
+def _process_group_live_state(pgid: int, proc_root: str = "/proc") -> Optional[bool]:
+    """Whether a process group has a member that is actually running.
+
+    Reads ``/proc`` (Linux): True when a member of ``pgid`` is in a
+    state other than zombie/dead, False when the group has no running
+    member -- no members at all, or only zombies left behind by an
+    init that does not reap orphans (``killpg(pgid, 0)`` reports such
+    a group as alive forever, so it cannot make this distinction).
+    None when ``/proc`` cannot be listed at all, leaving the caller
+    to fall back to ``killpg``.
+    """
+    try:
+        names = os.listdir(proc_root)
+    except OSError:
+        return None
+    for name in names:
+        if not name.isdigit():
+            continue
+        try:
+            with open(os.path.join(proc_root, name, "stat"), "rb") as fh:
+                raw = fh.read().decode("utf-8", "replace")
+        except OSError:
+            continue
+        # comm is parenthesised and may itself contain spaces or
+        # parentheses; the fields after the last ')' are state, ppid,
+        # pgrp, in that order.
+        rparen = raw.rfind(")")
+        if rparen < 0:
+            continue
+        fields = raw[rparen + 2 :].split()
+        if len(fields) < 3:
+            continue
+        try:
+            member_pgid = int(fields[2])
+        except ValueError:
+            continue
+        if member_pgid == pgid and fields[0] not in ("Z", "X"):
+            return True
+    return False
+
+
 def _terminate_process_tree(proc: subprocess.Popen) -> None:
     """Kill ``proc`` together with its descendants, then reap it.
 
@@ -82,39 +192,7 @@ def _terminate_process_tree(proc: subprocess.Popen) -> None:
     running — and keep modifying files — after the caller has already
     reported the command as cancelled.
     """
-    try:
-        if os.name == "nt":
-            try:
-                subprocess.run(
-                    ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    timeout=10,
-                )
-            except Exception:
-                pass
-            if proc.poll() is None:
-                try:
-                    proc.kill()
-                except Exception:
-                    pass
-        else:
-            # The child was started in its own session (see
-            # run_interruptible), so its process group is exactly the
-            # command's tree and never includes this process.
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except Exception:
-                try:
-                    proc.kill()
-                except Exception:
-                    pass
-    finally:
-        try:
-            proc.wait(timeout=10)
-        except Exception:
-            pass
+    _kill_recorded_group(_record_process_group(proc), proc)
 
 
 class ExecOutputBuffer:
@@ -313,8 +391,13 @@ class StreamedProcess:
     ) -> None:
         self.proc = proc
         self.buffer = buffer
+        # Recorded now, while the main process is alive, so its
+        # descendants can still be stopped after it exits (see
+        # _record_process_group).
+        self.process_group: Optional[int] = _record_process_group(proc)
         self._errors: list[BaseException] = []
         self._readers: list[threading.Thread] = []
+        self._readers_by_stream: dict[str, threading.Thread] = {}
         for stream_name in ("stdout", "stderr"):
             stream = getattr(proc, stream_name, None)
             if stream is None:
@@ -327,6 +410,7 @@ class StreamedProcess:
             )
             thread.start()
             self._readers.append(thread)
+            self._readers_by_stream[stream_name] = thread
 
     @property
     def error(self) -> Optional[BaseException]:
@@ -340,6 +424,50 @@ class StreamedProcess:
     @property
     def pid(self) -> int:
         return self.proc.pid
+
+    def stream_at_eof(self, stream_name: str) -> bool:
+        """Whether one stream's reader has drained its pipe to EOF.
+
+        The main process exiting is not EOF: a descendant that
+        inherited the pipe can still write to it, and the reader
+        thread stays alive until that pipe closes.  A stream with
+        no reader (no pipe was captured) is at EOF from the start.
+        """
+        thread = self._readers_by_stream.get(stream_name)
+        return thread is None or not thread.is_alive()
+
+    def descendants_may_be_alive(self) -> bool:
+        """Whether a descendant may still run after the main exit.
+
+        True while a reader thread is still draining (a descendant
+        holds an output pipe open) or, on POSIX, while the recorded
+        process group still has a running member.  A group whose
+        only remaining members are zombies does not count: the
+        descendants have exited, and keeping the entry for them
+        would retain it (and its capture buffers) indefinitely on
+        hosts whose init does not reap orphans.  The background
+        registry uses this to keep cleanup ownership of the group:
+        an entry pruned while a descendant lives would leave that
+        descendant with no way to be stopped.
+        """
+        if not self.stream_at_eof("stdout") or not self.stream_at_eof("stderr"):
+            return True
+        if os.name == "nt" or self.process_group is None:
+            return False
+        if self.process_group == os.getpgrp():
+            return False
+        live = _process_group_live_state(self.process_group)
+        if live is not None:
+            return live
+        try:
+            os.killpg(self.process_group, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        except OSError:
+            return False
+        return True
 
     @property
     def returncode(self) -> Optional[int]:
@@ -396,13 +524,17 @@ class StreamedProcess:
 
     def wait_until_finished(self) -> Optional[int]:
         self.proc.wait()
-        # No timeout here: completion means the readers have drained
-        # the pipes to EOF (see wait_slice).  A descendant holding a
-        # pipe open keeps this waiting -- as subprocess.run()'s
-        # communicate() would -- until its output arrives or the tree
-        # is terminated, which closes the pipes.
-        for thread in self._readers:
-            thread.join()
+        # Completion is decided by the main process exiting, not by
+        # pipe EOF: a descendant can inherit the pipes and hold them
+        # open indefinitely after the child exits, and joining the
+        # readers until EOF would keep a background entry "running"
+        # forever -- no completion, no notice, and its slot never
+        # freed.  Give the readers a short grace period to drain
+        # what the child already wrote, then finish regardless.
+        # The reader threads keep running afterwards, so output a
+        # descendant writes later still lands in the buffer, where
+        # exec_poll can pick it up.
+        self._join_readers_until(time.monotonic() + 2.0)
         return self.proc.returncode
 
     def _join_readers(self, timeout: float = 5.0) -> bool:
@@ -420,7 +552,28 @@ class StreamedProcess:
 
     def terminate_tree(self) -> None:
         """Kill the whole process tree and drain whatever it printed."""
-        _terminate_process_tree(self.proc)
+        _kill_recorded_group(self.process_group, self.proc)
+        self._join_readers()
+
+    def terminate_descendants(self) -> None:
+        """Kill the recorded process group after the main exit.
+
+        The main process has already finished, so there is nothing
+        to reap beyond what ``_kill_recorded_group`` does, but a
+        descendant in the recorded group (e.g. one holding the
+        output pipes) can still be stopped.  Reader threads are
+        joined so output written up to the kill is drained.
+
+        On POSIX the kill is sent only while a descendant may still
+        be alive: once the recorded group is gone, cleanup ownership
+        is retired (the recorded group is forgotten) instead of
+        signalling a numeric group id that may since have been
+        reused by an unrelated process group.
+        """
+        if os.name != "nt" and not self.descendants_may_be_alive():
+            self.process_group = None
+            return
+        _kill_recorded_group(self.process_group, self.proc)
         self._join_readers()
 
 

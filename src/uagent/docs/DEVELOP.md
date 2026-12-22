@@ -1179,6 +1179,18 @@ background execs keyed by `exec_id`:
   with a clear reason. Background execs are in-memory only:
   `exec_kill` or host exit stops them; a generation cancel (Esc)
   never does.
+- A background exec completes when its main process exits, not when
+  its output pipes reach EOF: a descendant that inherits the pipes
+  cannot keep the entry running, and output it writes afterwards
+  still lands in the capture buffer for `exec_poll`. The entry
+  records its process group at start, so `exec_kill` and host exit
+  can still stop such a descendant after the entry has finished.
+  A finished entry whose descendant may still be alive is kept past
+  the finished-entry retention limit, so pruning never drops that
+  cleanup handle; descendants that have exited but remain as
+  zombies do not count as alive for this retention. Once the
+  recorded group is gone, cleanup ownership is retired instead of
+  signalling a group id that may have been reused.
 - When a background exec finishes, exactly one
   `{"kind": "exec_job_notice", ...}` event is queued on the host
   event queue (the same shape as `sub_agent_job_notice`), carrying
