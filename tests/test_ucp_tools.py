@@ -1604,6 +1604,64 @@ def test_ap2_execute_handoff_does_not_point_at_checkout_complete(monkeypatch):
     assert "payment_handler_id" in tip
 
 
+def _make_ap2_mandate_jwt():
+    mandate = ucp_shared.ap2_create_payment_mandate(
+        merchant_name="Shop A",
+        merchant_url="https://shop-a.example",
+        max_amount=10000,
+        currency="USD",
+    )
+    return mandate["signed_jwt"]
+
+
+def test_ap2_execute_token_rejects_amount_over_mandate_limit():
+    result = ucp_shared.ap2_execute_token(
+        _make_ap2_mandate_jwt(),
+        "chk_1",
+        1000000,
+        "USD",
+        merchant_url="https://shop-a.example",
+    )
+    assert result["status"] == "error"
+    assert result["code"] == "amount_exceeds_mandate"
+
+
+def test_ap2_execute_token_rejects_currency_mismatch():
+    result = ucp_shared.ap2_execute_token(
+        _make_ap2_mandate_jwt(),
+        "chk_1",
+        5000,
+        "JPY",
+        merchant_url="https://shop-a.example",
+    )
+    assert result["status"] == "error"
+    assert result["code"] == "mandate_currency_mismatch"
+
+
+def test_ap2_execute_token_rejects_merchant_not_allowed():
+    result = ucp_shared.ap2_execute_token(
+        _make_ap2_mandate_jwt(),
+        "chk_1",
+        5000,
+        "USD",
+        merchant_url="https://other.example",
+    )
+    assert result["status"] == "error"
+    assert result["code"] == "merchant_not_allowed"
+
+
+def test_ap2_execute_token_within_mandate_constraints():
+    result = ucp_shared.ap2_execute_token(
+        _make_ap2_mandate_jwt(),
+        "chk_1",
+        10000,
+        "USD",
+        merchant_url="https://shop-a.example",
+    )
+    assert result["status"] == "active"
+    assert result["signed_token"]
+
+
 def test_cart_update_body_id_depends_on_negotiated_version(monkeypatch):
     # The cart id in an update body is required by the 2026-04-08
     # CartUpdateRequest and marked omit by 2026-08-25, so the tool
