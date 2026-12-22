@@ -1938,6 +1938,40 @@ def test_mcp_initialize_tolerates_method_not_found_over_http_error(monkeypatch):
         session.initialize()
 
 
+def test_mcp_http_429_json_rpc_error_preserves_rate_limit(monkeypatch):
+    # An HTTP 429 carrying a JSON-RPC error envelope keeps the
+    # REST-path rate-limit classification (recoverable, carrying the
+    # Retry-After guidance and the HTTP status), instead of being
+    # flattened to a generic MCP error.
+    import email.message
+    import io
+    from urllib.error import HTTPError
+
+    from uagent.tools import ucp_mcp
+    from uagent.tools.ucp_shared import UCPRecoverableError
+
+    hdrs = email.message.Message()
+    hdrs["Content-Type"] = "application/json"
+    hdrs["Retry-After"] = "60"
+    envelope = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {"code": -32000, "message": "Too many requests"},
+    }
+    raw = json.dumps(envelope).encode("utf-8")
+    exc = HTTPError("https://biz.example/mcp", 429, "error", hdrs, io.BytesIO(raw))
+
+    def fake_urlopen(req, timeout=None):
+        raise exc
+
+    monkeypatch.setattr(ucp_mcp, "urlopen", fake_urlopen)
+    session = ucp_mcp._McpSession("https://biz.example/mcp")
+    with pytest.raises(UCPRecoverableError) as excinfo:
+        session.initialize()
+    assert excinfo.value.status_code == 429
+    assert "60" in str(excinfo.value)
+
+
 def test_mcp_sse_event_split_across_data_lines():
     # An SSE event may split its JSON payload across several data:
     # lines; the parser must join the event's lines before decoding,
