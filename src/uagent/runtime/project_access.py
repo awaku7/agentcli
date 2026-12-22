@@ -80,6 +80,20 @@ class ProjectAccessPolicy:
         if not self.can_access(principal_id, project_id, role):
             raise MemoryAccessError("project access is not permitted")
 
+    def can_delete_project_memory(
+        self, principal_id: str, project_id: str, memory_id: str
+    ) -> bool:
+        if self.can_access(principal_id, project_id, "admin"):
+            return True
+        if not self.can_access(principal_id, project_id, "editor"):
+            return False
+        row = self._store.db.execute(
+            "SELECT owner_id FROM memories WHERE memory_id = ? "
+            "AND audience_type = 'project' AND audience_id = ? AND status = 'active'",
+            (memory_id, project_id),
+        ).fetchone()
+        return row is not None and str(row["owner_id"] or "") == principal_id
+
     def sync_directory_policy(self, identity: Any) -> None:
         """Apply and reconcile trusted directory assignments.
 
@@ -382,6 +396,10 @@ class ProjectMemoryService:
 
     def forget(self, memory_id: str, *, expected_revision: int) -> None:
         self.policy.require_access(self.principal_id, self.project_id, "editor")
+        if not self.policy.can_delete_project_memory(
+            self.principal_id, self.project_id, memory_id
+        ):
+            raise MemoryAccessError("project memory delete is not permitted")
         self.scoped.forget_audience(memory_id, expected_revision=expected_revision)
 
 

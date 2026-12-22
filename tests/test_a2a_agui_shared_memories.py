@@ -23,7 +23,7 @@ from uagent.a2a import server
 from uagent.a2a.task_store import InMemoryTaskStore
 from uagent.auth.credential_store import InMemoryCredentialStore
 from uagent.runtime.memory_store import open_memory_store
-from uagent.runtime.project_access import ProjectAccessPolicy
+from uagent.runtime.project_access import ProjectAccessPolicy, ProjectMemoryService
 from uagent.runtime.room_access import RoomAccessPolicy, RoomMemoryService
 
 # Assembled dynamically: a credential-shaped literal in this file
@@ -281,6 +281,60 @@ def test_project_stale_revision_is_a_conflict(monkeypatch, tmp_path) -> None:
     assert stale_delete.status_code == 409
     items = client.get(f"/agui/projects/{PROJECT}/memories").json()["memories"]
     assert items[0]["note"] == "version two"
+
+
+def test_project_editor_cannot_delete_another_principals_record(
+    monkeypatch, tmp_path
+) -> None:
+    _grant_membership(tmp_path)
+    _grant_membership(tmp_path, OTHER, role="editor")
+    # Seed the other principal's project record directly, through
+    # the same service the Web routes use.
+    store = open_memory_store(str(tmp_path / "memory.sqlite3"))
+    try:
+        service = ProjectMemoryService(
+            store,
+            ProjectAccessPolicy(store, admin_principals=frozenset({"root"})),
+            principal_id=OTHER,
+            project_id=PROJECT,
+        )
+        others = service.append("bob's project note")
+    finally:
+        store.close()
+    client = _serve(monkeypatch)
+
+    refused = client.request(
+        "DELETE",
+        f"/agui/projects/{PROJECT}/memories/{others['memory_id']}",
+        json={"expected_revision": others["revision"]},
+    )
+    assert refused.status_code == 403
+    assert (
+        refused.json()["error"]["message"] == "project memory delete is not permitted"
+    )
+    # The refused delete leaves the record in place.
+    listed = client.get(f"/agui/projects/{PROJECT}/memories").json()["memories"]
+    assert [item["memory_id"] for item in listed] == [others["memory_id"]]
+
+    # An editor may delete its own record.
+    own = _add_project(client, "alice's project note")
+    deleted = client.request(
+        "DELETE",
+        f"/agui/projects/{PROJECT}/memories/{own['memory_id']}",
+        json={"expected_revision": own["revision"]},
+    )
+    assert deleted.status_code == 200
+    assert deleted.json() == {"ok": True}
+
+    # A project admin may delete another principal's record.
+    _grant_membership(tmp_path, role="admin")
+    deleted = client.request(
+        "DELETE",
+        f"/agui/projects/{PROJECT}/memories/{others['memory_id']}",
+        json={"expected_revision": others["revision"]},
+    )
+    assert deleted.status_code == 200
+    assert client.get(f"/agui/projects/{PROJECT}/memories").json()["memories"] == []
 
 
 # --- room memories -----------------------------------------------------------------
