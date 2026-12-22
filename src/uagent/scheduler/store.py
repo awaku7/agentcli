@@ -5,7 +5,7 @@ import os
 import sqlite3
 import threading
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Optional
 
@@ -339,6 +339,32 @@ class SchedulerStore:
                 return False
             db.commit()
             return True
+
+    def prune_terminal_events(
+        self, retention_days: int, now: datetime | None = None
+    ) -> int:
+        """Delete delivered/invalid outbox rows older than the retention window.
+
+        Terminal rows are history only: delivery already happened (or the
+        payload was rejected as invalid), and nothing reads them back
+        except diagnostics. Pending rows are never touched here, however
+        old they are: they are the input of the explicit reclaim flow
+        that moves a dead instance's events to a new process owner.
+        A retention of 0 (or less) disables pruning.
+        """
+        days = int(retention_days)
+        if days <= 0:
+            return 0
+        cutoff = format_iso_datetime((now or utc_now()) - timedelta(days=days))
+        with _LOCK, self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            result = db.execute(
+                "DELETE FROM scheduler_events "
+                "WHERE status IN ('delivered', 'invalid') AND created_at < ?",
+                (cutoff,),
+            )
+            db.commit()
+            return max(0, int(result.rowcount))
 
     def claim_pending_events(
         self,

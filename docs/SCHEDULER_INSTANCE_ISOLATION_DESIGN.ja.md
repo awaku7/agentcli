@@ -141,12 +141,21 @@ pending eventをreclaimした場合、payloadの`owner_instance_id`を新owner�
 
 これにより、旧プロセスの残留タイマーが新しい認証コンテキストで勝手に実行されることを防ぐ。
 
+## 履歴の掃除
+
+終端状態の履歴だけは、保持期間を過ぎたら自動で掃除する。
+
+- outboxの`delivered` / `invalid`行と、run記録の終端状態（`success` / `failed` / `timeout` / `cancelled`）が対象。どちらも再実行にもreclaimにも使われない履歴であり、無制限に溜まるのを防ぐ。
+- 掃除はSchedulerServiceのpollが最大1時間に1回行う。保持期間は`UAGENT_SCHEDULER_RETENTION_DAYS`（既定30、0で無効、不正な値は30として扱う）。
+- schedule本体、pending event、`queued` / `running`のrun記録は、どれだけ古くても掃除しない。旧ownerのタイマーを引き取るか捨てるかはreclaim側の設計判断であり、掃除が先に消してしまうとreclaimの余地が無くなるためである。
+
 ## 環境変数
 
 暫定的な分離には以下を使用できる。
 
 - `UAGENT_SCHEDULES_FILE`: 明示的なScheduler DB/file path
 - `UAGENT_STATE_DIR`: state root全体の分離
+- `UAGENT_SCHEDULER_RETENTION_DAYS`: 終端履歴（delivered/invalid outbox行と終端run記録）の保持日数。既定30、0で掃除しない
 
 将来は `UAGENT_SCHEDULER_MODE=instance|shared|os` を導入する。`shared` は明示指定時のみ許可し、leaseとclaimを必須にする。
 
