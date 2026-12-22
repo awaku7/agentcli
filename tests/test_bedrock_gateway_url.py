@@ -98,10 +98,16 @@ from uagent.providers.bedrock_api_mode import normalize_gateway_base_url
             "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1/responses?x=1#frag",
             "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1",
         ),
-        # Non-official hosts are never rewritten.
+        # Non-official hosts are never rewritten, not even their
+        # query string: a proxy may carry authentication or routing
+        # parameters there.
         (
             "https://proxy.example.com",
             "https://proxy.example.com",
+        ),
+        (
+            "https://proxy.example.com/v1?token=abc#frag",
+            "https://proxy.example.com/v1?token=abc#frag",
         ),
         (
             "https://proxy.example.com/openai/v1",
