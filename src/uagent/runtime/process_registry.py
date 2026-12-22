@@ -195,17 +195,38 @@ def _register(entrypoint: str) -> Path:
     return _write_record_file(directory, filename, payload)
 
 
-def _scan_owner_record(directory: Path, target: str) -> dict[str, Any] | None:
+class _RegistryScanError(Exception):
+    """A registry directory could not be fully inspected."""
+
+
+def _scan_owner_record(
+    directory: Path, target: str, *, strict: bool = False
+) -> dict[str, Any] | None:
+    """Scan one registry directory for *target*'s record.
+
+    With ``strict``, a record file that cannot be read or parsed
+    raises _RegistryScanError instead of being skipped: the file
+    might be the very owner's record, so "not found" would be a
+    guess. Callers that act destructively on a "not found" result
+    must use strict scans; lenient scans only serve lookups where a
+    miss is harmless.
+    """
     if directory.is_symlink() or not directory.is_dir():
+        if strict and directory.is_symlink():
+            raise _RegistryScanError(f"unsafe registry directory: {directory}")
         return None
     try:
         paths = sorted(directory.glob("*.json"))
     except OSError:
+        if strict:
+            raise _RegistryScanError(f"cannot list registry directory: {directory}")
         return None
     for path in paths:
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
         except Exception:
+            if strict:
+                raise _RegistryScanError(f"cannot read registry record: {path}")
             continue
         if not isinstance(payload, dict):
             continue
@@ -245,15 +266,20 @@ def scheduler_owner_confirmed_dead(
     the evidence) or a live record's process is confirmed dead.
     False means a live record exists but death is not confirmed: the
     process is alive, or it cannot be inspected. None means there is
-    no record and no tombstone — no evidence either way.
+    no record and no tombstone — no evidence either way. When a
+    registry directory cannot be fully inspected (a record file is
+    unreadable), _RegistryScanError propagates instead of a guessed
+    answer: the unreadable file might be this owner's record.
     """
     target = str(scheduler_instance_id or "").strip()
     if not target:
         return None
-    live = _scan_owner_record(get_state_dir() / _REGISTRY_DIRNAME, target)
+    live = _scan_owner_record(get_state_dir() / _REGISTRY_DIRNAME, target, strict=True)
     if live is not None:
         return process_record_is_dead(live)
-    tombstone = _scan_owner_record(get_state_dir() / _TOMBSTONE_DIRNAME, target)
+    tombstone = _scan_owner_record(
+        get_state_dir() / _TOMBSTONE_DIRNAME, target, strict=True
+    )
     if tombstone is not None:
         return True
     return None

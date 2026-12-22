@@ -199,6 +199,31 @@ def test_inaccessible_owner_left_untouched(tmp_path, monkeypatch):
     assert store.get_item("inaccessible-once").owner_instance_id == _LIVE
 
 
+def test_unreadable_registry_record_leaves_owner_untouched(tmp_path, monkeypatch):
+    _registry_at_tmp(tmp_path, monkeypatch)
+    directory = tmp_path / "process_registry"
+    directory.mkdir(parents=True, exist_ok=True)
+    # A *.json entry that cannot be read as a file: it might be the
+    # record of the very owner being classified, so "no record found"
+    # would be a guess, not evidence.
+    (directory / "broken.json").mkdir()
+
+    store = SchedulerStore(tmp_path / "schedules.sqlite3")
+    store.add_item(_item("unknown-once", owner=_GHOST))
+
+    try:
+        process_registry.scheduler_owner_confirmed_dead(_GHOST)
+        raise AssertionError("unreadable registry must not yield a verdict")
+    except process_registry._RegistryScanError:
+        pass
+
+    reclaimed = reclaim_orphaned_timers(store, _NEW)
+
+    # Not deleted as an unrecorded owner: the pass cannot tell.
+    assert reclaimed == []
+    assert store.get_item("unknown-once") is not None
+
+
 def test_live_owner_timers_untouched(tmp_path, monkeypatch):
     _registry_at_tmp(tmp_path, monkeypatch)
     pid, create_time = _live_process_identity()
