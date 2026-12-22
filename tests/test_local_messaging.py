@@ -802,18 +802,18 @@ def test_stop_wins_over_inflight_heartbeat_reregistration(tmp_path) -> None:
     )
     heartbeat_entered = threading.Event()
     heartbeat_release = threading.Event()
-    real_heartbeat = store.heartbeat
+    real_update = store.update_endpoint_status
     blocked = False
 
-    def blocking_heartbeat(endpoint_id: str) -> bool:
+    def blocking_update(endpoint_id: str, **status) -> bool:
         nonlocal blocked
         if not blocked:
             blocked = True
             heartbeat_entered.set()
             heartbeat_release.wait(timeout=10.0)
-        return real_heartbeat(endpoint_id)
+        return real_update(endpoint_id, **status)
 
-    store.heartbeat = blocking_heartbeat  # type: ignore[method-assign]
+    store.update_endpoint_status = blocking_update  # type: ignore[method-assign]
     runtime.start()
     try:
         assert heartbeat_entered.wait(timeout=5.0)
@@ -848,3 +848,46 @@ def test_clock_correction_keeps_endpoint_active(tmp_path, monkeypatch):
     )
     assert store.active_endpoint(endpoint_id) is not None
     assert current_endpoint_id() == endpoint_id
+
+
+def test_idle_endpoint_writes_only_heartbeats_and_status_changes(
+    tmp_path, monkeypatch
+) -> None:
+    import uagent.runtime.local_messaging as local_messaging
+
+    monkeypatch.setattr(local_messaging, "STATUS_CHECK_INTERVAL", 0.01)
+    monkeypatch.setattr(local_messaging, "HEARTBEAT_INTERVAL", 0.6)
+    store = LocalMessageStore(tmp_path / "messages.sqlite3")
+    activity = ["idle"]
+    runtime = LocalMessageRuntime(
+        queue.Queue(),
+        store=store,
+        poll_interval=0.1,
+        announce_peers=False,
+        status_provider=lambda: activity[0],
+    )
+    writes: list[str] = []
+    real_update = store.update_endpoint_status
+
+    def counting_update(endpoint_id: str, **status) -> bool:
+        writes.append(status["purpose"])
+        return real_update(endpoint_id, **status)
+
+    store.update_endpoint_status = counting_update  # type: ignore[method-assign]
+    runtime.start()
+    try:
+        time.sleep(2.0)
+        assert 2 <= len(writes) <= 5
+        activity[0] = "busy"
+        deadline = time.monotonic() + 5
+        while "busy" not in writes and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert store.active_endpoint(runtime.endpoint_id)["purpose"] == "busy"
+    finally:
+        runtime.stop()
+
+
+def test_heartbeat_leaves_room_for_missed_beats() -> None:
+    from uagent.runtime.local_messaging import HEARTBEAT_INTERVAL
+
+    assert HEARTBEAT_INTERVAL * 3 <= ENDPOINT_TTL

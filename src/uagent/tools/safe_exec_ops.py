@@ -21,6 +21,7 @@ import os
 import re
 import signal
 import subprocess
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -213,6 +214,7 @@ class ExecOutputBuffer:
         self._chunks: dict[str, list[Any]] = {"stdout": [], "stderr": []}
         self._sizes = {"stdout": 0, "stderr": 0}
         self._dropped = {"stdout": 0, "stderr": 0}
+        self._memory = 0
 
     def append(self, stream: str, chunk: Any) -> None:
         if not chunk:
@@ -220,10 +222,12 @@ class ExecOutputBuffer:
         with self._lock:
             chunks = self._chunks[stream]
             chunks.append(chunk)
+            self._memory += sys.getsizeof(chunk)
             self._sizes[stream] += len(chunk)
             excess = self._sizes[stream] - self._max
             while excess > 0 and chunks:
                 head = chunks[0]
+                self._memory -= sys.getsizeof(head)
                 if len(head) <= excess:
                     chunks.pop(0)
                     self._sizes[stream] -= len(head)
@@ -231,9 +235,16 @@ class ExecOutputBuffer:
                     excess -= len(head)
                 else:
                     chunks[0] = head[excess:]
+                    self._memory += sys.getsizeof(chunks[0])
                     self._sizes[stream] -= excess
                     self._dropped[stream] += excess
                     excess = 0
+
+    def memory_bytes(self) -> int:
+        """Memory held by the retained output, not its length: text beyond
+        Latin-1 takes two or four bytes per character."""
+        with self._lock:
+            return self._memory
 
     def _content_locked(self, stream: str) -> Any:
         chunks = self._chunks[stream]

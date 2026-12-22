@@ -23,6 +23,7 @@ from __future__ import annotations
 import atexit
 import codecs
 import itertools
+import sys
 import threading
 import time
 from dataclasses import dataclass, field
@@ -42,6 +43,9 @@ _ = make_tool_translator(__file__)
 
 MAX_RUNNING_EXECS = 4
 _MAX_FINISHED_KEPT = 32
+# Output kept for all finished entries together. One entry can hold several
+# MB, so the count alone does not bound memory.
+_MAX_FINISHED_BYTES = 32 * 1024 * 1024
 
 _REGISTRY_LOCK = threading.Lock()
 _REGISTRY: dict[str, "BackgroundExec"] = {}
@@ -86,6 +90,7 @@ class BackgroundExec:
     # is finished (see StreamedProcess.process_group).
     process_group: Optional[int] = None
     status: str = "running"  # running | finished | killed
+    finished_monotonic: Optional[float] = None
     returncode: Optional[int] = None
     stdout_cursor: int = 0
     stderr_cursor: int = 0
@@ -196,6 +201,13 @@ class BackgroundExec:
         if self.sliced_output is not None:
             return self.sliced_output
         return self.streamed.output()
+
+    def output_memory(self) -> int:
+        """Bytes of memory held by this entry's captured output."""
+        snapshot = self.sliced_output or ()
+        return self.streamed.buffer.memory_bytes() + sum(
+            sys.getsizeof(part) for part in snapshot
+        )
 
     @property
     def running(self) -> bool:
@@ -369,12 +381,18 @@ def register(
 
 
 def _prune_finished_locked() -> None:
-    finished = [eid for eid, entry in _REGISTRY.items() if entry.status != "running"]
+    # Only entries whose monitor is done; the longest finished go first, so a
+    # long command is not dropped the moment it ends.
+    finished = sorted(
+        (e for e in _REGISTRY.values() if e.finished_monotonic is not None),
+        key=lambda e: e.finished_monotonic or 0.0,
+    )
     excess = len(finished) - _MAX_FINISHED_KEPT
-    for exec_id in finished:
-        if excess <= 0:
+    memory = sum(entry.output_memory() for entry in finished)
+    # The latest result is always kept.
+    for entry in finished[:-1]:
+        if excess <= 0 and memory <= _MAX_FINISHED_BYTES:
             break
-        entry = _REGISTRY[exec_id]
         check = getattr(entry.streamed, "descendants_may_be_alive", None)
         if callable(check):
             try:
@@ -387,8 +405,9 @@ def _prune_finished_locked() -> None:
                     continue
             except Exception:
                 pass
-        _REGISTRY.pop(exec_id, None)
+        _REGISTRY.pop(entry.exec_id, None)
         excess -= 1
+        memory -= entry.output_memory()
 
 
 def start_background(
@@ -649,6 +668,9 @@ def _monitor(entry: BackgroundExec) -> None:
         if entry.status == "running":
             entry.status = "finished"
         entry.returncode = entry.streamed.proc.returncode
+    with _REGISTRY_LOCK:
+        entry.finished_monotonic = time.monotonic()
+        _prune_finished_locked()
     entry.finished_event.set()
     if entry.on_finish is not None:
         try:
