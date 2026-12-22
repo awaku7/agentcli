@@ -30,7 +30,7 @@ from ..llm_helpers import (
 from ..reasoning_display import show_reasoning
 from ..runtime.stream_renderer import StreamCallbacks
 from .._lazy_sdk import is_openai_error
-from .openai_compatible_runtime import _reported_usage
+from ..runtime.provider_usage import openai_compatible_usage_to_dict
 
 _LABEL = "Vercel"
 _ENV_PREFIX = "UAGENT_VERCEL"
@@ -209,7 +209,9 @@ def _parse_vercel_stream(
         for chunk in stream:
             if _vercel_stream_interrupted(core):
                 raise LLMWaitInterrupted("Vercel stream interrupted")
-            reported = _reported_usage(getattr(chunk, "usage", None), responses=False)
+            reported = openai_compatible_usage_to_dict(
+                getattr(chunk, "usage", None), responses=False
+            )
             if reported:
                 measured_usage = reported
             chunk_metadata = response_metadata_snapshot(chunk)
@@ -503,7 +505,7 @@ def vercel_chat_with_tools(
                 assistant_text, reasoning_content, tool_calls_list = (
                     _parse_vercel_response(resp)
                 )
-                measured_usage = _reported_usage(
+                measured_usage = openai_compatible_usage_to_dict(
                     getattr(resp, "usage", None), responses=False
                 )
                 from ..runtime.observability.runtime import (

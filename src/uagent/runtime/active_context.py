@@ -358,8 +358,12 @@ class ActiveContextBuilder:
         messages: Sequence[dict[str, Any]],
         *,
         budget: ContextBudget | None = None,
+        count_tokens: bool = True,
     ) -> ActiveContext:
         """Capture ordered messages while applying a conservative char budget.
+
+        The report's token counts are telemetry and cost a pass over the whole
+        history; ``count_tokens=False`` leaves them unset.
 
         Message metadata and ordering are preserved. If the budget is
         exceeded, only textual content fields are compacted.
@@ -370,8 +374,10 @@ class ActiveContextBuilder:
         active_budget = budget or self.budget
         sections: dict[str, dict[str, int]] = {}
         raw_chars = sum(len(str(message.get("content") or "")) for message in projected)
-        raw_tokens = sum(
-            self._token_count(message.get("content")) for message in projected
+        raw_tokens = (
+            sum(self._token_count(message.get("content")) for message in projected)
+            if count_tokens
+            else None
         )
         excess = (
             0
@@ -417,7 +423,8 @@ class ActiveContextBuilder:
             role = str(message.get("role") or "unknown")
             chars = len(str(message.get("content") or ""))
             active_chars += chars
-            active_tokens += self._token_count(message.get("content"))
+            if count_tokens:
+                active_tokens += self._token_count(message.get("content"))
             stats = sections.setdefault(role, {"message_count": 0, "active_chars": 0})
             stats["message_count"] += 1
             stats["active_chars"] += chars
@@ -426,8 +433,10 @@ class ActiveContextBuilder:
             active_chars=active_chars,
             saved_chars=raw_chars - active_chars,
             raw_tokens=raw_tokens,
-            active_tokens=active_tokens,
-            saved_tokens=max(0, raw_tokens - active_tokens),
+            active_tokens=active_tokens if raw_tokens is not None else None,
+            saved_tokens=(
+                max(0, raw_tokens - active_tokens) if raw_tokens is not None else None
+            ),
             saved_ratio=(raw_chars - active_chars) / raw_chars if raw_chars else 0.0,
             sections=sections,
         )

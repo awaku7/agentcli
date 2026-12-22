@@ -15,7 +15,7 @@ from uagent.runtime.round_contracts import (
     validate_stream_events,
 )
 from uagent.runtime.stream_renderer import StreamCallbacks
-from uagent.runtime.telemetry import deepseek_chat_usage_to_dict
+from uagent.runtime.provider_usage import deepseek_chat_usage_to_dict
 
 
 class _Cancellation:

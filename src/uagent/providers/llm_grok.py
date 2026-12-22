@@ -530,7 +530,7 @@ def parse_xai_stream(
 
     def observe_response(response: Any) -> None:
         nonlocal latest_usage
-        from ..runtime.telemetry import xai_usage_to_dict
+        from ..runtime.provider_usage import xai_usage_to_dict
 
         latest_usage = xai_usage_to_dict(getattr(response, "usage", None))
         from ..runtime.observability.runtime import response_metadata_snapshot

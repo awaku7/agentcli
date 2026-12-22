@@ -162,11 +162,8 @@ def _call_grok_round(
         parse_xai_response,
         parse_xai_stream,
     )
-    from .providers.xai_compaction import (
-        discard_item,
-        merge_usage,
-        prepare_xai_messages,
-    )
+    from .providers.xai_compaction import discard_item, prepare_xai_messages
+    from .runtime.provider_usage import add_side_request_usage
 
     prepared = None
     compaction_fallback_used = False
@@ -312,7 +309,7 @@ def _call_grok_round(
             else:
                 resp = chat.sample()
                 assistant_text, tool_calls_list = parse_xai_response(resp, core=core)
-                from .runtime.telemetry import xai_usage_to_dict
+                from .runtime.provider_usage import xai_usage_to_dict
 
                 measured = xai_usage_to_dict(getattr(resp, "usage", None))
                 if measured and core is not None:
@@ -339,7 +336,7 @@ def _call_grok_round(
                 and usage_after is not usage_before
             ):
                 try:
-                    core._last_responses_usage = merge_usage(
+                    core._last_responses_usage = add_side_request_usage(
                         usage_after, prepared.usage
                     )
                 except (AttributeError, TypeError):

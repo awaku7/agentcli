@@ -559,18 +559,9 @@ def _read_response(
 def _record_usage(core: Any, usage: Any, response: Any = None) -> None:
     if core is None or usage is None:
         return
-    mapping = {
-        "input_tokens": "total_input_tokens",
-        "output_tokens": "total_output_tokens",
-        "total_tokens": "total_tokens",
-        "cache_read_input_tokens": "total_cached_tokens",
-        "reasoning_output_tokens": "total_thought_tokens",
-    }
-    measured: dict[str, Any] = {}
-    for output_name, usage_name in mapping.items():
-        value = _get(usage, usage_name)
-        if isinstance(value, (int, float)) and value >= 0:
-            measured[output_name] = int(value)
+    from ..runtime.provider_usage import gemini_interactions_usage_to_dict
+
+    measured: dict[str, Any] = dict(gemini_interactions_usage_to_dict(usage))
     if measured and response is not None:
         from ..runtime.observability.runtime import response_metadata_snapshot
 

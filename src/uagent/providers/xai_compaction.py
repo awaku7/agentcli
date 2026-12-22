@@ -286,7 +286,7 @@ def _item_usable(block: Any, model: str) -> bool:
 def _usage_to_dict(usage: Any) -> dict[str, int]:
     if usage is None:
         return {}
-    from ..runtime.telemetry import xai_usage_to_dict
+    from ..runtime.provider_usage import xai_usage_to_dict
 
     try:
         converted = xai_usage_to_dict(usage)
@@ -300,18 +300,6 @@ def _usage_to_dict(usage: Any) -> dict[str, int]:
         if type(value) is int and value >= 0:
             result[key] = value
     return result
-
-
-def merge_usage(base: dict[str, int], extra: dict[str, int]) -> dict[str, int]:
-    """Add the compaction call's usage to a turn's usage."""
-
-    if not extra:
-        return base
-    merged = dict(base)
-    for key, value in extra.items():
-        if type(value) is int:
-            merged[key] = int(merged.get(key, 0) or 0) + value
-    return merged
 
 
 def _request_item(
@@ -497,7 +485,6 @@ __all__ = [
     "discard_item",
     "effective_messages_for_shrink",
     "load_state",
-    "merge_usage",
     "prepare_xai_messages",
     "save_state",
     "xai_compaction_idle_seconds",

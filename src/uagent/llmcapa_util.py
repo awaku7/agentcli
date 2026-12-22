@@ -1907,31 +1907,6 @@ def find_model_across_providers(model_id: str) -> list[tuple[str, Any]]:
         return []
 
 
-def count_text_tokens(
-    text: str,
-    model_id: str | None = None,
-    provider: str | None = None,
-) -> int | None:
-    """Count tokens for a single text via llmcapa, or None if unavailable."""
-    mid = resolve_model_id_for_tokenizer(model_id, provider)
-    if not mid:
-        return None
-    try:
-        import llmcapa
-
-        return int(llmcapa.count_tokens(str(text or ""), mid))
-    except Exception:
-        raw = (model_id or "").strip()
-        if raw and raw != mid:
-            try:
-                import llmcapa
-
-                return int(llmcapa.count_tokens(str(text or ""), raw))
-            except Exception:
-                return None
-        return None
-
-
 def get_thinking_control(
     model_id: str | None = None,
     provider: str | None = None,

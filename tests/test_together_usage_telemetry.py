@@ -9,7 +9,7 @@ from uagent.providers.llm_together import (
     together_chat_with_tools,
 )
 from uagent.runtime.stream_renderer import StreamCallbacks
-from uagent.runtime.telemetry import together_chat_usage_to_dict
+from uagent.runtime.provider_usage import together_chat_usage_to_dict
 
 
 class _Client:

@@ -53,12 +53,17 @@ class _ActUsage:
 
     def __init__(self) -> None:
         self._rounds = 0
+        self._last_total: int | None = None
         self._sums = {"prompt_tokens": 0, "completion_tokens": 0}
         self._complete = {"prompt_tokens": True, "completion_tokens": True}
 
     def on_prediction_completed(self, result: Any) -> None:
         self._rounds += 1
         measured = _sdk_chat_usage(result)
+        prompt = measured.get("prompt_tokens")
+        self._last_total = (
+            None if prompt is None else prompt + measured.get("completion_tokens", 0)
+        )
         for key in self._sums:
             value = measured.get(key)
             if type(value) is not int:
@@ -78,6 +83,9 @@ class _ActUsage:
             measured["total_tokens"] = (
                 measured["prompt_tokens"] + measured["completion_tokens"]
             )
+        if self._rounds > 1 and self._last_total is not None:
+            # The sums count the conversation once per prediction.
+            measured["context_tokens"] = self._last_total
         return measured
 
 

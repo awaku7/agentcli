@@ -9,6 +9,7 @@ from typing import Any, Callable, Mapping
 
 from .context_tokens import estimate_tokens
 from .telemetry import estimate_context_components, reconcile_usage
+from .token_ledger import estimate_added_tokens
 
 from .round_contracts import (
     CancellationToken,
@@ -188,10 +189,16 @@ class RoundOrchestrator:
         request_input = request.payload.get(
             "input", request.payload.get("messages", projection.messages)
         )
-        request_tokens = estimate_tokens(
-            request_input,
-            provider=request.provider,
-            model=request.model,
+        # Tokenizing the whole request every round is only worth it for an
+        # exporter; the round log gets the cheap estimate.
+        request_tokens = (
+            estimate_tokens(
+                request_input,
+                provider=request.provider,
+                model=request.model,
+            )
+            if getattr(get_observability_backend(), "enabled", False)
+            else estimate_added_tokens(request_input)
         )
         projection_size = _json_size(
             {

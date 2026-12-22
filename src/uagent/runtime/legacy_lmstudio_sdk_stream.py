@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from typing import Any, Iterable
 
 from ..llm_helpers import LLMWaitInterrupted, llm_call_abandoned
-from ..providers.openai_compatible_runtime import _reported_usage
+from .provider_usage import openai_compatible_usage_to_dict
 from .stream_host import build_stream_callbacks
 
 
@@ -47,7 +47,7 @@ def collect_lmstudio_sdk_stream(stream: Iterable[Any], *, core: Any) -> Any:
             if _stream_interrupted(core):
                 raise LLMWaitInterrupted("LM Studio SDK stream interrupted")
             raw_usage = getattr(chunk, "usage", None)
-            if _reported_usage(raw_usage, responses=False):
+            if openai_compatible_usage_to_dict(raw_usage, responses=False):
                 last_usage = raw_usage
             for choice in getattr(chunk, "choices", None) or ():
                 delta = getattr(choice, "delta", None)

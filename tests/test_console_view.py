@@ -109,42 +109,10 @@ def test_view_submits_lines_and_projects_document():
             view.set_status("[STATE] BUSY [LLM]", busy=True)
             assert view._status_fragments()[0][1] == "[STATE] BUSY [LLM]"
 
-            view.set_usage(
-                {
-                    "input_tokens_delta": 1234,
-                    "cache_read_input_tokens_delta": 300,
-                    "output_tokens_delta": 567,
-                    "total_tokens_delta": 1801,
-                },
-                session_id="session-a",
-            )
+            view.set_usage_text("ctx 9/200k (0%) | Session: in 1", "ctx 9/200k (0%)")
             status = view._status_fragments()
             assert status[0][1] == "[STATE] BUSY [LLM]"
-            assert "Session: in 1,234 / cached 300 / out 567" in status[1][1]
-
-            view.set_usage(
-                {
-                    "input_tokens_delta": 10,
-                    "cache_read_input_tokens_delta": 5,
-                    "output_tokens_delta": 3,
-                    "total_tokens_delta": 13,
-                },
-                session_id="session-a",
-            )
-            status = view._status_fragments()
-            assert "Session: in 1,244 / cached 305 / out 570" in status[1][1]
-
-            view.set_usage(
-                {
-                    "input_tokens_delta": 4,
-                    "cache_read_input_tokens_delta": 1,
-                    "output_tokens_delta": 5,
-                    "total_tokens_delta": 9,
-                },
-                session_id="session-b",
-            )
-            status = view._status_fragments()
-            assert "Session: in 4 / cached 1 / out 5" in status[1][1]
+            assert "ctx 9/200k (0%) | Session: in 1" in status[1][1]
             assert len(status) == 2
         finally:
             view.stop()
@@ -330,33 +298,6 @@ def test_ctrl_c_copies_a_selection_without_interrupting(
         finally:
             view.stop()
         assert console_view.active_view() is None
-
-
-def test_usage_status_defaults_on_and_can_be_disabled(monkeypatch):
-    from types import SimpleNamespace
-
-    import uagent.core  # noqa: F401  (load core before its display helper)
-    from uagent.core_impl import display
-
-    seen = []
-    view = SimpleNamespace(
-        set_usage=lambda usage, **kwargs: seen.append((usage, kwargs))
-    )
-    monkeypatch.setattr(display, "_active_console_view", lambda: view)
-    monkeypatch.setattr(display, "env_get", lambda _name, default="": default)
-    monkeypatch.setattr(
-        display._core, "_session_store_active_id", "session-a", raising=False
-    )
-
-    assert display.usage_display_enabled() is True
-    usage = {"input_tokens_delta": 12}
-    assert display.set_usage_status(usage) is True
-    assert seen == [(usage, {"session_id": "session-a"})]
-
-    monkeypatch.setattr(display, "env_get", lambda _name, _default="": "0")
-    assert display.usage_display_enabled() is False
-    assert display.set_usage_status(usage) is False
-    assert seen == [(usage, {"session_id": "session-a"}), (None, {})]
 
 
 def test_view_ctrl_c_and_ctrl_d_keys():

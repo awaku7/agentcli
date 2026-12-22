@@ -89,9 +89,11 @@ def _init_gemini_cache(
     return cache_mgr, gemini_cache_name
 
 
-# Cache for incremental token counting
-# key = id(messages_list) -> (total_tokens, tuple of message identities)
-_token_count_cache: dict[int, tuple[int, tuple[int, ...]]] = {}
+# Token counts of recently counted histories, as (model, message signature) ->
+# total. Matching is by content: the round loop counts a fresh copy of the
+# history every time, so object identity would never match.
+_token_count_cache: dict[tuple[str | None, tuple[int, ...]], int] = {}
+_TOKEN_COUNT_CACHE_SIZE = 8
 
 
 def _count_messages_tokens_fallback(messages: list[dict[str, Any]]) -> int:
@@ -154,24 +156,34 @@ def _count_request_extras_tokens(
     return total
 
 
+def _message_signature(message: Any) -> int:
+    """Hash the parts of one message that affect its token count."""
+    if not isinstance(message, dict):
+        return hash(repr(message))
+    content = message.get("content")
+    return hash(
+        (
+            message.get("role"),
+            content if isinstance(content, str) else repr(content),
+            repr(message.get("tool_calls")),
+            message.get("tool_call_id"),
+        )
+    )
+
+
 def _count_messages_tokens(
     messages: list[dict[str, Any]],
     depname: str | None = None,
 ) -> int:
-    """Count tokens for messages, using incremental cache when possible.
+    """Count tokens for messages, counting only what was not counted before.
 
     When ``depname`` is provided and llmcapa is available, uses
     ``llmcapa.count_messages_tokens`` with a resolved model id (provider
     aliases applied). Otherwise falls back to a character-based heuristic.
 
-    Cache is keyed by ``id(messages)``. Incremental counting is used only
-    when the cached message objects still form a prefix; insertions or
-    replacements elsewhere in the list trigger a full recount.
+    A previous result is reused when its messages are still a prefix of this
+    history; insertions or replacements elsewhere trigger a full recount.
     """
-    cache_key = id(messages)
-    cached_total, cached_ids = _token_count_cache.get(cache_key, (0, ()))
-    current_len = len(messages)
-    current_ids = tuple(id(message) for message in messages)
 
     def _count_chunk(chunk: list[dict[str, Any]]) -> int:
         if depname:
@@ -185,27 +197,104 @@ def _count_messages_tokens(
                 pass
         return _count_messages_tokens_fallback(chunk)
 
-    # The old incremental cache assumed all changes were appends. Skills and
-    # other system messages can be inserted into the leading system block, so
-    # verify that the cached message objects are still a prefix first.
-    cached_len = len(cached_ids)
-    if current_len < cached_len or current_ids[:cached_len] != cached_ids:
-        _token_count_cache.pop(cache_key, None)
-        cached_total = 0
-        cached_len = 0
-
-    # Incremental: only count newly added messages
-    if cached_len > 0 and current_len >= cached_len:
-        new_messages = messages[cached_len:]
-        if new_messages:
-            cached_total += _count_chunk(new_messages)
-        _token_count_cache[cache_key] = (cached_total, current_ids)
-        return cached_total
-
-    # First call: full count
-    total = _count_chunk(messages)
-    _token_count_cache[cache_key] = (total, current_ids)
+    signature = tuple(_message_signature(message) for message in messages)
+    known: tuple[int, ...] = ()
+    for model, counted in list(_token_count_cache):
+        if (
+            model == depname
+            and len(counted) > len(known)
+            and signature[: len(counted)] == counted
+        ):
+            known = counted
+    total = _token_count_cache.pop((depname, known), None) if known else None
+    if total is None:
+        total = _count_chunk(messages)
+    elif len(known) < len(signature):
+        # Each count includes the request's fixed framing; keep only one.
+        total += _count_chunk(messages[len(known) :]) - _count_chunk([])
+    _token_count_cache[(depname, signature)] = total
+    while len(_token_count_cache) > _TOKEN_COUNT_CACHE_SIZE:
+        _token_count_cache.pop(next(iter(_token_count_cache)), None)
     return total
+
+
+def estimate_request_tokens(
+    messages: list[dict[str, Any]], *, core: Any, depname: str = ""
+) -> int:
+    """Estimate a whole request: messages, tool calls and tool schemas."""
+    tool_specs: list[dict[str, Any]] = []
+    if getattr(core, "tools_enabled", True):
+        try:
+            from . import tools
+            from .llmcapa_util import current_provider
+            from .runtime.tool_discovery import resolve_tool_discovery_from_environment
+
+            state = getattr(core, "responses_state", {})
+            state = state if isinstance(state, dict) else {}
+            provider = str(
+                state.get("provider")
+                or getattr(core, "provider", "")
+                or current_provider()
+                or ""
+            )
+            use_responses = bool(state.get("previous_response_id")) or (
+                env_get("UAGENT_RESPONSES") or ""
+            ).strip().lower() in ("1", "true", "yes", "on")
+            # With provider-side tool search the deferred schemas are not in
+            # the context until the model finds them, and nothing tells which
+            # were found before the first response reports its size.
+            deferred = tools._should_preload_lazy_specs() or (
+                use_responses
+                and resolve_tool_discovery_from_environment(
+                    provider=provider.strip().lower(),
+                    depname=depname,
+                    use_responses_api=True,
+                ).uses_native_search
+            )
+            if not deferred:
+                tool_specs = tools.get_tool_specs() or []
+        except Exception:
+            tool_specs = []
+    return _count_messages_tokens(
+        messages, depname or None
+    ) + _count_request_extras_tokens(
+        messages, tool_specs=tool_specs, depname=depname or None
+    )
+
+
+def _log_context_size_difference(
+    core: Any,
+    messages: list[dict[str, Any]],
+    *,
+    depname: str,
+    estimated: int,
+    limit: int,
+) -> None:
+    """Log how the shrink trigger's estimate compares with the ledger.
+
+    The trigger still uses the estimate; this gathers the evidence for
+    switching it to the measured size.
+    """
+    try:
+        from .core_impl.display import _current_session_id
+        from .runtime.logging_setup import log_event
+
+        size = core.token_ledger.context(
+            messages, model=depname, session_id=_current_session_id(core)
+        )
+        if size is None:
+            return
+        log_event(
+            "context.size.compared",
+            model=depname,
+            estimated_tokens=estimated,
+            ledger_tokens=size.tokens,
+            ledger_measured=size.measured,
+            shrink_limit=limit,
+            triggers_differ=(estimated >= limit) != (size.tokens >= limit),
+        )
+    except Exception:
+        pass
 
 
 def _get_default_shrink_max_tokens(depname: str) -> int:
@@ -749,10 +838,13 @@ def build_structured_auto_shrink_projection(
         # Judge a Grok request by what it sends after xAI compaction.
         effective_source = _xai_effective_messages(core, provider, depname, source)
         recent_count = max(0, len(recent) - (len(source) - len(effective_source)))
-        token_trigger = (
-            token_limit > 0
-            and _count_messages_tokens(effective_source, depname) >= token_limit
-        )
+        token_trigger = False
+        if token_limit > 0:
+            estimated = _count_messages_tokens(effective_source, depname)
+            token_trigger = estimated >= token_limit
+            _log_context_size_difference(
+                core, messages, depname=depname, estimated=estimated, limit=token_limit
+            )
         if recent_count < re_cnt and not token_trigger:
             if previous_response_id:
                 return None

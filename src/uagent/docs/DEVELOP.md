@@ -789,9 +789,17 @@ Key modules:
   - The upper rule keeps the current working-directory name on the left and shows the local date/time on the right, formatted according to the active UI locale. While a human_ask reply is open, the ask's prompt (`[REPLY]`, `[PASSWORD]`, ...) replaces the working-directory name on the left; the clock stays on the right.
   - Full-screen CLI tool traces use a local `[HH:MM:SS]` prefix instead of `[TOOL]`, while preserving the localized action, content, and result.
   - With `UAGENT_TOOL_ARGS=full`, `python_exec` source is shown in a separate syntax-coloured code segment; `NO_COLOR` disables highlighting.
-  - The bottom status line shows the latest provider-reported token usage by
-    default; `UAGENT_SHOW_USAGE=0` hides it. This is separate from `:tokens`,
-    which remains a local estimate.
+  - The bottom status line shows the token ledger's line by default, for
+    example `ctx 48,210/200k (24%) | Session: in 120,430 / cached 98,000 / out 3,400`;
+    `UAGENT_SHOW_USAGE=0` hides it. `:tokens` prints the same line.
+    - `ctx` is how much of the context window the conversation fills now;
+      `Session` is what the session used so far. `~` marks a value that is
+      partly estimated.
+    - `src/uagent/runtime/token_ledger.py` holds both numbers. It takes the
+      prompt size each response reports and estimates only the messages added
+      since.
+    - `src/uagent/runtime/provider_usage.py` is the only place that reads
+      provider usage objects. Add new providers there.
 - LLM orchestration entrypoint: `src/uagent/uagent_llm.py`
   - Round/message/tool-call helpers are split into:
     - `src/uagent/llm_helpers.py`

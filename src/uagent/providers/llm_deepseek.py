@@ -30,7 +30,7 @@ from ..runtime.retry_coordinator import RoundRetryCoordinator
 from ..runtime.capability_resolver import native_structured_output_request_for_runtime
 from ..reasoning_display import show_reasoning
 from ..runtime.stream_renderer import StreamCallbacks
-from ..runtime.telemetry import deepseek_chat_usage_to_dict
+from ..runtime.provider_usage import deepseek_chat_usage_to_dict
 from ..llm_helpers import (
     _choose_auto_effort,
     _extract_latest_user_text,

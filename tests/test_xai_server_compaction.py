@@ -365,12 +365,14 @@ def test_discard_item_clears_the_block_and_keeps_the_turn_time():
     assert row["last_turn_at"] == NOW
 
 
-def test_merge_usage_adds_the_compaction_call():
-    assert xc.merge_usage({"input_tokens": 10, "x": "y"}, {"input_tokens": 5}) == {
-        "input_tokens": 15,
-        "x": "y",
-    }
-    assert xc.merge_usage({"a": 1}, {}) == {"a": 1}
+def test_side_request_usage_adds_the_compaction_call():
+    from uagent.runtime.provider_usage import add_side_request_usage
+
+    # Billed input grows; the turn's own context size stays available.
+    assert add_side_request_usage(
+        {"input_tokens": 10, "x": "y"}, {"input_tokens": 5}
+    ) == {"input_tokens": 15, "context_tokens": 10, "x": "y"}
+    assert add_side_request_usage({"a": 1}, {}) == {"a": 1}
 
 
 # --- llmcapa ---------------------------------------------------------------

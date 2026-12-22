@@ -318,9 +318,11 @@ def pfn_chat_with_tools(
                 text, calls = parse_pfn_response(resp)
                 # The special legacy PFN route returns before the generic Chat
                 # usage publisher; hand off a fresh measured snapshot here.
-                from .openai_compatible_runtime import _reported_usage
+                from ..runtime.provider_usage import openai_compatible_usage_to_dict
 
-                measured_usage = _reported_usage(_value(resp, "usage"), responses=False)
+                measured_usage = openai_compatible_usage_to_dict(
+                    _value(resp, "usage"), responses=False
+                )
                 from ..runtime.observability.runtime import (
                     response_metadata_snapshot,
                 )

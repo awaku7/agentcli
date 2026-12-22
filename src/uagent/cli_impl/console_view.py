@@ -84,7 +84,7 @@ import time
 import token
 import tokenize
 from datetime import datetime
-from typing import Any, Callable, Mapping
+from typing import Any, Callable
 
 
 from ..env_utils import env_get
@@ -918,12 +918,6 @@ class ConsoleView:
         self._status_busy = False
         self._usage_text = ""
         self._usage_compact_text = ""
-        self._usage_session_id: str | None = None
-        self._usage_totals = {
-            "input_tokens": 0,
-            "cache_read_input_tokens": 0,
-            "output_tokens": 0,
-        }
         self._output_text = ""
         self._app: Any = None
         self._thread: threading.Thread | None = None
@@ -1342,65 +1336,11 @@ class ConsoleView:
             self._call_on_loop(self._project_document)
         self._invalidate()
 
-    def set_usage(
-        self,
-        usage: Mapping[str, Any] | None,
-        *,
-        session_id: str | None = None,
-    ) -> None:
-        """Accumulate provider-reported token usage for the active session."""
-        if usage is None:
-            with self._state_lock:
-                self._usage_text = ""
-                self._usage_compact_text = ""
-            self._invalidate()
-            return
-
-        clean_session_id = str(session_id or "").strip() or None
+    def set_usage_text(self, text: str, compact_text: str = "") -> None:
+        """Show the token ledger's line; the compact form suits narrow terminals."""
         with self._state_lock:
-            if (
-                clean_session_id is not None
-                and clean_session_id != self._usage_session_id
-            ):
-                self._usage_session_id = clean_session_id
-                self._usage_totals = {
-                    "input_tokens": 0,
-                    "cache_read_input_tokens": 0,
-                    "output_tokens": 0,
-                }
-
-            deltas: dict[str, int] = {}
-            for source, target in (
-                ("input_tokens_delta", "input_tokens"),
-                ("cache_read_input_tokens_delta", "cache_read_input_tokens"),
-                ("output_tokens_delta", "output_tokens"),
-            ):
-                value = usage.get(source)
-                if type(value) is int and value >= 0:
-                    deltas[target] = value
-            for key, value in deltas.items():
-                self._usage_totals[key] += value
-
-            labels = (
-                ("input_tokens", "in"),
-                ("cache_read_input_tokens", "cached"),
-                ("output_tokens", "out"),
-            )
-            parts = [
-                f"{label} {self._usage_totals[key]:,}"
-                for key, label in labels
-                if key in deltas or self._usage_totals[key] > 0
-            ]
-            text = "Session: " + " / ".join(parts) if parts else ""
-            compact = (
-                f"in {self._usage_totals['input_tokens']:,} / "
-                f"c {self._usage_totals['cache_read_input_tokens']:,} / "
-                f"out {self._usage_totals['output_tokens']:,}"
-                if parts
-                else text
-            )
             self._usage_text = text
-            self._usage_compact_text = compact
+            self._usage_compact_text = compact_text or text
         self._invalidate()
 
     def resync_busy(self, busy: bool) -> None:

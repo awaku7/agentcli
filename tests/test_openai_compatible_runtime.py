@@ -1251,7 +1251,7 @@ def test_perplexity_responses_reports_measured_cache_and_reasoning(
 
 
 def test_perplexity_responses_rejects_invalid_usage_subsets() -> None:
-    from uagent.providers.openai_compatible_runtime import _reported_usage
+    from uagent.runtime.provider_usage import openai_compatible_usage_to_dict
 
     usage = {
         "input_tokens": 10,
@@ -1262,7 +1262,9 @@ def test_perplexity_responses_rejects_invalid_usage_subsets() -> None:
         },
         "output_tokens_details": {"reasoning_tokens": 7},
     }
-    assert _reported_usage(usage, responses=True, provider="perplexity") == {
+    assert openai_compatible_usage_to_dict(
+        usage, responses=True, provider="perplexity"
+    ) == {
         "input_tokens": 10,
         "output_tokens": 5,
         "cache_read_input_tokens": 6,
@@ -1312,14 +1314,14 @@ def test_meta_responses_usage_includes_measured_cache_and_reasoning(
 
 
 def test_meta_responses_rejects_invalid_reasoning_count() -> None:
-    from uagent.providers.openai_compatible_runtime import _reported_usage
+    from uagent.runtime.provider_usage import openai_compatible_usage_to_dict
 
     usage = {
         "input_tokens": 10,
         "output_tokens": 5,
         "output_tokens_details": {"reasoning_tokens": 7},
     }
-    assert _reported_usage(usage, responses=True, provider="meta") == {
+    assert openai_compatible_usage_to_dict(usage, responses=True, provider="meta") == {
         "input_tokens": 10,
         "output_tokens": 5,
     }
@@ -1424,14 +1426,14 @@ def test_azure_streaming_usage_option_requires_supported_api_version(
 
 
 def test_provider_usage_reports_cached_input_without_double_counting() -> None:
-    from uagent.providers.openai_compatible_runtime import _reported_usage
+    from uagent.runtime.provider_usage import openai_compatible_usage_to_dict
 
     responses = {
         "input_tokens": 200,
         "output_tokens": 15,
         "input_tokens_details": {"cached_tokens": 160},
     }
-    assert _reported_usage(responses, responses=True) == {
+    assert openai_compatible_usage_to_dict(responses, responses=True) == {
         "input_tokens": 200,
         "output_tokens": 15,
         "cache_read_input_tokens": 160,
@@ -1441,7 +1443,7 @@ def test_provider_usage_reports_cached_input_without_double_counting() -> None:
         completion_tokens=8,
         prompt_tokens_details=SimpleNamespace(cached_tokens=32),
     )
-    assert _reported_usage(completion, responses=False) == {
+    assert openai_compatible_usage_to_dict(completion, responses=False) == {
         "input_tokens": 90,
         "output_tokens": 8,
         "cache_read_input_tokens": 32,

@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from uagent.providers.llm_sakana_usage import sakana_responses_usage_to_dict
-from uagent.providers.openai_compatible_runtime import _reported_usage
+from uagent.runtime.provider_usage import sakana_responses_usage_to_dict
+from uagent.runtime.provider_usage import openai_compatible_usage_to_dict
 
 
 def test_fugu_orchestration_counts_reconcile_with_provider_total() -> None:
@@ -25,9 +25,14 @@ def test_fugu_orchestration_counts_reconcile_with_provider_total() -> None:
         "output_tokens": 95,
         "total_tokens": 245,
         "cache_read_input_tokens": 30,
+        # Orchestration is billed but does not fill the conversation's window.
+        "context_tokens": 200,
     }
     assert sakana_responses_usage_to_dict(usage) == expected
-    assert _reported_usage(usage, responses=True, provider="sakana") == expected
+    assert (
+        openai_compatible_usage_to_dict(usage, responses=True, provider="sakana")
+        == expected
+    )
 
 
 def test_fugu_sdk_object_with_no_orchestration_uses_regular_usage() -> None:
@@ -72,7 +77,12 @@ def test_fugu_sdk_object_with_no_orchestration_uses_regular_usage() -> None:
                 },
                 "output_tokens_details": {"orchestration_output_tokens": 15},
             },
-            {"input_tokens": 150, "output_tokens": 95, "total_tokens": 245},
+            {
+                "input_tokens": 150,
+                "output_tokens": 95,
+                "total_tokens": 245,
+                "context_tokens": 200,
+            },
         ),
     ],
 )

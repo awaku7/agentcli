@@ -4,11 +4,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from uagent.providers.llm_openrouter_usage import (
-    openrouter_usage_to_dict,
-    request_openrouter_stream_usage,
-)
-from uagent.providers.openai_compatible_runtime import _reported_usage
+from uagent.providers.llm_openrouter_usage import request_openrouter_stream_usage
+from uagent.runtime.provider_usage import openrouter_usage_to_dict
+from uagent.runtime.provider_usage import openai_compatible_usage_to_dict
 
 
 @pytest.mark.parametrize("responses", [False, True])
@@ -36,7 +34,10 @@ def test_openrouter_usage_maps_measured_subsets(responses):
     }
     assert openrouter_usage_to_dict(usage, responses=responses) == expected
     assert (
-        _reported_usage(usage, responses=responses, provider="openrouter") == expected
+        openai_compatible_usage_to_dict(
+            usage, responses=responses, provider="openrouter"
+        )
+        == expected
     )
 
 

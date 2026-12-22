@@ -3,11 +3,13 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from uagent.runtime.telemetry import (
+    estimate_context_components,
+    reconcile_usage,
+)
+from uagent.runtime.provider_usage import (
     anthropic_usage_to_dict,
     gemini_usage_to_dict,
-    estimate_context_components,
     provider_cache_usage,
-    reconcile_usage,
     xai_usage_to_dict,
 )
 from uagent.providers.responses_common import responses_usage_to_dict
@@ -284,6 +286,7 @@ def test_gemini_reasoning_and_cache_are_non_additive_subsets() -> None:
         "output_tokens_delta": 20,
         "total_tokens_delta": 120,
         "cache_read_input_tokens_delta": 30,
+        "reasoning_output_tokens_delta": 15,
     }
 
 
