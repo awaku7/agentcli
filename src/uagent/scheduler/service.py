@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import threading
+import time
+from datetime import datetime
 from typing import Any, Optional
 
 from .models import (
@@ -21,6 +23,28 @@ _RUNTIME: Optional["SchedulerService"] = None
 _DISPATCH_EVENT_ID = "_uag_scheduler_event_id"
 _DISPATCH_EVENT_OWNER = "_uag_scheduler_event_owner"
 _DISPATCH_LEASE_SECONDS = 300.0
+_HISTORY_PRUNE_INTERVAL_SEC = 3600.0
+_DEFAULT_SCHEDULER_RETENTION_DAYS = 30
+
+
+def _scheduler_retention_days() -> int:
+    """Days terminal scheduler history is kept; 0 = keep forever.
+
+    ``UAGENT_SCHEDULER_RETENTION_DAYS``, default 30 (the same shape as
+    the A2A task store retention). A value that is not a non-negative
+    integer falls back to the default rather than silently disabling
+    cleanup or failing startup.
+    """
+    from ..env_utils import env_get
+
+    raw = (env_get("UAGENT_SCHEDULER_RETENTION_DAYS", "") or "").strip()
+    if not raw:
+        return _DEFAULT_SCHEDULER_RETENTION_DAYS
+    try:
+        days = int(raw)
+    except ValueError:
+        return _DEFAULT_SCHEDULER_RETENTION_DAYS
+    return days if days >= 0 else _DEFAULT_SCHEDULER_RETENTION_DAYS
 
 
 class SchedulerService:
@@ -45,6 +69,7 @@ class SchedulerService:
         self._ack_on_dequeue = False
         self._queued_event_ids: set[int] = set()
         self._queued_event_lock = threading.Lock()
+        self._last_history_prune_at: float | None = None
         self._install_sink_ack_hook()
 
     def _install_sink_ack_hook(self) -> None:
@@ -195,6 +220,31 @@ class SchedulerService:
             except Exception:
                 return
 
+    def _prune_history(self, now: datetime) -> None:
+        """Prune terminal outbox/run history, at most once an hour.
+
+        Only history rows are removed (see the stores' prune methods).
+        Schedules and pending events are never pruned: whether a dead
+        instance's timers are reclaimed by a later process or collected
+        is the reclaim-at-attach design's decision, not this sweep's.
+        """
+        tick = time.monotonic()
+        last = self._last_history_prune_at
+        if last is not None and tick - last < _HISTORY_PRUNE_INTERVAL_SEC:
+            return
+        self._last_history_prune_at = tick
+        days = _scheduler_retention_days()
+        if days <= 0:
+            return
+        try:
+            self._store.prune_terminal_events(days, now)
+        except Exception:
+            pass
+        try:
+            self._run_store.prune_terminal_runs(days, now)
+        except Exception:
+            pass
+
     def _fire_due_items(self) -> None:
         # Retry previously persisted events before creating new work. This
         # recovers transient sink failures and scheduler-thread restarts within
@@ -203,6 +253,7 @@ class SchedulerService:
 
         now = utc_now()
         self._store.reclaim_expired_claims(now)
+        self._prune_history(now)
         due = self._store.claim_due_items(self._instance_id, now)
         for item, due_at in due:
             next_at: str | None = None

@@ -6,17 +6,19 @@ import tempfile
 import threading
 import time
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Optional
 from uuid import uuid4
 
 from ..utils.paths import get_schedules_json_path
-from .models import format_iso_datetime, utc_now
+from .models import format_iso_datetime, parse_iso_datetime, utc_now
 
 _LOCK = threading.RLock()
 
 
 VALID_RUN_STATUSES = {"queued", "running", "success", "failed", "timeout", "cancelled"}
+TERMINAL_RUN_STATUSES = VALID_RUN_STATUSES - {"queued", "running"}
 
 
 @dataclass
@@ -143,6 +145,45 @@ class SchedulerRunStore:
             self._write(runs)
             return run
 
+    @staticmethod
+    def _finished_before(run: SchedulerRun, cutoff: datetime) -> bool:
+        stamp = run.finished_at or run.created_at
+        try:
+            return parse_iso_datetime(stamp) < cutoff
+        except Exception:
+            # An undatable record is kept: pruning must never guess.
+            return False
+
+    def prune_terminal_runs(
+        self, retention_days: int, now: datetime | None = None
+    ) -> int:
+        """Drop terminal run records older than the retention window.
+
+        Terminal runs are history only: the worker never re-executes
+        them, and the reclaim flow for a dead instance's work moves
+        schedules and pending outbox events, never run records.
+        Queued and running runs are kept however old they are: a queued
+        run stays reachable through its pending event, and what happens
+        to a half-finished run belongs to the reclaim design. A
+        retention of 0 (or less) disables pruning.
+        """
+        days = int(retention_days)
+        if days <= 0:
+            return 0
+        cutoff = (now or utc_now()) - timedelta(days=days)
+        with _LOCK:
+            runs = self._read()
+            kept = [
+                run
+                for run in runs
+                if run.status not in TERMINAL_RUN_STATUSES
+                or not self._finished_before(run, cutoff)
+            ]
+            removed = len(runs) - len(kept)
+            if removed:
+                self._write(kept)
+            return removed
+
     def get(self, run_id: str) -> Optional[SchedulerRun]:
         with _LOCK:
             return next((r for r in self._read() if r.run_id == str(run_id)), None)
@@ -218,4 +259,9 @@ class SchedulerRunStore:
         )
 
 
-__all__ = ["SchedulerRun", "SchedulerRunStore", "VALID_RUN_STATUSES"]
+__all__ = [
+    "SchedulerRun",
+    "SchedulerRunStore",
+    "VALID_RUN_STATUSES",
+    "TERMINAL_RUN_STATUSES",
+]
