@@ -4139,6 +4139,11 @@ def main(argv: Optional[list[str]] = None) -> None:
 
     try:
         with tracked_process("a2a"):
+            # A2A never runs the CLI/GUI startup reclaim pass, which
+            # also prunes the owner records exited processes leave.
+            from ..scheduler import prune_scheduler_owner_records
+
+            prune_scheduler_owner_records()
             uvicorn.run(
                 app,
                 host=str(args.host),

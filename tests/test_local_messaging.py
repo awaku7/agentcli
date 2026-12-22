@@ -4,6 +4,7 @@ import os
 import multiprocessing
 import queue
 import sqlite3
+import sys
 import threading
 import time
 
@@ -832,3 +833,18 @@ def test_stop_wins_over_inflight_heartbeat_reregistration(tmp_path) -> None:
         heartbeat_release.set()
         if runtime._thread is not None and runtime._thread.is_alive():
             runtime._thread.join(timeout=5.0)
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux start key")
+def test_clock_correction_keeps_endpoint_active(tmp_path, monkeypatch):
+    # On Linux create_time() moves with the wall clock, so the same
+    # process later reports another creation time than the stored one.
+    store = LocalMessageStore(tmp_path / "messages.sqlite3")
+    endpoint_id = current_endpoint_id()
+    store.register_endpoint(endpoint_id)
+    original = psutil.Process.create_time
+    monkeypatch.setattr(
+        psutil.Process, "create_time", lambda self: original(self) + 1.0
+    )
+    assert store.active_endpoint(endpoint_id) is not None
+    assert current_endpoint_id() == endpoint_id
