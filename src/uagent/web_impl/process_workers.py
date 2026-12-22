@@ -24,6 +24,14 @@ import time
 from contextlib import ExitStack, contextmanager
 from typing import Any
 
+from ..i18n import _
+from .exec_notices import (
+    WorkerNoticeRelay,
+    deliver_exec_notices,
+    has_pending_notices,
+    stop_worker_commands,
+    take_notice_text,
+)
 from .sandbox_rpc import (
     MAX_FRAME_BYTES,
     RPC_SCOPE_REVOKE,
@@ -155,6 +163,9 @@ class _WorkerHandle:
         "room",
         "ready",
         "last_used",
+        "reader",
+        "in_turn",
+        "background",
     )
 
     def __init__(self, process, conn):
@@ -166,6 +177,25 @@ class _WorkerHandle:
         self.room = None
         self.ready = False
         self.last_used = time.monotonic()
+        # One reader at a time: the running turn, or between turns the
+        # watcher waiting for background commands to finish.
+        self.reader = threading.Lock()
+        self.in_turn = False
+        self.background = 0
+
+
+_NOTICE_RELAY: WorkerNoticeRelay | None = None
+
+
+def _worker_notice_relay(connection) -> WorkerNoticeRelay:
+    """This worker process's relay; it outlives the turns."""
+    from ..tools.exec_background import set_notice_handler
+
+    global _NOTICE_RELAY
+    if _NOTICE_RELAY is None:
+        _NOTICE_RELAY = WorkerNoticeRelay(connection)
+        set_notice_handler(_NOTICE_RELAY)
+    return _NOTICE_RELAY
 
 
 def _pooled_child_turn(connection, payload, pending) -> None:
@@ -252,6 +282,7 @@ def _pooled_worker_entry(
             execution_profile=execution_profile,
         )
     finally:
+        stop_worker_commands()
         # The per-turn finish only flushes in pooled mode; the process
         # backend is shut down once, when this worker exits.
         _shutdown_worker_observability()
@@ -477,7 +508,12 @@ def _child_turn(
 
     configure_decision_settings(cli_provider=payload["decision_provider"])
     set_display_reasoning(payload["display_reasoning"])
-    send_lock = threading.Lock()
+    relay = _worker_notice_relay(connection) if pooled else None
+    if relay is not None:
+        relay.begin_turn(
+            str(getattr(payload.get("turn_context"), "principal_id", "") or "")
+        )
+    send_lock = threading.Lock() if relay is None else relay.lock
     finished = threading.Event()
 
     def send(value):
@@ -648,7 +684,9 @@ def _child_turn(
                     pending_payloads.put(request)
                     continue
                 request_type = request.get("type")
-                if request_type == "interrupt":
+                if request_type == "stop":
+                    stop_worker_commands()
+                if request_type in {"interrupt", "stop"}:
                     with core.interrupt_lock:
                         core.interrupt_requested = True
                     room.human_ask_cancelled = True
@@ -709,6 +747,7 @@ def _child_turn(
                 project_path=payload["project_path"],
                 sandbox_scope_override=sandbox_scope,
                 client_message_id=payload.get("client_message_id", ""),
+                host_note=payload.get("host_note", ""),
             )
         if room.private_session or not room.session_id:
             for name in (
@@ -773,10 +812,13 @@ def _child_turn(
             if rpc_connection is not None:
                 rpc_connection.close()
             try:
-                send({"turn_complete": True})
+                if relay is not None:
+                    relay.end_turn()
             except (EOFError, OSError):
                 pass
         else:
+            # The process ends with this turn.
+            stop_worker_commands()
             connection.close()
             if rpc_connection is not None:
                 rpc_connection.close()
@@ -992,7 +1034,7 @@ class RoomWorkerPool:
                 if len(self._bound) <= self._bound_worker_cap():
                     return
                 candidates = [
-                    (handle.last_used, room_id)
+                    (handle.background > 0, handle.last_used, room_id)
                     for room_id, handle in self._bound.items()
                     if room_id != keep
                     and room_id not in self._running
@@ -1001,10 +1043,63 @@ class RoomWorkerPool:
                 if not candidates:
                     return
                 candidates.sort()
-                victim = self._bound.pop(candidates[0][1])
+                victim = self._bound.pop(candidates[0][2])
             self._terminate_handle(victim)
 
+    def background_count(self, room) -> int:
+        """Background commands of this room that have not reported their end."""
+        with self._lock:
+            handle = self._bound.get(room.room_id)
+            if handle is None or handle.room is not room:
+                return 0
+            return handle.background
+
+    def _watch_background(self, handle: _WorkerHandle) -> None:
+        """Receive completion notices while no turn reads the worker's pipe."""
+        while not self._closed.is_set():
+            value = None
+            lost = False
+            with handle.reader:
+                if handle.in_turn or handle.background <= 0:
+                    return
+                try:
+                    if handle.conn.poll(0):
+                        value = handle.conn.recv()
+                except (EOFError, OSError, ValueError):
+                    lost = True
+                if isinstance(value, dict) and "exec_notice" in value:
+                    handle.background -= 1
+                else:
+                    value = None
+            if lost:
+                # The worker died; nothing will report its commands anymore.
+                # (No effect when the pool itself has just retired it.)
+                self._unbind(handle.room.room_id, handle)
+                return
+            if value is not None:
+                deliver_exec_notices(handle.room, [value], self._closed.is_set)
+            else:
+                time.sleep(0.25)
+
     def _terminate_handle(self, handle: _WorkerHandle) -> None:
+        if handle.background > 0:
+            handle.background = 0
+            try:
+                # A killed worker cannot stop its commands; ask it to end first.
+                with handle.lock:
+                    handle.conn.send({"type": "stop"})
+                handle.process.join(5)
+            except Exception:
+                pass
+            if handle.room is not None and not self._closed.is_set():
+                handle.room.add_message(
+                    {
+                        "role": "assistant",
+                        "content": _(
+                            "[WARN] Background commands in this room were stopped because its worker process ended."
+                        ),
+                    }
+                )
         try:
             if handle.process.is_alive():
                 handle.process.terminate()
@@ -1135,7 +1230,6 @@ class RoomWorkerPool:
 
     def run(self, room, user_input, attachments=None, **kwargs):
         from .. import core
-        from ..i18n import _
         from ..decision.settings import get_decision_settings
         from ..util_mode import get_display_reasoning
         from ..runtime.observability.settings import get_observability_settings
@@ -1145,7 +1239,11 @@ class RoomWorkerPool:
         )
         from .rooms import web_manager
 
+        notice_turn = bool(kwargs.pop("notice_turn", False))
         if not room.worker_lock.acquire(blocking=False):
+            if notice_turn:
+                # The turn that won passes the notices on.
+                return
             room.add_message(
                 {
                     "role": "assistant",
@@ -1155,6 +1253,12 @@ class RoomWorkerPool:
                 }
             )
             return
+        host_note = "" if kwargs.get("_bootstrap_only") else take_notice_text(room)
+        if notice_turn and not host_note:
+            room.worker_lock.release()
+            return
+        exec_notices: list[dict[str, Any]] = []
+        background = 0
         state_received = False
         with room._lifecycle_lock:
             room._partial_streams = {}
@@ -1247,6 +1351,7 @@ class RoomWorkerPool:
                 "display_reasoning": get_display_reasoning(),
                 "observability_settings": get_observability_settings(),
                 "input": user_input,
+                "host_note": host_note,
                 "attachments": attachments,
                 "core": {
                     name: copy.deepcopy(getattr(core, name))
@@ -1280,6 +1385,8 @@ class RoomWorkerPool:
                 process = pooled_handle.process
                 parent = pooled_handle.conn
                 pipe_lock = pooled_handle.lock
+                with pooled_handle.reader:
+                    pooled_handle.in_turn = True
                 if self._closed.is_set():
                     # _unbind takes the pool lock; never call it under it.
                     self._unbind(room.room_id, pooled_handle)
@@ -1426,8 +1533,11 @@ class RoomWorkerPool:
                         self._relay(room, value["event"])
                     elif "otel_status" in value:
                         _apply_worker_observability_status(value["otel_status"])
+                    elif "exec_notice" in value:
+                        exec_notices.append(value)
                     elif "turn_complete" in value:
                         turn_complete_received = True
+                        background = int(value.get("background") or 0)
                     elif "ready" in value:
                         # A synchronously spawned pooled worker announces
                         # readiness on the same pipe before its first turn.
@@ -1485,7 +1595,22 @@ class RoomWorkerPool:
                 if keep_pooled:
                     pooled_handle.turns += 1
                     pooled_handle.last_used = time.monotonic()
-                    if pooled_handle.turns >= _MAX_POOLED_TURNS:
+                    with pooled_handle.reader:
+                        pooled_handle.background = background
+                        pooled_handle.in_turn = False
+                    if background:
+                        threading.Thread(
+                            target=self._watch_background,
+                            args=(pooled_handle,),
+                            name=f"uag-web-exec-watch-{str(room.room_id)[:8]}",
+                            daemon=True,
+                        ).start()
+                    elif (
+                        pooled_handle.turns >= _MAX_POOLED_TURNS
+                        # The model still has to read these results here.
+                        and not exec_notices
+                        and not has_pending_notices(room)
+                    ):
                         self._unbind(room.room_id, pooled_handle)
                 else:
                     self._unbind(room.room_id, pooled_handle)
@@ -1513,6 +1638,8 @@ class RoomWorkerPool:
                 room.worker_lock.release()
                 if acquired:
                     self._slots.release()
+            if exec_notices:
+                deliver_exec_notices(room, exec_notices, self._closed.is_set)
 
     @staticmethod
     def _relay(room, event):
@@ -1576,10 +1703,11 @@ class RoomWorkerPool:
         self._closed.set()
         with self._lock:
             entries = list(self._running.values())
-        for room, _, _, _ in entries:
+        for room, *_rest in entries:
             self.interrupt(room)
+            self._send(room, {"type": "stop"})
         deadline = time.monotonic() + 5
-        for _, _, process, _ in entries:
+        for *_rest, process, _lock in entries:
             process.join(max(0, deadline - time.monotonic()))
             if process.is_alive():
                 process.terminate()

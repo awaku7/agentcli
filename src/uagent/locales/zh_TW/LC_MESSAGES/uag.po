@@ -6433,3 +6433,7 @@ msgstr "工作 %(job_id)s 已過期，不再保留。"
 #: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
 msgid "Stopped following the Job. The Job is still running."
 msgstr "已停止追蹤該工作。工作仍在執行。"
+
+#: src/uagent/web_impl/process_workers.py
+msgid "[WARN] Background commands in this room were stopped because its worker process ended."
+msgstr "[WARN] 由於工作處理程序已結束，此房間的背景命令已停止。"

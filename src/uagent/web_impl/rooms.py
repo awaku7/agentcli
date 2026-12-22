@@ -1117,6 +1117,10 @@ class WebManager:
                 except Exception:
                     # Unknown job state must keep the Room and Lease alive.
                     active_jobs = True
+        # A command still running in the room's worker would be stopped with it.
+        background = getattr(self.room_worker_pool, "background_count", None)
+        if callable(background) and background(room) > 0:
+            active_jobs = True
         return bool(
             connected
             or (not worker_lock_held and room.worker_lock.locked())

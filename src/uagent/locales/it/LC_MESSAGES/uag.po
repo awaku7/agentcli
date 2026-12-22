@@ -6733,3 +6733,7 @@ msgstr "Il job %(job_id)s è scaduto e non viene più conservato."
 #: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
 msgid "Stopped following the Job. The Job is still running."
 msgstr "Il job non è più seguito. Il job è ancora in esecuzione."
+
+#: src/uagent/web_impl/process_workers.py
+msgid "[WARN] Background commands in this room were stopped because its worker process ended."
+msgstr "[WARN] I comandi in background di questa stanza sono stati interrotti perché il suo processo worker è terminato."

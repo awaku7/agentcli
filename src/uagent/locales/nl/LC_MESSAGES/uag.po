@@ -6690,3 +6690,7 @@ msgstr "Taak %(job_id)s is verlopen en wordt niet meer bewaard."
 #: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
 msgid "Stopped following the Job. The Job is still running."
 msgstr "De taak wordt niet meer gevolgd. De taak is nog actief."
+
+#: src/uagent/web_impl/process_workers.py
+msgid "[WARN] Background commands in this room were stopped because its worker process ended."
+msgstr "[WARN] Achtergrondopdrachten in deze ruimte zijn gestopt omdat het werkproces is beëindigd."

@@ -6696,3 +6696,7 @@ msgstr "%(job_id)s ажлын хадгалах хугацаа дууссан т�
 #: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
 msgid "Stopped following the Job. The Job is still running."
 msgstr "Ажлыг дагахаа зогсоолоо. Ажил үргэлжилж байна."
+
+#: src/uagent/web_impl/process_workers.py
+msgid "[WARN] Background commands in this room were stopped because its worker process ended."
+msgstr "[WARN] Ажилчин процесс дууссан тул энэ өрөөний арын командуудыг зогсоолоо."

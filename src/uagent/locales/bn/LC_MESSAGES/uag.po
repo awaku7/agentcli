@@ -6640,3 +6640,7 @@ msgstr "জব %(job_id)s-এর সংরক্ষণের মেয়াদ 
 #: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
 msgid "Stopped following the Job. The Job is still running."
 msgstr "জব অনুসরণ বন্ধ হয়েছে। জবটি এখনও চলছে।"
+
+#: src/uagent/web_impl/process_workers.py
+msgid "[WARN] Background commands in this room were stopped because its worker process ended."
+msgstr "[WARN] ওয়ার্কার প্রসেস শেষ হওয়ায় এই রুমের ব্যাকগ্রাউন্ড কমান্ডগুলো থামানো হয়েছে।"

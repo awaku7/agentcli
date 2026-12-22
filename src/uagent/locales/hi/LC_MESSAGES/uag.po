@@ -6639,3 +6639,7 @@ msgstr "जॉब %(job_id)s की अवधि समाप्त हो ग�
 #: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
 msgid "Stopped following the Job. The Job is still running."
 msgstr "जॉब को फ़ॉलो करना बंद किया गया। जॉब अब भी चल रहा है।"
+
+#: src/uagent/web_impl/process_workers.py
+msgid "[WARN] Background commands in this room were stopped because its worker process ended."
+msgstr "[WARN] वर्कर प्रोसेस समाप्त होने के कारण इस रूम के बैकग्राउंड कमांड रोक दिए गए।"

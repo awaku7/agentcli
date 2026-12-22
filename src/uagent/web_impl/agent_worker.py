@@ -294,6 +294,8 @@ def run_agent_worker(
     project_path: str | None = None,
     sandbox_scope_override: Any | None = None,
     client_message_id: str = "",
+    host_note: str = "",
+    notice_turn: bool = False,
 ):
     """Run one user turn for a room.
 
@@ -302,6 +304,10 @@ def run_agent_worker(
     - global_worker_lock: process-wide cwd/tool safety
     - room status QUEUED is set while waiting; BUSY after both locks are held
     - finally always clears room/core status and releases locks
+
+    ``host_note`` goes to the model ahead of the input, but is not shown as
+    the person's message. ``notice_turn`` marks a turn the server starts only
+    to pass on waiting background command notices.
     """
 
     if turn_context is None and resolve_identity_mode() != "local":
@@ -333,7 +339,11 @@ def run_agent_worker(
             identity_context=identity_context,
             project_path=project_path,
             client_message_id=client_message_id,
+            notice_turn=notice_turn,
         )
+    if notice_turn:
+        # Only pooled room workers report background commands.
+        return
 
     # Web turns run in a fresh thread per message; rebind this room's
     # auto-unload counters so a tool's idle history survives across turns.
@@ -706,6 +716,13 @@ def run_agent_worker(
                         displayed_assistant_message_ids.add(id(msg))
                     elif role in ("user", "tool") and not msg.get("_uagent_internal"):
                         display_msg = dict(msg)
+                        if role == "user" and host_note:
+                            shown = msg.get("content")
+                            if isinstance(shown, str):
+                                shown = shown.removeprefix(host_note).lstrip("\n")
+                                if not shown:
+                                    return
+                                display_msg["content"] = shown
                         if role == "user" and client_message_id:
                             # Keep the correlation marker out of persisted core
                             # logs; it is only for replacing the browser's echo.
@@ -735,7 +752,8 @@ def run_agent_worker(
 
             provider_name, client, depname = providers.make_client(core)
 
-            user_input = str(user_input or "")
+            typed_input = str(user_input or "")
+            user_input = "\n\n".join(p for p in (host_note, typed_input) if p)
             attachment_lines: list[str] = []
             # Non-image files: their lines also ride the multimodal
             # message, or a file sent with an image would go unnamed.
@@ -1063,7 +1081,7 @@ def run_agent_worker(
                 _turn_native_msg = history_msg
             room.history.append(history_msg)
             if not room.private_session:
-                _save_input_history(user_input)
+                _save_input_history(typed_input)
             room.image_session = build_image_session_message(room.history, depname)
 
             # Inject Generative UI instructions into the system prompt for Web mode

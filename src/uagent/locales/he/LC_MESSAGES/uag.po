@@ -6547,3 +6547,7 @@ msgstr "תוקף המשימה %(job_id)s פג והיא אינה נשמרת עו�
 #: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
 msgid "Stopped following the Job. The Job is still running."
 msgstr "המעקב אחר המשימה הופסק. המשימה עדיין פועלת."
+
+#: src/uagent/web_impl/process_workers.py
+msgid "[WARN] Background commands in this room were stopped because its worker process ended."
+msgstr "[WARN] פקודות הרקע בחדר זה נעצרו מכיוון שתהליך העבודה שלו הסתיים."

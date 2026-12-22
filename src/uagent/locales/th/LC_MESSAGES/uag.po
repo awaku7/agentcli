@@ -6606,3 +6606,7 @@ msgstr "งาน %(job_id)s หมดอายุและไม่ได้เ
 #: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
 msgid "Stopped following the Job. The Job is still running."
 msgstr "หยุดติดตามงานแล้ว งานยังคงทำงานอยู่"
+
+#: src/uagent/web_impl/process_workers.py
+msgid "[WARN] Background commands in this room were stopped because its worker process ended."
+msgstr "[WARN] คำสั่งเบื้องหลังในห้องนี้ถูกหยุดเพราะโปรเซสเวิร์กเกอร์ของห้องสิ้นสุดลง"
