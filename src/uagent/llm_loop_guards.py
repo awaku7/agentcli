@@ -580,9 +580,11 @@ def check_repeating_tool_round_cycle(
 
     Each round is represented by sorted ``(tool name, args digest)`` pairs.
     Arguments are hashed so raw values are not retained in the loop history or
-    emitted in diagnostics. The bounded history detects repeated cycles of 2-4
-    rounds after three repetitions; one-round repetition remains the job of the
-    exact-argument loop guard.
+    emitted in diagnostics. tool_load/unload_tool are digested by target tool
+    name instead of the full arguments, so rotating argument shapes cannot
+    disguise a load/unload cycle. The bounded history detects repeated cycles
+    of 2-4 rounds after three repetitions; one-round repetition remains the
+    job of the exact-argument loop guard.
 
     Tools in ``_CYCLE_LOOP_EXEMPT_TOOLS`` (polling only) are left out of the
     signature: exec_poll waiting on a background command is not cycle
@@ -605,7 +607,14 @@ def check_repeating_tool_round_cycle(
         if name in _CYCLE_LOOP_EXEMPT_TOOLS:
             continue
         args = _parse_mgmt_tool_args(function.get("arguments", "{}"))
-        fingerprint = _general_tool_fingerprint(name, args)
+        if name in ("tool_load", "unload_tool"):
+            # Key load/unload by the target tool name, not the argument
+            # shape: rotating shapes (name= / names= / tool=) for the same
+            # target must not change the cycle signature, or the load/unload
+            # cycle this guard exists to catch is trivially evaded.
+            fingerprint = _mgmt_tool_fingerprint(name, args)
+        else:
+            fingerprint = _general_tool_fingerprint(name, args)
         digest = hashlib.sha256(
             fingerprint.encode("utf-8", errors="replace")
         ).hexdigest()[:16]

@@ -489,3 +489,46 @@ def test_mgmt_load_unload_cycle_still_detected() -> None:
             )
             blocked = blocked or round_blocked
     assert blocked
+
+
+def test_mgmt_load_unload_cycle_detected_with_rotating_arg_shapes() -> None:
+    # The same load/unload cycle spelled with different argument shapes
+    # (name= / names=[...] / tool=) must still trip the cycle guard: the
+    # signature keys load/unload by target tool name, not argument shape.
+    history: deque = deque(maxlen=12)
+    shapes = (
+        {"name": "read_file"},
+        {"names": ["read_file"]},
+        {"tool": "read_file"},
+    )
+    blocked = False
+    names: tuple = ()
+    period = 0
+    for shape in shapes:
+        for round_calls in (
+            [_tc("tool_load", **shape)],
+            [_tc("unload_tool", **shape)],
+        ):
+            round_blocked, names, period = check_repeating_tool_round_cycle(
+                round_calls, history=history
+            )
+            blocked = blocked or round_blocked
+    assert blocked
+    assert names == (("tool_load",), ("unload_tool",))
+    assert period == 2
+
+
+def test_load_unload_of_different_tools_is_not_a_cycle() -> None:
+    # Loading and unloading *different* tools in turn is legitimate use:
+    # targets differ, so no round signature repeats and nothing is blocked.
+    history: deque = deque(maxlen=12)
+    targets = ("read_file", "search_web", "list_dir", "fetch_url", "get_weather")
+    for target in targets:
+        for round_calls in (
+            [_tc("tool_load", name=target)],
+            [_tc("unload_tool", name=target)],
+        ):
+            blocked, _cycle, _period = check_repeating_tool_round_cycle(
+                round_calls, history=history
+            )
+            assert not blocked
