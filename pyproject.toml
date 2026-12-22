@@ -92,6 +92,7 @@ tools = [
     "psutil>=5.9,<9",
     "pymodbus>=3.16.3,<4",
     "pymupdf>=2.3,<3",
+    "pynacl>=1.6.2,<2",
     "pypdf>=7.4.2,<8",
     "pyserial>=3.5,<4",
     "python-dali>=0.16,<0.17",

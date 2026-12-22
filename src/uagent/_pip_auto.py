@@ -127,6 +127,7 @@ _ALLOWED_PACKAGES = {
         "prophet",
         "pyobjc",
         "pythainlp",
+        "pynacl",
         "pyserial",
         "python-dali",
         "python-dateutil",
