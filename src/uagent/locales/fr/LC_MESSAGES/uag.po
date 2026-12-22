@@ -6633,3 +6633,111 @@ msgstr "[LOCAL] Demande de %(sender)s : %(text)s"
 #: src/uagent/web_impl/local_messaging.py (local request delivery)
 msgid "[LOCAL] The work request from %(sender)s could not be delivered."
 msgstr "[LOCAL] La demande de travail de %(sender)s n'a pas pu être remise."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "success"
+msgstr "réussi"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "completed"
+msgstr "terminé"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "failed"
+msgstr "échec"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "timed out"
+msgstr "délai dépassé"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "cancelled"
+msgstr "annulé"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "denied"
+msgstr "refusé"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "blocked"
+msgstr "bloqué"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "blocked by policy"
+msgstr "bloqué par la politique"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "invalid arguments"
+msgstr "arguments non valides"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "started"
+msgstr "démarré"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "running"
+msgstr "en cours"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "queued"
+msgstr "en file d'attente"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "waiting for user input"
+msgstr "en attente d'une saisie de l'utilisateur"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "stopped"
+msgstr "arrêté"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "exit code %(code)s"
+msgstr "code de sortie %(code)s"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "There is unread output."
+msgstr "Il reste de la sortie non lue."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "[SCHEDULE] Direct tool %(tool)s completed: %(result)s"
+msgstr "[SCHEDULE] Exécution directe de l'outil %(tool)s terminée : %(result)s"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Invalid job command: %(error)s"
+msgstr "Commande de tâche non valide : %(error)s"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Usage: %(usage)s"
+msgstr "Utilisation : %(usage)s"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Job %(job_id)s was not found."
+msgstr "Tâche %(job_id)s introuvable."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "No Sub-Agent Jobs."
+msgstr "Aucune tâche de sous-agent."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Some Job events or results were truncated."
+msgstr "Certains événements ou résultats de la tâche ont été tronqués."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "The worker did not stop in time during shutdown."
+msgstr "Le processus de travail ne s'est pas arrêté à temps lors de la fermeture."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "A result is available but is not printed here."
+msgstr "Un résultat est disponible, mais il n'est pas affiché ici."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "No Job log events."
+msgstr "Aucun événement dans le journal de la tâche."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Job %(job_id)s has expired and is no longer kept."
+msgstr "La tâche %(job_id)s a expiré et n'est plus conservée."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Stopped following the Job. The Job is still running."
+msgstr "Le suivi de la tâche est arrêté. La tâche continue de s'exécuter."

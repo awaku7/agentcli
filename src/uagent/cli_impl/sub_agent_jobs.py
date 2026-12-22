@@ -22,6 +22,8 @@ def _safe_terminal_text(value: Any, limit: int = 4000) -> str:
 
 
 from .prompt_session import print_text_above_toolkit_prompt
+from ..i18n import _
+from ..runtime.state_labels import state_label
 from ..runtime.sub_agent_jobs import SubAgentJobOwner
 from ..runtime.sub_agent_jobs import (
     SubAgentConfirmationUnavailable,
@@ -232,22 +234,11 @@ def format_job_notice(notice: dict[str, Any]) -> str:
     agent = _safe_terminal_text(notice.get("agent_name") or "agent", 128)
     state = _safe_terminal_text(notice.get("state") or "running", 32)
     if notice.get("event") == "started":
-        detail = "started"
-    elif state == "completed":
-        elapsed = notice.get("elapsed_sec")
-        detail = (
-            f"completed ({float(elapsed):.1f}s)" if elapsed is not None else "completed"
-        )
-    elif state == "blocked":
-        detail = "blocked"
-    elif state == "failed":
-        detail = "failed"
-    elif state == "cancelled":
-        detail = "cancelled"
-    elif state == "timed_out":
-        detail = "timed out"
-    else:
-        detail = state
+        state = "started"
+    detail = state_label(state)
+    elapsed = notice.get("elapsed_sec")
+    if state == "completed" and elapsed is not None:
+        detail += f" ({float(elapsed):.1f}s)"
     reason = _safe_terminal_text(
         _mask_inline_secrets(str(notice.get("reason") or "").strip()), 160
     )
@@ -304,13 +295,13 @@ def handle_cli_job_command(
     try:
         parts = shlex.split(stripped)
     except ValueError as exc:
-        print(f"Invalid job command: {exc}")
+        print(_("Invalid job command: %(error)s") % {"error": exc})
         return True
     if not parts:
         return True
     if parts[0] == ":jobs":
         if len(parts) != 1:
-            print("Usage: :jobs")
+            print(_("Usage: %(usage)s") % {"usage": ":jobs"})
             return True
         _show_jobs(manager, owner)
         return True
@@ -318,17 +309,21 @@ def handle_cli_job_command(
         return False
     if len(parts) == 1:
         print(
-            "Usage: :job <job_id> | :job logs <job_id> | :job follow <job_id> | :job cancel <job_id>"
+            _("Usage: %(usage)s")
+            % {
+                "usage": ":job <job_id> | :job logs <job_id> | "
+                ":job follow <job_id> | :job cancel <job_id>"
+            }
         )
         return True
     if manager is None or owner is None:
-        print("Sub-Agent Job Runtime is not available in this CLI session.")
+        print(_("Job runtime is not available yet."))
         return True
 
     action = parts[1].lower()
     if action in {"logs", "follow", "cancel"}:
         if len(parts) != 3:
-            print(f"Usage: :job {action} <job_id>")
+            print(_("Usage: %(usage)s") % {"usage": f":job {action} <job_id>"})
             return True
         job_id = parts[2]
         if action == "logs":
@@ -338,15 +333,15 @@ def handle_cli_job_command(
                 owner=owner, job_id=job_id, reason="cancelled from CLI"
             )
             if result.get("state"):
-                print(f"Job {job_id}: {result['state']}")
+                print(f"[JOB {job_id}] {state_label(result['state'])}")
             else:
-                print(f"Job {job_id} not found.")
+                print(_("Job %(job_id)s was not found.") % {"job_id": job_id})
         else:
             _follow_job(manager, owner, job_id, poll_interval)
         return True
 
     if len(parts) != 2:
-        print("Usage: :job <job_id>")
+        print(_("Usage: %(usage)s") % {"usage": ":job <job_id>"})
         return True
     _show_job(manager, owner, parts[1])
     return True
@@ -354,17 +349,17 @@ def handle_cli_job_command(
 
 def _show_jobs(manager: Any, owner: Any) -> None:
     if manager is None or owner is None:
-        print("Sub-Agent Job Runtime is not available in this CLI session.")
+        print(_("Job runtime is not available yet."))
         return
     jobs = manager.summary(owner=owner)
     if not jobs:
-        print("No Sub-Agent Jobs.")
+        print(_("No Sub-Agent Jobs."))
         return
     for item in jobs:
         agent = _safe_terminal_text(item.get("agent_name", "agent"), 128)
         print(
             f"{_safe_terminal_text(item['job_id'], 64)}  "
-            f"{_safe_terminal_text(item['state'], 32):<12}  {agent}  "
+            f"{state_label(_safe_terminal_text(item['state'], 32)):<12}  {agent}  "
             f"{_safe_terminal_text(item['updated_at'], 64)}"
         )
 
@@ -372,7 +367,7 @@ def _show_jobs(manager: Any, owner: Any) -> None:
 def _show_job(manager: Any, owner: Any, job_id: str) -> None:
     result = manager.get(owner=owner, job_id=job_id)
     if result.get("reason") == "not_found":
-        print(f"Job {job_id} not found.")
+        print(_("Job %(job_id)s was not found.") % {"job_id": job_id})
         return
     for key in (
         "job_id",
@@ -384,16 +379,16 @@ def _show_job(manager: Any, owner: Any, job_id: str) -> None:
         "reason",
     ):
         value = result.get(key)
+        if key == "state" and value:
+            value = state_label(value)
         if value not in (None, ""):
             print(f"{key}: {_safe_terminal_text(value, 512)}")
     if result.get("truncated"):
-        print(
-            "note: Job events or result were truncated to stay within configured limits"
-        )
+        print(_("Some Job events or results were truncated."))
     if result.get("orphaned_on_shutdown"):
-        print("note: worker did not stop before shutdown grace period")
+        print(_("The worker did not stop in time during shutdown."))
     if result.get("result") is not None:
-        print("result: available (not printed; retrieve by joining the Job)")
+        print(_("A result is available but is not printed here."))
 
 
 def _show_job_logs(
@@ -401,12 +396,12 @@ def _show_job_logs(
 ) -> int:
     result = manager.get_events(owner=owner, job_id=job_id, after=after)
     if result.get("reason") == "not_found":
-        print(f"Job {job_id} not found.")
+        print(_("Job %(job_id)s was not found.") % {"job_id": job_id})
         return after
     events = result.get("events") or []
     if not events:
         if not quiet:
-            print("No Job log events.")
+            print(_("No Job log events."))
         return after
     for event in events:
         sequence = int(event.get("sequence", after))
@@ -418,14 +413,14 @@ def _show_job_logs(
         print(f"[{sequence} {event.get('kind', 'event')}] {message}")
         after = max(after, sequence)
     if result.get("truncated"):
-        print("note: older Job log events or content were truncated")
+        print(_("Some Job events or results were truncated."))
     return after
 
 
 def _follow_job(manager: Any, owner: Any, job_id: str, poll_interval: float) -> None:
     result = manager.get(owner=owner, job_id=job_id)
     if result.get("reason") == "not_found":
-        print(f"Job {job_id} not found.")
+        print(_("Job %(job_id)s was not found.") % {"job_id": job_id})
         return
     after = 0
     try:
@@ -433,7 +428,10 @@ def _follow_job(manager: Any, owner: Any, job_id: str, poll_interval: float) -> 
             after = _show_job_logs(manager, owner, job_id, after=after, quiet=True)
             result = manager.get(owner=owner, job_id=job_id)
             if result.get("reason") == "not_found":
-                print(f"Job {job_id} expired from retention.")
+                print(
+                    _("Job %(job_id)s has expired and is no longer kept.")
+                    % {"job_id": job_id}
+                )
                 return
             if result.get("state") in {
                 "completed",
@@ -445,7 +443,7 @@ def _follow_job(manager: Any, owner: Any, job_id: str, poll_interval: float) -> 
                 return
             time.sleep(max(0.05, poll_interval))
     except KeyboardInterrupt:
-        print("Stopped following the Job; the Job continues running.")
+        print(_("Stopped following the Job. The Job is still running."))
 
 
 is_cli_session_transition_command = is_session_transition_command

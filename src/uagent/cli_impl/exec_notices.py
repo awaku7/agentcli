@@ -11,6 +11,8 @@ import re
 import sys
 from typing import Any
 
+from ..i18n import _
+from ..runtime.state_labels import state_label
 from .prompt_session import print_text_above_toolkit_prompt
 
 _TERMINAL_CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
@@ -24,20 +26,20 @@ def _safe_terminal_text(value: Any, limit: int = 4000) -> str:
 def format_exec_notice(notice: dict[str, Any]) -> str:
     exec_id = _safe_terminal_text(notice.get("exec_id") or "unknown", 64)
     tool = _safe_terminal_text(notice.get("tool") or "exec", 64)
-    state = _safe_terminal_text(notice.get("state") or "finished", 32)
-    detail = state
+    state = _safe_terminal_text(notice.get("state") or "completed", 32)
+    detail = state_label(state)
     facts: list[str] = []
     returncode = notice.get("returncode")
-    if returncode is not None:
-        facts.append(f"returncode={returncode}")
+    if state == "failed" and returncode is not None:
+        facts.append(_("exit code %(code)s") % {"code": returncode})
     elapsed = notice.get("elapsed_sec")
     if isinstance(elapsed, (int, float)):
         facts.append(f"{float(elapsed):.1f}s")
     if facts:
         detail += " (" + ", ".join(facts) + ")"
     if notice.get("unread_output"):
-        detail += " - output not yet fetched (use exec_poll)"
-    return f"[EXEC {exec_id} {tool}] {detail}"
+        detail += " - " + _("There is unread output.")
+    return f"[{exec_id} {tool}] {detail}"
 
 
 def format_exec_notice_prompt(notice: dict[str, Any]) -> str:

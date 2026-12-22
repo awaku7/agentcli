@@ -139,6 +139,21 @@ def run_tool(args: dict[str, Any]) -> str:
         "stderr_truncated": bool(snapshot["stderr_truncated"]),
         "elapsed_sec": snapshot["elapsed_sec"],
     }
+    new_output = "\n".join(part for part in (out_str, err_str) if part.strip())
+    note = ""
+    if not new_output:
+        note = " - " + _("msg.no_new_output", default="no new output")
+    elif exec_background.progress_settings()[0]:
+        try:
+            from ._trace import emit_tool_output_tail
+
+            emit_tool_output_tail(
+                "exec_poll",
+                new_output,
+                _("msg.more_lines", default="… %(count)s more lines"),
+            )
+        except Exception:
+            pass
     if snapshot["running"]:
         return make_std_response(
             True,
@@ -146,7 +161,8 @@ def run_tool(args: dict[str, Any]) -> str:
                 "msg.still_running",
                 default="[exec_poll] %(exec_id)s still running (%(elapsed).1fs)",
             )
-            % {"exec_id": exec_id, "elapsed": float(snapshot["elapsed_sec"])},
+            % {"exec_id": exec_id, "elapsed": float(snapshot["elapsed_sec"])}
+            + note,
             data,
         )
     returncode = snapshot["returncode"]
@@ -157,7 +173,8 @@ def run_tool(args: dict[str, Any]) -> str:
                 "msg.finished",
                 default="[exec_poll] %(exec_id)s finished (returncode=0)",
             )
-            % {"exec_id": exec_id},
+            % {"exec_id": exec_id}
+            + note,
             data,
         )
     return make_std_response(
@@ -166,7 +183,8 @@ def run_tool(args: dict[str, Any]) -> str:
             "msg.finished_failed",
             default="[exec_poll] %(exec_id)s finished (returncode=%(code)s)",
         )
-        % {"exec_id": exec_id, "code": returncode},
+        % {"exec_id": exec_id, "code": returncode}
+        + note,
         data,
     )
 

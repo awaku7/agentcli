@@ -451,7 +451,10 @@ class ScheckWorker(QtCore.QObject):
                     retry_limit=int(metadata.get("retry_limit") or 0),
                     retry_backoff_sec=int(metadata.get("retry_backoff_sec") or 0),
                 )
-                print(f"[SCHEDULE] direct tool {target_tool} completed: {result}")
+                print(
+                    _("[SCHEDULE] Direct tool %(tool)s completed: %(result)s")
+                    % {"tool": target_tool, "result": result}
+                )
                 return result
 
             while not self._stop.is_set():
@@ -661,7 +664,10 @@ class ScheckWorker(QtCore.QObject):
                         try:
                             _run_direct_event(ev)
                         except Exception as exc:
-                            print(f"[SCHEDULE] direct tool failed: {exc}")
+                            print(
+                                _("Scheduled direct tool failed: %(err)s")
+                                % {"err": exc}
+                            )
                         continue
                     elif kind in ("user", "timer", "gui_user"):
                         text = ev.get("text", "")
