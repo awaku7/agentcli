@@ -24,7 +24,9 @@ from ..utils.paths import get_state_dir
 from .process_identity import process_liveness, process_start_key
 
 DEFAULT_POLL_INTERVAL = 0.5
-HEARTBEAT_INTERVAL = 2.0
+HEARTBEAT_INTERVAL = 5.0
+# A changed status is published sooner than the next heartbeat.
+STATUS_CHECK_INTERVAL = 2.0
 ENDPOINT_TTL = 15.0
 MESSAGE_TTL = 3600.0
 MESSAGE_RETENTION = 7 * 24 * 3600.0
@@ -880,33 +882,41 @@ class LocalMessageRuntime:
 
     def _run(self) -> None:
         last_heartbeat = 0.0
+        last_status_check = 0.0
         last_cleanup = 0.0
+        published: tuple[str, str] | None = None
         while not self._stop.wait(self.poll_interval):
             now = time.monotonic()
             try:
                 if now - last_cleanup >= 60.0:
                     self.store.cleanup()
                     last_cleanup = now
-                if now - last_heartbeat >= HEARTBEAT_INTERVAL:
-                    if not self.store.heartbeat(self.endpoint_id):
-                        # A heartbeat that finds no row re-registers, but
-                        # never once stop() has begun: stop() may already
-                        # have unregistered this endpoint while this
-                        # iteration was in flight (its join timed out).
-                        with self._register_lock:
-                            if not self._stop.is_set():
-                                self._register()
+                if now - last_status_check >= STATUS_CHECK_INTERVAL:
                     self.workdir = (
                         _host_workdir(self.host, self.entrypoint)
                         if self.host is not None
                         else self.workdir
                     )
-                    self.store.update_endpoint_status(
-                        self.endpoint_id,
-                        workdir=self.workdir,
-                        purpose=self.current_status(),
-                    )
-                    last_heartbeat = now
+                    status = (self.workdir, self.current_status())
+                    # The status update is the heartbeat too: one write, and
+                    # none while nothing changed and no heartbeat is due.
+                    if (
+                        status != published
+                        or now - last_heartbeat >= HEARTBEAT_INTERVAL
+                    ):
+                        if not self.store.update_endpoint_status(
+                            self.endpoint_id, workdir=status[0], purpose=status[1]
+                        ):
+                            # A heartbeat that finds no row re-registers, but
+                            # never once stop() has begun: stop() may already
+                            # have unregistered this endpoint while this
+                            # iteration was in flight (its join timed out).
+                            with self._register_lock:
+                                if not self._stop.is_set():
+                                    self._register()
+                        published = status
+                        last_heartbeat = now
+                    last_status_check = now
 
                 peers = self.list_peers()
                 peer_ids = {str(peer["endpoint_id"]) for peer in peers}

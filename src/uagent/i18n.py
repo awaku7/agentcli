@@ -141,8 +141,11 @@ def _find_localedir_candidates() -> list[str]:
 DOMAIN = "uag"
 
 
-def _available_catalog_langs() -> set[str]:
+@lru_cache(maxsize=1)
+def _available_catalog_langs() -> frozenset[str]:
     # Return available catalog language codes by scanning locales directory.
+    # Every translated string asks for this, and catalogs do not change while
+    # running (loaded ones are cached too), so scan once.
 
     langs: set[str] = set()
     for cand in _find_localedir_candidates():
@@ -157,7 +160,7 @@ def _available_catalog_langs() -> set[str]:
                     pass
         except Exception:
             pass
-    return langs
+    return frozenset(langs)
 
 
 def _normalize_lang_tag(tag: Optional[str]) -> str:

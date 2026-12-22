@@ -1118,3 +1118,37 @@ def test_internal_cmd_exec_callers_stay_synchronous(monkeypatch):
     assert err_tag is None
     assert code == 0
     assert "sync-done" in stdout
+
+
+def test_output_buffer_reports_the_memory_it_holds():
+    buffer = ExecOutputBuffer(max_chars=1000)
+    for _ in range(50):
+        buffer.append("stdout", "あ" * 100)
+        buffer.append("stderr", "b" * 33)
+    held = [part for parts in buffer._chunks.values() for part in parts]
+    assert buffer.memory_bytes() == sum(sys.getsizeof(part) for part in held)
+    # Not the character count: this text takes two bytes per character.
+    assert buffer.memory_bytes() > 3000
+
+
+def test_large_finished_outputs_are_dropped_oldest_first(monkeypatch):
+    monkeypatch.setattr(exec_background, "_MAX_FINISHED_BYTES", 250_000)
+    # Registered first, finished last: its result must not be lost.
+    slow = _start("import time; time.sleep(3); print('slow')")
+    ids = []
+    for _ in range(4):
+        entry = _start("print('x' * 100_000)")
+        exec_background.poll_exec(entry.exec_id, wait_ms=10000)
+        ids.append(entry.exec_id)
+    kept = [i for i in ids if exec_background.get_exec(i) is not None]
+    assert kept == ids[-2:]
+    assert slow.finished_event.wait(30)
+    assert exec_background.get_exec(slow.exec_id) is not None
+
+
+def test_latest_finished_output_is_kept_even_over_the_limit(monkeypatch):
+    monkeypatch.setattr(exec_background, "_MAX_FINISHED_BYTES", 1)
+    entry = _start("print('x' * 100_000)")
+    done = exec_background.poll_exec(entry.exec_id, wait_ms=10000)
+    assert done is not None and done["status"] == "finished"
+    assert exec_background.get_exec(entry.exec_id) is not None
