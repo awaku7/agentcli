@@ -104,6 +104,31 @@ def test_normalize_converse_endpoint() -> None:
         == host
     )
     assert _normalize_converse_endpoint(host + "/converse-stream") == host
+    # A copied full request URL still reduces when it carries a query
+    # or sits behind a proxy path prefix (the prefix is kept).
+    assert (
+        _normalize_converse_endpoint(
+            host + "/model/global.openai.gpt-6-luna/converse?foo=bar"
+        )
+        == host
+    )
+    assert (
+        _normalize_converse_endpoint(
+            "https://proxy.example.com/bedrock"
+            "/model/global.openai.gpt-6-luna/converse-stream"
+        )
+        == "https://proxy.example.com/bedrock"
+    )
+    assert (
+        _normalize_converse_endpoint("https://proxy.example.com/bedrock/converse")
+        == "https://proxy.example.com/bedrock"
+    )
+    assert (
+        _normalize_converse_endpoint(
+            host + "/openai/v1/model/global.openai.gpt-6-luna/converse"
+        )
+        == host
+    )
     # Empty input means "no override".
     assert _normalize_converse_endpoint("") is None
     assert _normalize_converse_endpoint(None) is None
@@ -1034,6 +1059,79 @@ def test_converse_round_non_streaming_encodes_redacted_reasoning(
     _system, converse_messages = messages_to_converse([restored])
     assert converse_messages[0]["content"][0] == {
         "reasoningContent": {"redactedContent": b"\x00\xffraw"}
+    }
+
+
+def test_history_bytes_codec_round_trips_marker_shaped_dicts() -> None:
+    from uagent.providers.llm_bedrock_converse import (
+        _decode_bytes_from_history,
+        _encode_bytes_for_history,
+    )
+
+    # A plain dict that merely looks like the tagged bytes form (a
+    # tool input can legitimately contain one) must survive the
+    # history round trip unchanged instead of turning into bytes.
+    samples = [
+        {"__uagent_b64__": "aGVsbG8="},
+        {"payload": {"__uagent_b64__": "aGVsbG8="}, "path": "/tmp/x"},
+        {"__uagent_b64__": "not base64!!"},
+        {"__uagent_dict__": {"nested": 1}},
+        {"blob": b"\x00\xffraw"},
+        {"__uagent_b64__": b"\x00\xffraw"},
+        [{"__uagent_b64__": "aGk="}, b"ab"],
+    ]
+    for sample in samples:
+        encoded = _encode_bytes_for_history(sample)
+        json.dumps(encoded)  # the encoded form stays JSON-safe
+        restored = json.loads(json.dumps(encoded))
+        assert _decode_bytes_from_history(restored) == sample
+
+
+def test_converse_replay_keeps_marker_shaped_tool_input() -> None:
+    from uagent.providers.llm_bedrock_converse import (
+        _preserved_converse_blocks,
+        messages_to_converse,
+    )
+
+    tool_input = {"payload": {"__uagent_b64__": "aGVsbG8="}}
+    blocks = [
+        {"reasoningContent": {"redactedContent": b"\x00\xffraw"}},
+        {
+            "toolUse": {
+                "toolUseId": "tooluse_1",
+                "name": "read_file",
+                "input": tool_input,
+            }
+        },
+    ]
+    restored = json.loads(json.dumps(_preserved_converse_blocks(blocks)))
+    _system, converse_messages = messages_to_converse(
+        [
+            {
+                "role": "assistant",
+                "content": "done",
+                "tool_calls": [
+                    {
+                        "id": "tooluse_1",
+                        "type": "function",
+                        "function": {"name": "read_file", "arguments": "{}"},
+                    }
+                ],
+                "_converse_content_blocks": restored,
+            }
+        ]
+    )
+    # The real Blob still decodes back to bytes, while the tool input
+    # that only looks like the tagged form stays a plain dict.
+    assert converse_messages[0]["content"][0] == {
+        "reasoningContent": {"redactedContent": b"\x00\xffraw"}
+    }
+    assert converse_messages[0]["content"][1] == {
+        "toolUse": {
+            "toolUseId": "tooluse_1",
+            "name": "read_file",
+            "input": tool_input,
+        }
     }
 
 
