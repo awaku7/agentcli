@@ -396,6 +396,132 @@ def print_pending_timer_notice(store: SchedulerStore, instance_id: str) -> list[
     return lines
 
 
+def reclaim_orphaned_timers(
+    store: SchedulerStore,
+    instance_id: str,
+    *,
+    now: datetime | None = None,
+) -> list[ScheduleItem]:
+    """Reclaim dead owners' timers at scheduler startup; delete the rest.
+
+    Returns the items reclaimed for this instance (for the startup
+    notice). The pass is fenced to the local identity: the store is
+    shared on disk with any UAG process using the same state
+    directory, and printed lines in a Web process are broadcast to the
+    current room, so a non-local turn must neither move nor delete
+    another owner's timers. The exit notice only displays and fails
+    open; this pass also deletes, so it fails closed instead.
+
+    An owner is reclaimed only when the process registry confirms it
+    is dead: a tombstone left by its normal exit, or a record whose
+    pid (checked together with its creation time, so a recycled pid
+    does not count) no longer names a live process. An inspection
+    failure (the recorded process exists but cannot be examined)
+    confirms neither life nor death, so such owners are left
+    untouched. An expired one-shot of a dead owner is discarded, not
+    reclaimed, so it never fires late. Owners with no registry record
+    cannot be confirmed dead; the user
+    accepted deleting their schedules and pending events immediately
+    rather than keeping them for a later reclaim. Live owners are
+    never touched. Within the pass, reclaim runs before deletion.
+    """
+    owner = str(instance_id or "").strip()
+    if not owner:
+        return []
+    try:
+        from ..runtime.identity_context import current_turn_is_local
+
+        if not current_turn_is_local():
+            return []
+    except Exception:
+        return []
+    from ..runtime import process_registry
+
+    try:
+        others = [
+            other
+            for other in store.list_owner_instance_ids()
+            if other and other != owner
+        ]
+    except Exception:
+        return []
+    dead: list[str] = []
+    unrecorded: list[str] = []
+    for other in others:
+        try:
+            confirmed_dead = process_registry.scheduler_owner_confirmed_dead(other)
+        except Exception:
+            # Evidence that cannot even be read confirms nothing; leave
+            # the owner untouched rather than deleting on a guess.
+            confirmed_dead = False
+        if confirmed_dead is None:
+            unrecorded.append(other)
+        elif confirmed_dead:
+            dead.append(other)
+
+    now_dt = now or utc_now()
+    reclaimed: list[ScheduleItem] = []
+    for other in dead:
+        try:
+            store.discard_expired_once_items(other, now_dt)
+            snapshot = [
+                item
+                for item in store.list_items()
+                if item.enabled and item.owner_instance_id == other
+            ]
+            result = store.reclaim_orphaned_instance(other, owner)
+        except Exception:
+            continue
+        try:
+            process_registry.forget_scheduler_owner_records(other)
+        except Exception:
+            pass
+        moved = int(result.get("schedules", 0) or 0)
+        if moved > 0:
+            reclaimed.extend(snapshot[:moved])
+    for other in unrecorded:
+        try:
+            store.delete_orphaned_instance(other)
+        except Exception:
+            continue
+    return reclaimed
+
+
+def reclaimed_timer_notice_lines(items: list[ScheduleItem]) -> list[str]:
+    """Startup notice lines for timers reclaimed from a dead owner.
+
+    Same shape as the exit notice: a count line, then one line per
+    timer with its due time and label, so the user can see what the
+    new process took over instead of the timers moving silently.
+    """
+    if not items:
+        return []
+    from ..i18n import _
+
+    lines = [
+        _("[timer] %(count)d timer(s) reclaimed from the previous session")
+        % {"count": len(items)}
+    ]
+    for item in items:
+        try:
+            when = (
+                parse_iso_datetime(item.at).astimezone().strftime("%Y-%m-%d %H:%M:%S")
+            )
+        except Exception:
+            when = item.at
+        label = _notice_one_line(item.message or item.effective_prompt)
+        lines.append(_("[timer] - %(at)s: %(label)s") % {"at": when, "label": label})
+    return lines
+
+
+def print_reclaimed_timer_notice(store: SchedulerStore, instance_id: str) -> list[str]:
+    """Run the startup reclaim pass, print its notice, return the lines."""
+    lines = reclaimed_timer_notice_lines(reclaim_orphaned_timers(store, instance_id))
+    for line in lines:
+        print(line)
+    return lines
+
+
 def start_background_scheduler(
     event_sink: Any,
     *,
@@ -411,6 +537,17 @@ def start_background_scheduler(
             store=store,
             poll_interval_s=poll_interval_s,
         )
+        # Startup reclaim, before the poll loop starts: timers whose
+        # owner process is confirmed dead move to this process, and
+        # owners that cannot be confirmed are dropped (see
+        # reclaim_orphaned_timers). Only the CLI and GUI start the
+        # background scheduler, and both are local entry points.
+        # Best-effort: a failure here must never keep the scheduler
+        # from starting.
+        try:
+            print_reclaimed_timer_notice(_RUNTIME._store, _RUNTIME._instance_id)
+        except Exception:
+            pass
         _RUNTIME.start()
         return _RUNTIME
 

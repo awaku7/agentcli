@@ -10,7 +10,12 @@ from pathlib import Path
 from typing import Any, Optional
 
 from ..utils.paths import get_schedules_json_path
-from .models import ScheduleItem, format_iso_datetime, utc_now
+from .models import (
+    SCHEDULE_TYPE_ONCE,
+    ScheduleItem,
+    format_iso_datetime,
+    utc_now,
+)
 
 _LOCK = threading.RLock()
 _SQLITE_MAGIC = b"SQLite format 3\x00"
@@ -474,14 +479,105 @@ class SchedulerStore:
             db.commit()
             return result.rowcount > 0
 
+    def list_owner_instance_ids(self) -> list[str]:
+        """Distinct non-empty owner ids across schedules and pending events."""
+        with _LOCK, self._connect() as db:
+            schedule_rows = db.execute(
+                "SELECT DISTINCT owner_instance_id FROM schedules "
+                "WHERE owner_instance_id != ''"
+            ).fetchall()
+            event_rows = db.execute(
+                "SELECT DISTINCT target_instance_id FROM scheduler_events "
+                "WHERE status='pending' AND target_instance_id != ''"
+            ).fetchall()
+        owners = {str(row[0]) for row in schedule_rows}
+        owners.update(str(row[0]) for row in event_rows)
+        return sorted(owners)
+
+    def discard_expired_once_items(
+        self, previous_instance_id: str, now: datetime | None = None
+    ) -> dict[str, int]:
+        """Delete one owner's expired one-shot schedules and their events.
+
+        Used before reclaiming a dead owner: an expired one-shot is
+        discarded instead of being reclaimed and fired late. Pending
+        events bound to a discarded schedule go with it.
+        """
+        previous = str(previous_instance_id or "").strip()
+        if not previous:
+            return {"schedules": 0, "events": 0}
+        now_iso = format_iso_datetime(now or utc_now())
+        with _LOCK, self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            rows = db.execute(
+                "SELECT id FROM schedules WHERE enabled=1 AND type=? "
+                "AND owner_instance_id=? AND at<=?",
+                (SCHEDULE_TYPE_ONCE, previous, now_iso),
+            ).fetchall()
+            ids = [str(row["id"]) for row in rows]
+            events = 0
+            if ids:
+                placeholders = ",".join("?" for _ in ids)
+                result = db.execute(
+                    "DELETE FROM scheduler_events WHERE status='pending' "
+                    f"AND schedule_id IN ({placeholders})",
+                    ids,
+                )
+                events = max(0, int(result.rowcount))
+                db.execute(f"DELETE FROM schedules WHERE id IN ({placeholders})", ids)
+            db.commit()
+            return {"schedules": len(ids), "events": events}
+
+    def delete_orphaned_instance(self, previous_instance_id: str) -> dict[str, int]:
+        """Delete one owner's schedules and pending events outright.
+
+        For owners whose death cannot be confirmed (no process
+        registry record): the startup reclaim pass deletes these
+        immediately instead of leaving them bound to an owner that
+        will never run again.
+        """
+        previous = str(previous_instance_id or "").strip()
+        if not previous:
+            return {"schedules": 0, "events": 0}
+        with _LOCK, self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            rows = db.execute(
+                "SELECT id FROM schedules WHERE owner_instance_id=?",
+                (previous,),
+            ).fetchall()
+            ids = [str(row["id"]) for row in rows]
+            if ids:
+                placeholders = ",".join("?" for _ in ids)
+                event_result = db.execute(
+                    "DELETE FROM scheduler_events WHERE status='pending' "
+                    f"AND (target_instance_id=? OR schedule_id IN ({placeholders}))",
+                    [previous, *ids],
+                )
+            else:
+                event_result = db.execute(
+                    "DELETE FROM scheduler_events WHERE status='pending' "
+                    "AND target_instance_id=?",
+                    (previous,),
+                )
+            schedule_result = db.execute(
+                "DELETE FROM schedules WHERE owner_instance_id=?", (previous,)
+            )
+            db.commit()
+            return {
+                "schedules": max(0, int(schedule_result.rowcount)),
+                "events": max(0, int(event_result.rowcount)),
+            }
+
     def reclaim_orphaned_instance(
         self, previous_instance_id: str, new_instance_id: str
     ) -> dict[str, int]:
-        """Explicitly reassign scheduler state after the old owner is known dead.
+        """Reassign scheduler state after the old owner is known dead.
 
-        This is intentionally not automatic. The caller must revalidate the
-        persisted session/authentication boundary before moving schedules or
-        pending events to a new process owner.
+        The startup wiring (service.reclaim_orphaned_timers) calls this
+        for local CLI/GUI entry points once the process registry
+        confirms the old owner's death; that confirmation is the
+        revalidation this move requires. Owners without a registry
+        record are deleted by the same pass instead of being moved.
         """
         previous = str(previous_instance_id or "").strip()
         new = str(new_instance_id or "").strip()
