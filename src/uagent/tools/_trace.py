@@ -1333,7 +1333,7 @@ def _emit_tool_trace(
                         sink = getattr(get_callbacks(), "tool_trace", None)
                         if sink is not None:
                             shown = [line.removeprefix("    ") for _kind, line in tier]
-                            if name == "python_exec":
+                            if name == "python_exec" and shown:
                                 shown = _python_exec_details_for_display(shown, args)
                             if localized:
                                 head = bound_display_lines(

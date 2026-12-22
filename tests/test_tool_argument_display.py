@@ -177,3 +177,18 @@ def test_hidden_values_stay_hidden_inside_nested_arguments(shown):
     assert "visible title" in text
     for hidden in ("private-header", "private-env", "oauth-1", "4321"):
         assert hidden not in text
+
+
+@pytest.mark.parametrize("mode", ["0", "1"])
+def test_classic_display_modes_send_no_source_to_web(shown, monkeypatch, mode):
+    received: list[str] = []
+    monkeypatch.setenv("UAGENT_SHOW_TOOL_RESULTS", mode)
+    monkeypatch.setattr(core, "_is_web", True, raising=False)
+    monkeypatch.setattr(
+        _trace,
+        "get_callbacks",
+        lambda: SimpleNamespace(tool_trace=lambda _name, text: received.append(text)),
+    )
+    tools_pkg._emit_tool_trace("python_exec", {"code": "a = 1\nb = 2\n" * 200})
+    assert len(received) == 1
+    assert "\n" not in received[0] and len(received[0]) <= 400
