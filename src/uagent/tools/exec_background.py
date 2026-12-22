@@ -146,7 +146,7 @@ class BackgroundExec:
         characters.  A per-stream incremental decoder retains the
         incomplete trailing bytes until the next delta and flushes
         them (as a replacement for genuinely incomplete output) when
-        ``final`` is set at completion.  Text-mode values are already
+        ``final`` is set once the stream reaches EOF.  Text-mode values are already
         str and pass through.  Callers must hold ``self.lock`` (or
         otherwise guarantee no concurrent poll of this entry).
 
@@ -511,18 +511,25 @@ def poll_exec(exec_id: str, wait_ms: int = 0) -> Optional[dict[str, Any]]:
             # Binary-mode captures are decoded with the entry's
             # selected encoding here, so callers always get text.
             # Per-stream incremental decoding keeps a multibyte
-            # character split across two polls intact; the terminal
-            # snapshot flushes any incomplete trailing sequence.
+            # character split across two polls intact; a snapshot
+            # flushes any incomplete trailing sequence only once
+            # that stream reaches EOF.  The entry finishing is not
+            # EOF: a descendant that inherited the pipe can still
+            # write after the main process exits, so flushing on
+            # the terminal status alone would corrupt a character
+            # the descendant splits across two later polls.
             "stdout": entry.decode_stream(
                 "stdout",
                 out,
-                final=entry.status != "running",
+                final=entry.status != "running"
+                and entry.streamed.stream_at_eof("stdout"),
                 truncated=out_truncated,
             ),
             "stderr": entry.decode_stream(
                 "stderr",
                 err,
-                final=entry.status != "running",
+                final=entry.status != "running"
+                and entry.streamed.stream_at_eof("stderr"),
                 truncated=err_truncated,
             ),
             "stdout_truncated": out_truncated,

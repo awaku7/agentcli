@@ -307,6 +307,59 @@ def test_background_poll_preserves_split_multibyte_characters(tmp_path):
     assert done["stderr"] == "é\n"
 
 
+def test_background_poll_keeps_decoder_until_descendant_stream_eof():
+    # The entry finishes when the main process exits, but a
+    # descendant holding the pipe can still write afterwards.  A
+    # multibyte character it splits across two polls after that
+    # point must survive: the terminal status alone must not flush
+    # the incremental decoder, only the stream's EOF may.
+    grandchild = (
+        "import os, time; time.sleep(3); os.write(1, b'\\xe2');"
+        " time.sleep(2); os.write(1, b'\\x82\\xac\\n')"
+    )
+    code = (
+        "import subprocess, sys;"
+        f" subprocess.Popen([sys.executable, '-c', {grandchild!r}]);"
+        " print('main', flush=True)"
+    )
+    entry = exec_background.start_background(
+        {
+            "args": _py(code),
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.PIPE,
+        },
+        tool="cmd_exec_json",
+        label="descendant-split-multibyte",
+        output_encoding="utf-8",
+    )
+    try:
+        done = exec_background.poll_exec(entry.exec_id, wait_ms=10000)
+        assert done is not None and done["status"] == "finished"
+        assert done["stdout"] == "main\n"
+
+        deadline = time.monotonic() + 10
+        while entry.streamed.buffer.total("stdout") <= len("main\n"):
+            assert time.monotonic() < deadline, "first byte never arrived"
+            time.sleep(0.02)
+        first = exec_background.poll_exec(entry.exec_id, wait_ms=0)
+        assert first is not None and first["status"] == "finished"
+        assert first["stdout"] == "", "incomplete byte was flushed at completion"
+
+        deadline = time.monotonic() + 10
+        rest = ""
+        while time.monotonic() < deadline:
+            snap = exec_background.poll_exec(entry.exec_id, wait_ms=0)
+            assert snap is not None
+            rest += snap["stdout"]
+            if "€" in rest:
+                break
+            time.sleep(0.1)
+        assert first["stdout"] + rest == "€\n"
+    finally:
+        entry.streamed.terminate_tree()
+
+
 def test_background_poll_flushes_incomplete_trailing_bytes():
     # Output that genuinely ends mid-character surfaces as one
     # replacement character in the terminal snapshot, not silence.

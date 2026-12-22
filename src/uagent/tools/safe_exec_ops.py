@@ -315,6 +315,7 @@ class StreamedProcess:
         self.buffer = buffer
         self._errors: list[BaseException] = []
         self._readers: list[threading.Thread] = []
+        self._readers_by_stream: dict[str, threading.Thread] = {}
         for stream_name in ("stdout", "stderr"):
             stream = getattr(proc, stream_name, None)
             if stream is None:
@@ -327,6 +328,7 @@ class StreamedProcess:
             )
             thread.start()
             self._readers.append(thread)
+            self._readers_by_stream[stream_name] = thread
 
     @property
     def error(self) -> Optional[BaseException]:
@@ -340,6 +342,17 @@ class StreamedProcess:
     @property
     def pid(self) -> int:
         return self.proc.pid
+
+    def stream_at_eof(self, stream_name: str) -> bool:
+        """Whether one stream's reader has drained its pipe to EOF.
+
+        The main process exiting is not EOF: a descendant that
+        inherited the pipe can still write to it, and the reader
+        thread stays alive until that pipe closes.  A stream with
+        no reader (no pipe was captured) is at EOF from the start.
+        """
+        thread = self._readers_by_stream.get(stream_name)
+        return thread is None or not thread.is_alive()
 
     @property
     def returncode(self) -> Optional[int]:
