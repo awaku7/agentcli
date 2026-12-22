@@ -159,3 +159,21 @@ def test_url_credentials_in_a_patch_are_not_shown(shown):
     assert "+  url = https://example.test/blob" in text
     for hidden in ("signed-value", "oauth-code", "#fragment"):
         assert hidden not in text
+
+
+def test_hidden_values_stay_hidden_inside_nested_arguments(shown):
+    tools_pkg._emit_tool_trace(
+        "handle_mcp_v2",
+        {
+            "args": {
+                "headers": {"X-Custom": "private-header-value"},
+                "steps": [{"env": {"PAT": "private-env-value"}, "code": "oauth-1"}],
+                "pin": 4321,
+                "title": "visible title",
+            }
+        },
+    )
+    text = str(shown)
+    assert "visible title" in text
+    for hidden in ("private-header", "private-env", "oauth-1", "4321"):
+        assert hidden not in text

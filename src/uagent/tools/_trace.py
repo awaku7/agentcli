@@ -656,7 +656,7 @@ def _argument_lines(key: str, value: Any, *, full: bool) -> list[tuple[str, str]
         text = _sanitize_urls_in_text(text)
         inline = json.dumps(text, ensure_ascii=False)
     else:
-        safe = _sanitize_urls_deep(value)
+        safe = _sanitize_urls_deep(value if full else _hide_nested(value))
         inline = _mask_known_tokens(
             json.dumps(safe, ensure_ascii=False, separators=(",", ":"))
         )
@@ -691,6 +691,26 @@ def _argument_lines(key: str, value: Any, *, full: bool) -> list[tuple[str, str]
 
 def _hides_argument(name: str, key: str) -> bool:
     return (name, key) in _HIDDEN_ARGUMENTS or bool(_HIDDEN_ARGUMENT_RE.match(key))
+
+
+def _hide_nested(value: Any) -> Any:
+    """Replace hidden values inside a container by their size."""
+    if isinstance(value, list):
+        return [_hide_nested(item) for item in value]
+    if not isinstance(value, dict):
+        return value
+    result: dict[Any, Any] = {}
+    for key, item in value.items():
+        text = str(key)
+        if item and _HIDDEN_ARGUMENT_RE.match(text):
+            size = len(item) if isinstance(item, (str, list, dict)) else 0
+            unit = "chars" if isinstance(item, str) else "items"
+            result[key] = f"<{size} {unit}>" if size else _SECRET_MASK
+        elif isinstance(item, str) and _is_opaque_value(text, item):
+            result[key] = f"<{len(item)} chars>"
+        else:
+            result[key] = _hide_nested(item)
+    return result
 
 
 def _argument_tier(
