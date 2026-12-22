@@ -390,11 +390,9 @@ class _McpSession:
     def __init__(
         self,
         endpoint: str,
-        headers: dict[str, str] | None = None,
         timeout: int = 15,
     ) -> None:
         self.endpoint = endpoint
-        self.headers = dict(headers or {})
         self.timeout = timeout
         self.session_id: str | None = None
         self.protocol_version: str | None = None
@@ -406,16 +404,14 @@ class _McpSession:
             "Accept": "application/json, text/event-stream",
             "Content-Type": "application/json",
         }
-        headers.update(self.headers)
         if self.session_id:
             headers["Mcp-Session-Id"] = self.session_id
         if (
             self.protocol_version
             and self.protocol_version >= _MCP_PROTOCOL_HEADER_MIN_VERSION
         ):
-            # The negotiated version wins over any caller-supplied
-            # header: servers enforcing the transport spec compare it
-            # against the handshake they answered.
+            # Servers enforcing the transport spec compare it against
+            # the handshake they answered.
             headers["MCP-Protocol-Version"] = self.protocol_version
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         req = Request(self.endpoint, data=data, headers=headers, method="POST")
@@ -612,7 +608,6 @@ def ucp_mcp_request(
     path: str,
     body: Any = None,
     idempotent: bool = False,
-    headers: dict[str, str] | None = None,
     timeout: int = 15,
 ) -> Any:
     """Execute one UCP operation over the MCP binding.
@@ -624,7 +619,6 @@ def ucp_mcp_request(
         body: REST request body, if any.
         idempotent: If True, attach an idempotency key to the call
             metadata (the REST path's Idempotency-Key counterpart).
-        headers: Extra HTTP headers (credential headers).
         timeout: Per-request timeout in seconds.
 
     Returns:
@@ -659,7 +653,7 @@ def ucp_mcp_request(
         # slot, where generic MCP servers look for request metadata.
         "_meta": {"ucp-agent": {"profile": meta["ucp-agent"]["profile"]}},
     }
-    session = _McpSession(endpoint, headers=headers, timeout=timeout)
+    session = _McpSession(endpoint, timeout=timeout)
     session.initialize()
     result = session.rpc("tools/call", params)
     return _unwrap_tool_result(result)
