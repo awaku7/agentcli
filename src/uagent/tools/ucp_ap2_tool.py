@@ -330,6 +330,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             checkout_id=checkout_id,
             amount=int(amount),
             currency=currency,
+            merchant_url=business_url,
         )
 
         if token_result.get("status") == "error":

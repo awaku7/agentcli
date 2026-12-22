@@ -206,22 +206,87 @@ def ap2_create_payment_mandate(
     }
 
 
+def _ap2_check_mandate_constraints(
+    open_mandate: dict[str, Any],
+    amount: int,
+    currency: str,
+    merchant_url: str,
+) -> dict[str, Any] | None:
+    """Check a payment against the mandate's constraints.
+
+    Returns an error response dict on the first violated constraint,
+    or None when every constraint present in the mandate is satisfied.
+    """
+    constraints = open_mandate.get("constraints")
+    if not isinstance(constraints, list):
+        return None
+    for constraint in constraints:
+        if not isinstance(constraint, dict):
+            continue
+        ctype = constraint.get("type")
+        if ctype == "payment.max_amount":
+            limit = constraint.get("max_amount")
+            if isinstance(limit, (int, float)) and amount > limit:
+                return {
+                    "status": "error",
+                    "code": "amount_exceeds_mandate",
+                    "message": (
+                        f"Amount {amount} exceeds the mandate " f"maximum of {limit}"
+                    ),
+                }
+            mandated_currency = constraint.get("currency")
+            if mandated_currency and currency != mandated_currency:
+                return {
+                    "status": "error",
+                    "code": "mandate_currency_mismatch",
+                    "message": (
+                        f"Currency {currency} does not match the "
+                        f"mandate currency {mandated_currency}"
+                    ),
+                }
+        elif ctype == "payment.allowed_merchants":
+            allowed = constraint.get("allowed")
+            if not isinstance(allowed, list):
+                continue
+            allowed_urls = {
+                str(entry.get("website") or "").rstrip("/")
+                for entry in allowed
+                if isinstance(entry, dict) and entry.get("website")
+            }
+            if merchant_url.rstrip("/") not in allowed_urls:
+                return {
+                    "status": "error",
+                    "code": "merchant_not_allowed",
+                    "message": ("Merchant is not in the mandate's allowed merchants"),
+                }
+    return None
+
+
 def ap2_execute_token(
     mandate_signed_jwt: str,
     checkout_id: str,
     amount: int,
     currency: str = "USD",
+    merchant_url: str = "",
 ) -> dict[str, Any]:
     """Execute an AP2 payment token using an existing mandate.
 
     Creates a 'closed' payment mandate bound to a specific checkout,
     simulating the Credential Provider flow.
 
+    The mandate's constraints are enforced before a token is issued:
+    a ``payment.max_amount`` constraint caps the amount and (when it
+    carries a currency) fixes the currency, and a
+    ``payment.allowed_merchants`` constraint requires the payment's
+    merchant (identified by ``merchant_url``) to be listed. A mandate
+    without a given constraint leaves that aspect unchecked.
+
     Args:
         mandate_signed_jwt: The signed open mandate JWT.
         checkout_id: Target checkout session ID.
         amount: Payment amount in minor units.
         currency: ISO 4217 currency code.
+        merchant_url: Website URL of the merchant being paid.
 
     Returns:
         AP2 token response dict with status and signed token.
@@ -241,6 +306,12 @@ def ap2_execute_token(
             "code": "mandate_expired",
             "message": "Mandate has expired",
         }
+
+    constraint_error = _ap2_check_mandate_constraints(
+        open_mandate, amount, currency, merchant_url
+    )
+    if constraint_error is not None:
+        return constraint_error
 
     token_id = "tok_" + str(uuid.uuid4())[:8]
     now = int(time.time())
