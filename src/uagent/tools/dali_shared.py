@@ -38,15 +38,31 @@ def create_driver(driver_type: str = "auto", **kwargs) -> Any:
       - "tridonic": Tridonic DALI USB (USB vendor=0x17b5, product=0x0020)
       - "hasseb": Hasseb DALI Master
       - "daliserver": TCP connection to daliserver (host, port)
-      - "lunatone": Lunatone LUBA RS232 (port)
+      - "lunatone": Lunatone LUBA RS232 (not supported by python-dali 0.16's
+        synchronous API; selecting it raises an error)
       - "atxled": ATX LED SERIAL DALI HAT
     """
     gg, addr, drv = _dali_import()
 
     if driver_type == "tridonic":
-        from dali.driver.tridonic import TridonicDALIUSBDriver
+        # python-dali 0.16: the plain TridonicDALIUSBDriver has no send();
+        # the synchronous subclass is the usable one. Its constructor
+        # opens the USB device, so a missing device fails here, at
+        # selection time, instead of on the first command. Upstream's
+        # failure for a missing device is a bare IndexError, so wrap it
+        # in a clear error.
+        try:
+            from dali.driver.tridonic import SyncTridonicDALIUSBDriver
 
-        return TridonicDALIUSBDriver()
+            return SyncTridonicDALIUSBDriver()
+        except Exception as exc:
+            raise RuntimeError(
+                _(
+                    "dali.tridonic_unavailable",
+                    default="Tridonic DALI USB is unavailable: %(error)s",
+                    error=str(exc),
+                )
+            ) from exc
     elif driver_type == "hasseb":
         from dali.driver.hasseb import HassebDALIUSBDriver
 
@@ -58,20 +74,45 @@ def create_driver(driver_type: str = "auto", **kwargs) -> Any:
 
         return DaliServer(host=host, port=port)
     elif driver_type == "lunatone":
-        port_name = kwargs.get("port", "")
-        from dali.driver.serial import LunatoneSerial
-
-        return LunatoneSerial(port=port_name)
+        # python-dali 0.16 removed the synchronous LunatoneSerial driver;
+        # its replacement (DriverLubaRs232) is asyncio-only and cannot be
+        # driven from this synchronous send path. Fail at selection time
+        # with a clear error instead of an ImportError.
+        raise RuntimeError(
+            _(
+                "dali.lunatone_unsupported",
+                default=(
+                    "The Lunatone driver is not supported: python-dali 0.16 "
+                    "only provides an asynchronous Lunatone driver."
+                ),
+            )
+        )
     elif driver_type == "atxled":
-        from dali.driver.atxled import ATXLEDDALIDriver
+        # python-dali 0.16: the usable synchronous class is
+        # SyncDaliHatDriver (the old ATXLEDDALIDriver name is gone).
+        from dali.driver.atxled import SyncDaliHatDriver
 
-        return ATXLEDDALIDriver()
+        driver = SyncDaliHatDriver()
+        if getattr(driver, "conn", None) is None:
+            # The upstream constructor logs and swallows serial open
+            # failures, leaving conn=None; fail at selection time
+            # instead of crashing on the first command.
+            raise RuntimeError(
+                _(
+                    "dali.atxled_unavailable",
+                    default=(
+                        "ATX LED DALI HAT is unavailable: "
+                        "the serial port could not be opened."
+                    ),
+                )
+            )
+        return driver
     else:
         # auto: try Tridonic, fallback to daliserver
         try:
-            from dali.driver.tridonic import TridonicDALIUSBDriver
+            from dali.driver.tridonic import SyncTridonicDALIUSBDriver
 
-            return TridonicDALIUSBDriver()
+            return SyncTridonicDALIUSBDriver()
         except Exception:
             from dali.driver.daliserver import DaliServer
 
