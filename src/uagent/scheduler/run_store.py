@@ -1,64 +1,39 @@
 from __future__ import annotations
 
-import errno
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field, fields
+from datetime import datetime, timedelta
 import json
 import os
-import tempfile
-import threading
-import time
-from contextlib import contextmanager
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Iterator, Optional
+import sqlite3
+import time
+from typing import Any, Optional
 from uuid import uuid4
 
 from ..utils.paths import get_schedules_json_path
 from .models import format_iso_datetime, parse_iso_datetime, utc_now
 
-_LOCK = threading.RLock()
-_FILE_LOCK_STATE = threading.local()
-
-
-def _try_lock_fd(fd: int) -> None:
-    """Try once to take the OS file lock on *fd*; raise OSError if held."""
-    if os.name == "nt":
-        import msvcrt
-
-        if os.fstat(fd).st_size == 0:
-            os.write(fd, b"\0")
-        os.lseek(fd, 0, os.SEEK_SET)
-        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
-    else:
-        import fcntl
-
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-
-
-def _unlock_fd(fd: int) -> None:
-    if os.name == "nt":
-        import msvcrt
-
-        os.lseek(fd, 0, os.SEEK_SET)
-        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
-    else:
-        import fcntl
-
-        fcntl.flock(fd, fcntl.LOCK_UN)
-
-
-def _is_lock_contention(exc: OSError) -> bool:
-    return exc.errno in {
-        errno.EACCES,
-        errno.EAGAIN,
-        errno.EDEADLK,
-    } or getattr(
-        exc, "winerror", None
-    ) in {32, 33}
-
-
 VALID_RUN_STATUSES = {"queued", "running", "success", "failed", "timeout", "cancelled"}
 TERMINAL_RUN_STATUSES = VALID_RUN_STATUSES - {"queued", "running"}
+_TERMINAL_SQL = "('" + "','".join(sorted(TERMINAL_RUN_STATUSES)) + "')"
+
+_DB_NAME = "scheduler_runs.sqlite3"
+_LEGACY_NAME = "scheduler_runs.json"
+_COLUMNS = (
+    "run_id",
+    "schedule_id",
+    "status",
+    "attempt",
+    "idempotency_key",
+    "created_at",
+    "started_at",
+    "finished_at",
+    "error",
+    "result",
+    "metadata",
+)
 
 
 @dataclass
@@ -110,121 +85,203 @@ class SchedulerRunStore:
 
     This store deliberately does not execute jobs.  It provides the persistent
     run lifecycle that a future queue/worker integration can use.
+
+    Records live in SQLite, so starting or finishing a run touches only that
+    run. The database is shared by every UAG process using the same state
+    directory; each change is one write transaction.
+
+    Earlier versions kept all records in ``scheduler_runs.json``. That file is
+    read, never changed: an older UAG may still be running on it. Its records
+    are copied here when the file is new or has changed.
     """
 
     def __init__(self, path: str | Path | None = None) -> None:
-        default = get_schedules_json_path().with_name("scheduler_runs.json")
-        self.path = Path(path or default)
+        self.path = Path(path or get_schedules_json_path().with_name(_DB_NAME))
+        self._legacy_path = self.path.with_name(_LEGACY_NAME)
+        self._ready = False
 
-    @contextmanager
-    def _file_lock(self, *, timeout: float = 10.0) -> Iterator[None]:
-        """Cross-process lock for the runs file.
+    # -- database -------------------------------------------------------
 
-        ``_LOCK`` only serializes threads inside one process, but the
-        runs file is shared by every UAG process using the same state
-        directory: a sibling's read-modify-write cycle could otherwise
-        interleave with this one and silently lose the other's runs
-        (an idle process's history prune overwriting a live sibling's
-        just-created run is the case that surfaced this). This takes an
-        OS file lock (flock / msvcrt.locking, the a2a registry pattern)
-        on a dedicated lock file that is created once and never
-        unlinked. The OS releases the lock when the holder exits —
-        including after a crash — so no stale-lock takeover is needed.
-        Re-entry from the same thread is counted instead of taking the
-        OS lock again, mirroring ``_LOCK``'s RLock semantics.
-        """
-        lock_path = self.path.with_name(f".{self.path.name}.lock")
-        key = os.path.abspath(lock_path)
-        held: dict[str, int] = getattr(_FILE_LOCK_STATE, "held", None) or {}
-        _FILE_LOCK_STATE.held = held
-        if key in held:
-            held[key] += 1
-            try:
-                yield
-            finally:
-                held[key] -= 1
-                if held[key] <= 0:
-                    del held[key]
-            return
+    def _connect(self) -> sqlite3.Connection:
+        # Records hold prompts and results: keep them private to the user.
+        # SQLite gives its side files the same mode as the database.
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
-        acquired = False
+        os.close(os.open(self.path, os.O_RDWR | os.O_CREAT, 0o600))
+        db = sqlite3.connect(str(self.path), timeout=30.0, isolation_level=None)
+        db.row_factory = sqlite3.Row
         try:
-            deadline = time.monotonic() + timeout
-            while not acquired:
-                try:
-                    _try_lock_fd(fd)
-                    acquired = True
-                except OSError as exc:
-                    if not _is_lock_contention(exc):
-                        raise
-                    if time.monotonic() >= deadline:
-                        raise TimeoutError(
-                            "timed out waiting for scheduler run store lock"
-                        ) from exc
-                    time.sleep(0.05)
-            held[key] = 1
-            try:
-                yield
-            finally:
-                del held[key]
-        finally:
-            if acquired:
-                try:
-                    _unlock_fd(fd)
-                except OSError:
-                    pass
-            os.close(fd)
+            mode = str(db.execute("PRAGMA journal_mode=WAL").fetchone()[0]).lower()
+            if mode == "wal":
+                db.execute("PRAGMA synchronous=NORMAL")
+        except sqlite3.OperationalError:
+            # Unsupported filesystems keep SQLite's default journal.
+            pass
+        except sqlite3.DatabaseError:
+            db.close()
+            raise
+        return db
 
-    @contextmanager
-    def _locked(self) -> Iterator[None]:
-        """Hold both the in-process and the cross-process store lock."""
-        with _LOCK, self._file_lock():
-            yield
-
-    def _read(self) -> list[SchedulerRun]:
-        if not self.path.exists():
-            return []
+    def _create_tables(self) -> None:
+        db = self._connect()
         try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-            items = raw.get("runs", []) if isinstance(raw, dict) else raw
-            return [
-                SchedulerRun(**item).normalized()
-                for item in items
-                if isinstance(item, dict)
-            ]
-        except Exception:
-            # Preserve the evidence instead of silently overwriting a corrupt
-            # history on the next create/update operation.
-            try:
-                quarantine = self.path.with_name(
-                    f"{self.path.name}.corrupt.{int(time.time())}"
-                )
-                os.replace(self.path, quarantine)
-            except OSError:
-                pass
-            return []
-
-    def _write(self, runs: list[SchedulerRun]) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        payload = (
-            json.dumps(
-                {"version": 1, "runs": [run.normalized().as_dict() for run in runs]},
-                ensure_ascii=False,
-                indent=2,
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS scheduler_runs ("
+                "seq INTEGER PRIMARY KEY AUTOINCREMENT, "
+                "run_id TEXT NOT NULL UNIQUE, schedule_id TEXT NOT NULL, "
+                "status TEXT NOT NULL, attempt INTEGER NOT NULL, "
+                "idempotency_key TEXT NOT NULL, created_at TEXT NOT NULL, "
+                "started_at TEXT NOT NULL, finished_at TEXT NOT NULL, "
+                "error TEXT NOT NULL, result TEXT NOT NULL, metadata TEXT NOT NULL, "
+                "ended_epoch REAL)"
             )
-            + "\n"
-        )
-        fd, name = tempfile.mkstemp(
-            prefix=self.path.name + ".", suffix=".tmp", dir=str(self.path.parent)
-        )
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as stream:
-                stream.write(payload)
-            os.replace(name, self.path)
+            db.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_scheduler_runs_key "
+                "ON scheduler_runs(idempotency_key) WHERE idempotency_key != ''"
+            )
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS scheduler_run_imports ("
+                "source TEXT PRIMARY KEY, stamp TEXT NOT NULL)"
+            )
         finally:
-            if os.path.exists(name):
-                os.remove(name)
+            db.close()
+
+    def _prepare(self) -> None:
+        if self._ready:
+            return
+        try:
+            self._create_tables()
+        except sqlite3.OperationalError:
+            # Locked or unwritable, not damaged.
+            raise
+        except sqlite3.DatabaseError:
+            # Preserve the evidence instead of silently overwriting a corrupt
+            # history.
+            suffix = f".corrupt.{int(time.time())}"
+            for side in ("", "-wal", "-shm"):
+                source = Path(f"{self.path}{side}")
+                if source.exists():
+                    os.replace(source, f"{self.path}{suffix}{side}")
+            self._create_tables()
+        self._ready = True
+        self._import_legacy()
+
+    @contextmanager
+    def _reading(self) -> Iterator[sqlite3.Connection]:
+        self._prepare()
+        db = self._connect()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    @contextmanager
+    def _writing(self) -> Iterator[sqlite3.Connection]:
+        """One write transaction, exclusive across threads and processes."""
+        with self._reading() as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                yield db
+            except BaseException:
+                db.execute("ROLLBACK")
+                raise
+            db.execute("COMMIT")
+
+    # -- rows -----------------------------------------------------------
+
+    @staticmethod
+    def _ended_epoch(run: SchedulerRun) -> float | None:
+        """When a run ended, for pruning. None is kept: never guess a date."""
+        try:
+            return parse_iso_datetime(run.finished_at or run.created_at).timestamp()
+        except Exception:
+            return None
+
+    @classmethod
+    def _values(cls, run: SchedulerRun) -> tuple[Any, ...]:
+        data = run.normalized().as_dict()
+        data["result"] = json.dumps(data["result"], ensure_ascii=False)
+        data["metadata"] = json.dumps(data["metadata"], ensure_ascii=False)
+        for key in ("started_at", "finished_at", "error"):
+            data[key] = str(data[key] or "")
+        return (*(data[column] for column in _COLUMNS), cls._ended_epoch(run))
+
+    @staticmethod
+    def _run(row: sqlite3.Row) -> SchedulerRun:
+        data = {column: row[column] for column in _COLUMNS}
+        data["result"] = json.loads(data["result"])
+        data["metadata"] = json.loads(data["metadata"])
+        return SchedulerRun(**data).normalized()
+
+    @classmethod
+    def _find(cls, db: sqlite3.Connection, run_id: str) -> SchedulerRun | None:
+        row = db.execute(
+            "SELECT * FROM scheduler_runs WHERE run_id=?", (str(run_id),)
+        ).fetchone()
+        return None if row is None else cls._run(row)
+
+    @classmethod
+    def _insert(
+        cls, db: sqlite3.Connection, run: SchedulerRun, *, ignore: bool = False
+    ) -> bool:
+        cursor = db.execute(
+            f"INSERT {'OR IGNORE ' if ignore else ''}INTO scheduler_runs "
+            f"({','.join(_COLUMNS)},ended_epoch) "
+            f"VALUES ({','.join('?' * (len(_COLUMNS) + 1))})",
+            cls._values(run),
+        )
+        return cursor.rowcount == 1
+
+    @classmethod
+    def _save(cls, db: sqlite3.Connection, run: SchedulerRun) -> None:
+        assignments = ",".join(f"{column}=?" for column in _COLUMNS)
+        db.execute(
+            f"UPDATE scheduler_runs SET {assignments},ended_epoch=? WHERE run_id=?",
+            (*cls._values(run), run.run_id),
+        )
+
+    # -- records of earlier versions --------------------------------------
+
+    def _import_legacy(self) -> bool:
+        """Copy records from the JSON history if it is new or has changed."""
+        if self._legacy_path == self.path:
+            return False
+        try:
+            stat = self._legacy_path.stat()
+        except OSError:
+            return False
+        stamp = f"{stat.st_mtime_ns}:{stat.st_size}"
+        query = "SELECT stamp FROM scheduler_run_imports WHERE source=?"
+        with self._reading() as db:
+            known = db.execute(query, (_LEGACY_NAME,)).fetchone()
+        if known is not None and known["stamp"] == stamp:
+            return False
+        try:
+            raw = json.loads(self._legacy_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            # Unreadable or damaged: the older version owns that file.
+            return False
+        items = raw.get("runs", []) if isinstance(raw, dict) else raw
+        with self._writing() as db:
+            for item in items if isinstance(items, list) else []:
+                try:
+                    run = SchedulerRun(**item).normalized()
+                    if self._insert(db, run, ignore=True):
+                        continue
+                    if run.status not in TERMINAL_RUN_STATUSES:
+                        continue
+                    # The older version finished a run copied while it was open.
+                    current = self._find(db, run.run_id)
+                    if current and current.status not in TERMINAL_RUN_STATUSES:
+                        self._save(db, run)
+                except (TypeError, ValueError):
+                    continue
+            db.execute(
+                "INSERT OR REPLACE INTO scheduler_run_imports VALUES (?,?)",
+                (_LEGACY_NAME, stamp),
+            )
+        return True
+
+    # -- lifecycle --------------------------------------------------------
 
     def create(
         self,
@@ -234,31 +291,22 @@ class SchedulerRunStore:
         metadata: Optional[dict[str, Any]] = None,
         run_id: str = "",
     ) -> SchedulerRun:
-        with self._locked():
-            runs = self._read()
-            key = str(idempotency_key or "").strip()
-            if key:
-                for existing in reversed(runs):
-                    if existing.idempotency_key == key:
-                        return existing
-            run = SchedulerRun(
-                run_id=run_id,
-                schedule_id=schedule_id,
-                idempotency_key=key,
-                metadata=dict(metadata or {}),
-            ).normalized()
-            runs.append(run)
-            self._write(runs)
-            return run
-
-    @staticmethod
-    def _finished_before(run: SchedulerRun, cutoff: datetime) -> bool:
-        stamp = run.finished_at or run.created_at
-        try:
-            return parse_iso_datetime(stamp) < cutoff
-        except Exception:
-            # An undatable record is kept: pruning must never guess.
-            return False
+        run = SchedulerRun(
+            run_id=run_id,
+            schedule_id=schedule_id,
+            idempotency_key=idempotency_key,
+            metadata=dict(metadata or {}),
+        ).normalized()
+        with self._writing() as db:
+            if run.idempotency_key:
+                row = db.execute(
+                    "SELECT * FROM scheduler_runs WHERE idempotency_key=?",
+                    (run.idempotency_key,),
+                ).fetchone()
+                if row is not None:
+                    return self._run(row)
+            self._insert(db, run)
+        return run
 
     def prune_terminal_runs(
         self, retention_days: int, now: datetime | None = None
@@ -272,69 +320,80 @@ class SchedulerRunStore:
         run stays reachable through its pending event, and what happens
         to a half-finished run belongs to the reclaim design. A
         retention of 0 (or less) disables pruning.
+
+        The JSON history of earlier versions is removed once nothing has
+        written to it for the whole window.
         """
         days = int(retention_days)
         if days <= 0:
             return 0
-        cutoff = (now or utc_now()) - timedelta(days=days)
-        with self._locked():
-            runs = self._read()
-            kept = [
-                run
-                for run in runs
-                if run.status not in TERMINAL_RUN_STATUSES
-                or not self._finished_before(run, cutoff)
-            ]
-            removed = len(runs) - len(kept)
-            if removed:
-                self._write(kept)
-            return removed
+        cutoff = ((now or utc_now()) - timedelta(days=days)).timestamp()
+        with self._writing() as db:
+            cursor = db.execute(
+                f"DELETE FROM scheduler_runs WHERE status IN {_TERMINAL_SQL} "
+                "AND ended_epoch < ?",
+                (cutoff,),
+            )
+            removed = max(0, cursor.rowcount)
+        try:
+            if (
+                self._legacy_path != self.path
+                and self._legacy_path.stat().st_mtime < cutoff
+            ):
+                self._legacy_path.unlink()
+        except OSError:
+            pass
+        return removed
 
     def get(self, run_id: str) -> Optional[SchedulerRun]:
-        with self._locked():
-            return next((r for r in self._read() if r.run_id == str(run_id)), None)
+        with self._reading() as db:
+            run = self._find(db, run_id)
+        if run is None and self._import_legacy():
+            # An older version sharing this directory may have added it.
+            with self._reading() as db:
+                run = self._find(db, run_id)
+        return run
 
     def list(self, schedule_id: str = "", limit: int = 100) -> list[SchedulerRun]:
-        with self._locked():
-            runs = self._read()
-            sid = str(schedule_id or "").strip()
-            if sid:
-                runs = [run for run in runs if run.schedule_id == sid]
-            return list(reversed(runs[-max(1, int(limit or 100)) :]))
+        sid = str(schedule_id or "").strip()
+        with self._reading() as db:
+            rows = db.execute(
+                "SELECT * FROM scheduler_runs WHERE (?='' OR schedule_id=?) "
+                "ORDER BY seq DESC LIMIT ?",
+                (sid, sid, max(1, int(limit or 100))),
+            ).fetchall()
+        return [self._run(row) for row in rows]
 
     def update(self, run_id: str, **changes: Any) -> SchedulerRun:
-        with self._locked():
-            runs = self._read()
-            for run in runs:
-                if run.run_id == str(run_id):
-                    for key, value in changes.items():
-                        if not hasattr(run, key):
-                            raise ValueError(f"unknown scheduler run field: {key}")
-                        setattr(run, key, value)
-                    run.normalized()
-                    self._write(runs)
-                    return run
-        raise KeyError(f"scheduler run not found: {run_id}")
+        known = {item.name for item in fields(SchedulerRun)} - {"run_id"}
+        for key in changes:
+            if key not in known:
+                raise ValueError(f"unknown scheduler run field: {key}")
+        with self._writing() as db:
+            run = self._find(db, run_id)
+            if run is None:
+                raise KeyError(f"scheduler run not found: {run_id}")
+            for key, value in changes.items():
+                setattr(run, key, value)
+            self._save(db, run)
+            return run
 
     def claim(self, run_id: str) -> SchedulerRun | None:
         """Atomically claim a queued run.
 
         Returning ``None`` means another worker already claimed or completed it.
         """
-        with self._locked():
-            runs = self._read()
-            for run in runs:
-                if run.run_id != str(run_id):
-                    continue
-                if run.status != "queued":
-                    return None
-                run.status = "running"
-                run.attempt += 1
-                run.started_at = format_iso_datetime(utc_now())
-                run.normalized()
-                self._write(runs)
-                return run
-        raise KeyError(f"scheduler run not found: {run_id}")
+        with self._writing() as db:
+            run = self._find(db, run_id)
+            if run is None:
+                raise KeyError(f"scheduler run not found: {run_id}")
+            if run.status != "queued":
+                return None
+            run.status = "running"
+            run.attempt += 1
+            run.started_at = format_iso_datetime(utc_now())
+            self._save(db, run)
+            return run
 
     def start(self, run_id: str) -> SchedulerRun:
         """Start a run, retaining the legacy API for direct callers."""

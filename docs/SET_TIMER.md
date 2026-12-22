@@ -67,3 +67,8 @@ to remove one. OS-level jobs use `job_name`.
 
 Retry, timeout, and required-tool metadata are persisted with the run. A failed
 or timed-out run is recorded in `SchedulerRunStore` with its final status.
+
+The run history is stored in `scheduler_runs.sqlite3` in the state directory.
+Records of earlier versions (`scheduler_runs.json`) are copied automatically.
+The old file is not changed, and is removed once it has been unused for the
+retention period.
