@@ -871,20 +871,47 @@ class MemoryLoadError(RuntimeError):
         super().__init__(cause_type)
 
 
+def _legacy_memory_ids(store: Any) -> set[str]:
+    """Ids of the rows on the legacy shelf of an open SQLite store.
+
+    The base record dicts do not carry audience/owner_id, so query
+    for the legacy rows directly: V3 scoped rows always carry an
+    audience and an owner_id, legacy rows never do. This is the same
+    predicate :func:`_read_forgotten_note_keys` uses, and the one
+    ``map_legacy_owner`` migrates rows by.
+    """
+    rows = store.db.execute(
+        "SELECT memory_id FROM memories "
+        "WHERE audience_type = 'legacy' AND (owner_id IS NULL OR owner_id = '')"
+    ).fetchall()
+    return {str(row["memory_id"]) for row in rows}
+
+
 def load_long_memory_records() -> list[dict[str, Any]]:
-    """Load personal memory records from the configured backend."""
+    """Load personal memory records from the configured backend.
+
+    Only legacy-shelf records are returned. V3 scoped records live in
+    the same SQLite database but belong to the ScopedMemoryStore
+    surfaces, so the SQLite branch filters the store's rows to the
+    legacy shelf (see :func:`_legacy_memory_ids`); the JSONL backend
+    holds legacy records only by construction. Every list/read
+    surface in this module (and the by-id helpers, which resolve
+    through this load) inherits the fence.
+    """
     if _use_sqlite():
         try:
             from ..runtime.memory_store import open_memory_store
 
             store = open_memory_store(_sqlite_path())
             try:
+                legacy_ids = _legacy_memory_ids(store)
                 return [
                     {
                         **row,
                         "ts": row.get("created_at", row.get("ts")),
                     }
                     for row in store.records()
+                    if str(row.get("memory_id") or "") in legacy_ids
                 ]
             finally:
                 store.close()
@@ -966,7 +993,12 @@ def list_deleted_long_memory_records() -> list[dict[str, Any]]:
 
             store = open_memory_store(_sqlite_path())
             try:
-                records = store.records(include_inactive=True)
+                legacy_ids = _legacy_memory_ids(store)
+                records = [
+                    record
+                    for record in store.records(include_inactive=True)
+                    if str(record.get("memory_id") or "") in legacy_ids
+                ]
             finally:
                 store.close()
         except Exception:
@@ -1242,6 +1274,12 @@ def restore_long_memory_by_id(memory_id: str) -> bool:
 
             store = open_memory_store(_sqlite_path())
             try:
+                # Restore is a by-id write in this legacy layer, so it
+                # is fenced like the other by-id helpers: a non-legacy
+                # (V3 scoped) id is treated as not found and its row is
+                # left untouched.
+                if target_id not in _legacy_memory_ids(store):
+                    return False
                 return store.restore_by_id(target_id)
             finally:
                 store.close()
