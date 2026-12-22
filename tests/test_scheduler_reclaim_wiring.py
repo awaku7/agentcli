@@ -224,6 +224,33 @@ def test_unreadable_registry_record_leaves_owner_untouched(tmp_path, monkeypatch
     assert store.get_item("unknown-once") is not None
 
 
+def test_unlistable_registry_leaves_owner_untouched(tmp_path, monkeypatch):
+    _registry_at_tmp(tmp_path, monkeypatch)
+    pid, create_time = _live_process_identity()
+    _write_record(tmp_path, _LIVE, pid, create_time)
+
+    def _deny_scandir(path):
+        raise PermissionError("cannot list")
+
+    # Path.glob would swallow this error and report an empty
+    # directory; the evidence scan must surface it instead.
+    monkeypatch.setattr(process_registry.os, "scandir", _deny_scandir)
+
+    store = SchedulerStore(tmp_path / "schedules.sqlite3")
+    store.add_item(_item("unlistable-once", owner=_LIVE))
+
+    try:
+        process_registry.scheduler_owner_confirmed_dead(_LIVE)
+        raise AssertionError("unlistable registry must not yield a verdict")
+    except process_registry._RegistryScanError:
+        pass
+
+    reclaimed = reclaim_orphaned_timers(store, _NEW)
+
+    assert reclaimed == []
+    assert store.get_item("unlistable-once").owner_instance_id == _LIVE
+
+
 def test_live_owner_timers_untouched(tmp_path, monkeypatch):
     _registry_at_tmp(tmp_path, monkeypatch)
     pid, create_time = _live_process_identity()

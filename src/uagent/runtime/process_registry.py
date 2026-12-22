@@ -199,6 +199,26 @@ class _RegistryScanError(Exception):
     """A registry directory could not be fully inspected."""
 
 
+def _list_record_files(directory: Path, *, strict: bool = False) -> list[Path]:
+    """List one registry directory's record files, sorted by name.
+
+    Uses os.scandir directly: Path.glob suppresses listing errors
+    (its selectors swallow OSError and yield nothing), so a directory
+    that exists but cannot be listed would look empty. With
+    ``strict``, a listing failure raises _RegistryScanError instead.
+    """
+    try:
+        with os.scandir(directory) as entries:
+            paths = [
+                Path(entry.path) for entry in entries if entry.name.endswith(".json")
+            ]
+    except OSError:
+        if strict:
+            raise _RegistryScanError(f"cannot list registry directory: {directory}")
+        return []
+    return sorted(paths)
+
+
 def _scan_owner_record(
     directory: Path, target: str, *, strict: bool = False
 ) -> dict[str, Any] | None:
@@ -215,12 +235,7 @@ def _scan_owner_record(
         if strict and directory.is_symlink():
             raise _RegistryScanError(f"unsafe registry directory: {directory}")
         return None
-    try:
-        paths = sorted(directory.glob("*.json"))
-    except OSError:
-        if strict:
-            raise _RegistryScanError(f"cannot list registry directory: {directory}")
-        return None
+    paths = _list_record_files(directory, strict=strict)
     for path in paths:
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
@@ -299,11 +314,7 @@ def forget_scheduler_owner_records(scheduler_instance_id: str) -> None:
         directory = get_state_dir() / dirname
         if directory.is_symlink() or not directory.is_dir():
             continue
-        try:
-            paths = sorted(directory.glob("*.json"))
-        except OSError:
-            continue
-        for path in paths:
+        for path in _list_record_files(directory):
             try:
                 payload = json.loads(path.read_text(encoding="utf-8"))
             except Exception:
