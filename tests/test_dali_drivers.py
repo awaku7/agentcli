@@ -115,9 +115,9 @@ def _serial_stub() -> types.ModuleType:
 def dali_hw(monkeypatch: pytest.MonkeyPatch) -> types.SimpleNamespace:
     """Rebind the python-dali driver modules to stub hardware libraries.
 
-    The hardware libraries (pyusb, hidapi, pyserial) are not declared
-    dependencies, so the driver modules are re-imported with stub
-    modules in sys.modules; the originals are restored afterwards.
+    The driver modules are re-imported with stub hardware libraries
+    (pyusb, hidapi, pyserial) in sys.modules so the tests never touch
+    real hardware; the originals are restored afterwards.
     """
     usb = _usb_stub()
     monkeypatch.setitem(sys.modules, "usb", usb)
@@ -232,3 +232,110 @@ def test_auto_falls_back_to_daliserver(dali_hw: types.SimpleNamespace) -> None:
     driver = create_driver("auto")
     assert type(driver).__name__ == "DaliServer"
     assert callable(getattr(driver, "send", None))
+
+
+def _block_library(monkeypatch: pytest.MonkeyPatch, module: str) -> types.ModuleType:
+    """Make ``import <module>`` fail as if the library were not installed.
+
+    Returns the stub the fixture installed so a fake installer can put
+    it back, simulating a successful pip install.
+    """
+    stub = sys.modules[module]
+    assert isinstance(stub, types.ModuleType)
+    monkeypatch.setitem(sys.modules, module, None)  # type: ignore[arg-type]
+    return stub
+
+
+def _fake_installer(
+    monkeypatch: pytest.MonkeyPatch,
+    calls: list[tuple[str, str]],
+    restored: dict[str, types.ModuleType],
+    result: bool = True,
+) -> Any:
+    """Stand-in for _pip_auto.install_with_status; never runs pip."""
+
+    def _install(package: str, module: str | None = None, **kwargs: Any) -> bool:
+        calls.append((package, module or ""))
+        if result:
+            for name, stub in restored.items():
+                monkeypatch.setitem(sys.modules, name, stub)
+        return result
+
+    return _install
+
+
+def test_tridonic_auto_installs_missing_pyusb(
+    dali_hw: types.SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # pyusb missing: selection must auto-install it (module "usb") and
+    # then construct the driver.
+    stub = _block_library(monkeypatch, "usb")
+    calls: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        "uagent._pip_auto.install_with_status",
+        _fake_installer(monkeypatch, calls, {"usb": stub}),
+    )
+    monkeypatch.setattr(
+        dali_hw.modules["dali.driver.tridonic"], "USBBackend", _FakeUSBBackend
+    )
+    driver = create_driver("tridonic")
+    assert calls == [("pyusb", "usb")]
+    assert type(driver).__name__ == "SyncTridonicDALIUSBDriver"
+
+
+def test_hasseb_auto_installs_missing_hidapi(
+    dali_hw: types.SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stub = _block_library(monkeypatch, "hid")
+    calls: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        "uagent._pip_auto.install_with_status",
+        _fake_installer(monkeypatch, calls, {"hid": stub}),
+    )
+    driver = create_driver("hasseb")
+    assert calls == [("hidapi", "hid")]
+    assert type(driver).__name__ == "HassebDALIUSBDriver"
+
+
+def test_atxled_auto_installs_missing_pyserial(
+    dali_hw: types.SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stub = _block_library(monkeypatch, "serial")
+    calls: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        "uagent._pip_auto.install_with_status",
+        _fake_installer(monkeypatch, calls, {"serial": stub}),
+    )
+    driver = create_driver("atxled")
+    assert calls == [("pyserial", "serial")]
+    assert type(driver).__name__ == "SyncDaliHatDriver"
+
+
+def test_tridonic_failed_auto_install_keeps_selection_error(
+    dali_hw: types.SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A failed auto-install must still fail at selection time with the
+    # clear Tridonic error, not return an unusable driver.
+    _block_library(monkeypatch, "usb")
+    calls: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        "uagent._pip_auto.install_with_status",
+        _fake_installer(monkeypatch, calls, {}, result=False),
+    )
+    with pytest.raises(RuntimeError, match="Tridonic DALI USB is unavailable"):
+        create_driver("tridonic")
+    assert calls == [("pyusb", "usb")]
+
+
+def test_hasseb_failed_auto_install_keeps_selection_error(
+    dali_hw: types.SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _block_library(monkeypatch, "hid")
+    calls: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        "uagent._pip_auto.install_with_status",
+        _fake_installer(monkeypatch, calls, {}, result=False),
+    )
+    with pytest.raises(ImportError, match="hidapi library could not be installed"):
+        create_driver("hasseb")
+    assert calls == [("hidapi", "hid")]

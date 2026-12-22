@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 from typing import Any
 
 from .i18n_helper import make_tool_translator
@@ -30,6 +31,32 @@ def _dali_import():
     return gg, addr, drv
 
 
+def _ensure_hw_library(package: str, module: str) -> None:
+    """Ensure a DALI hardware library is importable, auto-installing it.
+
+    Each hardware driver needs one library that python-dali itself does
+    not declare: pyusb (module ``usb``) for Tridonic, hidapi (module
+    ``hid``) for Hasseb, pyserial (module ``serial``) for the ATX LED
+    HAT. Mirror _dali_import: try the import, install through _pip_auto
+    on ImportError, and raise a clear ImportError if the library still
+    cannot be imported.
+    """
+    try:
+        importlib.import_module(module)
+    except ImportError:
+        from .._pip_auto import install_with_status
+
+        if not install_with_status(package, module):
+            raise ImportError(
+                _(
+                    "dali.hw_install_failed",
+                    default="%(package)s library could not be installed.",
+                    package=package,
+                )
+            )
+        importlib.import_module(module)
+
+
 def create_driver(driver_type: str = "auto", **kwargs) -> Any:
     """Create a DALI driver instance.
 
@@ -52,6 +79,7 @@ def create_driver(driver_type: str = "auto", **kwargs) -> Any:
         # failure for a missing device is a bare IndexError, so wrap it
         # in a clear error.
         try:
+            _ensure_hw_library("pyusb", "usb")
             from dali.driver.tridonic import SyncTridonicDALIUSBDriver
 
             return SyncTridonicDALIUSBDriver()
@@ -64,6 +92,7 @@ def create_driver(driver_type: str = "auto", **kwargs) -> Any:
                 )
             ) from exc
     elif driver_type == "hasseb":
+        _ensure_hw_library("hidapi", "hid")
         from dali.driver.hasseb import HassebDALIUSBDriver
 
         return HassebDALIUSBDriver()
@@ -90,6 +119,7 @@ def create_driver(driver_type: str = "auto", **kwargs) -> Any:
     elif driver_type == "atxled":
         # python-dali 0.16: the usable synchronous class is
         # SyncDaliHatDriver (the old ATXLEDDALIDriver name is gone).
+        _ensure_hw_library("pyserial", "serial")
         from dali.driver.atxled import SyncDaliHatDriver
 
         driver = SyncDaliHatDriver()
@@ -110,6 +140,7 @@ def create_driver(driver_type: str = "auto", **kwargs) -> Any:
     else:
         # auto: try Tridonic, fallback to daliserver
         try:
+            _ensure_hw_library("pyusb", "usb")
             from dali.driver.tridonic import SyncTridonicDALIUSBDriver
 
             return SyncTridonicDALIUSBDriver()
