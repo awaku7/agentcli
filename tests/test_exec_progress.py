@@ -659,20 +659,72 @@ def test_foreground_timeout_applies_while_descendant_holds_pipe():
     assert time.monotonic() - started < 2.5
 
 
-def test_background_completion_waits_for_descendant_output():
-    # Same held-pipe setup, in the background: completion means the
-    # readers drained to EOF, not just that the child exited.  The
-    # descendant outlives the old 5s reader-join timeout, and its
-    # output must still arrive before the entry reports finished.
-    grandchild = "import time; time.sleep(6); print('descendant', flush=True)"
+def test_background_completion_on_process_exit_still_collects_descendant_output():
+    # Same held-pipe setup, in the background: completion is decided
+    # by the main process exiting, not by pipe EOF, so the entry
+    # reports finished promptly even though the descendant holds the
+    # pipe for seconds more.  The descendant's later output still
+    # lands in the buffer, and a later exec_poll delivers it.
+    grandchild = "import time; time.sleep(4); print('descendant', flush=True)"
     code = (
         "import subprocess, sys;"
         f" subprocess.Popen([sys.executable, '-c', {grandchild!r}])"
     )
     entry = _start(code)
+    started = time.monotonic()
     done = exec_background.poll_exec(entry.exec_id, wait_ms=15000)
     assert done is not None and done["status"] == "finished"
-    assert "descendant" in done["stdout"]
+    assert done["returncode"] == 0
+    assert time.monotonic() - started < 4, "completion waited for the descendant"
+    assert "descendant" not in done["stdout"]
+
+    deadline = time.monotonic() + 10
+    later = ""
+    while time.monotonic() < deadline:
+        snap = exec_background.poll_exec(entry.exec_id, wait_ms=0)
+        assert snap is not None
+        later += snap["stdout"]
+        if "descendant" in later:
+            break
+        time.sleep(0.1)
+    assert "descendant" in later
+
+
+def test_background_exec_completes_when_descendant_holds_pipes():
+    # Regression: the main process exits at once, but a descendant
+    # inherits stdout and holds the pipe open for 30s.  The entry
+    # must still complete on the main process's exit -- status
+    # finished, slot freed, completion notice queued -- instead of
+    # staying "running" until exec_kill.
+    notices: queue.Queue = queue.Queue()
+    init_callbacks(ToolCallbacks(event_queue=notices))
+    grandchild = "import time; time.sleep(30)"
+    code = (
+        "import subprocess, sys;"
+        f" subprocess.Popen([sys.executable, '-c', {grandchild!r}]);"
+        " print('main-done', flush=True)"
+    )
+    entry = _start(code)
+    try:
+        assert exec_background.running_count() == 1
+        deadline = time.monotonic() + 10
+        done = None
+        seen = ""
+        while time.monotonic() < deadline:
+            done = exec_background.poll_exec(entry.exec_id, wait_ms=500)
+            assert done is not None
+            seen += done["stdout"]
+            if done["status"] != "running":
+                break
+        assert done is not None and done["status"] == "finished"
+        assert done["returncode"] == 0
+        assert "main-done" in seen
+        assert exec_background.running_count() == 0
+        notice = notices.get(timeout=5)["notice"]
+        assert notice["exec_id"] == entry.exec_id
+        assert notice["state"] == "completed"
+    finally:
+        entry.streamed.terminate_tree()
 
 
 def test_progress_settings_disables_auto_slice_without_notice_consumer():

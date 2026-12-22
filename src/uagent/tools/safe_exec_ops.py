@@ -396,13 +396,17 @@ class StreamedProcess:
 
     def wait_until_finished(self) -> Optional[int]:
         self.proc.wait()
-        # No timeout here: completion means the readers have drained
-        # the pipes to EOF (see wait_slice).  A descendant holding a
-        # pipe open keeps this waiting -- as subprocess.run()'s
-        # communicate() would -- until its output arrives or the tree
-        # is terminated, which closes the pipes.
-        for thread in self._readers:
-            thread.join()
+        # Completion is decided by the main process exiting, not by
+        # pipe EOF: a descendant can inherit the pipes and hold them
+        # open indefinitely after the child exits, and joining the
+        # readers until EOF would keep a background entry "running"
+        # forever -- no completion, no notice, and its slot never
+        # freed.  Give the readers a short grace period to drain
+        # what the child already wrote, then finish regardless.
+        # The reader threads keep running afterwards, so output a
+        # descendant writes later still lands in the buffer, where
+        # exec_poll can pick it up.
+        self._join_readers_until(time.monotonic() + 2.0)
         return self.proc.returncode
 
     def _join_readers(self, timeout: float = 5.0) -> bool:
