@@ -49,34 +49,33 @@ src/uagent/tools/
 
 ### 責務
 
-- HTTP クライアント (署名・認証・Idempotency-Key 付与)
+- HTTP クライアント (UCP-Agent・Request-Id・Idempotency-Key 付与)
 - UCP Profile (`/.well-known/ucp`) の取得・キャッシュ
 - 仕様バージョンの選択（相手の版に合わせたプロファイル解決。リーフプロファイルの取得・検証を含む）
 - Capability ネゴシエーション（版の完全一致で交差し、不一致のエントリは却下）
 - リクエストは版選択済みプロファイルのエンドポイントへ送信
 - トランスポート選択（REST 優先。REST エンドポイントが無い場合は MCP バインディングへ委譲）
 - HTTP Message Signatures (RFC 9421) の生成・検証
-- API Key / OAuth 2.0 Client Credentials 認証
 - JWKS 公開鍵の取得・キャッシュ
 
 ### 環境変数
 
 ```
 UCP_DEFAULT_KEY_FILE=        # 署名用秘密鍵（PEM形式）
-UCP_DEFAULT_CLIENT_ID=       # OAuth Client ID
-UCP_DEFAULT_CLIENT_SECRET=   # OAuth Client Secret
 UCP_CACHE_TTL=300            # Profile/JWKS キャッシュTTL（秒）
 UCP_AP2_KEY_FILE=            # AP2用追加秘密鍵（PEM形式、別鍵推奨）
 UCP_AGENT_PROFILE_URL=       # UCP-Agent ヘッダーで送る Platform Profile URL（必須。未設定時はリクエストを送らず設定エラー。事業者が取得・検証できる公開URLを指定する。MCP バインディングでは各呼び出しの meta にも載せる）
 UCP_PAYMENT_CREDENTIAL_TOKEN= # checkout complete で送る支払い credential のトークン（必須。.env.sec に置き、LLM の文脈には載せない。秘密でないトークンはツール引数 payment_token でも渡せる）
 ```
 
+事業者への呼び出しは認証なしで行う。`business_url` は会話の中で決まり、任意のホストを指しうるため、全事業者共通の認証情報を送る機能（旧 `UCP_DEFAULT_CLIENT_ID` / `UCP_DEFAULT_CLIENT_SECRET`）は廃止した。
+
 ### 仕様バージョンの選択と交渉
 
 対応版は `SUPPORTED_PROTOCOL_VERSIONS = ("2026-04-08", "2026-08-25")` の二版。プラットフォームは版ごとに単版のプロファイルを保持する。仕様のリリーススナップショット規則により、`ucp.version` が `D` のプロファイルではすべての `dev.ucp.*` エントリが版 `D` でなければならないため、版を1つのプロファイルに混ぜることはしない。
 
 - 版の選択: 候補は事業者の `ucp.version` と `supported_versions` のキーで、双方が対応する最新の版を選ぶ。相互に対応する版が無ければ `ucp_discover` は `version_unsupported` エラーで失敗する。
-- リーフプロファイル: 選択した版が事業者の現行版より古い場合は、`supported_versions` の URI からその版のプロファイル（リーフ）を取得し、リーフの `ucp.version` が選択した版と一致することを検証する。不一致・取得失敗はエラーで止める（フェイルクローズ）。リーフの URI は事業者と同じホストでなければならない（別ホストのリーフは採用しない）。リーフのエンドポイントには資格情報を伴う後続の呼び出しが向かうためである。
+- リーフプロファイル: 選択した版が事業者の現行版より古い場合は、`supported_versions` の URI からその版のプロファイル（リーフ）を取得し、リーフの `ucp.version` が選択した版と一致することを検証する。不一致・取得失敗はエラーで止める（フェイルクローズ）。リーフの URI は事業者と同じオリジン（スキーム・ホスト・ポート）でなければならない（別ホスト・別ポート・http への格下げは採用しない。同じホストで http から https へ上がる場合だけ認める）。リーフのエンドポイントには後続の呼び出しが向かうためである。
 - 交渉: 自プロファイルの `ucp.version` と版が違う `dev.ucp.*` エントリを先に却下し、名前＋版の完全一致で交差する。`extends` の親が交差に無い拡張は剪定する。第三者 capability（`com.*` 等）は `ucp.version` とは独立に版管理される。
 - リクエスト経路: `ucp_request` は送信前に版選択済みプロファイルへ解決するため、各ツールのリクエストは選択した版のエンドポイントへ行く。
 
@@ -85,7 +84,7 @@ UCP_PAYMENT_CREDENTIAL_TOKEN= # checkout complete で送る支払い credential 
 - 選択: `ucp_request` は版選択済みプロファイルで REST エンドポイントを先に探し、広告が無い場合に限り MCP エンドポイントを使う。どちらも無ければ従来どおりエラーで止める。Shopify の実店舗のように MCP のみを広告する事業者へ届くのはこの経路。
 - クライアント: `ucp_mcp.py` は同期の最小 streamable-HTTP JSON-RPC クライアント。既存の MCP クライアント（`tools/mcp/client.py`）は非同期専用で、呼び出しごとに UCP のメタ情報を差し込めないため流用していない。initialize ハンドシェイク（未対応の事業者では tools/call を直接試す）、セッション ID と交渉済みプロトコル版ヘッダーの転送、JSON / SSE 応答（SSE は応答が揃った時点で返す）に対応する。
 - 操作マッピング: REST のメソッド＋パスを仕様の MCP ツール名へ写す（`search_catalog` / `lookup_catalog` / `create_cart` / `get_cart` / `update_cart` / `create_checkout` / `get_checkout` / `update_checkout` / `complete_checkout` / `get_order`）。identity-link 系にはマッピングが無く、MCP のみの事業者に対しては明示エラーで止める。
-- メタ情報: すべての tools/call で、引数の `meta` に `ucp-agent.profile`（`UCP_AGENT_PROFILE_URL`。未設定時は送信せず設定エラー）を載せる。REST で `Idempotency-Key` を送る操作には、対応物として `idempotency-key` も載せる。認証ヘッダー（OAuth 2.0 / API Key）は REST と共通のものを送る。
+- メタ情報: すべての tools/call で、引数の `meta` に `ucp-agent.profile`（`UCP_AGENT_PROFILE_URL`。未設定時は送信せず設定エラー）を載せる。REST で `Idempotency-Key` を送る操作には、対応物として `idempotency-key` も載せる。
 - ペイロード: 操作の引数は capability のコンテナ（`catalog` / `cart` / `checkout`）に包み、リソースの id はトップレベルの引数に分離する（包んだ側には id を含めない）。`gid://shopify/...` のようにスラッシュを含む id もそのまま扱える。
 - 応答: `structuredContent` を優先し、無ければ text コンテンツの JSON を読む。エラーは `messages` の severity で REST と同じ型付きエラーに分類する。MCP の `isError` が無くても、`ucp.status` が `"error"` の封筒は成功ではなくエラーとして扱う。
 
@@ -97,7 +96,7 @@ discover_business(business_url) -> dict            # /.well-known/ucp の取得
 resolve_business_profile(business_url, profile)    # 版選択済みプロファイルへ解決
 negotiate_capabilities(business_profile) -> dict   # 版の完全一致で交渉
 ucp_request(business_url, path, method="POST", body=None, profile=None)
-# 署名・認証は ucp_request の内部で自動付与。REST / MCP の振り分けもここで行う
+# 必須ヘッダーは ucp_request の内部で自動付与。REST / MCP の振り分けもここで行う
 
 # AP2: 仕様の dev.ucp.common.payment.ap2_mandate には未対応。
 # ucp_ap2 ツールが扱う mandate とトークンは UAG 独自のもの
@@ -368,9 +367,9 @@ LLM: ucp_complete_checkout → completed
 
 | 方式 | 説明 | 実装 |
 |------|------|------|
-| API Key `x-api-key` | 固定キー | ヘッダに付与 |
-| OAuth 2.0 Client Credentials | クライアント認証 | Bearer Token 取得+更新 |
-| HTTP Message Signatures | RFC 9421 署名 | 秘密鍵でリクエスト署名 |
+| API Key `x-api-key` | 固定キー | 未対応 |
+| OAuth 2.0 Client Credentials | クライアント認証 | 未対応 |
+| HTTP Message Signatures | RFC 9421 署名 | 未対応 |
 
 ### AP2 セキュリティ
 
@@ -471,7 +470,7 @@ Business 側のレート制限（429 Too Many Requests）が発生した場合�
 | レベル | 認証 | 用途 |
 |--------|------|------|
 | Public | なし | カタログ参照のみ |
-| Agent-authenticated | Client ID/Secret | ゲスト購入、カート作成 |
+| Agent-authenticated | Client ID/Secret（未対応） | 認証を求める事業者でのゲスト購入、カート作成 |
 | User-authenticated | + OAuth 2.0 token | 住所連携、過去注文参照 |
 
 ## 既知の問題点
@@ -488,8 +487,8 @@ Business 側のレート制限（429 Too Many Requests）が発生した場合�
 
 | # | 問題 | 影響 | 優先度 | 対応案 |
 |---|------|------|--------|--------|
-| 2 | **UCP Clientの認証情報が環境変数依存**：`UCP_DEFAULT_CLIENT_ID` / `UCP_DEFAULT_CLIENT_SECRET` は全ビジネスで共有 | マルチテナント不可 | 中 | ツールパラメータで認証情報をオーバーライド可能にする |
-| 3 | **HTTP Message Signatures (RFC 9421) 未実装**：OAuth 2.0とAPI Keyのみ対応 | 一部Businessで認証エラー可能性 | 中 | `_request()` に署名生成ロジックを追加 |
+| 2 | **事業者への認証（API Key / OAuth 2.0 Client Credentials）に未対応** | 認証を求める事業者は利用不可 | 低 | 必要になったら、事業者ごとに認証情報を分けて登録する方式で追加する |
+| 3 | **HTTP Message Signatures (RFC 9421) 未実装** | 一部Businessで認証エラー可能性 | 中 | `_request()` に署名生成ロジックを追加 |
 | 4 | **SD-JWT（Selective Disclosure JWT）未対応**：AP2仕様の属性選択的開示が未実装 | プライバシー保護機能不足（AP2 v0.2では任意実装） | 低 | `sd-jwt` ライブラリ導入 |
 | 5 | **A2A Transport未対応**：UCP over A2A（他エージェント経由購入）が不可 | ユースケース制限 | 低 | 今後の拡張候補 |
 

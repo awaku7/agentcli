@@ -406,12 +406,17 @@ def _get_key_file() -> str | None:
     return os.getenv("UCP_DEFAULT_KEY_FILE")
 
 
-def _get_client_id() -> str | None:
-    return os.getenv("UCP_DEFAULT_CLIENT_ID")
-
-
-def _get_client_secret() -> str | None:
-    return os.getenv("UCP_DEFAULT_CLIENT_SECRET")
+def _url_origin(url: str) -> tuple[str, str, int | None]:
+    """Return ``(scheme, host, port)`` with the scheme's default port."""
+    try:
+        parsed = urlparse(url)
+        port = parsed.port
+    except ValueError:
+        return "", "", None
+    scheme = parsed.scheme.lower()
+    if port is None:
+        port = {"https": 443, "http": 80}.get(scheme)
+    return scheme, (parsed.hostname or "").lower(), port
 
 
 def _get_agent_profile_url() -> str | None:
@@ -930,9 +935,9 @@ def resolve_business_profile(
     otherwise the version's leaf profile is fetched from the URI in
     ``supported_versions`` and verified to declare the selected
     version, as the specification requires. The leaf URI must stay on
-    the business's own host: the leaf's endpoints receive later
-    (possibly credentialed) calls, so a leaf on another host is
-    rejected instead of adopted.
+    the business's own origin: the leaf's endpoints receive later
+    calls, so a leaf on another host or port,
+    or downgraded to plain HTTP, is rejected instead of adopted.
 
     Args:
         business_url: Base URL of the business.
@@ -992,14 +997,25 @@ def resolve_business_profile(
             )
         )
     leaf_url = urljoin(business_url.rstrip("/") + "/", leaf_uri)
-    if urlparse(leaf_url).hostname != urlparse(business_url).hostname:
+    business_origin = _url_origin(business_url)
+    leaf_origin = _url_origin(leaf_url)
+    # An upgrade to HTTPS on the same host is the only origin change
+    # accepted: a leaf on plain HTTP or on another port could be served
+    # by someone else.
+    upgraded = (
+        business_origin[0] == "http"
+        and leaf_origin[0] == "https"
+        and leaf_origin[1] == business_origin[1]
+    )
+    if leaf_origin != business_origin and not upgraded:
         raise UCPUnrecoverableError(
             _(
                 "ucp.version_leaf_cross_host",
                 default=(
                     "The UCP profile URI for version {version} points "
-                    "to {leaf_url}, a different host than the business "
-                    "at {business_url}; it must not be used."
+                    "to {leaf_url}, a different origin (scheme, host, or "
+                    "port) than the business at {business_url}; it must "
+                    "not be used."
                 ),
                 leaf_url=leaf_url,
                 version=version,
@@ -1273,29 +1289,6 @@ def _make_idempotency_key() -> str:
     return str(uuid.uuid4())
 
 
-def _credential_headers(business_url: str) -> dict[str, str]:
-    """Build the credential headers for a business call, if configured.
-
-    Shared by both bindings: OAuth 2.0 Client Credentials when a
-    client id and secret are configured, an API key header when only
-    the id is.
-    """
-    headers: dict[str, str] = {}
-    client_id = _get_client_id()
-    client_secret = _get_client_secret()
-
-    if client_id and client_secret:
-        # OAuth 2.0 Client Credentials
-        token = _get_oauth_token(business_url, client_id, client_secret)
-        if token:
-            headers["Authorization"] = f"Bearer {token}"
-
-    if client_id and not client_secret:
-        headers["x-api-key"] = client_id
-
-    return headers
-
-
 def ucp_request(
     business_url: str,
     path: str,
@@ -1307,8 +1300,9 @@ def ucp_request(
     """Make a UCP API call to a business endpoint.
 
     Resolves the endpoint from the business profile at the selected
-    protocol version, applies authentication, and returns the parsed
-    response.
+    protocol version, sends the request, and returns the parsed
+    response. Calls are unauthenticated: ``business_url`` comes from the
+    conversation, so a configured credential could go to any host.
 
     The endpoint always comes from the version-selected profile (see
     resolve_business_profile): a caller may pass the business's root
@@ -1352,7 +1346,6 @@ def ucp_request(
                 path,
                 body=body,
                 idempotent=idempotent,
-                headers=_credential_headers(business_url),
             )
         raise UCPUnrecoverableError(
             _(
@@ -1369,74 +1362,15 @@ def ucp_request(
     # the request. Businesses reject requests without them (HTTP 422).
     headers["UCP-Agent"] = ucp_agent_header()
     headers["Request-Id"] = str(uuid.uuid4())
-    headers.update(_credential_headers(business_url))
 
     if idempotent:
         headers["Idempotency-Key"] = _make_idempotency_key()
 
-    status, body_resp, resp_headers = _request(method, url, headers=headers, body=body)
+    _status, body_resp, _resp_headers = _request(
+        method, url, headers=headers, body=body
+    )
 
     return body_resp
-
-
-_OAUTH_TOKEN_CACHE: dict[str, tuple[str, float]] = {}
-
-
-def _get_oauth_token(token_url: str, client_id: str, client_secret: str) -> str | None:
-    """Obtain an OAuth 2.0 Client Credentials token.
-
-    Uses the business's token endpoint discovered from
-    .well-known/oauth-authorization-server or a standard path.
-    """
-    cache_key = f"oauth:{token_url}"
-    cached = _OAUTH_TOKEN_CACHE.get(cache_key)
-    if cached:
-        token, expire = cached
-        if time.monotonic() < expire:
-            return token
-
-    # Try RFC 8414 discovery first
-    oauth_config_url = token_url.rstrip("/") + "/.well-known/oauth-authorization-server"
-    try:
-        status, oauth_config, _resp_headers = _request(
-            "GET", oauth_config_url, timeout=10
-        )
-        if status == 200 and isinstance(oauth_config, dict):
-            token_endpoint = oauth_config.get("token_endpoint")
-        else:
-            token_endpoint = None
-    except Exception:
-        token_endpoint = None
-
-    if not token_endpoint:
-        # Fall back to standard path
-        token_endpoint = token_url.rstrip("/") + "/oauth/token"
-
-    try:
-        token_data = {
-            "grant_type": "client_credentials",
-            "client_id": client_id,
-            "client_secret": client_secret,
-        }
-        status, resp, _resp_headers = _request(
-            "POST",
-            token_endpoint,
-            headers={"Content-Type": "application/json"},
-            body=token_data,
-            timeout=15,
-        )
-        if status == 200 and isinstance(resp, dict):
-            access_token = resp.get("access_token")
-            expires_in = resp.get("expires_in", 3600)
-            if access_token:
-                _OAUTH_TOKEN_CACHE[cache_key] = (
-                    access_token,
-                    time.monotonic() + expires_in - 60,
-                )
-                return access_token
-    except Exception:
-        pass
-    return None
 
 
 # ---------------------------------------------------------------------------

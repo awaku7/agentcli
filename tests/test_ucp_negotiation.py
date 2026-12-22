@@ -246,6 +246,41 @@ def test_resolve_business_profile_rejects_cross_host_leaf(monkeypatch):
         ucp_shared.resolve_business_profile("https://biz.example", root)
 
 
+@pytest.mark.parametrize(
+    "leaf_url",
+    [
+        "http://biz.example/leaf",
+        "https://biz.example:8443/leaf",
+        "http://biz.example:8080/leaf",
+    ],
+)
+def test_resolve_business_profile_rejects_other_origin_leaf(monkeypatch, leaf_url):
+    def fail_fetch(url):  # pragma: no cover - must not be called
+        raise AssertionError(f"leaf must not be fetched: {url}")
+
+    monkeypatch.setattr(ucp_shared, "_fetch_profile_document", fail_fetch)
+    root = _business_profile("2027-01-01", supported_versions={AUG: leaf_url})
+    with pytest.raises(UCPUnrecoverableError):
+        ucp_shared.resolve_business_profile("https://biz.example", root)
+
+
+@pytest.mark.parametrize(
+    ("business_url", "leaf_url"),
+    [
+        ("https://biz.example", "https://BIZ.example:443/leaf"),
+        ("https://biz.example", "/leaf"),
+        ("http://biz.example", "https://biz.example/leaf"),
+    ],
+)
+def test_resolve_business_profile_accepts_same_origin_leaf(
+    monkeypatch, business_url, leaf_url
+):
+    leaf = _business_profile(AUG)
+    monkeypatch.setattr(ucp_shared, "_fetch_profile_document", lambda url: leaf)
+    root = _business_profile("2027-01-01", supported_versions={AUG: leaf_url})
+    assert ucp_shared.resolve_business_profile(business_url, root) == (leaf, AUG)
+
+
 def test_resolve_business_profile_without_mutual_version_raises():
     root = _business_profile("2026-01-23")
     with pytest.raises(UCPUnrecoverableError):
