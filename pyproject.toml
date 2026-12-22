@@ -52,7 +52,7 @@ decision-laya = [
     "laya>=0.3.23,<0.4",
 ]
 providers = [
-    "openai>=3.66.0,<4",
+    "openai>=3.74.1,<4",
     "lmstudio>=1.5.0,<2",
     "anthropic[bedrock]>=2.23.0,<3",
     "google-genai[httpx]>=3.9.0,<4",
@@ -146,7 +146,7 @@ test = [
     "tree-sitter==0.26.1",
     "tree-sitter-language-pack==1.25.0",
     "httpx>=0.28.1",
-    "openai>=3.66.0,<4",
+    "openai>=3.74.1,<4",
     "anthropic[bedrock]>=2.23.0,<3",
     "pytest>=9.2.0,<10",
     "pygments>=2.21.0,<3",
