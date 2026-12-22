@@ -38,7 +38,11 @@ from ..util_cmd_session import RoomSessionBusyError, guard_room_session_command
 from .agent_worker import run_agent_worker
 from .process_workers import bind_room_auto_pilot
 from .app import app
-from .rooms import _handle_mode_command, web_manager
+from .rooms import (
+    _handle_mode_command,
+    _rebuild_history_display_message,
+    web_manager,
+)
 
 
 def _request_identity(request: Request):
@@ -588,7 +592,15 @@ async def create_my_private_room(request: Request):
         room.project_id = project_id
         if portable_payload is not None:
             room.portable_history = list(portable_payload["conversation"])
-            room.messages.extend(room.portable_history)
+            # The display list holds display copies, not the raw
+            # conversation: its tool_calls carry unmasked arguments
+            # that must not be broadcast (see _prepare_display_message).
+            # The LLM-facing portable_history keeps the raw messages.
+            room.messages.extend(
+                _rebuild_history_display_message(message, room.base_dir)
+                for message in room.portable_history
+                if isinstance(message, dict)
+            )
         payload = {
             "ok": True,
             "room_id": room_id,

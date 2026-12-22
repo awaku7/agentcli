@@ -315,6 +315,56 @@ def test_prepare_display_message_leaves_trace_without_outcome() -> None:
     assert "tool_ok" not in display
 
 
+_RAW_ARGUMENT_SENTINEL = "raw-argument-sentinel"
+
+
+def _assistant_msg_with_tool_calls() -> dict:
+    return {
+        "role": "assistant",
+        "content": "checking",
+        "tool_calls": [
+            {
+                "id": "call-1",
+                "type": "function",
+                "function": {
+                    "name": "cmd_exec_json",
+                    "arguments": json.dumps({"command": _RAW_ARGUMENT_SENTINEL}),
+                },
+            }
+        ],
+    }
+
+
+def test_prepare_display_message_strips_raw_tool_calls() -> None:
+    # Raw tool_calls carry unmasked arguments; the display payload
+    # broadcast to room members must never contain them. The UI
+    # renders the separate masked trace messages instead.
+    history_msg = _assistant_msg_with_tool_calls()
+
+    display = _prepare_display_message(history_msg)
+
+    assert "tool_calls" not in display
+    assert _RAW_ARGUMENT_SENTINEL not in json.dumps(display)
+    # The stored history message keeps its tool_calls for the LLM.
+    assert history_msg["tool_calls"]
+
+    # The masked trace message still renders through the same path.
+    trace = _prepare_display_message(
+        {"role": "tool", "name": "cmd_exec_json", "content": "Running cmd_exec_json"}
+    )
+    assert trace["content"] == "Running cmd_exec_json"
+
+
+def test_rebuild_history_display_message_strips_raw_tool_calls() -> None:
+    history_msg = _assistant_msg_with_tool_calls()
+
+    display = _rebuild_history_display_message(history_msg)
+
+    assert "tool_calls" not in display
+    assert _RAW_ARGUMENT_SENTINEL not in json.dumps(display)
+    assert history_msg["tool_calls"]
+
+
 def test_rebuild_history_display_message_restores_outcome() -> None:
     # The reconnect snapshot and :load rebuild display copies from the
     # stored history through this path; the outcome must be re-derived

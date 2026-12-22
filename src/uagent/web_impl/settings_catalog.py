@@ -17,7 +17,8 @@ same class of metadata at runtime from the same sources of truth:
   that must never be newly written to ``.env.sec``;
 - secret keys: the ``SECRET_RE`` convention the uag-settings UI uses,
   extended with ``AUTH_KEY`` / ``ACCESS_KEY`` so existing credentials
-  in that naming shape are covered too. A secret value is never
+  in that naming shape are covered too, and with ``TOKEN_IDENTITIES``
+  for the token-identity registry. A secret value is never
   returned to the browser; the catalog only reports whether one is
   set, and writes are write-only.
 
@@ -46,9 +47,13 @@ from ..uagent_env_keys import _is_placeholder_uagent_key, get_known_uagent_env_k
 # UAGENT_DEEPL_AUTH_KEY (the DeepL credential) and
 # UAGENT_AWS_ACCESS_KEY_ID match neither API_KEY nor the other original
 # alternatives, and their plaintext values must never be returned.
+# TOKEN_IDENTITIES covers UAGENT_TOKEN_IDENTITIES (token digests,
+# subjects and names), which the _TOKEN$ alternative misses because
+# the name does not end in _TOKEN; a bare TOKEN alternative would be
+# too broad (it would hide the *_TOKENS budget settings).
 SECRET_RE = re.compile(
-    r"(API_KEY|AUTH_KEY|ACCESS_KEY|ACCESS_TOKEN|_TOKEN$|SECRET|PASSWORD"
-    r"|PASSWD|PRIVATE_KEY|CREDENTIAL)"
+    r"(API_KEY|AUTH_KEY|ACCESS_KEY|ACCESS_TOKEN|_TOKEN$|TOKEN_IDENTITIES"
+    r"|SECRET|PASSWORD|PASSWD|PRIVATE_KEY|CREDENTIAL)"
 )
 
 # Serializes catalog reads against setting mutations and mutations
