@@ -104,14 +104,19 @@ def map_mcp_operation(
     # Resource ids may themselves contain slashes (Shopify's
     # gid://shopify/... identifiers do), so everything between the
     # collection segment and an optional trailing action segment is
-    # the id.
-    if len(parts) >= 3 and parts[0] == "checkout-sessions" and parts[-1] == "complete":
-        if method == "POST":
-            return "complete_checkout", {
-                "id": "/".join(parts[1:-1]),
-                "checkout": _payload_without_id(body) or {},
-            }
-        return None
+    # the id. Only POST claims a trailing "complete" segment as the
+    # complete action: a checkout id may itself end in such a
+    # segment, and its GET/PUT must reach the resource mapping below.
+    if (
+        len(parts) >= 3
+        and parts[0] == "checkout-sessions"
+        and parts[-1] == "complete"
+        and method == "POST"
+    ):
+        return "complete_checkout", {
+            "id": "/".join(parts[1:-1]),
+            "checkout": _payload_without_id(body) or {},
+        }
     if len(parts) >= 2 and parts[0] == "carts":
         resource_id = "/".join(parts[1:])
         if method == "GET":
@@ -437,6 +442,13 @@ class _McpSession:
                 parsed = json.loads(raw.decode("utf-8")) if raw else None
             except (json.JSONDecodeError, UnicodeDecodeError):
                 parsed = None
+            if isinstance(parsed, dict) and parsed.get("error") is not None:
+                # A JSON-RPC error envelope delivered with an HTTP
+                # error status carries the same error object an
+                # in-band (HTTP 200) error response does; raise for
+                # it the same way, so callers (e.g. the initialize
+                # method-not-found tolerance) see one shape.
+                _raise_rpc_error(parsed["error"])
             _raise_for_error(
                 status, parsed, dict(e.headers.items()) if e.headers else {}
             )

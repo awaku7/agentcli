@@ -22,6 +22,7 @@ Pins the dual-version negotiation (2026-04-08 and 2026-08-25):
 
 from __future__ import annotations
 
+import copy
 import json
 
 import pytest
@@ -229,6 +230,22 @@ def test_resolve_business_profile_rejects_mismatched_leaf(monkeypatch):
         ucp_shared.resolve_business_profile("https://biz.example", root)
 
 
+def test_resolve_business_profile_rejects_cross_host_leaf(monkeypatch):
+    # A leaf URI pointing at another host must not even be fetched:
+    # the leaf's endpoints receive later (possibly credentialed)
+    # calls, so adopting a cross-host leaf would move them.
+    def fail_fetch(url):  # pragma: no cover - must not be called
+        raise AssertionError(f"cross-host leaf must not be fetched: {url}")
+
+    monkeypatch.setattr(ucp_shared, "_fetch_profile_document", fail_fetch)
+    root = _business_profile(
+        "2027-01-01",
+        supported_versions={AUG: "https://other.example/.well-known/ucp/2026-08-25"},
+    )
+    with pytest.raises(UCPUnrecoverableError):
+        ucp_shared.resolve_business_profile("https://biz.example", root)
+
+
 def test_resolve_business_profile_without_mutual_version_raises():
     root = _business_profile("2026-01-23")
     with pytest.raises(UCPUnrecoverableError):
@@ -303,6 +320,60 @@ def test_build_platform_profile_defaults_to_latest_and_filters():
 def test_build_platform_profile_rejects_unknown_version():
     with pytest.raises(UCPUnrecoverableError):
         ucp_shared.build_platform_profile(version="2026-01-23")
+
+
+def test_build_platform_profile_subset_does_not_share_snapshot():
+    # The explicit-capabilities path must deep-copy like the full
+    # profile path does: mutating a returned subset must not reach
+    # the shared stored snapshot.
+    subset = ucp_shared.build_platform_profile(
+        capabilities=["dev.ucp.shopping.cart"], version=APRIL
+    )
+    subset["ucp"]["capabilities"]["dev.ucp.shopping.cart"][0]["version"] = "bogus"
+    fresh_subset = ucp_shared.build_platform_profile(
+        capabilities=["dev.ucp.shopping.cart"], version=APRIL
+    )
+    assert (
+        fresh_subset["ucp"]["capabilities"]["dev.ucp.shopping.cart"][0]["version"]
+        == APRIL
+    )
+    full = ucp_shared.build_platform_profile(version=APRIL)
+    assert full["ucp"]["capabilities"]["dev.ucp.shopping.cart"][0]["version"] == APRIL
+
+
+def test_raise_for_error_tolerates_non_dict_ucp_field():
+    # A malformed error body whose ``ucp`` field is a string, list
+    # or number must still raise the typed fallback error, not an
+    # AttributeError from probing the field for messages.
+    for bad_ucp in ("oops", ["x"], 42):
+        with pytest.raises(UCPError):
+            ucp_shared._raise_for_error(400, {"ucp": bad_ucp}, {})
+    # A dict ``ucp`` field still classifies by message severity.
+    body = {
+        "ucp": {
+            "messages": [{"severity": "unrecoverable", "code": "x", "content": "boom"}]
+        }
+    }
+    with pytest.raises(UCPUnrecoverableError):
+        ucp_shared._raise_for_error(400, body, {})
+
+
+def test_get_payment_handlers_does_not_mutate_profile():
+    # The business profile is a shared (cached) document: stamping
+    # the handler id on the returned entries must not write it back
+    # into the profile.
+    profile = {
+        "ucp": {
+            "payment_handlers": {
+                "card": [{"version": APRIL, "type": "card"}],
+                "wallet": {"version": APRIL, "type": "wallet"},
+            }
+        }
+    }
+    before = copy.deepcopy(profile)
+    handlers = ucp_shared.get_payment_handlers(profile)
+    assert [h["id"] for h in handlers] == ["card", "wallet"]
+    assert profile == before
 
 
 def test_discover_tool_reports_selected_version_and_negotiation(monkeypatch):
