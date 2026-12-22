@@ -72,6 +72,7 @@ def _write_record(
         "pid": pid,
         "create_time": create_time,
         "start_key": start_key,
+        "schedules_key": process_registry.schedules_key(tmp_path / "schedules.sqlite3"),
         "exited": False,
     }
     (directory / f"{scheduler_id}.json").write_text(
@@ -167,6 +168,7 @@ def test_dead_owner_pending_event_reclaimed_at_startup_pass(tmp_path, monkeypatc
 
 def test_normal_shutdown_owner_reclaimed(tmp_path, monkeypatch):
     _registry_at_tmp(tmp_path, monkeypatch)
+    monkeypatch.setenv("UAGENT_SCHEDULES_FILE", str(tmp_path / "schedules.sqlite3"))
     owner = scheduler_instance_id()
     process_registry.activate_tracking("cli")
     store = SchedulerStore(tmp_path / "schedules.sqlite3")
@@ -330,6 +332,30 @@ def test_unneeded_owner_records_are_pruned(tmp_path, monkeypatch):
         "instance-dead-timer",
         _LIVE,
     ]
+
+
+def test_other_schedules_file_keeps_owner_evidence(tmp_path, monkeypatch):
+    # UAGENT_SCHEDULES_FILE can differ between runs that share a state
+    # directory; a run on file B cannot see the owner's timers in file A.
+    _registry_at_tmp(tmp_path, monkeypatch)
+    pid, create_time = _dead_process_identity()
+    _write_record(tmp_path, _DEAD, pid, create_time)
+    store_a = SchedulerStore(tmp_path / "schedules.sqlite3")
+    store_a.add_item(_item("a-once", owner=_DEAD))
+
+    reclaim_orphaned_timers(SchedulerStore(tmp_path / "other.sqlite3"), "instance-b")
+
+    reclaimed = reclaim_orphaned_timers(store_a, _NEW)
+    assert [item.id for item in reclaimed] == ["a-once"]
+
+
+def test_exited_process_record_is_pruned_by_the_default_store(tmp_path, monkeypatch):
+    _registry_at_tmp(tmp_path, monkeypatch)
+    monkeypatch.setenv("UAGENT_SCHEDULES_FILE", str(tmp_path / "configured.json"))
+    with process_registry.tracked_process("cli"):
+        assert prune_scheduler_owner_records() == 0
+    assert prune_scheduler_owner_records() == 1
+    assert process_registry.list_scheduler_owner_record_ids() == []
 
 
 def test_live_owner_timers_untouched(tmp_path, monkeypatch):

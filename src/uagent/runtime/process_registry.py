@@ -7,6 +7,7 @@ not authorize requests, process termination, or privilege escalation.
 from __future__ import annotations
 
 from contextlib import contextmanager
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -18,7 +19,7 @@ import psutil
 
 from .instance_identity import get_instance_id
 from .process_identity import process_liveness, process_start_key
-from ..utils.paths import get_state_dir
+from ..utils.paths import get_schedules_json_path, get_state_dir
 
 _ENTRYPOINTS = frozenset({"cli", "gui", "web", "a2a"})
 
@@ -209,6 +210,16 @@ def _register(entrypoint: str) -> Path:
     return record
 
 
+def schedules_key(path: Path | None = None) -> str:
+    """Opaque key of one schedules file (default: this process's own).
+
+    The schedules file can be configured apart from the state directory,
+    so owner records of several schedules files may share a directory.
+    """
+    target = os.path.normcase(os.path.realpath(path or get_schedules_json_path()))
+    return hashlib.sha256(target.encode("utf-8", "surrogatepass")).hexdigest()
+
+
 def _write_owner_record(*, exited: bool = False) -> None:
     """Write this process's scheduler owner record.
 
@@ -225,6 +236,7 @@ def _write_owner_record(*, exited: bool = False) -> None:
         "pid": pid,
         "create_time": psutil.Process(pid).create_time(),
         "start_key": process_start_key(pid),
+        "schedules_key": schedules_key(),
         "exited": exited,
     }
     _write_record_file(_private_directory(_OWNER_DIRNAME), f"{owner}.json", payload)

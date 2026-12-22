@@ -416,7 +416,9 @@ def prune_scheduler_owner_records(store: SchedulerStore | None = None) -> int:
     Every process leaves its owner record behind on exit, so without
     this each run would add a file forever. A record is needed only
     while its process may run, or while the store still holds timers or
-    pending events of that owner. Best-effort.
+    pending events of that owner. Owners that used another schedules
+    file are left to a process using that file: their timers cannot be
+    seen from here. Best-effort.
     """
     from ..runtime import process_registry
 
@@ -424,7 +426,9 @@ def prune_scheduler_owner_records(store: SchedulerStore | None = None) -> int:
         recorded = process_registry.list_scheduler_owner_record_ids()
         if not recorded:
             return 0
-        owners = set((store or SchedulerStore()).list_owner_instance_ids())
+        store = store or SchedulerStore()
+        schedules_key = process_registry.schedules_key(store.path)
+        owners = set(store.list_owner_instance_ids())
     except Exception as exc:
         _log_reclaim_skip("prune", exc)
         return 0
@@ -433,6 +437,9 @@ def prune_scheduler_owner_records(store: SchedulerStore | None = None) -> int:
         if recorded_id in owners:
             continue
         try:
+            record = process_registry.find_scheduler_owner_record(recorded_id)
+            if record is None or record.get("schedules_key") != schedules_key:
+                continue
             if process_registry.scheduler_owner_confirmed_dead(recorded_id) is True:
                 process_registry.forget_scheduler_owner_record(recorded_id)
                 pruned += 1
