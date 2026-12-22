@@ -81,6 +81,10 @@ class BackgroundExec:
     # of delivering it to a different conversation.  None when the
     # host never bound a session (tests, embedded use).
     session_id: Optional[str] = None
+    # Process group recorded when the exec started, so descendants
+    # can be stopped even after the main process exits and the entry
+    # is finished (see StreamedProcess.process_group).
+    process_group: Optional[int] = None
     status: str = "running"  # running | finished | killed
     returncode: Optional[int] = None
     stdout_cursor: int = 0
@@ -340,6 +344,7 @@ def register(
             streamed=streamed,
             started_monotonic=time.monotonic(),
             session_id=_current_session_id(),
+            process_group=getattr(streamed, "process_group", None),
             on_finish=on_finish,
             stdout_cursor=int(stdout_cursor),
             stderr_cursor=int(stderr_cursor),
@@ -546,18 +551,54 @@ def poll_exec(exec_id: str, wait_ms: int = 0) -> Optional[dict[str, Any]]:
         }
 
 
+def _terminate_descendants(entry: BackgroundExec) -> None:
+    """Stop descendants of a finished entry via its recorded group.
+
+    Test doubles and older streamed objects may not provide
+    ``terminate_descendants``; fall back to ``terminate_tree`` and
+    stay silent when neither is available (e.g. a fake streamed
+    object used only for polling).
+    """
+    streamed = entry.streamed
+    # Keep the entry's recorded group in step with the streamed
+    # process if it was constructed without one.
+    if entry.process_group is None:
+        entry.process_group = getattr(streamed, "process_group", None)
+    fn = getattr(streamed, "terminate_descendants", None)
+    if callable(fn):
+        fn()
+        return
+    fn = getattr(streamed, "terminate_tree", None)
+    if callable(fn):
+        fn()
+
+
 def kill_exec(exec_id: str) -> Optional[BackgroundExec]:
-    """Stop one background exec's whole process tree (no-op if done)."""
+    """Stop one background exec's whole process tree.
+
+    For an entry that already finished, the main process is gone
+    but a descendant in the recorded process group (e.g. one
+    holding the output pipes) is still stopped; the entry's
+    status and returncode keep the main process's result.
+    """
     entry = get_exec(exec_id)
     if entry is None:
         return None
     with entry.lock:
         if entry.status != "running":
-            return entry
-        # Mark first: the monitor thread flips "running" to
-        # "finished" when the process dies, and a kill must win
-        # that race so the entry keeps its "killed" status.
-        entry.status = "killed"
+            was_running = False
+        else:
+            # Mark first: the monitor thread flips "running" to
+            # "finished" when the process dies, and a kill must win
+            # that race so the entry keeps its "killed" status.
+            entry.status = "killed"
+            was_running = True
+    if not was_running:
+        try:
+            _terminate_descendants(entry)
+        except Exception:
+            pass
+        return entry
     entry.streamed.terminate_tree()
     with entry.lock:
         entry.returncode = entry.streamed.proc.returncode
@@ -566,12 +607,16 @@ def kill_exec(exec_id: str) -> Optional[BackgroundExec]:
 
 
 def kill_all_background() -> None:
-    """Kill every still-running background exec (process-exit path)."""
+    """Kill every background exec, including finished entries'
+    descendants (process-exit path)."""
     with _REGISTRY_LOCK:
-        entries = [entry for entry in _REGISTRY.values() if entry.status == "running"]
+        entries = list(_REGISTRY.values())
     for entry in entries:
         try:
-            entry.streamed.terminate_tree()
+            if entry.status == "running":
+                entry.streamed.terminate_tree()
+            else:
+                _terminate_descendants(entry)
         except Exception:
             pass
 

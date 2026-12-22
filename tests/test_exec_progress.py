@@ -473,6 +473,53 @@ def test_exec_kill_stops_the_whole_tree(tmp_path):
     assert not marker.exists(), "grandchild survived the tree kill"
 
 
+def test_exec_kill_after_completion_stops_descendant(tmp_path):
+    # The main process exits and the entry finishes, but a
+    # descendant holding the pipes is still alive in the recorded
+    # process group.  exec_kill on the finished entry must still
+    # stop that descendant.
+    marker = tmp_path / "descendant-alive.txt"
+    grandchild = "import time; time.sleep(4); open(%r, 'w').write('x')" % str(marker)
+    code = (
+        "import subprocess, sys;"
+        " subprocess.Popen([sys.executable, '-c', %r]);"
+        " print('main-done', flush=True)" % grandchild
+    )
+    entry = _start(code)
+    assert entry.process_group is not None
+    done = exec_background.poll_exec(entry.exec_id, wait_ms=10000)
+    assert done is not None and done["status"] == "finished"
+    assert done["returncode"] == 0
+
+    killed = exec_background.kill_exec(entry.exec_id)
+    assert killed is not None
+    # The main result is unchanged; only the descendant is stopped.
+    assert killed.status == "finished"
+    assert killed.returncode == 0
+    time.sleep(3)
+    assert not marker.exists(), "descendant survived kill after completion"
+
+
+def test_kill_all_after_completion_stops_descendant(tmp_path):
+    # Same held-pipe descendant, cleaned up by the host-exit path:
+    # kill_all_background must stop it even though the entry is
+    # already finished.
+    marker = tmp_path / "descendant-alive-all.txt"
+    grandchild = "import time; time.sleep(4); open(%r, 'w').write('x')" % str(marker)
+    code = (
+        "import subprocess, sys;"
+        " subprocess.Popen([sys.executable, '-c', %r]);"
+        " print('main-done', flush=True)" % grandchild
+    )
+    entry = _start(code)
+    done = exec_background.poll_exec(entry.exec_id, wait_ms=10000)
+    assert done is not None and done["status"] == "finished"
+
+    exec_background.kill_all_background()
+    time.sleep(3)
+    assert not marker.exists(), "descendant survived kill_all after completion"
+
+
 def test_concurrency_cap_refuses_the_fifth_start():
     entries = [_start("import time; time.sleep(30)") for _ in range(4)]
     assert len(entries) == 4

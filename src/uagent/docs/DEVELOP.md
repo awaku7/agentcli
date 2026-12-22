@@ -1182,7 +1182,9 @@ background execs keyed by `exec_id`:
 - A background exec completes when its main process exits, not when
   its output pipes reach EOF: a descendant that inherits the pipes
   cannot keep the entry running, and output it writes afterwards
-  still lands in the capture buffer for `exec_poll`.
+  still lands in the capture buffer for `exec_poll`. The entry
+  records its process group at start, so `exec_kill` and host exit
+  can still stop such a descendant after the entry has finished.
 - When a background exec finishes, exactly one
   `{"kind": "exec_job_notice", ...}` event is queued on the host
   event queue (the same shape as `sub_agent_job_notice`), carrying
