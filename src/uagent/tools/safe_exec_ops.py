@@ -395,6 +395,32 @@ class StreamedProcess:
         thread = self._readers_by_stream.get(stream_name)
         return thread is None or not thread.is_alive()
 
+    def descendants_may_be_alive(self) -> bool:
+        """Whether a descendant may still run after the main exit.
+
+        True while a reader thread is still draining (a descendant
+        holds an output pipe open) or, on POSIX, while the recorded
+        process group still has members.  The background registry
+        uses this to keep cleanup ownership of the group: an entry
+        pruned while a descendant lives would leave that descendant
+        with no way to be stopped.
+        """
+        if not self.stream_at_eof("stdout") or not self.stream_at_eof("stderr"):
+            return True
+        if os.name == "nt" or self.process_group is None:
+            return False
+        if self.process_group == os.getpgrp():
+            return False
+        try:
+            os.killpg(self.process_group, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        except OSError:
+            return False
+        return True
+
     @property
     def returncode(self) -> Optional[int]:
         return self.proc.poll()

@@ -1185,6 +1185,9 @@ background execs keyed by `exec_id`:
   still lands in the capture buffer for `exec_poll`. The entry
   records its process group at start, so `exec_kill` and host exit
   can still stop such a descendant after the entry has finished.
+  A finished entry whose descendant may still be alive is kept past
+  the finished-entry retention limit, so pruning never drops that
+  cleanup handle.
 - When a background exec finishes, exactly one
   `{"kind": "exec_job_notice", ...}` event is queued on the host
   event queue (the same shape as `sub_agent_job_notice`), carrying

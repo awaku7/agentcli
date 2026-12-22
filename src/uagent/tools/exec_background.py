@@ -371,8 +371,24 @@ def register(
 def _prune_finished_locked() -> None:
     finished = [eid for eid, entry in _REGISTRY.items() if entry.status != "running"]
     excess = len(finished) - _MAX_FINISHED_KEPT
-    for exec_id in finished[: max(0, excess)]:
+    for exec_id in finished:
+        if excess <= 0:
+            break
+        entry = _REGISTRY[exec_id]
+        check = getattr(entry.streamed, "descendants_may_be_alive", None)
+        if callable(check):
+            try:
+                if check():
+                    # A descendant may still run in the recorded
+                    # process group; pruning now would drop the only
+                    # handle exec_kill and host-exit cleanup have for
+                    # stopping it.  Keep the entry until its
+                    # descendants are gone, even past the kept limit.
+                    continue
+            except Exception:
+                pass
         _REGISTRY.pop(exec_id, None)
+        excess -= 1
 
 
 def start_background(

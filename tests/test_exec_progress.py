@@ -520,6 +520,36 @@ def test_kill_all_after_completion_stops_descendant(tmp_path):
     assert not marker.exists(), "descendant survived kill_all after completion"
 
 
+def test_finished_entry_with_live_descendant_survives_pruning(tmp_path):
+    # A finished entry whose descendant is still alive must not be
+    # pruned when the finished-entry limit is exceeded: pruning
+    # would drop the recorded process group, leaving the descendant
+    # unstoppable by both exec_kill and host-exit cleanup.
+    marker = tmp_path / "descendant-pruned.txt"
+    grandchild = "import time; time.sleep(6); open(%r, 'w').write('x')" % str(marker)
+    code = (
+        "import subprocess, sys;"
+        " subprocess.Popen([sys.executable, '-c', %r]);"
+        " print('main-done', flush=True)" % grandchild
+    )
+    entry = _start(code)
+    done = exec_background.poll_exec(entry.exec_id, wait_ms=10000)
+    assert done is not None and done["status"] == "finished"
+
+    # Push the registry past the finished-entry limit; each filler
+    # registration prunes the oldest finished entries.
+    for _ in range(exec_background._MAX_FINISHED_KEPT + 2):
+        filler = _start("print('filler', flush=True)")
+        filled = exec_background.poll_exec(filler.exec_id, wait_ms=10000)
+        assert filled is not None and filled["status"] == "finished"
+
+    assert exec_background.get_exec(entry.exec_id) is not None
+    killed = exec_background.kill_exec(entry.exec_id)
+    assert killed is not None
+    time.sleep(4.5)
+    assert not marker.exists(), "descendant survived kill after pruning pressure"
+
+
 def test_concurrency_cap_refuses_the_fifth_start():
     entries = [_start("import time; time.sleep(30)") for _ in range(4)]
     assert len(entries) == 4
