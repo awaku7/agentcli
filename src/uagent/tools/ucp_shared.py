@@ -12,7 +12,8 @@ import json
 import os
 import time
 import uuid
-from typing import Any
+from contextlib import contextmanager
+from typing import Any, Iterator
 from urllib.error import HTTPError
 from urllib.parse import urljoin, urlparse
 from urllib.request import Request, urlopen
@@ -412,6 +413,52 @@ def _get_client_id() -> str | None:
 
 def _get_client_secret() -> str | None:
     return os.getenv("UCP_DEFAULT_CLIENT_SECRET")
+
+
+def _url_origin(url: str) -> tuple[str, str, int | None]:
+    """Return ``(scheme, host, port)`` with the scheme's default port."""
+    try:
+        parsed = urlparse(url)
+        port = parsed.port
+    except ValueError:
+        return "", "", None
+    scheme = parsed.scheme.lower()
+    if port is None:
+        port = {"https": 443, "http": 80}.get(scheme)
+    return scheme, (parsed.hostname or "").lower(), port
+
+
+def _is_confidential_url(url: str) -> bool:
+    """Whether credentials may travel to *url*: HTTPS, or this machine."""
+    scheme, host, _port = _url_origin(url)
+    if scheme == "https":
+        return bool(host)
+    return scheme == "http" and host in {"localhost", "127.0.0.1", "::1"}
+
+
+def _credentials_allowed_for(business_url: str) -> bool:
+    """Whether the configured client credentials belong to this business.
+
+    ``business_url`` comes from the conversation, so it can point
+    anywhere. Only hosts the operator listed in ``UCP_CREDENTIAL_HOSTS``
+    (comma separated, ``host`` or ``host:port``, exact match) receive
+    the credentials; an unset list means none do.
+    """
+    if not _is_confidential_url(business_url):
+        return False
+    _scheme, host, port = _url_origin(business_url)
+    for entry in (os.getenv("UCP_CREDENTIAL_HOSTS") or "").split(","):
+        entry = entry.strip()
+        if not entry:
+            continue
+        _entry_scheme, entry_host, _default = _url_origin(f"https://{entry}")
+        try:
+            entry_port = urlparse(f"https://{entry}").port
+        except ValueError:
+            continue
+        if entry_host == host and entry_port in (None, port):
+            return True
+    return False
 
 
 def _get_agent_profile_url() -> str | None:
@@ -930,9 +977,9 @@ def resolve_business_profile(
     otherwise the version's leaf profile is fetched from the URI in
     ``supported_versions`` and verified to declare the selected
     version, as the specification requires. The leaf URI must stay on
-    the business's own host: the leaf's endpoints receive later
-    (possibly credentialed) calls, so a leaf on another host is
-    rejected instead of adopted.
+    the business's own origin: the leaf's endpoints receive later
+    (possibly credentialed) calls, so a leaf on another host or port,
+    or downgraded to plain HTTP, is rejected instead of adopted.
 
     Args:
         business_url: Base URL of the business.
@@ -992,14 +1039,25 @@ def resolve_business_profile(
             )
         )
     leaf_url = urljoin(business_url.rstrip("/") + "/", leaf_uri)
-    if urlparse(leaf_url).hostname != urlparse(business_url).hostname:
+    business_origin = _url_origin(business_url)
+    leaf_origin = _url_origin(leaf_url)
+    # An upgrade to HTTPS on the same host is the only origin change
+    # accepted: a leaf on plain HTTP or on another port could be served
+    # by someone else.
+    upgraded = (
+        business_origin[0] == "http"
+        and leaf_origin[0] == "https"
+        and leaf_origin[1] == business_origin[1]
+    )
+    if leaf_origin != business_origin and not upgraded:
         raise UCPUnrecoverableError(
             _(
                 "ucp.version_leaf_cross_host",
                 default=(
                     "The UCP profile URI for version {version} points "
-                    "to {leaf_url}, a different host than the business "
-                    "at {business_url}; it must not be used."
+                    "to {leaf_url}, a different origin (scheme, host, or "
+                    "port) than the business at {business_url}; it must "
+                    "not be used."
                 ),
                 leaf_url=leaf_url,
                 version=version,
@@ -1273,14 +1331,46 @@ def _make_idempotency_key() -> str:
     return str(uuid.uuid4())
 
 
-def _credential_headers(business_url: str) -> dict[str, str]:
+def _credentials_withheld(business_url: str) -> bool:
+    """Whether credentials are configured but not for this business."""
+    return bool(_get_client_id()) and not _credentials_allowed_for(business_url)
+
+
+@contextmanager
+def _explain_withheld_credentials(business_url: str) -> Iterator[None]:
+    """Say why a business refused a call that went out unauthenticated."""
+    try:
+        yield
+    except UCPError as exc:
+        if exc.status_code in (401, 403) and _credentials_withheld(business_url):
+            hint = _(
+                "ucp.credentials_withheld",
+                default=(
+                    "The configured UCP client credentials were not sent "
+                    "to {business_url}: its host is not listed in "
+                    "UCP_CREDENTIAL_HOSTS, or the URL is not HTTPS. Only "
+                    "the operator should add a host to that setting."
+                ),
+                business_url=business_url,
+            )
+            exc.args = (f"{exc} {hint}",)
+        raise
+
+
+def _credential_headers(business_url: str, endpoint: str) -> dict[str, str]:
     """Build the credential headers for a business call, if configured.
+
+    Nothing is sent to a business outside ``UCP_CREDENTIAL_HOSTS``, or
+    to an endpoint reached over plain HTTP: the call then goes out
+    unauthenticated.
 
     Shared by both bindings: OAuth 2.0 Client Credentials when a
     client id and secret are configured, an API key header when only
     the id is.
     """
     headers: dict[str, str] = {}
+    if not _credentials_allowed_for(business_url) or not _is_confidential_url(endpoint):
+        return headers
     client_id = _get_client_id()
     client_secret = _get_client_secret()
 
@@ -1346,14 +1436,15 @@ def ucp_request(
         if mcp_endpoint:
             from .ucp_mcp import ucp_mcp_request
 
-            return ucp_mcp_request(
-                mcp_endpoint,
-                method,
-                path,
-                body=body,
-                idempotent=idempotent,
-                headers=_credential_headers(business_url),
-            )
+            with _explain_withheld_credentials(business_url):
+                return ucp_mcp_request(
+                    mcp_endpoint,
+                    method,
+                    path,
+                    body=body,
+                    idempotent=idempotent,
+                    headers=_credential_headers(business_url, mcp_endpoint),
+                )
         raise UCPUnrecoverableError(
             _(
                 "ucp.no_endpoint",
@@ -1369,12 +1460,15 @@ def ucp_request(
     # the request. Businesses reject requests without them (HTTP 422).
     headers["UCP-Agent"] = ucp_agent_header()
     headers["Request-Id"] = str(uuid.uuid4())
-    headers.update(_credential_headers(business_url))
+    headers.update(_credential_headers(business_url, endpoint))
 
     if idempotent:
         headers["Idempotency-Key"] = _make_idempotency_key()
 
-    status, body_resp, resp_headers = _request(method, url, headers=headers, body=body)
+    with _explain_withheld_credentials(business_url):
+        _status, body_resp, _resp_headers = _request(
+            method, url, headers=headers, body=body
+        )
 
     return body_resp
 
@@ -1411,6 +1505,10 @@ def _get_oauth_token(token_url: str, client_id: str, client_secret: str) -> str 
     if not token_endpoint:
         # Fall back to standard path
         token_endpoint = token_url.rstrip("/") + "/oauth/token"
+
+    # The client secret must not follow a discovery document to plain HTTP.
+    if not _is_confidential_url(str(token_endpoint)):
+        return None
 
     try:
         token_data = {

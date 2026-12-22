@@ -65,18 +65,21 @@ src/uagent/tools/
 UCP_DEFAULT_KEY_FILE=        # 署名用秘密鍵（PEM形式）
 UCP_DEFAULT_CLIENT_ID=       # OAuth Client ID
 UCP_DEFAULT_CLIENT_SECRET=   # OAuth Client Secret
+UCP_CREDENTIAL_HOSTS=        # 上の2つを送ってよい事業者のホスト（カンマ区切り、`host` または `host:port`、完全一致）。未設定ならどこにも送らない
 UCP_CACHE_TTL=300            # Profile/JWKS キャッシュTTL（秒）
 UCP_AP2_KEY_FILE=            # AP2用追加秘密鍵（PEM形式、別鍵推奨）
 UCP_AGENT_PROFILE_URL=       # UCP-Agent ヘッダーで送る Platform Profile URL（必須。未設定時はリクエストを送らず設定エラー。事業者が取得・検証できる公開URLを指定する。MCP バインディングでは各呼び出しの meta にも載せる）
 UCP_PAYMENT_CREDENTIAL_TOKEN= # checkout complete で送る支払い credential のトークン（必須。.env.sec に置き、LLM の文脈には載せない。秘密でないトークンはツール引数 payment_token でも渡せる）
 ```
 
+`business_url` は会話の中で決まるため、任意のホストを指しうる。そのため `UCP_DEFAULT_CLIENT_ID` / `UCP_DEFAULT_CLIENT_SECRET` は `UCP_CREDENTIAL_HOSTS` に載せたホストへ、HTTPS（または同じPC宛て）でだけ送る。それ以外の事業者には認証なしで送り、401 / 403 で断られたときはこの設定に触れたエラーを返す。
+
 ### 仕様バージョンの選択と交渉
 
 対応版は `SUPPORTED_PROTOCOL_VERSIONS = ("2026-04-08", "2026-08-25")` の二版。プラットフォームは版ごとに単版のプロファイルを保持する。仕様のリリーススナップショット規則により、`ucp.version` が `D` のプロファイルではすべての `dev.ucp.*` エントリが版 `D` でなければならないため、版を1つのプロファイルに混ぜることはしない。
 
 - 版の選択: 候補は事業者の `ucp.version` と `supported_versions` のキーで、双方が対応する最新の版を選ぶ。相互に対応する版が無ければ `ucp_discover` は `version_unsupported` エラーで失敗する。
-- リーフプロファイル: 選択した版が事業者の現行版より古い場合は、`supported_versions` の URI からその版のプロファイル（リーフ）を取得し、リーフの `ucp.version` が選択した版と一致することを検証する。不一致・取得失敗はエラーで止める（フェイルクローズ）。リーフの URI は事業者と同じホストでなければならない（別ホストのリーフは採用しない）。リーフのエンドポイントには資格情報を伴う後続の呼び出しが向かうためである。
+- リーフプロファイル: 選択した版が事業者の現行版より古い場合は、`supported_versions` の URI からその版のプロファイル（リーフ）を取得し、リーフの `ucp.version` が選択した版と一致することを検証する。不一致・取得失敗はエラーで止める（フェイルクローズ）。リーフの URI は事業者と同じオリジン（スキーム・ホスト・ポート）でなければならない（別ホスト・別ポート・http への格下げは採用しない。同じホストで http から https へ上がる場合だけ認める）。リーフのエンドポイントには資格情報を伴う後続の呼び出しが向かうためである。
 - 交渉: 自プロファイルの `ucp.version` と版が違う `dev.ucp.*` エントリを先に却下し、名前＋版の完全一致で交差する。`extends` の親が交差に無い拡張は剪定する。第三者 capability（`com.*` 等）は `ucp.version` とは独立に版管理される。
 - リクエスト経路: `ucp_request` は送信前に版選択済みプロファイルへ解決するため、各ツールのリクエストは選択した版のエンドポイントへ行く。
 
@@ -488,7 +491,7 @@ Business 側のレート制限（429 Too Many Requests）が発生した場合�
 
 | # | 問題 | 影響 | 優先度 | 対応案 |
 |---|------|------|--------|--------|
-| 2 | **UCP Clientの認証情報が環境変数依存**：`UCP_DEFAULT_CLIENT_ID` / `UCP_DEFAULT_CLIENT_SECRET` は全ビジネスで共有 | マルチテナント不可 | 中 | ツールパラメータで認証情報をオーバーライド可能にする |
+| 2 | **UCP Clientの認証情報が環境変数依存**：`UCP_DEFAULT_CLIENT_ID` / `UCP_DEFAULT_CLIENT_SECRET` は、`UCP_CREDENTIAL_HOSTS` に載せた全ビジネスで共有 | マルチテナント不可 | 中 | ツールパラメータで認証情報をオーバーライド可能にする |
 | 3 | **HTTP Message Signatures (RFC 9421) 未実装**：OAuth 2.0とAPI Keyのみ対応 | 一部Businessで認証エラー可能性 | 中 | `_request()` に署名生成ロジックを追加 |
 | 4 | **SD-JWT（Selective Disclosure JWT）未対応**：AP2仕様の属性選択的開示が未実装 | プライバシー保護機能不足（AP2 v0.2では任意実装） | 低 | `sd-jwt` ライブラリ導入 |
 | 5 | **A2A Transport未対応**：UCP over A2A（他エージェント経由購入）が不可 | ユースケース制限 | 低 | 今後の拡張候補 |
