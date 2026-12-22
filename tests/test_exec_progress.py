@@ -521,6 +521,48 @@ def test_kill_all_after_completion_stops_descendant(tmp_path):
     assert not marker.exists(), "descendant survived kill_all after completion"
 
 
+def test_kill_after_completion_skips_group_that_is_gone(monkeypatch):
+    # Regression: a finished entry whose descendants have all
+    # exited must not have its recorded process group signalled by
+    # exec_kill or host-exit cleanup.  The numeric group id can be
+    # reused by an unrelated process group in a long-lived host, so
+    # cleanup ownership is retired once the original group is gone.
+    import os
+
+    if os.name == "nt":
+        pytest.skip("process-group retirement is POSIX-only")
+    attempts: list[tuple[int, int]] = []
+    real_killpg = os.killpg
+
+    def spy_killpg(pgid, sig):
+        if sig != 0:
+            attempts.append((pgid, sig))
+        return real_killpg(pgid, sig)
+
+    entry = _start("print('done', flush=True)")
+    done = exec_background.poll_exec(entry.exec_id, wait_ms=10000)
+    assert done is not None and done["status"] == "finished"
+    pgid = entry.process_group
+    assert pgid is not None
+    assert entry.streamed.descendants_may_be_alive() is False
+
+    monkeypatch.setattr(os, "killpg", spy_killpg)
+    killed = exec_background.kill_exec(entry.exec_id)
+    assert killed is not None and killed.status == "finished"
+    assert attempts == [], "kill_exec signalled a group that is gone"
+    # Ownership retired: the recorded group is forgotten, so a
+    # later cleanup cannot signal a reused id either.
+    assert entry.streamed.process_group is None
+
+    entry2 = _start("print('done2', flush=True)")
+    done2 = exec_background.poll_exec(entry2.exec_id, wait_ms=10000)
+    assert done2 is not None and done2["status"] == "finished"
+    attempts.clear()
+    exec_background.kill_all_background()
+    assert attempts == [], "kill_all signalled a group that is gone"
+    assert entry2.streamed.process_group is None
+
+
 def test_finished_entry_with_live_descendant_survives_pruning(tmp_path):
     # A finished entry whose descendant is still alive must not be
     # pruned when the finished-entry limit is exceeded: pruning

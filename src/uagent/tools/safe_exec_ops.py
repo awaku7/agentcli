@@ -563,7 +563,16 @@ class StreamedProcess:
         descendant in the recorded group (e.g. one holding the
         output pipes) can still be stopped.  Reader threads are
         joined so output written up to the kill is drained.
+
+        On POSIX the kill is sent only while a descendant may still
+        be alive: once the recorded group is gone, cleanup ownership
+        is retired (the recorded group is forgotten) instead of
+        signalling a numeric group id that may since have been
+        reused by an unrelated process group.
         """
+        if os.name != "nt" and not self.descendants_may_be_alive():
+            self.process_group = None
+            return
         _kill_recorded_group(self.process_group, self.proc)
         self._join_readers()
 

@@ -1188,7 +1188,9 @@ background execs keyed by `exec_id`:
   A finished entry whose descendant may still be alive is kept past
   the finished-entry retention limit, so pruning never drops that
   cleanup handle; descendants that have exited but remain as
-  zombies do not count as alive for this retention.
+  zombies do not count as alive for this retention. Once the
+  recorded group is gone, cleanup ownership is retired instead of
+  signalling a group id that may have been reused.
 - When a background exec finishes, exactly one
   `{"kind": "exec_job_notice", ...}` event is queued on the host
   event queue (the same shape as `sub_agent_job_notice`), carrying
