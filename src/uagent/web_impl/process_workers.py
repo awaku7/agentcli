@@ -28,6 +28,7 @@ from ..i18n import _
 from .exec_notices import (
     WorkerNoticeRelay,
     deliver_exec_notices,
+    has_pending_notices,
     stop_worker_commands,
     take_notice_text,
 )
@@ -1057,6 +1058,7 @@ class RoomWorkerPool:
         """Receive completion notices while no turn reads the worker's pipe."""
         while not self._closed.is_set():
             value = None
+            lost = False
             with handle.reader:
                 if handle.in_turn or handle.background <= 0:
                     return
@@ -1064,11 +1066,16 @@ class RoomWorkerPool:
                     if handle.conn.poll(0):
                         value = handle.conn.recv()
                 except (EOFError, OSError, ValueError):
-                    return
+                    lost = True
                 if isinstance(value, dict) and "exec_notice" in value:
                     handle.background -= 1
                 else:
                     value = None
+            if lost:
+                # The worker died; nothing will report its commands anymore.
+                # (No effect when the pool itself has just retired it.)
+                self._unbind(handle.room.room_id, handle)
+                return
             if value is not None:
                 deliver_exec_notices(handle.room, [value], self._closed.is_set)
             else:
@@ -1598,7 +1605,12 @@ class RoomWorkerPool:
                             name=f"uag-web-exec-watch-{str(room.room_id)[:8]}",
                             daemon=True,
                         ).start()
-                    elif pooled_handle.turns >= _MAX_POOLED_TURNS:
+                    elif (
+                        pooled_handle.turns >= _MAX_POOLED_TURNS
+                        # The model still has to read these results here.
+                        and not exec_notices
+                        and not has_pending_notices(room)
+                    ):
                         self._unbind(room.room_id, pooled_handle)
                 else:
                     self._unbind(room.room_id, pooled_handle)

@@ -98,6 +98,11 @@ def _pending(room: Any) -> list[dict[str, Any]]:
     return pending
 
 
+def has_pending_notices(room: Any) -> bool:
+    with room._lifecycle_lock:
+        return bool(_pending(room))
+
+
 def take_notice_text(room: Any) -> str:
     """Model-facing text of the notices waiting for this room's next turn."""
     from ..cli_impl.exec_notices import format_exec_notice_prompt
@@ -205,6 +210,7 @@ def _run_notice_turn(room: Any, stopped: Callable[[], bool]) -> None:
 __all__ = [
     "WorkerNoticeRelay",
     "deliver_exec_notices",
+    "has_pending_notices",
     "stop_worker_commands",
     "take_notice_text",
 ]

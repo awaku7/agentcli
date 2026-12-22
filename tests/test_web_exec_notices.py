@@ -40,6 +40,9 @@ def _exec_child(connection, payload, pending):
             reply = f"STARTED {entry.exec_id} {pid} running={entry.running}"
             if text.endswith("wait"):
                 exec_background.poll_exec(entry.exec_id, wait_ms=20000)
+            if text.endswith("idle"):
+                entry.finished_event.wait(20)
+                time.sleep(0.5)
         elif "[Background exec" in text:
             polled = json.loads(exec_poll_tool.run_tool({"exec_id": "exec-1"}))
             reply = f"NOTICED {text!r} -> {polled['d']['stdout'].strip()}"
@@ -191,6 +194,30 @@ def test_recycling_the_worker_stops_its_commands_and_says_so(web):
         time.sleep(0.05)
     assert not _alive(pid)
     _wait(room, "[WARN] Background commands")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX kill")
+def test_a_dead_worker_no_longer_keeps_the_room(web):
+    pool, room, say = web
+    say("run 5")
+    pool._bound[room.room_id].process.kill()
+    _wait(room, "[WARN] Background commands")
+    assert pool.background_count(room) == 0
+    assert room.room_id not in pool._bound
+
+
+def test_worker_at_its_turn_limit_waits_until_the_result_was_read(web, monkeypatch):
+    from uagent.web_impl import process_workers
+
+    monkeypatch.setattr(process_workers, "_MAX_POOLED_TURNS", 1)
+    pool, room, say = web
+    # Ends within the turn, unread: the notice comes with the turn's end.
+    say("run 1 idle")
+    assert _wait(room, "NOTICED").endswith("build-ok")
+    deadline = time.monotonic() + 10
+    while room.room_id in pool._bound and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert room.room_id not in pool._bound
 
 
 def test_a_room_with_a_running_command_is_kept(web):
