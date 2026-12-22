@@ -45,7 +45,11 @@ def _prepare_display_message(
     else:
         display_msg["content"] = raw_content
     display_msg["name"] = msg.get("name")
-    display_msg["tool_calls"] = msg.get("tool_calls")
+    # Raw tool_calls carry unmasked arguments and are never rendered
+    # (the UI shows the masked trace messages instead); they must not
+    # leave the server in a display payload. _enrich_message_attachments
+    # shallow-copies the source message, so drop the key explicitly.
+    display_msg.pop("tool_calls", None)
     display_msg["saved_path"] = msg.get("saved_path")
     display_msg["saved_files"] = msg.get("saved_files")
     if msg.get("reasoning_content"):
@@ -188,7 +192,8 @@ def _rebuild_history_display_message(
             "role": message.get("role"),
             "content": message.get("content", ""),
             "name": message.get("name"),
-            "tool_calls": message.get("tool_calls"),
+            # No "tool_calls": raw unmasked arguments never leave the
+            # server in a display payload (see _prepare_display_message).
             "attachments": message.get("attachments"),
             "saved_path": message.get("saved_path"),
             "saved_files": message.get("saved_files"),
@@ -509,6 +514,11 @@ class WebRoom:
                         for message in message_snapshot
                     ]
                 except Exception:
+                    # Never fall back to the raw history copies: their
+                    # tool_calls carry unmasked arguments. The snapshot
+                    # entries are copies, so stripping them is safe.
+                    for snapshot_msg in message_snapshot:
+                        snapshot_msg.pop("tool_calls", None)
                     msgs = message_snapshot
             else:
                 msgs = message_snapshot

@@ -149,6 +149,29 @@ def test_auth_key_and_access_key_values_are_never_in_the_catalog(
     assert SECRET_SENTINEL not in repr(catalog)
 
 
+def test_token_identities_value_is_never_in_the_catalog(monkeypatch) -> None:
+    # UAGENT_TOKEN_IDENTITIES holds token digests, subjects and names;
+    # the _TOKEN$ alternative misses it because the name does not end
+    # in _TOKEN, so it regressed through the secret classification.
+    monkeypatch.setenv("UAGENT_TOKEN_IDENTITIES", SECRET_SENTINEL)
+
+    catalog = build_catalog()
+    entry = next(e for e in catalog if e["name"] == "UAGENT_TOKEN_IDENTITIES")
+
+    assert entry["kind"] == "secret"
+    assert entry["secret"] is True
+    assert entry["is_set"] is True
+    assert "value" not in entry
+    assert SECRET_SENTINEL not in repr(catalog)
+
+    # The neighbouring non-secret settings stay readable: the fix must
+    # not hide the *_TOKENS budget settings or the token namespace.
+    for name in ("UAGENT_MAX_TOKENS", "UAGENT_TOKEN_NAMESPACE"):
+        other = next(e for e in catalog if e["name"] == name)
+        assert other["kind"] != "secret"
+        assert "value" in other
+
+
 def test_runtime_only_keys_are_flagged() -> None:
     catalog = build_catalog({})
 
