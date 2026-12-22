@@ -156,7 +156,7 @@ v0.7.14でSQLite-backed claim / lease、expired lease reclaim、WAL、scheduler 
 
 1. `session_id`、principal、project、room、authentication configuration fingerprintを再検証してからreclaimするidentity-bound reclaim serviceを追加する。
 1. 実processを複数起動し、schedule claim前／run作成後／outbox commit後／queue put後／consumer ACK前後でprocess killするfailure injection testを追加する。
-1. multi-process execution stateまで共有する場合に備え、JSON-backed `SchedulerRunStore` のSQLite統合またはcross-process-safe claim方式を決める。
+1. `SchedulerRunStore` のSQLite化とプロセス間で安全なclaim。**実装済み**
 1. delivered / invalid outbox rowのretention・cleanup方針を決める。
 1. authenticated multi-user環境での自動orphan recoveryは、identity-bound reclaim完成まで有効化しない。
 

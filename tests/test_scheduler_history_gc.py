@@ -124,14 +124,9 @@ def test_prune_terminal_runs_deletes_only_old_terminal_runs(tmp_path):
 
 
 def test_prune_terminal_runs_does_not_lose_concurrent_process_create(tmp_path):
-    # Regression (Codex P1 on PR #833): the runs file is shared by every
-    # UAG process on the same state directory, and _LOCK is only a
-    # threading lock. A sibling process creating a run between prune's
-    # read and write was silently erased by prune's stale snapshot.
-    # The sibling here is a real subprocess whose create lands exactly
-    # in that window: with the cross-process lock it blocks until the
-    # prune finishes and then appends; without it, it completes inside
-    # the window and its run is overwritten.
+    # Regression (Codex P1 on PR #833): the run history is shared by every
+    # UAG process on the same state directory. A sibling creating runs while
+    # this process prunes must not lose any of them.
     import uagent
 
     runs_path = tmp_path / "runs.json"
@@ -141,34 +136,20 @@ def test_prune_terminal_runs_does_not_lose_concurrent_process_create(tmp_path):
     src_dir = Path(uagent.__file__).resolve().parent.parent
     script = (
         "from uagent.scheduler import SchedulerRunStore;"
-        f"SchedulerRunStore({str(runs_path)!r})"
-        ".create('sched-1', idempotency_key='sibling')"
+        f"store = SchedulerRunStore({str(runs_path)!r});"
+        "[store.create('sched-1', idempotency_key=f'sibling-{i}') for i in range(40)]"
     )
-    procs: list[subprocess.Popen] = []
-    original_read = runs._read
-
-    def hooked_read():
-        result = original_read()
-        if not procs:
-            env = dict(os.environ, PYTHONPATH=str(src_dir))
-            proc = subprocess.Popen([sys.executable, "-c", script], env=env)
-            procs.append(proc)
-            try:
-                proc.wait(timeout=3)
-            except subprocess.TimeoutExpired:
-                pass
-        return result
-
-    runs._read = hooked_read  # type: ignore[method-assign]
-    try:
-        removed = runs.prune_terminal_runs(30)
-    finally:
-        runs._read = original_read  # type: ignore[method-assign]
+    sibling = subprocess.Popen(
+        [sys.executable, "-c", script], env=dict(os.environ, PYTHONPATH=str(src_dir))
+    )
+    removed = 0
+    while sibling.poll() is None:
+        removed += runs.prune_terminal_runs(30)
+    assert sibling.returncode == 0
 
     assert removed == 1
-    assert procs and procs[0].wait(timeout=30) == 0
     remaining = {run.idempotency_key for run in runs.list(limit=100)}
-    assert remaining == {"sibling"}
+    assert remaining == {f"sibling-{i}" for i in range(40)}
 
 
 def test_prune_terminal_runs_retention_zero_disables(tmp_path):
