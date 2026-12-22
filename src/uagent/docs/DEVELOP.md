@@ -1211,6 +1211,15 @@ background execs keyed by `exec_id`:
   claimed exactly once
   (`exec_background.claim_notice_llm_delivery`). Notice failures
   never affect execution.
+- In Web, commands run in the worker process bound to the room.
+  Pooled workers install a notice handler
+  (`web_impl/exec_notices.py`), so auto-slice applies there too: the
+  notice crosses the worker's pipe, is shown in the room, and starts
+  a turn as the person who started the command. If they are no longer
+  connected, it goes to the model with the room's next message. A
+  worker that is recycled stops its commands and the room says so.
+  Without a pooled worker (`UAGENT_WEB_WARM_WORKERS=0`, one room
+  worker, or the sandbox) and in A2A, calls wait as before.
 
 While a foreground exec runs, new output lines are also shown under
 the tool trace (tail lines only, ANSI-stripped) via

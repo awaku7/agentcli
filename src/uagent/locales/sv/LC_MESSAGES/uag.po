@@ -6641,3 +6641,7 @@ msgstr "Jobbet %(job_id)s har gått ut och sparas inte längre."
 #: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
 msgid "Stopped following the Job. The Job is still running."
 msgstr "Följer inte längre jobbet. Jobbet körs fortfarande."
+
+#: src/uagent/web_impl/process_workers.py
+msgid "[WARN] Background commands in this room were stopped because its worker process ended."
+msgstr "[WARN] Bakgrundskommandon i det här rummet stoppades eftersom dess arbetsprocess avslutades."

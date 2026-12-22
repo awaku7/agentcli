@@ -6690,3 +6690,7 @@ msgstr "A tarefa %(job_id)s expirou e não está mais guardada."
 #: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
 msgid "Stopped following the Job. The Job is still running."
 msgstr "Você parou de acompanhar a tarefa. A tarefa continua em execução."
+
+#: src/uagent/web_impl/process_workers.py
+msgid "[WARN] Background commands in this room were stopped because its worker process ended."
+msgstr "[WARN] Os comandos em segundo plano desta sala foram parados porque o processo de trabalho dela terminou."

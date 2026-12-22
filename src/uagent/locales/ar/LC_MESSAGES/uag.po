@@ -6594,3 +6594,7 @@ msgstr "انتهت مدة الاحتفاظ بالمهمة %(job_id)s ولم تع
 #: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
 msgid "Stopped following the Job. The Job is still running."
 msgstr "تم إيقاف متابعة المهمة. المهمة لا تزال قيد التشغيل."
+
+#: src/uagent/web_impl/process_workers.py
+msgid "[WARN] Background commands in this room were stopped because its worker process ended."
+msgstr "[WARN] تم إيقاف الأوامر التي تعمل في الخلفية في هذه الغرفة لأن عملية العامل انتهت."

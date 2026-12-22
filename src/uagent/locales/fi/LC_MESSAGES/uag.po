@@ -6683,3 +6683,7 @@ msgstr "Työ %(job_id)s on vanhentunut, eikä sitä enää säilytetä."
 #: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
 msgid "Stopped following the Job. The Job is still running."
 msgstr "Työn seuraaminen lopetettiin. Työ on yhä käynnissä."
+
+#: src/uagent/web_impl/process_workers.py
+msgid "[WARN] Background commands in this room were stopped because its worker process ended."
+msgstr "[WARN] Tämän huoneen taustakomennot pysäytettiin, koska sen työprosessi päättyi."

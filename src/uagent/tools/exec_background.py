@@ -54,6 +54,14 @@ _COUNTER = itertools.count(1)
 # the process spawn, so a request that will be rejected for capacity
 # never launches its subprocess (not even briefly).
 _RESERVED_SLOTS = 0
+# Takes completion notices instead of the event queue, for hosts without an
+# event loop of their own (a Web room worker).
+_NOTICE_HANDLER: Optional[Callable[[dict[str, Any]], None]] = None
+
+
+def set_notice_handler(handler: Optional[Callable[[dict[str, Any]], None]]) -> None:
+    global _NOTICE_HANDLER
+    _NOTICE_HANDLER = handler
 
 
 class ExecCapacityError(Exception):
@@ -235,11 +243,12 @@ def progress_settings() -> tuple[bool, Optional[int]]:
         cb = get_callbacks()
         enabled = bool(getattr(cb, "exec_progress_enabled", True))
         slice_ms = int(getattr(cb, "exec_slice_ms", 15_000)) if enabled else None
-        if slice_ms is not None and str(getattr(cb, "frontend", "") or "") in (
-            "web",
-            "a2a",
+        if (
+            slice_ms is not None
+            and _NOTICE_HANDLER is None
+            and str(getattr(cb, "frontend", "") or "") in ("web", "a2a")
         ):
-            # Those hosts have no loop consuming exec_job_notice from
+            # Unless they set a notice handler, those hosts have no loop consuming exec_job_notice from
             # the event queue (only the CLI and GUI loops do), so an
             # auto-sliced command there would finish with nobody --
             # neither the user nor the model -- ever notified.  Keep
@@ -295,6 +304,11 @@ def _release_slot() -> None:
     global _RESERVED_SLOTS
     with _REGISTRY_LOCK:
         _RESERVED_SLOTS = max(0, _RESERVED_SLOTS - 1)
+
+
+def list_exec_ids() -> list[str]:
+    with _REGISTRY_LOCK:
+        return list(_REGISTRY)
 
 
 def get_exec(exec_id: str) -> Optional[BackgroundExec]:
@@ -708,6 +722,9 @@ def _send_completion_notice(entry: BackgroundExec) -> None:
             "unread_output": entry.unread_output(),
             "session_id": entry.session_id,
         }
+        if _NOTICE_HANDLER is not None:
+            _NOTICE_HANDLER(notice)
+            return
         queue = None
         try:
             from .context import get_callbacks

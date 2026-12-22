@@ -6453,3 +6453,7 @@ msgstr "작업 %(job_id)s은(는) 만료되어 더 이상 보관되지 않습니
 #: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
 msgid "Stopped following the Job. The Job is still running."
 msgstr "작업 추적을 중지했습니다. 작업은 계속 실행 중입니다."
+
+#: src/uagent/web_impl/process_workers.py
+msgid "[WARN] Background commands in this room were stopped because its worker process ended."
+msgstr "[WARN] 워커 프로세스가 종료되어 이 방의 백그라운드 명령을 중지했습니다."
