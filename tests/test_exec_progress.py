@@ -360,6 +360,57 @@ def test_background_poll_keeps_decoder_until_descendant_stream_eof():
         entry.streamed.terminate_tree()
 
 
+def test_background_poll_checks_stream_eof_before_snapshot():
+    # Controlled interleaving of the race Codex found: the reader
+    # appends the rest of a split character and reaches EOF after
+    # this poll's delta snapshot but before a later EOF check.
+    # Sampling EOF after the delta would flush the decoder on the
+    # partial snapshot and corrupt the character; sampling it
+    # before the delta defers the flush to the next poll, whose
+    # delta includes every byte through EOF.
+    class RaceBuffer(ExecOutputBuffer):
+        def __init__(self):
+            super().__init__(empty=b"")
+            self.raced = False
+            self.eof_stdout = False
+
+        def delta(self, stream, cursor):
+            result = super().delta(stream, cursor)
+            if stream == "stdout" and not self.raced:
+                self.raced = True
+                self.append("stdout", b"\x82\xac")
+                self.eof_stdout = True
+            return result
+
+    buffer = RaceBuffer()
+    buffer.append("stdout", b"\xe2")
+
+    class FakeStreamed:
+        def __init__(self, buf):
+            self.buffer = buf
+
+        def stream_at_eof(self, name):
+            return self.buffer.eof_stdout if name == "stdout" else True
+
+    entry = exec_background.BackgroundExec(
+        exec_id="exec-race-test",
+        tool="cmd_exec_json",
+        label="race",
+        streamed=FakeStreamed(buffer),  # type: ignore[arg-type]
+        started_monotonic=time.monotonic(),
+        status="finished",
+        returncode=0,
+        output_encoding="utf-8",
+    )
+    with exec_background._REGISTRY_LOCK:
+        exec_background._REGISTRY[entry.exec_id] = entry
+
+    first = exec_background.poll_exec(entry.exec_id, wait_ms=0)
+    assert first is not None and first["stdout"] == ""
+    second = exec_background.poll_exec(entry.exec_id, wait_ms=0)
+    assert second is not None and second["stdout"] == "€"
+
+
 def test_background_poll_flushes_incomplete_trailing_bytes():
     # Output that genuinely ends mid-character surfaces as one
     # replacement character in the terminal snapshot, not silence.

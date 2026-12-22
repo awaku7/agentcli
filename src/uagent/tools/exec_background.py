@@ -491,9 +491,19 @@ def poll_exec(exec_id: str, wait_ms: int = 0) -> Optional[dict[str, Any]]:
     if entry.status == "running" and wait_ms and int(wait_ms) > 0:
         entry.finished_event.wait(timeout=min(int(wait_ms), 300_000) / 1000.0)
     with entry.lock:
+        # Each stream's EOF must be sampled before its delta: a
+        # reader that appends the rest of a split character and
+        # reaches EOF between the delta and a later EOF check would
+        # make this poll flush the decoder on a snapshot that does
+        # not yet include those bytes, corrupting the character.
+        # Sampling first is safe the other way: an EOF that arrives
+        # after the sample only defers the flush to the next poll,
+        # whose delta then includes every byte through EOF.
+        out_eof = entry.streamed.stream_at_eof("stdout")
         out, out_cursor, out_truncated = entry.streamed.buffer.delta(
             "stdout", entry.stdout_cursor
         )
+        err_eof = entry.streamed.stream_at_eof("stderr")
         err, err_cursor, err_truncated = entry.streamed.buffer.delta(
             "stderr", entry.stderr_cursor
         )
@@ -521,15 +531,13 @@ def poll_exec(exec_id: str, wait_ms: int = 0) -> Optional[dict[str, Any]]:
             "stdout": entry.decode_stream(
                 "stdout",
                 out,
-                final=entry.status != "running"
-                and entry.streamed.stream_at_eof("stdout"),
+                final=entry.status != "running" and out_eof,
                 truncated=out_truncated,
             ),
             "stderr": entry.decode_stream(
                 "stderr",
                 err,
-                final=entry.status != "running"
-                and entry.streamed.stream_at_eof("stderr"),
+                final=entry.status != "running" and err_eof,
                 truncated=err_truncated,
             ),
             "stdout_truncated": out_truncated,
