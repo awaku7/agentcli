@@ -33,6 +33,7 @@ from ..attachment_utils import materialize_attachment
 from ..scheduler import stop_background_scheduler
 from ..runtime.round_outcome import project_round_outcome, round_outcome_key
 from ..runtime.sandbox_config import sandbox_startup_label
+from ..runtime.state_labels import state_label
 from ..welcome import get_welcome_message
 from . import state
 from .config import (
@@ -1681,7 +1682,9 @@ class MainWindow(QtWidgets.QMainWindow):
             job_id = str(notice.get("job_id") or "")
             state = str(notice.get("state") or event)
             role = str(notice.get("agent_name") or "Sub-Agent")
-            self.statusBar().showMessage(f"[Job {job_id}] {role}: {state}", 5000)
+            self.statusBar().showMessage(
+                f"[JOB {job_id}] {role}: {state_label(state)}", 5000
+            )
 
     @QtCore.Slot(object)
     def _on_job_confirmation_request(self, request: Any) -> None:

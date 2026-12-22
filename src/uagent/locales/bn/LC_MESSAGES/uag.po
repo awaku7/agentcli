@@ -6532,3 +6532,111 @@ msgstr "[LOCAL] %(sender)s থেকে অনুরোধ: %(text)s"
 #: src/uagent/web_impl/local_messaging.py (local request delivery)
 msgid "[LOCAL] The work request from %(sender)s could not be delivered."
 msgstr "[LOCAL] %(sender)s-এর কাজের অনুরোধটি পৌঁছে দেওয়া যায়নি।"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "success"
+msgstr "সফল"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "completed"
+msgstr "সম্পন্ন"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "failed"
+msgstr "ব্যর্থ"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "timed out"
+msgstr "সময় শেষ"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "cancelled"
+msgstr "বাতিল"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "denied"
+msgstr "প্রত্যাখ্যাত"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "blocked"
+msgstr "অবরুদ্ধ"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "blocked by policy"
+msgstr "নীতি দ্বারা অবরুদ্ধ"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "invalid arguments"
+msgstr "অবৈধ আর্গুমেন্ট"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "started"
+msgstr "শুরু হয়েছে"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "running"
+msgstr "চলছে"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "queued"
+msgstr "সারিতে আছে"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "waiting for user input"
+msgstr "ব্যবহারকারীর ইনপুটের অপেক্ষায়"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "stopped"
+msgstr "থামানো হয়েছে"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "exit code %(code)s"
+msgstr "প্রস্থান কোড %(code)s"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "There is unread output."
+msgstr "অপঠিত আউটপুট আছে।"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "[SCHEDULE] Direct tool %(tool)s completed: %(result)s"
+msgstr "[SCHEDULE] টুল %(tool)s সরাসরি চালানো সম্পন্ন হয়েছে: %(result)s"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Invalid job command: %(error)s"
+msgstr "অবৈধ জব কমান্ড: %(error)s"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Usage: %(usage)s"
+msgstr "ব্যবহার: %(usage)s"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Job %(job_id)s was not found."
+msgstr "জব %(job_id)s পাওয়া যায়নি।"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "No Sub-Agent Jobs."
+msgstr "কোনো সাব-এজেন্ট জব নেই।"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Some Job events or results were truncated."
+msgstr "জবের কিছু ইভেন্ট বা ফলাফল সংক্ষিপ্ত করা হয়েছে।"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "The worker did not stop in time during shutdown."
+msgstr "বন্ধ করার সময় ওয়ার্কারটি নির্ধারিত সময়ে থামেনি।"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "A result is available but is not printed here."
+msgstr "একটি ফলাফল আছে, তবে এখানে দেখানো হচ্ছে না।"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "No Job log events."
+msgstr "জবের কোনো লগ ইভেন্ট নেই।"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Job %(job_id)s has expired and is no longer kept."
+msgstr "জব %(job_id)s-এর সংরক্ষণের মেয়াদ শেষ, এটি আর রাখা নেই।"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Stopped following the Job. The Job is still running."
+msgstr "জব অনুসরণ বন্ধ হয়েছে। জবটি এখনও চলছে।"

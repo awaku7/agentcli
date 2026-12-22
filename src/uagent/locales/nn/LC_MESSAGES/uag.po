@@ -6258,3 +6258,111 @@ msgstr "[LOCAL] Førespurnad frå %(sender)s: %(text)s"
 #: src/uagent/web_impl/local_messaging.py (local request delivery)
 msgid "[LOCAL] The work request from %(sender)s could not be delivered."
 msgstr "[LOCAL] Arbeidsførespurnaden frå %(sender)s kunne ikkje leverast."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "success"
+msgstr "vellukka"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "completed"
+msgstr "fullført"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "failed"
+msgstr "mislukkast"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "timed out"
+msgstr "tidsavbrot"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "cancelled"
+msgstr "avbrote"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "denied"
+msgstr "nekta"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "blocked"
+msgstr "blokkert"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "blocked by policy"
+msgstr "blokkert av retningslinjer"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "invalid arguments"
+msgstr "ugyldige argument"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "started"
+msgstr "starta"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "running"
+msgstr "køyrer"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "queued"
+msgstr "i kø"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "waiting for user input"
+msgstr "ventar på inndata frå brukaren"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "stopped"
+msgstr "stoppa"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "exit code %(code)s"
+msgstr "avslutningskode %(code)s"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "There is unread output."
+msgstr "Det finst ulesen utdata."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "[SCHEDULE] Direct tool %(tool)s completed: %(result)s"
+msgstr "[SCHEDULE] Direkte køyring av verktøyet %(tool)s er fullført: %(result)s"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Invalid job command: %(error)s"
+msgstr "Ugyldig jobbkommando: %(error)s"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Usage: %(usage)s"
+msgstr "Bruk: %(usage)s"
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Job %(job_id)s was not found."
+msgstr "Fann ikkje jobben %(job_id)s."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "No Sub-Agent Jobs."
+msgstr "Ingen underagentjobbar."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Some Job events or results were truncated."
+msgstr "Nokre jobbhendingar eller resultat vart avkorta."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "The worker did not stop in time during shutdown."
+msgstr "Arbeidsprosessen stoppa ikkje i tide under avslutning."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "A result is available but is not printed here."
+msgstr "Eit resultat er tilgjengeleg, men blir ikkje vist her."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "No Job log events."
+msgstr "Ingen logghendingar for jobben."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Job %(job_id)s has expired and is no longer kept."
+msgstr "Jobben %(job_id)s har gått ut og blir ikkje lagra lenger."
+
+#: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
+msgid "Stopped following the Job. The Job is still running."
+msgstr "Følgjer ikkje jobben lenger. Jobben køyrer framleis."

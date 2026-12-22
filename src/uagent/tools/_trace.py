@@ -833,12 +833,14 @@ def emit_tool_result_tree_line(
     before any of its results.
     """
     try:
+        from ..runtime.state_labels import state_label
         from ..runtime.tool_result_display import bound_display_text
 
         # Mask the summary on its own first: prefixing the status would
         # move a leading header (e.g. a scheme-less Authorization value)
         # away from the line start the mask patterns anchor to.
-        text = f"{status}: {bound_display_text(summary)}" if summary else status
+        label = state_label(status)
+        text = f"{label}: {bound_display_text(summary)}" if summary else label
         kind = "tool_success" if status == "success" else "tool_failure"
         with _TRACE_LOCK:
             _spinner_stop_quietly()
@@ -1030,6 +1032,25 @@ class _ExecProgressSink:
                 emit_tool_progress_lines(self._name, self._call_id, lines)
         except Exception:
             pass
+
+
+def emit_tool_output_tail(name: str, output: str, more_label: str) -> None:
+    """Show the last lines of output that arrived all at once.
+
+    Looks like live progress. ``more_label`` is the text for the lines left
+    out, with a ``%(count)s`` placeholder.
+    """
+    lines = [
+        line
+        for line in _ANSI_ESCAPE_RE.sub("", str(output or "")).splitlines()
+        if line.strip()
+    ]
+    hidden = len(lines) - _PROGRESS_MAX_LINES
+    shown = lines[-_PROGRESS_MAX_LINES:]
+    if hidden > 0:
+        shown.insert(0, more_label % {"count": hidden})
+    if shown:
+        emit_tool_progress_lines(name, current_display_call_id(name), shown)
 
 
 def make_exec_progress_sink(name: str) -> _ExecProgressSink:

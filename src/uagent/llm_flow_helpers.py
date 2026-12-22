@@ -1529,12 +1529,13 @@ def _execute_tool_calls(
             print(projections.ui_display)
         elif _cli_tree_result_display_enabled(core):
             try:
+                from .runtime.tool_result_manager import display_summary
                 from .tools._trace import emit_tool_result_tree_line
 
                 emit_tool_result_tree_line(
                     name,
                     result_status,
-                    str(result_record.summary or ""),
+                    display_summary(projection_value, name),
                     call_id=str(tc.get("id") or "") or None,
                 )
             except Exception:

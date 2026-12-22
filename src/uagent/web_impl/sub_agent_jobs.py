@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from ..i18n import reset_contextvar_locale, set_contextvar_locale
 from ..runtime.sub_agent_jobs import (
     SubAgentConfirmationUnavailable,
     SubAgentJobExecutionContext,
@@ -103,18 +104,16 @@ def _web_job_notice(notice: dict[str, Any]) -> None:
         return
     room = web_manager.get_room(room_id)
     event = str(notice.get("event") or "")
-    job_id = str(notice.get("job_id") or "")
-    agent = str(notice.get("agent_name") or "Sub-Agent")
-    state = str(notice.get("state") or "unknown")
-    if event == "started":
-        content = f"[Background Job {job_id}] {agent} started."
-    elif event == "finished":
-        content = f"[Background Job {job_id}] {agent} {state}."
-        reason = str(notice.get("reason") or "").strip()
-        if reason:
-            content += f" ({reason[:300]})"
-    else:
+    if event not in {"started", "finished"}:
         return
+    from ..cli_impl.sub_agent_jobs import format_job_notice
+
+    # The Job's own thread has no language; show it in the room's.
+    locale_token = set_contextvar_locale(getattr(room, "lang", "") or None)
+    try:
+        content = format_job_notice(notice)
+    finally:
+        reset_contextvar_locale(locale_token)
     room.add_message({"role": "assistant", "name": "Sub-Agent Job", "content": content})
     try:
         manager = getattr(web_manager, "sub_agent_job_manager", None)

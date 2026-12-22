@@ -1215,7 +1215,7 @@ background execs keyed by `exec_id`:
 While a foreground exec runs, new output lines are also shown under
 the tool trace (tail lines only, ANSI-stripped) via
 `tools/_trace.py`; this display path is best-effort and never affects
-execution.
+execution. New output fetched by `exec_poll` is shown the same way.
 
 ### 3.6 Tool levels
 

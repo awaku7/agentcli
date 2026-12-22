@@ -9,6 +9,7 @@ independently.
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
@@ -36,6 +37,31 @@ def _derive_summary(value: Any) -> str:
         return f"list with {len(value)} items"
     text = str(value or "").strip()
     return text[:500]
+
+
+_CONTROL_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b.|[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+
+
+def display_summary(value: Any, tool_name: str = "") -> str:
+    """The result in one line for people, "" when it has nothing to say.
+
+    Only for display: a tool's own ``msg`` may quote external content, so it
+    never goes into the stored summary, which can reach the model again.
+    """
+    if not isinstance(value, dict) or not isinstance(value.get("msg"), str):
+        return _derive_summary(value)
+    lines = [
+        line
+        for line in (
+            _CONTROL_RE.sub("", raw).strip() for raw in value["msg"].splitlines()
+        )
+        if line
+    ]
+    if not lines:
+        return ""
+    # The line stands under its own call, so the tool's name adds nothing.
+    first = lines[0].removeprefix(f"[{tool_name}] ")
+    return first + (" …" if len(lines) > 1 else "")
 
 
 def _stringify(value: Any) -> str:
@@ -178,12 +204,21 @@ class ContextResultManager:
             llm_context=llm_context,
             ui_remote=value,
             persistent_history=history_value,
-            ui_display=self.format_ui_display(record),
+            ui_display=self.format_ui_display(
+                record,
+                summary=(
+                    str(summary or "").strip() or display_summary(value, tool_name)
+                ),
+            ),
         )
         return record, projections
 
     def format_ui_display(
-        self, record: ToolResultRecord, *, status: str | None = None
+        self,
+        record: ToolResultRecord,
+        *,
+        status: str | None = None,
+        summary: str | None = None,
     ) -> str:
         """Return the bounded operator-facing ``[TOOL-RESULT]`` line.
 
@@ -195,7 +230,8 @@ class ContextResultManager:
         metadata = record.metadata if isinstance(record.metadata, dict) else {}
         effective_status = str(status or metadata.get("status") or "success")
         call_id = str(metadata.get("tool_call_id") or "")
-        summary = _mask_inline_secrets(str(record.summary or ""))[:400]
+        shown = record.summary if summary is None else summary
+        summary = _mask_inline_secrets(str(shown or ""))[:400]
         line = (
             f"[TOOL-RESULT] tool={record.tool_name} "
             f"status={effective_status} call_id={call_id} summary={summary}"
@@ -320,4 +356,5 @@ __all__ = [
     "ResultClass",
     "ToolResultProjections",
     "ToolResultRecord",
+    "display_summary",
 ]

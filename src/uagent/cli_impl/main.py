@@ -1168,7 +1168,10 @@ def main() -> int:
                 retry_limit=int(metadata.get("retry_limit") or 0),
                 retry_backoff_sec=int(metadata.get("retry_backoff_sec") or 0),
             )
-            print(f"[SCHEDULE] direct tool {target_tool} completed: {result}")
+            print(
+                _("[SCHEDULE] Direct tool %(tool)s completed: %(result)s")
+                % {"tool": target_tool, "result": result}
+            )
             return result
 
         if startup.inject_message_auto:
