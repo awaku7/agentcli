@@ -249,16 +249,18 @@ def openai_compatible_usage_to_dict(
         if _valid(value):
             result[target] = value
     result.update(provider_cache_usage(usage, responses=responses))
-    if responses and provider in {"perplexity", "meta", "deepseek"}:
-        details = _inclusive_usage(usage, _RESPONSES)
-        if "reasoning_output_tokens" in details:
-            result["reasoning_output_tokens"] = details["reasoning_output_tokens"]
-        if provider == "perplexity" and "cache_write_input_tokens" in details:
-            result["cache_write_input_tokens"] = details["cache_write_input_tokens"]
-        if provider == "deepseek" and result.get(
-            "cache_read_input_tokens", 0
-        ) > result.get("input_tokens", _MAX_TOKENS):
-            del result["cache_read_input_tokens"]
+    parts = _inclusive_usage(usage, shape)
+    if "reasoning_output_tokens" in parts:
+        result["reasoning_output_tokens"] = parts["reasoning_output_tokens"]
+    if responses and provider == "perplexity" and "cache_write_input_tokens" in parts:
+        result["cache_write_input_tokens"] = parts["cache_write_input_tokens"]
+    if (
+        responses
+        and provider == "deepseek"
+        and result.get("cache_read_input_tokens", 0)
+        > result.get("input_tokens", _MAX_TOKENS)
+    ):
+        del result["cache_read_input_tokens"]
     return result
 
 

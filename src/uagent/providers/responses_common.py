@@ -11,6 +11,7 @@ import time
 import uuid
 from typing import Any, Optional
 
+from ..runtime.provider_usage import usage_field
 from ..env_utils import env_get
 from ..i18n import _
 from ..reasoning_display import show_reasoning
@@ -325,6 +326,16 @@ def responses_usage_to_dict(usage: Any) -> dict[str, Any]:
         and 0 <= cached_tokens <= 10**12
     ):
         result["cache_read_input_tokens"] = cached_tokens
+    # Likewise a subset, of the output: it does not stay in the conversation.
+    output_details = result.get("output_tokens_details")
+    reasoning_tokens = usage_field(output_details, "reasoning_tokens")
+    output_tokens = result.get("output_tokens")
+    if (
+        type(reasoning_tokens) is int
+        and type(output_tokens) is int
+        and 0 <= reasoning_tokens <= output_tokens
+    ):
+        result.setdefault("reasoning_output_tokens", reasoning_tokens)
     return result
 
 

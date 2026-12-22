@@ -9,9 +9,11 @@ import pytest
 import uagent.core as core
 from uagent import llm_message_helpers
 from uagent.core_impl import display
+from uagent.providers.responses_common import responses_usage_to_dict
 from uagent.runtime.provider_usage import (
     add_side_request_usage,
     anthropic_usage_to_dict,
+    openai_compatible_usage_to_dict,
 )
 from uagent.runtime.token_ledger import TokenLedger, estimate_added_tokens
 from uagent.util_cmd_session import _handle_cmd_tokens
@@ -80,6 +82,28 @@ def test_reasoning_does_not_stay_in_the_context():
     messages = _history("a")
     ledger.record(_usage(reasoning_output_tokens=40), messages, model=MODEL)
     assert ledger.context(messages, model=MODEL).tokens == 1010
+
+
+@pytest.mark.parametrize("responses", [False, True])
+def test_openai_reasoning_is_left_out_of_the_context(responses):
+    # Reported inside the output by both OpenAI-compatible APIs.
+    names = (
+        ("input_tokens", "output_tokens", "output_tokens_details")
+        if responses
+        else ("prompt_tokens", "completion_tokens", "completion_tokens_details")
+    )
+    raw = dict(zip(names, (100, 8_000, {"reasoning_tokens": 7_900})))
+    converted = [
+        openai_compatible_usage_to_dict(raw, responses=responses, provider="openai")
+    ]
+    if responses:
+        converted.append(responses_usage_to_dict(SimpleNamespace(**raw)))
+    for usage in converted:
+        ledger = TokenLedger()
+        messages = _history("a")
+        ledger.record(usage, messages, model=MODEL)
+        full, _narrow = ledger.lines(messages, model=MODEL)
+        assert full == "ctx 200 | Session: in 100 / out 8,000"
 
 
 @pytest.mark.parametrize("change", ["model", "session", "compressed", "replaced"])
