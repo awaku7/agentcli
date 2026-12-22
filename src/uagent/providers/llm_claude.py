@@ -75,6 +75,57 @@ def _has_reasoning_blocks(blocks: Any) -> bool:
     return False
 
 
+def _drop_reasoning_blocks(
+    messages: list[dict[str, Any]],
+) -> list[dict[str, Any]] | None:
+    """Copy of ``messages`` with thinking blocks removed, or None if none.
+
+    Only ``thinking`` / ``redacted_thinking`` blocks are dropped; text,
+    tool_use and tool_result blocks are kept untouched. A message left
+    with no blocks carried only reasoning, so it is dropped as well (it
+    holds no tool_use a later tool_result could reference).
+    """
+    changed = False
+    out: list[dict[str, Any]] = []
+    for message in messages:
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, list) or not _has_reasoning_blocks(content):
+            out.append(message)
+            continue
+        kept = [
+            block
+            for block in content
+            if not (
+                isinstance(block, dict) and block.get("type") in _REASONING_BLOCK_TYPES
+            )
+        ]
+        changed = True
+        if kept:
+            out.append({**message, "content": kept})
+    return out if changed else None
+
+
+def _is_preserved_thinking_rejection(ml: str) -> bool:
+    """True for the API's thinking-block integrity rejections.
+
+    Matches the documented wordings for resent thinking blocks the
+    server refuses (blocks that "cannot be modified" / "must remain as
+    they were", or an invalid thinking-block signature). Claude 5.6's
+    preserved-thinking rejection (thinking resent after the tool list
+    or system prompt changed) belongs to this same error family; its
+    exact wording is not published in the SDK, so the match stays
+    within the established family and the caller additionally requires
+    reasoning blocks to actually be present in the request.
+    """
+    if "thinking" not in ml:
+        return False
+    return (
+        "cannot be modified" in ml
+        or "must remain as they were" in ml
+        or ("signature" in ml and "invalid" in ml)
+    )
+
+
 def _parse_claude_model(
     model_name: str,
 ) -> tuple[Optional[str], Optional[int], Optional[int]]:
@@ -1770,6 +1821,30 @@ def claude_chat_with_tools(
                         raise e from retry_exc
             except Exception as retry_exc:
                 raise e from retry_exc
+
+        # Case 1.6: resent (preserved) thinking blocks are rejected.
+        # Claude 5.6 preserved thinking refuses signed thinking blocks
+        # resent after the tool list or system prompt changed (which
+        # tool_load/unload does on the selected-schemas route). Drop
+        # only the thinking blocks and retry once, keeping text,
+        # tool_use and tool_result blocks intact.
+        elif (
+            _is_preserved_thinking_rejection(ml)
+            and (stripped_messages := _drop_reasoning_blocks(req_kwargs["messages"]))
+            is not None
+        ):
+            try:
+                fb_msg = "[Claude] " + _(
+                    "preserved thinking rejected; " "retrying without thinking blocks"
+                )
+                if callable(on_output_config_fallback):
+                    on_output_config_fallback(fb_msg)
+                else:
+                    print(fb_msg)
+            except Exception:
+                pass
+            req_kwargs["messages"] = stripped_messages
+            response = client.messages.create(**req_kwargs)
 
         # Case 2: output_config is rejected
         elif out_cfg is not None and ("output_config" in ml or "output config" in ml):

@@ -596,6 +596,108 @@ def test_cache_control_rejection_retries_without_it():
 
 
 # ---------------------------------------------------------------------------
+# Preserved thinking rejection: drop thinking blocks and retry once
+# ---------------------------------------------------------------------------
+
+PRESERVED_THINKING_ERR = (
+    "Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', "
+    "'message': 'messages.1.content.0: `thinking` or `redacted_thinking` blocks in "
+    "the latest assistant message cannot be modified. These blocks must remain as "
+    "they were in the original response.'}}"
+)
+
+
+def _preserved_thinking_msgs():
+    native = [
+        {"type": "thinking", "thinking": "plan", "signature": "sig-abc"},
+        {"type": "redacted_thinking", "data": "blob"},
+        {"type": "text", "text": "let me compute"},
+        {"type": "tool_use", "id": "toolu_1", "name": "calculator", "input": {}},
+    ]
+    return [
+        {"role": "user", "content": "start"},
+        {
+            "role": "assistant",
+            "content": "<thinking>\nplan\n</thinking>\nlet me compute",
+            "tool_calls": [
+                {
+                    "id": "toolu_1",
+                    "type": "function",
+                    "function": {"name": "calculator", "arguments": "{}"},
+                }
+            ],
+            "_anthropic_content_blocks": native,
+        },
+        {"role": "tool", "tool_call_id": "toolu_1", "content": "2"},
+    ]
+
+
+def _request_has_reasoning_block(kw) -> bool:
+    return any(
+        isinstance(block, dict)
+        and block.get("type") in ("thinking", "redacted_thinking")
+        for message in kw.get("messages") or []
+        for block in (message.get("content") or [])
+        if isinstance(message, dict)
+    )
+
+
+def test_preserved_thinking_rejection_retries_without_thinking_blocks():
+    calls: list[dict] = []
+
+    def create(**kw):
+        calls.append(dict(kw))
+        if _request_has_reasoning_block(kw):
+            raise Exception(PRESERVED_THINKING_ERR)
+        return FakeResponse([Block("text", text="ok")])
+
+    client = SimpleNamespace(messages=SimpleNamespace(create=create))
+    text, _ = claude_chat_with_tools(
+        client, "claude-opus-5-6", _preserved_thinking_msgs()
+    )
+    assert text == "ok"
+    assert len(calls) == 2
+    # The first request really resent the signed thinking blocks.
+    first_assistant = calls[0]["messages"][1]
+    assert any(b["type"] == "thinking" for b in first_assistant["content"])
+    # The retry drops only the reasoning blocks; text and tool_use stay,
+    # in order, and the tool_result message is untouched.
+    retried_assistant = calls[1]["messages"][1]
+    assert retried_assistant["content"] == [
+        {"type": "text", "text": "let me compute"},
+        {"type": "tool_use", "id": "toolu_1", "name": "calculator", "input": {}},
+    ]
+    assert calls[1]["messages"][2] == calls[0]["messages"][2]
+
+
+def test_preserved_thinking_rejection_retries_at_most_once():
+    calls: list[dict] = []
+
+    def create(**kw):
+        calls.append(dict(kw))
+        raise Exception(PRESERVED_THINKING_ERR)
+
+    client = SimpleNamespace(messages=SimpleNamespace(create=create))
+    with pytest.raises(Exception, match="cannot be modified"):
+        claude_chat_with_tools(client, "claude-opus-5-6", _preserved_thinking_msgs())
+    # Initial request + exactly one retry, then the error propagates.
+    assert len(calls) == 2
+
+
+def test_unrelated_error_with_thinking_blocks_is_not_retried():
+    calls: list[dict] = []
+
+    def create(**kw):
+        calls.append(dict(kw))
+        raise Exception("Error code: 400 - some unrelated validation failure")
+
+    client = SimpleNamespace(messages=SimpleNamespace(create=create))
+    with pytest.raises(Exception, match="unrelated validation failure"):
+        claude_chat_with_tools(client, "claude-opus-5-6", _preserved_thinking_msgs())
+    assert len(calls) == 1
+
+
+# ---------------------------------------------------------------------------
 # Stable cache breakpoints (last tool definition + system) and TTL setting
 # ---------------------------------------------------------------------------
 
