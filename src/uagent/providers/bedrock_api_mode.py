@@ -168,6 +168,7 @@ def normalize_gateway_base_url(base_url: str | None) -> str:
     unchanged.
     """
     url = (base_url or "").strip().rstrip("/")
+    url = url.split("?", 1)[0].split("#", 1)[0].rstrip("/")
     if not url:
         return url
     host = urlparse(url).hostname or ""

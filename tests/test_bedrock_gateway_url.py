@@ -75,6 +75,29 @@ from uagent.providers.bedrock_api_mode import normalize_gateway_base_url
             "https://bedrock-mantle.us-east-1.api.aws/v1/chat/completions",
             "https://bedrock-mantle.us-east-1.api.aws/v1",
         ),
+        # A query or fragment copied along with the URL is dropped
+        # before the suffix checks; otherwise it would sit in the
+        # middle of the completed base URL.
+        (
+            "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1/responses?x=1",
+            "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1",
+        ),
+        (
+            "https://bedrock-runtime.us-east-1.amazonaws.com?x=1",
+            "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1",
+        ),
+        (
+            "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1?x=1",
+            "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1",
+        ),
+        (
+            "https://bedrock-mantle.us-east-1.api.aws/v1?x=1",
+            "https://bedrock-mantle.us-east-1.api.aws/v1",
+        ),
+        (
+            "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1/responses?x=1#frag",
+            "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1",
+        ),
         # Non-official hosts are never rewritten.
         (
             "https://proxy.example.com",
