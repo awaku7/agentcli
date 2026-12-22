@@ -1868,6 +1868,110 @@ def test_mcp_operation_mapping():
     assert ucp_mcp.map_mcp_operation("POST", "identity-link", {}) is None
 
 
+def test_mcp_operation_mapping_checkout_id_ending_in_complete():
+    # A checkout id that itself ends in a "complete" segment: GET
+    # and PUT address the resource, so they must map to the resource
+    # tools with the full id; only POST is the complete action.
+    from uagent.tools import ucp_mcp
+
+    assert ucp_mcp.map_mcp_operation("GET", "checkout-sessions/chk/complete") == (
+        "get_checkout",
+        {"id": "chk/complete"},
+    )
+    assert ucp_mcp.map_mcp_operation(
+        "PUT",
+        "checkout-sessions/chk/complete",
+        {"id": "chk/complete", "line_items": []},
+    ) == (
+        "update_checkout",
+        {"id": "chk/complete", "checkout": {"line_items": []}},
+    )
+    assert ucp_mcp.map_mcp_operation(
+        "POST",
+        "checkout-sessions/chk/complete",
+        {"payment": {"instruments": []}},
+    ) == (
+        "complete_checkout",
+        {"id": "chk", "checkout": {"payment": {"instruments": []}}},
+    )
+
+
+def test_mcp_initialize_tolerates_method_not_found_over_http_error(monkeypatch):
+    # A stateless endpoint may answer initialize with an HTTP error
+    # status carrying the JSON-RPC error envelope (instead of an
+    # in-band error in an HTTP 200 response). The method-not-found
+    # tolerance must apply to that shape too; other error codes
+    # still fail.
+    import email.message
+    import io
+    from urllib.error import HTTPError
+
+    from uagent.tools import ucp_mcp
+
+    def http_error(status, payload):
+        hdrs = email.message.Message()
+        hdrs["Content-Type"] = "application/json"
+        raw = json.dumps(payload).encode("utf-8")
+        return HTTPError(
+            "https://biz.example/mcp", status, "error", hdrs, io.BytesIO(raw)
+        )
+
+    def raise_http_error(exc):
+        def fake_urlopen(req, timeout=None):
+            raise exc
+
+        return fake_urlopen
+
+    envelope = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {"code": -32601, "message": "Method not found"},
+    }
+    monkeypatch.setattr(ucp_mcp, "urlopen", raise_http_error(http_error(400, envelope)))
+    session = ucp_mcp._McpSession("https://biz.example/mcp")
+    session.initialize()  # tolerated: must not raise
+
+    envelope["error"] = {"code": -32603, "message": "Internal error"}
+    monkeypatch.setattr(ucp_mcp, "urlopen", raise_http_error(http_error(400, envelope)))
+    session = ucp_mcp._McpSession("https://biz.example/mcp")
+    with pytest.raises(ucp_shared.UCPError):
+        session.initialize()
+
+
+def test_mcp_http_429_json_rpc_error_preserves_rate_limit(monkeypatch):
+    # An HTTP 429 carrying a JSON-RPC error envelope keeps the
+    # REST-path rate-limit classification (recoverable, carrying the
+    # Retry-After guidance and the HTTP status), instead of being
+    # flattened to a generic MCP error.
+    import email.message
+    import io
+    from urllib.error import HTTPError
+
+    from uagent.tools import ucp_mcp
+    from uagent.tools.ucp_shared import UCPRecoverableError
+
+    hdrs = email.message.Message()
+    hdrs["Content-Type"] = "application/json"
+    hdrs["Retry-After"] = "60"
+    envelope = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {"code": -32000, "message": "Too many requests"},
+    }
+    raw = json.dumps(envelope).encode("utf-8")
+    exc = HTTPError("https://biz.example/mcp", 429, "error", hdrs, io.BytesIO(raw))
+
+    def fake_urlopen(req, timeout=None):
+        raise exc
+
+    monkeypatch.setattr(ucp_mcp, "urlopen", fake_urlopen)
+    session = ucp_mcp._McpSession("https://biz.example/mcp")
+    with pytest.raises(UCPRecoverableError) as excinfo:
+        session.initialize()
+    assert excinfo.value.status_code == 429
+    assert "60" in str(excinfo.value)
+
+
 def test_mcp_sse_event_split_across_data_lines():
     # An SSE event may split its JSON payload across several data:
     # lines; the parser must join the event's lines before decoding,

@@ -14,7 +14,7 @@ import time
 import uuid
 from typing import Any
 from urllib.error import HTTPError
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 from urllib.request import Request, urlopen
 
 from .i18n_helper import make_tool_translator
@@ -557,7 +557,11 @@ def _raise_for_error(status: int, body: Any, headers: dict[str, str]) -> None:
 
     messages = []
     if isinstance(body, dict):
-        msgs = body.get("messages") or body.get("ucp", {}).get("messages") or []
+        ucp_field = body.get("ucp")
+        ucp_messages = (
+            ucp_field.get("messages") if isinstance(ucp_field, dict) else None
+        )
+        msgs = body.get("messages") or ucp_messages or []
         for m in msgs:
             if isinstance(m, dict):
                 messages.append(m)
@@ -854,7 +858,10 @@ def resolve_business_profile(
     business's current version the root profile is used directly;
     otherwise the version's leaf profile is fetched from the URI in
     ``supported_versions`` and verified to declare the selected
-    version, as the specification requires.
+    version, as the specification requires. The leaf URI must stay on
+    the business's own host: the leaf's endpoints receive later
+    (possibly credentialed) calls, so a leaf on another host is
+    rejected instead of adopted.
 
     Args:
         business_url: Base URL of the business.
@@ -914,6 +921,20 @@ def resolve_business_profile(
             )
         )
     leaf_url = urljoin(business_url.rstrip("/") + "/", leaf_uri)
+    if urlparse(leaf_url).hostname != urlparse(business_url).hostname:
+        raise UCPUnrecoverableError(
+            _(
+                "ucp.version_leaf_cross_host",
+                default=(
+                    "The UCP profile URI for version {version} points "
+                    "to {leaf_url}, a different host than the business "
+                    "at {business_url}; it must not be used."
+                ),
+                leaf_url=leaf_url,
+                version=version,
+                business_url=business_url,
+            )
+        )
     try:
         leaf = _fetch_profile_document(leaf_url)
     except UCPError as exc:
@@ -1160,11 +1181,15 @@ def get_payment_handlers(business_profile: dict[str, Any]) -> list[dict[str, Any
         if isinstance(handler_defs, list):
             for h in handler_defs:
                 if isinstance(h, dict):
-                    h["id"] = handler_id
-                    result.append(h)
+                    # Copy before stamping the id: the profile is a
+                    # shared (cached) document and must not change.
+                    entry = dict(h)
+                    entry["id"] = handler_id
+                    result.append(entry)
         elif isinstance(handler_defs, dict):
-            handler_defs["id"] = handler_id
-            result.append(handler_defs)
+            entry = dict(handler_defs)
+            entry["id"] = handler_id
+            result.append(entry)
     return result
 
 
@@ -1403,5 +1428,7 @@ def build_platform_profile(
     base_capabilities = base.get("ucp", {}).get("capabilities", {})
     for cap in capabilities:
         if cap in base_capabilities:
-            profile["ucp"]["capabilities"][cap] = base_capabilities[cap]
+            # Deep-copy for the same reason as the full profile
+            # above: the stored profiles are shared snapshots.
+            profile["ucp"]["capabilities"][cap] = copy.deepcopy(base_capabilities[cap])
     return profile
