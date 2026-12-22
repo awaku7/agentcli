@@ -5,6 +5,8 @@ import math
 import os
 import shutil
 import threading
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 from typing import Any
@@ -27,6 +29,26 @@ from .run_identity import (
 # Store-attached tasks therefore run one at a time; tasks without a
 # store (the store is opt-in per process) keep full concurrency.
 _SESSION_ATTACH_LOCK = threading.Lock()
+
+# The owning app's resolved sandbox mode, bound per turn by the server
+# (build_app resolves it per app; see bind_sandbox_mode). Keeping it in
+# a ContextVar instead of shared module state means two apps built in
+# one process (embedding, tests) never read each other's mode.
+_sandbox_mode: ContextVar[str] = ContextVar("uagent_a2a_sandbox_mode", default="off")
+
+
+@contextmanager
+def bind_sandbox_mode(mode: str):
+    """Bind the owning app's sandbox mode for the context a turn runs in."""
+    token = _sandbox_mode.set(str(mode or "off"))
+    try:
+        yield
+    finally:
+        _sandbox_mode.reset(token)
+
+
+def _bound_sandbox_mode() -> str:
+    return _sandbox_mode.get()
 
 
 def _norm(v: str) -> str:
@@ -678,18 +700,19 @@ def run_once_uag(
         start_idx = len(messages)
 
         # A2A is always a Remote ingress. MXC isolation is opt-in
-        # (--sandbox / UAGENT_SANDBOX_MODE, resolved by build_app into
-        # core.a2a_sandbox_mode): an opted-in turn runs its tools in
-        # the isolated per-task ProcessContainer scope, while the
-        # default off mode runs them on the Host under the same Remote
-        # profile, with the host-execution permission bound explicitly
-        # in the execution profile below.
+        # (--sandbox / UAGENT_SANDBOX_MODE, resolved by build_app per
+        # app and bound into this turn's context by the server): an
+        # opted-in turn runs its tools in the isolated per-task
+        # ProcessContainer scope, while the default off mode runs them
+        # on the Host under the same Remote profile, with the
+        # host-execution permission bound explicitly in the execution
+        # profile below.
         from ..runtime.execution_broker import SecurityProfile, execution_profile
         from ..runtime.mxc_backend import current_session_manager
 
         scope = _trusted_a2a_task_scope(task_id, os.getcwd())
         tools_enabled = bool(getattr(core, "tools_enabled", True))
-        sandbox_mode = str(getattr(core, "a2a_sandbox_mode", "off") or "off")
+        sandbox_mode = _bound_sandbox_mode()
         sandbox_enabled = tools_enabled and sandbox_mode != "off"
         host_execution = tools_enabled and sandbox_mode == "off"
         sandbox_manager = current_session_manager() if sandbox_enabled else None

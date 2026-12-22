@@ -100,7 +100,7 @@ from .discovery import (
     pairing_gate,
     pairing_supported,
 )
-from .engine import _trusted_a2a_task_scope, run_once
+from .engine import _trusted_a2a_task_scope, bind_sandbox_mode, run_once
 from .errors import (
     CONTENT_TYPE_NOT_SUPPORTED,
     PUSH_NOTIFICATION_NOT_SUPPORTED,
@@ -498,8 +498,10 @@ def build_app(
     MXC sandbox isolation is opt-in: ``sandbox_mode`` (falling back to
     the ``UAGENT_SANDBOX_MODE`` environment variable) selects ``off``
     (the default; tools run on the Host), ``auto``, or ``mxc``. The
-    resolved mode is published as ``core.a2a_sandbox_mode`` for the
-    turn engine and the AG-UI operations gate. ``sandbox_required``
+    resolved mode is published on the app (``app.state.a2a_sandbox_mode``)
+    for the AG-UI operations gate and bound into each turn's context
+    for the turn engine, so apps built in one process stay separate.
+    ``sandbox_required``
     overrides the lifespan's MXC initialization directly (the
     historical test seam); when it is None, the lifespan initializes
     the backend exactly when a sandbox mode is selected and tools are
@@ -529,14 +531,13 @@ def build_app(
         _core_module.image_event = _dispatch_core_image_event
     # Resolve the sandbox mode once, at app-build time, so the
     # lifespan, the turn engine, and the AG-UI tools-enabled gate all
-    # read the same value (core.a2a_sandbox_mode, mirroring how
-    # core.tools_enabled is shared).
+    # read the same value: it is stored on the app below and bound
+    # into each turn's context (engine.bind_sandbox_mode).
     from ..runtime.sandbox_config import resolve_sandbox_mode
 
     resolved_sandbox_mode = resolve_sandbox_mode(
         sandbox_mode, env_get("UAGENT_SANDBOX_MODE")
     )
-    _core_module.a2a_sandbox_mode = resolved_sandbox_mode
     if sandbox_required is None:
         sandbox_required = resolved_sandbox_mode != "off" and bool(
             getattr(_core_module, "tools_enabled", True)
@@ -660,6 +661,7 @@ def build_app(
     app = FastAPI(title=_("uagent A2A"), lifespan=_lifespan, **telemetry_off_kwargs())
     app.state.credential_store = credential_store or get_default_credential_store()
     app.state.sandbox_session_manager = sandbox_manager
+    app.state.a2a_sandbox_mode = resolved_sandbox_mode
     if sandbox_manager is not None:
         from ..runtime.mxc_backend import install_session_manager
 
@@ -1284,10 +1286,13 @@ def build_app(
                 _lifecycle_transition(runtime, "start")
                 try:
                     with lifecycle_execution(runtime.lifecycle):
-                        with bind_a2a_job_runtime_context(
-                            manager,
-                            owner,
-                            runtime.cancel_event if runtime else None,
+                        with (
+                            bind_a2a_job_runtime_context(
+                                manager,
+                                owner,
+                                runtime.cancel_event if runtime else None,
+                            ),
+                            bind_sandbox_mode(resolved_sandbox_mode),
                         ):
                             ctx = copy_context()
                         rec = store.get(task_id)
@@ -4052,7 +4057,9 @@ def main(argv: Optional[list[str]] = None) -> None:
         sandbox_mode=getattr(args, "sandbox", None),
         tck_scenarios_enabled=bool(args.tck_scenarios),
     )
-    _resolved_sandbox_mode = str(getattr(_core_module, "a2a_sandbox_mode", "off"))
+    _resolved_sandbox_mode = str(
+        getattr(getattr(app, "state", None), "a2a_sandbox_mode", "off") or "off"
+    )
     _host_execution_note = (
         "; tools run on the host"
         if _resolved_sandbox_mode == "off"
