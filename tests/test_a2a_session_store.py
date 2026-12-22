@@ -121,14 +121,12 @@ def test_sandbox_cleanup_failure_still_detaches_and_releases_lock(monkeypatch):
     import uagent.uagent_llm as uagent_llm
     import uagent.providers.util_providers as util_providers
     import uagent.util_tools as util_tools
-    from uagent.a2a.engine import run_once_uag
+    from uagent.a2a.engine import bind_sandbox_mode, run_once_uag
     from uagent.runtime import mxc_backend, session_store
     from uagent.runtime.execution import lifecycle_execution
 
     detached = []
     monkeypatch.setattr(core, "tools_enabled", True, raising=False)
-    # Sandbox staging is opt-in for A2A; select it explicitly.
-    monkeypatch.setattr(core, "a2a_sandbox_mode", "mxc", raising=False)
     monkeypatch.setattr(
         util_providers, "make_client", lambda _core: ("openai", object(), "model")
     )
@@ -161,7 +159,8 @@ def test_sandbox_cleanup_failure_still_detaches_and_releases_lock(monkeypatch):
 
     monkeypatch.setattr(uagent_llm, "run_llm_rounds", run_rounds)
 
-    with lifecycle_execution():
+    # Sandbox staging is opt-in for A2A; bind the mode for this turn.
+    with lifecycle_execution(), bind_sandbox_mode("mxc"):
         with pytest.raises(RuntimeError, match="sandbox cleanup failed"):
             run_once_uag(user_text="hello", task_id="task-cleanup")
 
@@ -246,7 +245,7 @@ def test_task_cancelled_after_attach_never_starts_turn(monkeypatch):
     import uagent.uagent_llm as uagent_llm
     import uagent.providers.util_providers as util_providers
     import uagent.util_tools as util_tools
-    from uagent.a2a.engine import run_once_uag
+    from uagent.a2a.engine import bind_sandbox_mode, run_once_uag
     from uagent.runtime import mxc_backend, session_store
     from uagent.runtime.execution import lifecycle_execution
     from uagent.runtime.lifecycle import AgentLifecycle
@@ -254,8 +253,6 @@ def test_task_cancelled_after_attach_never_starts_turn(monkeypatch):
     detached = []
     closed = []
     monkeypatch.setattr(core, "tools_enabled", True, raising=False)
-    # Sandbox staging is opt-in for A2A; select it explicitly.
-    monkeypatch.setattr(core, "a2a_sandbox_mode", "mxc", raising=False)
     monkeypatch.setattr(
         util_providers, "make_client", lambda _core: ("openai", object(), "model")
     )
@@ -295,7 +292,8 @@ def test_task_cancelled_after_attach_never_starts_turn(monkeypatch):
         lambda *_args, **_kwargs: rounds_called.append(True),
     )
 
-    with lifecycle_execution(lifecycle):
+    # Sandbox staging is opt-in for A2A; bind the mode for this turn.
+    with lifecycle_execution(lifecycle), bind_sandbox_mode("mxc"):
         _message, error = run_once_uag(user_text="hello", task_id="task-late-cancel")
 
     assert rounds_called == []

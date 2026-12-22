@@ -91,25 +91,15 @@ _SANDBOX_UNAVAILABLE_MESSAGE = (
 )
 
 
-def _a2a_sandbox_mode() -> str:
-    """The server's resolved sandbox mode (published by build_app)."""
-    try:
-        from .. import core
-
-        return str(getattr(core, "a2a_sandbox_mode", "off") or "off")
-    except Exception:
-        return "off"
-
-
-def _tools_enable_allowed() -> bool:
-    """Whether enabling tools can take effect in the current mode.
+def _tools_enable_allowed(sandbox_mode: str) -> bool:
+    """Whether enabling tools can take effect in the given mode.
 
     In the default ``off`` mode the tools run on the Host, so
     enabling always works. In an opted-in sandbox mode the tools
     run only through the MXC backend the lifespan initialized at
     startup, so enabling requires that backend to be ready.
     """
-    if _a2a_sandbox_mode() == "off":
+    if sandbox_mode == "off":
         return True
     return _sandbox_backend_ready()
 
@@ -387,7 +377,9 @@ def register_agui_ops_routes(
                 message="Invalid JSON body.",
             )
         enabled = bool(body.get("enabled", True))
-        if enabled and not _tools_enable_allowed():
+        if enabled and not _tools_enable_allowed(
+            str(getattr(app.state, "a2a_sandbox_mode", "off") or "off")
+        ):
             # In an opted-in sandbox mode, the flag alone would
             # advertise tools whose sandbox execution is then denied
             # on every call (no backend was initialized at startup);

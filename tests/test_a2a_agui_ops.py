@@ -53,6 +53,7 @@ def _serve(
     *,
     gate: bool = True,
     task_store: InMemoryTaskStore | None = None,
+    sandbox_mode: str | None = None,
 ) -> TestClient:
     monkeypatch.setenv("UAGENT_A2A_AGUI_ENABLED", "1" if gate else "0")
     monkeypatch.delenv("UAGENT_REMOTE_SANDBOX_MIN_ISOLATION", raising=False)
@@ -67,7 +68,9 @@ def _serve(
         monkeypatch.setattr(server, "_build_task_store", lambda: task_store)
     else:
         monkeypatch.setattr(server, "_build_task_store", InMemoryTaskStore)
-    app = server.build_app(credential_store=object(), sandbox_required=False)
+    app = server.build_app(
+        credential_store=object(), sandbox_required=False, sandbox_mode=sandbox_mode
+    )
     return TestClient(app)
 
 
@@ -184,8 +187,7 @@ def test_post_tools_enabled_on_is_rejected_without_a_sandbox_backend(
     # --no-use-tool / UAGENT_USE_TOOL=0 never initializes the MXC
     # session manager; enabling must not report a success whose
     # sandbox tools would all be denied.
-    client = _serve(monkeypatch)
-    monkeypatch.setattr(core, "a2a_sandbox_mode", "mxc", raising=False)
+    client = _serve(monkeypatch, sandbox_mode="mxc")
     monkeypatch.setattr(mxc_backend, "current_session_manager", lambda: None)
     monkeypatch.setattr(core, "tools_enabled", False)
 
@@ -212,8 +214,7 @@ def test_post_tools_enabled_on_is_rejected_with_an_insufficient_backend(
         def close_all(self):
             pass
 
-    client = _serve(monkeypatch)
-    monkeypatch.setattr(core, "a2a_sandbox_mode", "mxc", raising=False)
+    client = _serve(monkeypatch, sandbox_mode="mxc")
     monkeypatch.setattr(mxc_backend, "current_session_manager", lambda: _WeakManager())
     monkeypatch.setattr(core, "tools_enabled", False)
 
@@ -229,8 +230,7 @@ def test_post_tools_enabled_on_is_allowed_without_a_backend_in_off_mode(
 ) -> None:
     # In the default off mode the tools run on the Host, so enabling
     # them needs no sandbox backend at all.
-    client = _serve(monkeypatch)
-    monkeypatch.setattr(core, "a2a_sandbox_mode", "off", raising=False)
+    client = _serve(monkeypatch, sandbox_mode="off")
     monkeypatch.setattr(mxc_backend, "current_session_manager", lambda: None)
     monkeypatch.setattr(core, "tools_enabled", False)
 

@@ -135,6 +135,7 @@ def test_a2a_sandbox_tools_use_and_revoke_the_task_scoped_manager(
     import uagent.uagent_llm as uagent_llm
     import uagent.providers.util_providers as util_providers
     import uagent.util_tools as util_tools
+    from uagent.a2a.engine import bind_sandbox_mode
     from uagent.runtime import mxc_backend, session_store
     from uagent.runtime.execution import lifecycle_execution
 
@@ -167,8 +168,6 @@ def test_a2a_sandbox_tools_use_and_revoke_the_task_scoped_manager(
     monkeypatch.setenv("UAGENT_POLICY_FILE", str(tmp_path / "policy.json"))
     (tmp_path / "policy.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(core, "tools_enabled", True, raising=False)
-    # MXC is opt-in for A2A: sandbox routing now requires the mode.
-    monkeypatch.setattr(core, "a2a_sandbox_mode", "mxc", raising=False)
     monkeypatch.setattr(mxc_backend, "current_session_manager", lambda: manager)
     monkeypatch.setattr(
         util_providers, "make_client", lambda _core: ("openai", object(), "model")
@@ -196,7 +195,8 @@ def test_a2a_sandbox_tools_use_and_revoke_the_task_scoped_manager(
         messages.append({"role": "assistant", "content": result})
 
     monkeypatch.setattr(uagent_llm, "run_llm_rounds", run_rounds)
-    with lifecycle_execution():
+    # MXC is opt-in for A2A: bind the mode for this turn.
+    with lifecycle_execution(), bind_sandbox_mode("mxc"):
         message, error = run_once_uag(user_text="run isolated", task_id="task-mxc")
 
     assert error is None
@@ -244,9 +244,8 @@ def test_a2a_default_mode_runs_tools_on_the_host(monkeypatch, tmp_path):
     monkeypatch.setenv("UAGENT_POLICY_FILE", str(tmp_path / "policy.json"))
     (tmp_path / "policy.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(core, "tools_enabled", True, raising=False)
-    # The default A2A mode is off: tools run on the Host even though
-    # a sandbox manager exists in the process.
-    monkeypatch.setattr(core, "a2a_sandbox_mode", "off", raising=False)
+    # The default A2A mode is off (the unbound default): tools run on
+    # the Host even though a sandbox manager exists in the process.
     monkeypatch.setattr(mxc_backend, "current_session_manager", lambda: manager)
     monkeypatch.setattr(
         util_providers, "make_client", lambda _core: ("openai", object(), "model")
@@ -306,7 +305,6 @@ def test_a2a_default_mode_stages_attachments_into_the_working_directory(
     monkeypatch.setenv("UAGENT_POLICY_FILE", str(tmp_path / "policy.json"))
     (tmp_path / "policy.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(core, "tools_enabled", True, raising=False)
-    monkeypatch.setattr(core, "a2a_sandbox_mode", "off", raising=False)
     monkeypatch.setattr(mxc_backend, "current_session_manager", lambda: None)
     monkeypatch.setattr(
         util_providers, "make_client", lambda _core: ("openai", object(), "model")
@@ -418,6 +416,36 @@ def test_remote_host_execution_permission_allows_registered_tools():
     assert decision.allowed
     # The permission is scoped to the bound context.
     assert not current_remote_host_execution_allowed()
+
+
+def test_nested_execution_profile_inherits_host_execution_permission():
+    # A nested dispatch scope that does not mention the permission
+    # inherits the parent turn's host-execution permission instead of
+    # silently clearing it; an explicit value still replaces it.
+    with execution_profile(
+        SecurityProfile.REMOTE, scope=_remote_scope(), remote_host_execution=True
+    ):
+        assert current_remote_host_execution_allowed()
+        with execution_profile(SecurityProfile.REMOTE, scope=_remote_scope()):
+            assert current_remote_host_execution_allowed()
+        with execution_profile(
+            SecurityProfile.REMOTE, scope=_remote_scope(), remote_host_execution=False
+        ):
+            assert not current_remote_host_execution_allowed()
+        assert current_remote_host_execution_allowed()
+    assert not current_remote_host_execution_allowed()
+
+
+def test_sandbox_mode_binding_is_scoped_per_context():
+    from uagent.a2a.engine import _bound_sandbox_mode, bind_sandbox_mode
+
+    assert _bound_sandbox_mode() == "off"
+    with bind_sandbox_mode("mxc"):
+        assert _bound_sandbox_mode() == "mxc"
+        with bind_sandbox_mode("auto"):
+            assert _bound_sandbox_mode() == "auto"
+        assert _bound_sandbox_mode() == "mxc"
+    assert _bound_sandbox_mode() == "off"
 
 
 def test_remote_host_execution_keeps_scope_and_registration_guards():
@@ -1023,6 +1051,30 @@ def test_remote_parallel_safety_check_does_not_load_plugins(monkeypatch):
     ):
         assert not tools.is_parallel_safe("unregistered_plugin_tool", {})
     assert calls == []
+
+
+def test_remote_host_execution_parallel_safety_follows_policy(monkeypatch):
+    monkeypatch.setitem(tools._RUNNERS, "git_ops", lambda _args: "unused")
+    # In the A2A host mode (--sandbox off) the tool runs on the Host,
+    # so the parallel decision follows the ordinary policy
+    # classification, like a local turn.
+    with execution_profile(
+        SecurityProfile.REMOTE,
+        scope=_remote_scope(),
+        authorization_check=lambda: True,
+        remote_host_execution=True,
+    ):
+        assert tools.is_parallel_safe("git_ops", {"command": "status"})
+        assert not tools.is_parallel_safe("git_ops", {"command": "commit"})
+        assert not tools.is_parallel_safe("unregistered_plugin_tool", {})
+    # Without the host permission, a sandboxed Remote turn keeps
+    # non-brokered tools serial.
+    with execution_profile(
+        SecurityProfile.REMOTE,
+        scope=_remote_scope(),
+        authorization_check=lambda: True,
+    ):
+        assert not tools.is_parallel_safe("git_ops", {"command": "status"})
 
 
 def test_llm_tool_loop_rejects_unregistered_remote_tool_before_plugin_load(

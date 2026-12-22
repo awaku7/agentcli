@@ -42,7 +42,6 @@ def test_a2a_sandbox_scopes_are_bound_to_server_task_ids(tmp_path):
 def test_a2a_sandbox_is_initialized_and_closed_with_server_lifespan(
     monkeypatch, tmp_path
 ):
-    from uagent import core
     from uagent.runtime import mxc_backend
     from uagent.runtime.execution_broker import (
         IsolationLevel,
@@ -51,10 +50,6 @@ def test_a2a_sandbox_is_initialized_and_closed_with_server_lifespan(
     )
 
     monkeypatch.delenv("UAGENT_REMOTE_SANDBOX_MIN_ISOLATION", raising=False)
-    # build_app publishes the resolved mode on core; restore the
-    # pre-test value afterwards so the opt-in does not leak into
-    # later tests in this process.
-    monkeypatch.setattr(core, "a2a_sandbox_mode", "off", raising=False)
 
     class FakeManager:
         capabilities = SandboxCapabilities(
@@ -84,10 +79,8 @@ def test_a2a_sandbox_is_initialized_and_closed_with_server_lifespan(
 
 
 def test_a2a_default_mode_starts_without_mxc_initialization(monkeypatch):
-    from uagent import core
     from uagent.runtime import mxc_backend
 
-    monkeypatch.setattr(core, "a2a_sandbox_mode", "off", raising=False)
     monkeypatch.delenv("UAGENT_SANDBOX_MODE", raising=False)
 
     def _fail_initialize(cls, *, allow_install=False):
@@ -97,17 +90,14 @@ def test_a2a_default_mode_starts_without_mxc_initialization(monkeypatch):
         mxc_backend.MxcSessionManager, "initialize", classmethod(_fail_initialize)
     )
     app = server.build_app(credential_store=object())
-    assert core.a2a_sandbox_mode == "off"
+    assert app.state.a2a_sandbox_mode == "off"
     with TestClient(app, headers={"A2A-Version": "1.0"}):
         assert app.state.sandbox_session_manager is None
         assert mxc_backend.current_session_manager() is None
 
 
 def test_a2a_opted_in_mode_fails_closed_without_a_backend(monkeypatch):
-    from uagent import core
     from uagent.runtime import mxc_backend
-
-    monkeypatch.setattr(core, "a2a_sandbox_mode", "off", raising=False)
 
     def _missing_backend(cls, *, allow_install=False):
         raise RuntimeError("MXC helper package is incomplete")
@@ -116,31 +106,30 @@ def test_a2a_opted_in_mode_fails_closed_without_a_backend(monkeypatch):
         mxc_backend.MxcSessionManager, "initialize", classmethod(_missing_backend)
     )
     app = server.build_app(credential_store=object(), sandbox_mode="mxc")
-    assert core.a2a_sandbox_mode == "mxc"
+    assert app.state.a2a_sandbox_mode == "mxc"
     with pytest.raises(RuntimeError, match="MXC helper package is incomplete"):
         with TestClient(app, headers={"A2A-Version": "1.0"}):
             pass
 
 
 def test_build_app_resolves_the_sandbox_mode(monkeypatch):
-    from uagent import core
-
-    # Restore the pre-test value at teardown: build_app writes the
-    # resolved mode to core on every call.
-    monkeypatch.setattr(core, "a2a_sandbox_mode", "off", raising=False)
+    # The resolved mode lives on each app, so apps built in one
+    # process keep their own mode.
     monkeypatch.delenv("UAGENT_SANDBOX_MODE", raising=False)
-    server.build_app(credential_store=object(), sandbox_required=False)
-    assert core.a2a_sandbox_mode == "off"
+    app = server.build_app(credential_store=object(), sandbox_required=False)
+    assert app.state.a2a_sandbox_mode == "off"
 
     monkeypatch.setenv("UAGENT_SANDBOX_MODE", "mxc")
-    server.build_app(credential_store=object(), sandbox_required=False)
-    assert core.a2a_sandbox_mode == "mxc"
+    mxc_app = server.build_app(credential_store=object(), sandbox_required=False)
+    assert mxc_app.state.a2a_sandbox_mode == "mxc"
+    assert app.state.a2a_sandbox_mode == "off"
 
     # The explicit argument wins over the environment.
-    server.build_app(
+    auto_app = server.build_app(
         credential_store=object(), sandbox_required=False, sandbox_mode="auto"
     )
-    assert core.a2a_sandbox_mode == "auto"
+    assert auto_app.state.a2a_sandbox_mode == "auto"
+    assert app.state.a2a_sandbox_mode == "off"
 
 
 def test_a2a_task_waits_for_child_jobs_and_returns_results(monkeypatch):

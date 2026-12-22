@@ -222,6 +222,7 @@ _authorization_check: ContextVar[Callable[[], bool] | None] = ContextVar(
     "uagent_execution_authorization_check", default=None
 )
 _UNSET_AUTHORIZATION_CHECK = object()
+_UNSET_REMOTE_HOST_EXECUTION = object()
 
 
 def current_scope() -> TrustedSandboxScope | None:
@@ -295,12 +296,13 @@ def execution_profile(
     authorization_check: (
         Callable[[], bool] | None | object
     ) = _UNSET_AUTHORIZATION_CHECK,
-    remote_host_execution: bool = False,
+    remote_host_execution: bool | object = _UNSET_REMOTE_HOST_EXECUTION,
 ):
     """Bind trusted ingress security settings for the current dispatch context.
 
-    Nested dispatch scopes inherit the parent authorization callback unless a
-    trusted caller explicitly supplies a replacement.
+    Nested dispatch scopes inherit the parent authorization callback and the
+    parent host-execution permission unless a trusted caller explicitly
+    supplies replacements.
     """
     profile_token = _profile.set(profile)
     sandbox_token = _sandbox_enabled.set(bool(sandbox_enabled))
@@ -309,7 +311,10 @@ def execution_profile(
         authorization_token = _authorization_check.set(_authorization_check.get())
     else:
         authorization_token = _authorization_check.set(authorization_check)
-    host_token = _remote_host_execution.set(bool(remote_host_execution))
+    if remote_host_execution is _UNSET_REMOTE_HOST_EXECUTION:
+        host_token = _remote_host_execution.set(_remote_host_execution.get())
+    else:
+        host_token = _remote_host_execution.set(bool(remote_host_execution))
     try:
         yield
     finally:

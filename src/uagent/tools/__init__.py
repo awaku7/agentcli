@@ -1320,6 +1320,7 @@ def is_parallel_safe(tool_name: str, args: dict[str, Any] | None = None) -> bool
         ExecutionClass,
         SecurityProfile,
         current_profile,
+        current_remote_host_execution_allowed,
         current_sandbox_enabled,
         current_authorization_valid,
         route_tool,
@@ -1333,6 +1334,7 @@ def is_parallel_safe(tool_name: str, args: dict[str, Any] | None = None) -> bool
         if not current_authorization_valid(require_check=True):
             return False
         known_tool = tool_name in _RUNNERS or tool_name in _LAZY_TOOL_NAME_TO_MODULE
+        host_execution = current_remote_host_execution_allowed()
         decision = route_tool(
             tool_name,
             args,
@@ -1340,11 +1342,18 @@ def is_parallel_safe(tool_name: str, args: dict[str, Any] | None = None) -> bool
             sandbox_enabled=current_sandbox_enabled(),
             backend_available=False,
             known_tool=known_tool,
+            remote_host_execution=host_execution,
         )
+        if not decision.allowed:
+            return False
         if (
-            not decision.allowed
-            or decision.execution_class is not ExecutionClass.BROKERED
+            decision.execution_class is not ExecutionClass.BROKERED
+            and not host_execution
         ):
+            # Sandboxed Remote execution stays serial for non-brokered
+            # tools (the adapter serializes all per-session IPC). A
+            # host-execution turn runs the tool on the Host, so the
+            # ordinary policy classification below decides instead.
             return False
     else:
         _ensure_loaded()
