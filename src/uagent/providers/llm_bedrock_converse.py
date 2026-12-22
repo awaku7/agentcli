@@ -494,9 +494,17 @@ def _decode_bytes_from_history(value: Any) -> Any:
                 return base64.b64decode(value[_BYTES_MARKER], validate=True)
             except Exception:
                 return copy.deepcopy(value)
-        if set(value) == {_DICT_MARKER} and isinstance(value[_DICT_MARKER], dict):
+        if (
+            set(value) == {_DICT_MARKER}
+            and isinstance(value[_DICT_MARKER], dict)
+            and set(value[_DICT_MARKER]) in ({_BYTES_MARKER}, {_DICT_MARKER})
+        ):
             # An escaped plain dict: decode its values, but do not
-            # reinterpret the dict itself as tagged bytes.
+            # reinterpret the dict itself as tagged bytes. The encoder
+            # only wraps marker-shaped dicts, so a dict marker whose
+            # inner dict is not marker-shaped cannot be an escape: it
+            # is a plain dict from history written before this marker
+            # existed, and it stays intact.
             inner = value[_DICT_MARKER]
             return {
                 key: _decode_bytes_from_history(item) for key, item in inner.items()

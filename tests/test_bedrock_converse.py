@@ -1087,6 +1087,76 @@ def test_history_bytes_codec_round_trips_marker_shaped_dicts() -> None:
         assert _decode_bytes_from_history(restored) == sample
 
 
+def test_history_decode_keeps_legacy_dict_marker_shapes() -> None:
+    from uagent.providers.llm_bedrock_converse import _decode_bytes_from_history
+
+    # History written before the dict marker existed stores a plain
+    # dict whose only key is "__uagent_dict__" unchanged (the old
+    # encoder had no such marker). Unless the inner dict is itself
+    # marker-shaped -- the only form the new encoder wraps -- that
+    # stored shape is not an escape and must replay intact.
+    legacy_samples = [
+        {"__uagent_dict__": {"nested": 1}},
+        {"payload": {"__uagent_dict__": {"nested": 1}}},
+        {"__uagent_dict__": {}},
+    ]
+    for sample in legacy_samples:
+        restored = json.loads(json.dumps(sample))
+        assert _decode_bytes_from_history(restored) == sample
+    # Real tagged bytes in legacy history still decode to bytes.
+    assert _decode_bytes_from_history({"__uagent_b64__": "aGVsbG8="}) == b"hello"
+
+
+def test_converse_replay_keeps_legacy_dict_marker_tool_input() -> None:
+    from uagent.providers.llm_bedrock_converse import messages_to_converse
+
+    # Blocks as the pre-fix encoder wrote them: the redacted Blob is
+    # tagged, while the tool input's plain "__uagent_dict__" dict is
+    # stored unchanged.
+    tool_input = {"payload": {"__uagent_dict__": {"nested": 1}}}
+    restored = json.loads(
+        json.dumps(
+            [
+                {
+                    "reasoningContent": {
+                        "redactedContent": {
+                            "__uagent_b64__": base64.b64encode(b"\x00\xffraw").decode(
+                                "ascii"
+                            )
+                        }
+                    }
+                },
+                {
+                    "toolUse": {
+                        "toolUseId": "tooluse_1",
+                        "name": "read_file",
+                        "input": tool_input,
+                    }
+                },
+            ]
+        )
+    )
+    _system, converse_messages = messages_to_converse(
+        [
+            {
+                "role": "assistant",
+                "content": "done",
+                "_converse_content_blocks": restored,
+            }
+        ]
+    )
+    assert converse_messages[0]["content"][0] == {
+        "reasoningContent": {"redactedContent": b"\x00\xffraw"}
+    }
+    assert converse_messages[0]["content"][1] == {
+        "toolUse": {
+            "toolUseId": "tooluse_1",
+            "name": "read_file",
+            "input": tool_input,
+        }
+    }
+
+
 def test_converse_replay_keeps_marker_shaped_tool_input() -> None:
     from uagent.providers.llm_bedrock_converse import (
         _preserved_converse_blocks,
