@@ -4,6 +4,7 @@ import os
 import multiprocessing
 import queue
 import sqlite3
+import threading
 import time
 
 import psutil
@@ -788,3 +789,46 @@ def test_runtime_publishes_request_acceptance_from_receive_flag(
             )
     finally:
         silent.stop()
+
+
+def test_stop_wins_over_inflight_heartbeat_reregistration(tmp_path) -> None:
+    store = LocalMessageStore(tmp_path / "messages.sqlite3")
+    runtime = LocalMessageRuntime(
+        queue.Queue(),
+        store=store,
+        poll_interval=0.05,
+        announce_peers=False,
+    )
+    heartbeat_entered = threading.Event()
+    heartbeat_release = threading.Event()
+    real_heartbeat = store.heartbeat
+    blocked = False
+
+    def blocking_heartbeat(endpoint_id: str) -> bool:
+        nonlocal blocked
+        if not blocked:
+            blocked = True
+            heartbeat_entered.set()
+            heartbeat_release.wait(timeout=10.0)
+        return real_heartbeat(endpoint_id)
+
+    store.heartbeat = blocking_heartbeat  # type: ignore[method-assign]
+    runtime.start()
+    try:
+        assert heartbeat_entered.wait(timeout=5.0)
+        # The worker is blocked inside its heartbeat call, so stop() cannot
+        # join it: stop() unregisters the endpoint and returns while the
+        # worker iteration is still in flight.
+        runtime.stop(join_timeout=0.2)
+        assert store.active_endpoint(runtime.endpoint_id) is None
+        heartbeat_release.set()
+        assert runtime._thread is not None
+        runtime._thread.join(timeout=5.0)
+        assert not runtime._thread.is_alive()
+        # The in-flight heartbeat observed the deleted row (returned False).
+        # It must not resurrect the endpoint after stop() has returned.
+        assert store.active_endpoint(runtime.endpoint_id) is None
+    finally:
+        heartbeat_release.set()
+        if runtime._thread is not None and runtime._thread.is_alive():
+            runtime._thread.join(timeout=5.0)

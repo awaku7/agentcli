@@ -730,6 +730,10 @@ class LocalMessageRuntime:
         # auto-answer so it is never silently dropped.
         self.deliver_requests = bool(deliver_requests)
         self._stop = threading.Event()
+        # Serializes the worker's heartbeat re-registration against stop()'s
+        # unregistration, so an in-flight iteration cannot resurrect the
+        # endpoint after stop() has removed it.
+        self._register_lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._inflight: set[str] = set()
         self._known_peers: set[str] = set()
@@ -833,7 +837,8 @@ class LocalMessageRuntime:
             _ACTIVE_ENDPOINTS.discard(self.endpoint_id)
         if self._thread is not None:
             self._thread.join(timeout=max(0.0, join_timeout))
-        self.store.unregister_endpoint(self.endpoint_id)
+        with self._register_lock:
+            self.store.unregister_endpoint(self.endpoint_id)
         self.store.close()
         self._inflight.clear()
 
@@ -867,7 +872,13 @@ class LocalMessageRuntime:
                     last_cleanup = now
                 if now - last_heartbeat >= HEARTBEAT_INTERVAL:
                     if not self.store.heartbeat(self.endpoint_id):
-                        self._register()
+                        # A heartbeat that finds no row re-registers, but
+                        # never once stop() has begun: stop() may already
+                        # have unregistered this endpoint while this
+                        # iteration was in flight (its join timed out).
+                        with self._register_lock:
+                            if not self._stop.is_set():
+                                self._register()
                     self.workdir = (
                         _host_workdir(self.host, self.entrypoint)
                         if self.host is not None
