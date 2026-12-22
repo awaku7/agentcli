@@ -147,3 +147,15 @@ def test_plain_text_given_to_the_secrets_tool_is_not_shown(shown):
     name = secrets_tool.TOOL_SPEC["function"]["name"]
     tools_pkg._emit_tool_trace(name, {"action": "encrypt", "text": "plain words"})
     assert "plain words" not in str(shown)
+
+
+def test_url_credentials_in_a_patch_are_not_shown(shown):
+    patch = (
+        "--- a/x\n+++ b/x\n@@ -0,0 +1 @@\n"
+        "+  url = https://example.test/blob?sig=signed-value&code=oauth-code#fragment\n"
+    )
+    tools_pkg._emit_tool_trace("apply_patch", {"patch_text": patch})
+    text = str(shown)
+    assert "+  url = https://example.test/blob" in text
+    for hidden in ("signed-value", "oauth-code", "#fragment"):
+        assert hidden not in text

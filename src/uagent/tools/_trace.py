@@ -653,8 +653,7 @@ def _argument_lines(key: str, value: Any, *, full: bool) -> list[tuple[str, str]
         text = _CONTROL_CHARS_RE.sub("", _ANSI_ESCAPE_RE.sub("", text))
         if not full and _is_opaque_value(key, text):
             return []
-        if not diff:
-            text = _sanitize_urls_in_text(text)
+        text = _sanitize_urls_in_text(text)
         inline = json.dumps(text, ensure_ascii=False)
     else:
         safe = _sanitize_urls_deep(value)
