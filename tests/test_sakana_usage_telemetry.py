@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from uagent.providers.llm_sakana_usage import sakana_responses_usage_to_dict
-from uagent.providers.openai_compatible_runtime import _reported_usage
+from uagent.runtime.provider_usage import sakana_responses_usage_to_dict
+from uagent.runtime.provider_usage import openai_compatible_usage_to_dict
 
 
 def test_fugu_orchestration_counts_reconcile_with_provider_total() -> None:
@@ -27,7 +27,10 @@ def test_fugu_orchestration_counts_reconcile_with_provider_total() -> None:
         "cache_read_input_tokens": 30,
     }
     assert sakana_responses_usage_to_dict(usage) == expected
-    assert _reported_usage(usage, responses=True, provider="sakana") == expected
+    assert (
+        openai_compatible_usage_to_dict(usage, responses=True, provider="sakana")
+        == expected
+    )
 
 
 def test_fugu_sdk_object_with_no_orchestration_uses_regular_usage() -> None:

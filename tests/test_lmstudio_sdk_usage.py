@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from uagent.providers import llm_lmstudio_sdk as sdk
-from uagent.providers.openai_compatible_runtime import _reported_usage
+from uagent.runtime.provider_usage import openai_compatible_usage_to_dict
 
 
 def _stats(prompt=20, completion=7):
@@ -64,7 +64,7 @@ def test_respond_stream_reports_usage_only_after_success(
     if stream_result == "valid":
         assert len(chunks) == 2
         assert chunks[-1].choices == []
-        assert _reported_usage(chunks[-1].usage, responses=False) == {
+        assert openai_compatible_usage_to_dict(chunks[-1].usage, responses=False) == {
             "input_tokens": 20,
             "output_tokens": 7,
             "total_tokens": 27,
@@ -111,9 +111,11 @@ def test_act_collects_all_completed_rounds_without_partial_totals(
             "prompt_tokens": 30,
             "completion_tokens": 10,
             "total_tokens": 40,
+            # The context is the last prediction's prompt, not the sum.
+            "context_input_tokens": 20,
         }
     elif kind == "partial":
-        assert measured == {"prompt_tokens": 30}
+        assert measured == {"prompt_tokens": 30, "context_input_tokens": 20}
     else:
         assert measured == {}
 

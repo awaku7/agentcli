@@ -2026,9 +2026,9 @@ def _call_openai_azure_round(
     if not use_responses_api and provider != "vllm":
         # All other OpenAI-compatible Chat fallbacks share this response path.
         # vLLM has its own dedicated publisher above.
-        from .providers.openai_compatible_runtime import _reported_usage
+        from .runtime.provider_usage import openai_compatible_usage_to_dict
 
-        measured_usage = _reported_usage(
+        measured_usage = openai_compatible_usage_to_dict(
             getattr(resp, "usage", None), responses=False, provider=provider
         )
         if measured_usage:

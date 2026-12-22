@@ -13,9 +13,9 @@ import json
 from typing import Any, Iterator, Mapping
 
 from ..runtime.round_contracts import CancellationToken, StreamEvent
+from ..runtime.provider_usage import openai_compatible_usage_to_dict
 from .openai_compatible_runtime import (
     OpenAICompatibleRuntime,
-    _reported_usage,
     _terminal_usage,
 )
 
@@ -122,7 +122,9 @@ class FoundryLocalRuntime(OpenAICompatibleRuntime):
             if cancellation.is_cancelled():
                 yield self._event("ResponseCancelled", {"reason": "cancelled"})
                 return
-            reported = _reported_usage(_mapping_value(chunk, "usage"), responses=False)
+            reported = openai_compatible_usage_to_dict(
+                _mapping_value(chunk, "usage"), responses=False
+            )
             if reported:
                 usage = reported
 

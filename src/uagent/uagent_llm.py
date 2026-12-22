@@ -1875,9 +1875,13 @@ def run_llm_rounds(
                 )
                 usage_enabled = usage_setting not in {"0", "false", "no", "off"}
                 try:
-                    from .core_impl.display import set_usage_status
+                    from .core_impl.display import record_token_usage
 
-                    shown_in_status = set_usage_status(usage_delta or None)
+                    shown_in_status = record_token_usage(
+                        dict(usage_after_round) if usage_delta else None,
+                        messages,
+                        model=depname,
+                    )
                 except Exception:
                     shown_in_status = False
                 # Keep a visible fallback when the full-screen status line is

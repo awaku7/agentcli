@@ -450,7 +450,7 @@ def test_legacy_observer_estimates_selected_tool_definitions(monkeypatch) -> Non
 def test_claude_fallback_span_exports_standard_cache_read_and_write(
     monkeypatch,
 ) -> None:
-    from uagent.runtime.telemetry import anthropic_usage_to_dict
+    from uagent.runtime.provider_usage import anthropic_usage_to_dict
 
     backend = _install_backend(monkeypatch)
     previous = {"input_tokens": 9999}
@@ -479,7 +479,7 @@ def test_claude_fallback_span_exports_standard_cache_read_and_write(
 
 
 def test_gemini_vertex_otel_exports_prompt_cache_and_reasoning(monkeypatch) -> None:
-    from uagent.runtime.telemetry import gemini_usage_to_dict
+    from uagent.runtime.provider_usage import gemini_usage_to_dict
 
     backend = _install_backend(monkeypatch)
     for provider in ("gemini", "vertexai"):
@@ -512,7 +512,7 @@ def test_gemini_vertex_otel_exports_prompt_cache_and_reasoning(monkeypatch) -> N
 
 
 def test_zai_fallback_otel_exports_measured_cache_and_reasoning(monkeypatch) -> None:
-    from uagent.runtime.telemetry import zai_chat_usage_to_dict
+    from uagent.runtime.provider_usage import zai_chat_usage_to_dict
 
     backend = _install_backend(monkeypatch)
     previous = {"input_tokens": 9999}
@@ -544,7 +544,7 @@ def test_zai_fallback_otel_exports_measured_cache_and_reasoning(monkeypatch) -> 
 def test_together_fallback_otel_exports_measured_cache_and_reasoning(
     monkeypatch,
 ) -> None:
-    from uagent.runtime.telemetry import together_chat_usage_to_dict
+    from uagent.runtime.provider_usage import together_chat_usage_to_dict
 
     backend = _install_backend(monkeypatch)
     previous = {"input_tokens": 9999}
@@ -612,7 +612,7 @@ def test_vllm_legacy_fallback_otel_exports_measured_cache_and_reasoning(
 
 
 def test_novita_fallback_otel_exports_measured_token_subsets(monkeypatch) -> None:
-    from uagent.providers.llm_novita_usage import novita_chat_usage_to_dict
+    from uagent.runtime.provider_usage import novita_chat_usage_to_dict
 
     backend = _install_backend(monkeypatch)
     previous = {"input_tokens": 9999}

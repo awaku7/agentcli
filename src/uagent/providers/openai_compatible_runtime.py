@@ -14,15 +14,10 @@ import time
 from typing import TYPE_CHECKING, Any, Iterator, Mapping
 
 from ..env_utils import env_get
-from ..runtime.telemetry import deepseek_chat_usage_to_dict, provider_cache_usage
-from .llm_vllm_usage import request_vllm_chat_stream_usage, vllm_usage_to_dict
-from .llm_openrouter_usage import (
-    openrouter_usage_to_dict,
-    request_openrouter_stream_usage,
-)
+from ..runtime.provider_usage import openai_compatible_usage_to_dict
+from .llm_vllm_usage import request_vllm_chat_stream_usage
+from .llm_openrouter_usage import request_openrouter_stream_usage
 from .llm_nvidia_usage import create_nvidia_chat_completion
-from .llm_moonshot_usage import moonshot_chat_usage_to_dict
-from .llm_sakana_usage import sakana_responses_usage_to_dict
 
 if TYPE_CHECKING:
     from ..runtime.capability_resolver import CapabilityResolverPort
@@ -68,77 +63,12 @@ def _mapping_value(value: Any, key: str) -> Any:
     return getattr(value, key, None)
 
 
-def _reported_usage(
-    usage: Any, *, responses: bool, provider: str = ""
-) -> dict[str, int]:
-    """Read request-scoped provider counts, never estimated or cumulative values."""
-    if provider == "deepseek" and not responses:
-        return deepseek_chat_usage_to_dict(usage)
-    if provider == "vllm":
-        return vllm_usage_to_dict(usage, responses=responses)
-    if provider == "openrouter":
-        return openrouter_usage_to_dict(usage, responses=responses)
-    if provider == "moonshot" and not responses:
-        return moonshot_chat_usage_to_dict(usage)
-    if provider == "sakana" and responses:
-        return sakana_responses_usage_to_dict(usage)
-    fields = (
-        ("input_tokens", "input_tokens" if responses else "prompt_tokens"),
-        ("output_tokens", "output_tokens" if responses else "completion_tokens"),
-        ("total_tokens", "total_tokens"),
-    )
-    result = {}
-    for target, source in fields:
-        value = _mapping_value(usage, source)
-        if type(value) is int and 0 <= value <= 1_000_000_000_000:
-            result[target] = value
-    result.update(provider_cache_usage(usage, responses=responses))
-    if provider == "perplexity" and responses:
-        input_tokens = result.get("input_tokens")
-        output_tokens = result.get("output_tokens")
-        written = _mapping_value(
-            _mapping_value(usage, "input_tokens_details"), "cache_write_tokens"
-        )
-        reasoning = _mapping_value(
-            _mapping_value(usage, "output_tokens_details"), "reasoning_tokens"
-        )
-        if (
-            type(written) is int
-            and input_tokens is not None
-            and 0 <= written <= input_tokens
-        ):
-            result["cache_write_input_tokens"] = written
-        if (
-            type(reasoning) is int
-            and output_tokens is not None
-            and 0 <= reasoning <= output_tokens
-        ):
-            result["reasoning_output_tokens"] = reasoning
-    if provider == "meta" and responses:
-        reasoning = _mapping_value(
-            _mapping_value(usage, "output_tokens_details"), "reasoning_tokens"
-        )
-        output = result.get("output_tokens")
-        if type(reasoning) is int and type(output) is int and 0 <= reasoning <= output:
-            result["reasoning_output_tokens"] = reasoning
-    if provider == "deepseek" and responses:
-        reasoning = _mapping_value(
-            _mapping_value(usage, "output_tokens_details"), "reasoning_tokens"
-        )
-        output = result.get("output_tokens")
-        if type(reasoning) is int and type(output) is int and 0 <= reasoning <= output:
-            result["reasoning_output_tokens"] = reasoning
-        cached = result.get("cache_read_input_tokens")
-        input_tokens = result.get("input_tokens")
-        if cached is not None and input_tokens is not None and cached > input_tokens:
-            del result["cache_read_input_tokens"]
-    return result
-
-
 def _terminal_usage(
     usage: Any, *, responses: bool, provider: str = ""
 ) -> dict[str, Any]:
-    reported = _reported_usage(usage, responses=responses, provider=provider)
+    reported = openai_compatible_usage_to_dict(
+        usage, responses=responses, provider=provider
+    )
     return {"usage": reported} if reported else {}
 
 
@@ -836,7 +766,7 @@ class OpenAICompatibleRuntime:
             if cancellation.is_cancelled():
                 yield self._event("ResponseCancelled", {"reason": "cancelled"})
                 return
-            reported = _reported_usage(
+            reported = openai_compatible_usage_to_dict(
                 _mapping_value(chunk, "usage"),
                 responses=False,
                 provider=self._provider,

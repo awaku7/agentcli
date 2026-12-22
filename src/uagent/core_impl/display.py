@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from typing import Any
 import time
 
 from ..env_utils import env_get
@@ -40,32 +41,77 @@ def usage_display_enabled() -> bool:
     return setting not in {"0", "false", "no", "off"}
 
 
-def set_usage_status(usage: dict[str, int] | None) -> bool:
-    """Accumulate provider-reported token usage on the active CLI status line.
+def _current_session_id(core: Any) -> str | None:
+    for name in ("_session_store_active_id", "session_id", "SESSION_ID"):
+        value = getattr(core, name, None)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
+def token_status_lines(
+    messages: list[dict[str, Any]], *, model: str = "", core: Any = None
+) -> tuple[str, str]:
+    """The token line for the status bar and ``:tokens``, full and narrow."""
+    from ..llm_message_helpers import estimate_request_tokens
+    from ..llmcapa_util import current_provider, get_context_window
+    from ..runtime.token_ledger import TokenLedger
+
+    core = core or _core
+    ledger = getattr(core, "token_ledger", None)
+    if not isinstance(ledger, TokenLedger):
+        ledger = TokenLedger()
+    try:
+        window = get_context_window(model or None, current_provider() or None)
+    except Exception:
+        window = None
+    return ledger.lines(
+        messages,
+        model=model,
+        session_id=_current_session_id(core),
+        window=window,
+        estimate=lambda: estimate_request_tokens(messages, core=core, depname=model),
+    )
+
+
+def refresh_token_status(messages: list[dict[str, Any]], *, model: str = "") -> bool:
+    """Redraw the CLI status line's token part; False when there is none.
 
     Usage display is enabled by default and can be disabled with
-    ``UAGENT_SHOW_USAGE=0``.  The legacy ``[USAGE]`` diagnostic remains the
-    fallback when explicitly enabled but no full-screen view is active.
+    ``UAGENT_SHOW_USAGE=0``.
     """
     view = _active_console_view()
-    if not usage_display_enabled():
-        if view is not None:
-            view.set_usage(None)
-        return False
     if view is None:
         return False
-    if usage is None:
-        # Missing usage for one response should not erase the totals already
-        # observed for this session.
-        return True
-    session_id = None
-    for name in ("_session_store_active_id", "session_id", "SESSION_ID"):
-        value = getattr(_core, name, None)
-        if isinstance(value, str) and value.strip():
-            session_id = value.strip()
-            break
-    view.set_usage(usage, session_id=session_id)
+    if not usage_display_enabled():
+        view.set_usage_text("")
+        return False
+    view.set_usage_text(*token_status_lines(messages, model=model))
     return True
+
+
+def record_token_usage(
+    usage: dict[str, Any] | None, messages: list[dict[str, Any]], *, model: str = ""
+) -> bool:
+    """Book a response's usage and redraw the CLI status line.
+
+    Returns whether the status line shows it; otherwise the caller prints the
+    ``[USAGE]`` fallback. A response without usage keeps the totals.
+    """
+    from ..runtime.token_ledger import TokenLedger
+
+    if usage:
+        ledger = getattr(_core, "token_ledger", None)
+        if not isinstance(ledger, TokenLedger):
+            ledger = _core.token_ledger = TokenLedger()
+        ledger.record(
+            usage,
+            messages,
+            model=model,
+            session_id=_current_session_id(_core),
+            output_items=getattr(_core, "_last_responses_output_items", None),
+        )
+    return refresh_token_status(messages, model=model)
 
 
 def _sync_spinner_to_status(busy: bool) -> None:

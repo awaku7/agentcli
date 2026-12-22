@@ -9,11 +9,13 @@ import pytest
 from uagent.providers.llm_vllm_usage import (
     capture_vllm_responses_usage,
     request_vllm_chat_stream_usage,
+)
+from uagent.runtime.provider_usage import (
+    openai_compatible_usage_to_dict,
     vllm_usage_to_dict,
 )
 from uagent.providers.openai_compatible_runtime import (
     OpenAICompatibleRuntime,
-    _reported_usage,
 )
 from uagent.runtime.round_contracts import RoundIdentifiers, SerializedRequest
 
@@ -117,7 +119,10 @@ def _chunk(*, content=None, usage=None):
 )
 def test_vllm_normalizes_chat_and_responses_subsets(responses, usage):
     assert vllm_usage_to_dict(usage, responses=responses) == _expected()
-    assert _reported_usage(usage, responses=responses, provider="vllm") == _expected()
+    assert (
+        openai_compatible_usage_to_dict(usage, responses=responses, provider="vllm")
+        == _expected()
+    )
 
 
 @pytest.mark.parametrize("responses", [False, True])

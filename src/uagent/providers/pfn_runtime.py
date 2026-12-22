@@ -26,7 +26,8 @@ from .llm_pfn import (
     iter_pfn_stream_content,
     parse_pfn_response,
 )
-from .openai_compatible_runtime import OpenAICompatibleRuntime, _reported_usage
+from ..runtime.provider_usage import openai_compatible_usage_to_dict
+from .openai_compatible_runtime import OpenAICompatibleRuntime
 from ..llm_helpers import stream_stop_requested
 
 
@@ -86,7 +87,7 @@ class PfnProviderRuntime(OpenAICompatibleRuntime):
                             if chunk_metadata:
                                 response_metadata.update(chunk_metadata)
                             if not (_value(chunk, "choices") or []):
-                                terminal = _reported_usage(
+                                terminal = openai_compatible_usage_to_dict(
                                     _value(chunk, "usage"), responses=False
                                 )
                                 if terminal:
@@ -114,7 +115,7 @@ class PfnProviderRuntime(OpenAICompatibleRuntime):
                     yield self._event("ResponseCancelled", {"reason": "cancelled"})
                     return
             else:
-                measured_usage = _reported_usage(
+                measured_usage = openai_compatible_usage_to_dict(
                     _value(response, "usage"), responses=False
                 )
                 from ..runtime.observability.runtime import (

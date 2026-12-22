@@ -2102,11 +2102,11 @@ def test_build_converse_request_record_silent_on_explicit_keeps_layout(
 
 
 def test_usage_from_converse_maps_cache_tokens() -> None:
-    from uagent.providers.llm_bedrock_converse import _usage_from_converse
+    from uagent.runtime.provider_usage import converse_usage_to_dict
 
     # Converse inputTokens is only the uncached portion: the
     # normalized input_tokens adds the cache read/write portions.
-    usage = _usage_from_converse(
+    usage = converse_usage_to_dict(
         {
             "inputTokens": 100,
             "outputTokens": 5,
@@ -2123,7 +2123,7 @@ def test_usage_from_converse_maps_cache_tokens() -> None:
         "cache_write_input_tokens": 20,
     }
     # A missing total is derived from the normalized input count.
-    assert _usage_from_converse(
+    assert converse_usage_to_dict(
         {
             "inputTokens": 100,
             "outputTokens": 5,
@@ -2137,7 +2137,7 @@ def test_usage_from_converse_maps_cache_tokens() -> None:
         "cache_read_input_tokens": 80,
         "cache_write_input_tokens": 20,
     }
-    assert _usage_from_converse({"inputTokens": 3}) == {"input_tokens": 3}
+    assert converse_usage_to_dict({"inputTokens": 3}) == {"input_tokens": 3}
 
 
 _CACHE_REJECTION = "ValidationException: cachePoint is not supported for this model"

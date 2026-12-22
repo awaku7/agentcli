@@ -693,33 +693,6 @@ def _claude_compaction_block_message(
     }
 
 
-def _merge_usage_totals(
-    base: dict[str, Any], extra: dict[str, Any] | None
-) -> dict[str, Any]:
-    """Add one response's normalized usage totals into another's.
-
-    Used to fold the compaction request's usage into the turn's
-    published usage snapshot: the summarization call is billed like
-    any other request, so leaving it out would understate consumption
-    precisely for the large histories that trigger compaction.
-    """
-
-    if not extra:
-        return base
-    merged = dict(base)
-    for key in (
-        "input_tokens",
-        "output_tokens",
-        "cache_read_input_tokens",
-        "cache_write_input_tokens",
-    ):
-        if key in extra:
-            merged[key] = int(merged.get(key, 0)) + int(extra[key])
-    if "input_tokens" in merged and "output_tokens" in merged:
-        merged["total_tokens"] = merged["input_tokens"] + merged["output_tokens"]
-    return merged
-
-
 def _request_claude_compaction_block(
     client: Any,
     *,
@@ -764,7 +737,7 @@ def _request_claude_compaction_block(
     for block in getattr(response, "content", None) or []:
         block_dict = _anthropic_block_to_dict(block)
         if _claude_compaction_block_has_summary(block_dict):
-            from ..runtime.telemetry import anthropic_usage_to_dict
+            from ..runtime.provider_usage import anthropic_usage_to_dict
 
             return block_dict, anthropic_usage_to_dict(getattr(response, "usage", None))
     return None, {}
@@ -2012,13 +1985,16 @@ def claude_chat_with_tools(
     # per-request snapshot. The fallback chat span maps it to standard GenAI
     # attributes; a rejected API attempt never contributes a second count.
     if core is not None:
-        from ..runtime.telemetry import anthropic_usage_to_dict
+        from ..runtime.provider_usage import (
+            add_side_request_usage,
+            anthropic_usage_to_dict,
+        )
 
         measured = anthropic_usage_to_dict(getattr(response, "usage", None))
         if compaction_usage:
             # The compaction request is a separate billed call made on
             # this turn's behalf; fold its totals into the snapshot.
-            measured = _merge_usage_totals(measured, compaction_usage)
+            measured = add_side_request_usage(measured, compaction_usage)
         if (env_get("UAGENT_DEBUG") or "").strip():
             _u = getattr(response, "usage", None)
             try:

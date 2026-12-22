@@ -39,6 +39,7 @@ import json
 import re
 from typing import Any, Optional
 
+from ..runtime.provider_usage import converse_usage_to_dict
 from .. import tools
 from ..env_utils import env_get
 from ..i18n import _
@@ -1107,44 +1108,6 @@ def build_converse_request(
 # ---------------------------------------------------------------------------
 
 
-def _usage_from_converse(usage: Any) -> dict[str, int]:
-    """Normalize Converse usage to the loop's per-request snapshot keys.
-
-    Converse ``inputTokens`` counts only the uncached portion of the
-    input: tokens read from or written to the prompt cache are
-    reported separately in ``cacheReadInputTokens`` /
-    ``cacheWriteInputTokens``. The normalized ``input_tokens`` is the
-    full input, so both cache portions are added to it, consistent
-    with ``runtime.telemetry.anthropic_usage_to_dict``. A missing
-    ``totalTokens`` is derived from that normalized count.
-    """
-    if not isinstance(usage, dict):
-        return {}
-    result: dict[str, int] = {}
-    cache_read = usage.get("cacheReadInputTokens")
-    cache_write = usage.get("cacheWriteInputTokens")
-    if isinstance(cache_read, int):
-        result["cache_read_input_tokens"] = cache_read
-    if isinstance(cache_write, int):
-        result["cache_write_input_tokens"] = cache_write
-    input_tokens = usage.get("inputTokens")
-    output_tokens = usage.get("outputTokens")
-    total_tokens = usage.get("totalTokens")
-    if isinstance(input_tokens, int):
-        result["input_tokens"] = (
-            input_tokens
-            + result.get("cache_read_input_tokens", 0)
-            + result.get("cache_write_input_tokens", 0)
-        )
-    if isinstance(output_tokens, int):
-        result["output_tokens"] = output_tokens
-    if isinstance(total_tokens, int):
-        result["total_tokens"] = total_tokens
-    elif "input_tokens" in result and "output_tokens" in result:
-        result["total_tokens"] = result["input_tokens"] + result["output_tokens"]
-    return result
-
-
 def _record_usage(core: Any, usage: dict[str, int]) -> None:
     if core is None or not usage:
         return
@@ -1277,7 +1240,7 @@ class _StreamAssembler:
             )
         elif "metadata" in event:
             usage = (event.get("metadata") or {}).get("usage")
-            normalized = _usage_from_converse(usage)
+            normalized = converse_usage_to_dict(usage)
             if normalized:
                 self.usage = normalized
 
@@ -1407,7 +1370,7 @@ def _assemble_converse_response(
     if reasoning_text:
         assistant_text = f"<thinking>\n{reasoning_text}\n</thinking>\n" + assistant_text
     stop_reason = str(response.get("stopReason") or "")
-    usage = _usage_from_converse(response.get("usage"))
+    usage = converse_usage_to_dict(response.get("usage"))
     return assistant_text, tool_calls, stop_reason, usage, native_blocks
 
 

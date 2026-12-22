@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from uagent.providers.llm_deepseek import parse_deepseek_stream
 from uagent.providers.llm_zai import zai_chat_with_tools
 from uagent.runtime.stream_renderer import StreamCallbacks
-from uagent.runtime.telemetry import zai_chat_usage_to_dict
+from uagent.runtime.provider_usage import zai_chat_usage_to_dict
 
 
 class _Client:

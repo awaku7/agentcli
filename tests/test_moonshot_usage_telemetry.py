@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from uagent.providers.llm_moonshot_usage import moonshot_chat_usage_to_dict
-from uagent.providers.openai_compatible_runtime import _reported_usage
+from uagent.runtime.provider_usage import moonshot_chat_usage_to_dict
+from uagent.runtime.provider_usage import openai_compatible_usage_to_dict
 
 
 def test_moonshot_chat_usage_reports_cached_subset_once():
@@ -24,7 +24,10 @@ def test_moonshot_chat_usage_reports_cached_subset_once():
         "reasoning_output_tokens": 7,
     }
     assert moonshot_chat_usage_to_dict(usage) == expected
-    assert _reported_usage(usage, responses=False, provider="moonshot") == expected
+    assert (
+        openai_compatible_usage_to_dict(usage, responses=False, provider="moonshot")
+        == expected
+    )
 
 
 def test_moonshot_sdk_object_accepts_nested_cached_tokens():

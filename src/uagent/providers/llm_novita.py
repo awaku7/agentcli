@@ -30,10 +30,10 @@ from ..llm_helpers import (
 from ..reasoning_display import show_reasoning
 from ..runtime.stream_renderer import StreamCallbacks
 from .llm_novita_usage import (
-    novita_chat_usage_to_dict,
     publish_novita_usage,
     request_novita_stream_usage,
 )
+from ..runtime.provider_usage import novita_chat_usage_to_dict
 from .._lazy_sdk import is_openai_error
 from ..llm_helpers import (
     iter_until_stopped,

@@ -5,10 +5,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from uagent.providers.llm_novita import _parse_novita_stream, novita_chat_with_tools
-from uagent.providers.llm_novita_usage import (
-    novita_chat_usage_to_dict,
-    request_novita_stream_usage,
-)
+from uagent.providers.llm_novita_usage import request_novita_stream_usage
+from uagent.runtime.provider_usage import novita_chat_usage_to_dict
 from uagent.runtime.stream_renderer import StreamCallbacks
 
 

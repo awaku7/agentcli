@@ -2969,58 +2969,12 @@ def _handle_cmd_tokens(
     core: Any,
     depname: str = "",
 ) -> bool:
+    """Print the same token line the status bar shows."""
     try:
-        from .llm_message_helpers import (
-            _count_messages_tokens,
-            _count_request_extras_tokens,
-        )
+        from .core_impl.display import refresh_token_status, token_status_lines
 
-        total_tokens = _count_messages_tokens(messages_ref, depname or None)
-        # Tool schemas are sent beside the conversation and are not part of
-        # messages_ref. Count them locally so :tokens does not under-report
-        # requests when the tool surface is large.
-        tool_specs = []
-        if getattr(core, "tools_enabled", True):
-            try:
-                state = getattr(core, "responses_state", {})
-                provider = (
-                    str(
-                        (state.get("provider") if isinstance(state, dict) else "")
-                        or getattr(core, "provider", "")
-                        or ""
-                    )
-                    .strip()
-                    .lower()
-                )
-                responses_env = (env_get("UAGENT_RESPONSES") or "").strip().lower()
-                use_responses = responses_env in ("1", "true", "yes", "on")
-                if isinstance(state, dict) and state.get("previous_response_id"):
-                    use_responses = True
-
-                # Native GPT-5.4 tool_search keeps tool schemas server-side;
-                # they are not part of the client input and must not be added
-                # to this local estimate. Legacy/non-Responses paths still
-                # count the schemas sent by the client.
-                native_tool_search = False
-                if use_responses:
-                    from .runtime.tool_discovery import (
-                        resolve_tool_discovery_from_environment,
-                    )
-
-                    native_tool_search = resolve_tool_discovery_from_environment(
-                        provider=provider,
-                        depname=depname,
-                        use_responses_api=True,
-                    ).uses_native_search
-                if not native_tool_search:
-                    tool_specs = tools.get_tool_specs() or []
-            except Exception:
-                tool_specs = []
-        total_tokens += _count_request_extras_tokens(
-            messages_ref,
-            tool_specs=tool_specs,
-            depname=depname or None,
-        )
+        line, _narrow = token_status_lines(messages_ref, model=depname, core=core)
+        refresh_token_status(messages_ref, model=depname)
     except Exception as e:
         print(
             _("[tokens error] %(etype)s: %(err)s")
@@ -3028,7 +2982,7 @@ def _handle_cmd_tokens(
         )
         return True
 
-    print(_("Current token count (approx): %(n)s") % {"n": total_tokens})
+    print(line)
     return True
 
 

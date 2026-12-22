@@ -1415,7 +1415,7 @@ def gemini_chat_with_tools(
     def _record_usage(usage: Any, response: Any = None) -> None:
         if core is None:
             return
-        from ..runtime.telemetry import gemini_usage_to_dict
+        from ..runtime.provider_usage import gemini_usage_to_dict
 
         measured = gemini_usage_to_dict(usage)
         if measured and response is not None:

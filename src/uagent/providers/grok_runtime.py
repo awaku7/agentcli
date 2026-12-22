@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any, Iterator, Mapping
 
 from ..runtime.round_contracts import CancellationToken, SerializedRequest, StreamEvent
-from ..runtime.telemetry import xai_usage_to_dict
+from ..runtime.provider_usage import add_side_request_usage, xai_usage_to_dict
 from .llm_grok import (
     build_xai_messages,
     build_xai_tools,
@@ -18,7 +18,7 @@ from .llm_grok import (
     parse_xai_response,
 )
 from .openai_compatible_runtime import OpenAICompatibleRuntime
-from .xai_compaction import discard_item, merge_usage, prepare_xai_messages
+from .xai_compaction import discard_item, prepare_xai_messages
 from ..llm_helpers import stream_stop_requested
 
 
@@ -139,7 +139,7 @@ class GrokGrpcProviderRuntime(OpenAICompatibleRuntime):
                 normalized, tool_events = self._normalize_tool_calls(tool_calls)
                 yield from tool_events
                 yield from self._complete_tools(normalized)
-            latest_usage = merge_usage(latest_usage, prepared.usage)
+            latest_usage = add_side_request_usage(latest_usage, prepared.usage)
             terminal_data = {"usage": latest_usage} if latest_usage else {}
             terminal_data.update(latest_metadata)
             yield self._event("ResponseCompleted", terminal_data)

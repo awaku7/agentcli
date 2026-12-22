@@ -32,7 +32,7 @@ from ..llm_helpers import (
 )
 from ..reasoning_display import show_reasoning
 from ..runtime.stream_renderer import StreamCallbacks
-from ..runtime.telemetry import together_chat_usage_to_dict
+from ..runtime.provider_usage import together_chat_usage_to_dict
 from .._lazy_sdk import is_openai_error
 from ..llm_helpers import (
     iter_until_stopped,

@@ -336,7 +336,7 @@ def fallback_chat_span(
                                 "output_tokens": "uag.tokens.reported.output",
                                 "total_tokens": "uag.tokens.reported.total",
                             }
-                            from ..telemetry import provider_cache_usage
+                            from ..provider_usage import provider_cache_usage
 
                             cache_attribute_names = {
                                 "cache_read_input_tokens": (

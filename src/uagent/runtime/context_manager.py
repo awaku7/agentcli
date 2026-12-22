@@ -519,7 +519,9 @@ class ContextManager:
             },
         ) as span:
             active = self.active_context_builder.build_message_context(
-                active_messages, budget=active_budget
+                active_messages,
+                budget=active_budget,
+                count_tokens=backend.enabled,
             )
             if checkpoint_active is not None and checkpoint_message is not None:
                 # The message projector owns the final budget. A truncated
@@ -532,7 +534,9 @@ class ContextManager:
                 ]
                 if checkpoint_text not in projected_texts:
                     active = self.active_context_builder.build_message_context(
-                        messages, budget=active_budget
+                        messages,
+                        budget=active_budget,
+                        count_tokens=backend.enabled,
                     )
                 else:
                     sections = dict(active.sections)

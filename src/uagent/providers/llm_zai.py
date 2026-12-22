@@ -33,7 +33,7 @@ from ..llm_helpers import (
 )
 
 from ..runtime.stream_renderer import StreamCallbacks
-from ..runtime.telemetry import zai_chat_usage_to_dict
+from ..runtime.provider_usage import zai_chat_usage_to_dict
 
 # Reuse DeepSeek response parsers (compatible with zai-sdk response format)
 from .llm_deepseek import (

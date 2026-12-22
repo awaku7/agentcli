@@ -155,6 +155,16 @@ tr = _
 tr_ = _
 
 
+def _refresh_token_status_line(messages: list[dict[str, Any]], depname: str) -> None:
+    """Redraw the token line after a command replaced the history."""
+    try:
+        from .core_impl.display import refresh_token_status
+
+        refresh_token_status(messages, model=depname)
+    except Exception:
+        pass
+
+
 def handle_command(
     line: str,
     messages_ref: list[dict[str, Any]],
@@ -308,18 +318,26 @@ def handle_command(
         return _handle_cmd_clean(arg, core=core, tr=tr)
 
     if cmd == "cont":
-        return _handle_cmd_load(
+        result = _handle_cmd_load(
             "0", messages_ref, core=core, tr=tr, use_last_displayed_view=False
         )
+        _refresh_token_status_line(messages_ref, depname)
+        return result
 
     if cmd == "load":
-        return _handle_cmd_load(arg, messages_ref, core=core, tr=tr)
+        result = _handle_cmd_load(arg, messages_ref, core=core, tr=tr)
+        _refresh_token_status_line(messages_ref, depname)
+        return result
 
     if cmd == "shrink":
-        return _handle_cmd_shrink(arg, messages_ref, core=core)
+        result = _handle_cmd_shrink(arg, messages_ref, core=core)
+        _refresh_token_status_line(messages_ref, depname)
+        return result
 
     if cmd == "shrink_llm":
-        return _handle_cmd_shrink_llm(arg, messages_ref, client, depname, core=core)
+        result = _handle_cmd_shrink_llm(arg, messages_ref, client, depname, core=core)
+        _refresh_token_status_line(messages_ref, depname)
+        return result
 
     if cmd == "response":
         return _handle_cmd_response(
