@@ -870,8 +870,10 @@ def test_idle_endpoint_writes_only_heartbeats_and_status_changes(
     real_update = store.update_endpoint_status
 
     def counting_update(endpoint_id: str, **status) -> bool:
+        # Recorded once stored: the test reads the database right after.
+        stored = real_update(endpoint_id, **status)
         writes.append(status["purpose"])
-        return real_update(endpoint_id, **status)
+        return stored
 
     store.update_endpoint_status = counting_update  # type: ignore[method-assign]
     runtime.start()

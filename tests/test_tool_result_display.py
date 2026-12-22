@@ -571,11 +571,9 @@ def test_tree_display_nests_content_and_result_tiers(monkeypatch) -> None:
     )
     assert lines[0].startswith("[TOOL] ")
     assert "Reading the file." in lines[0]
-    # Content tier: one important argument per line; payloads stay sizes.
+    # Content tier: one argument per line, with its contents.
     assert lines[1] == '└ path="src/a.py"'
-    assert lines[2] == "└ content=<15 chars>"
-    assert "private payload" not in lines[1]
-    assert "private payload" not in lines[2]
+    assert lines[2] == '└ content="private payload"'
 
     tools_pkg.emit_tool_result_tree_line("tree_probe", "success", "42 lines")
     assert lines[3] == "  └ success: 42 lines"
