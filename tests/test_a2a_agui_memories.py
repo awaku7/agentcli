@@ -20,6 +20,8 @@ from fastapi.testclient import TestClient
 from uagent.a2a import server
 from uagent.a2a.task_store import InMemoryTaskStore
 from uagent.auth.credential_store import InMemoryCredentialStore
+from uagent.runtime.memory_access import MemoryAccessContext, ScopedMemoryStore
+from uagent.runtime.memory_store import MemoryStore
 from uagent.tools import long_memory
 
 # Assembled dynamically: a credential-shaped literal in this file
@@ -146,6 +148,49 @@ def test_memories_use_the_shared_local_store(monkeypatch) -> None:
         "written by the tool layer",
         "written via the API",
     ]
+
+
+def test_agui_memories_do_not_expose_v3_scoped_records(monkeypatch, tmp_path) -> None:
+    # The shared SQLite store also holds V3 scoped records, written
+    # through ScopedMemoryStore for the principal-scoped surfaces.
+    # This surface is the legacy shelf (registered unconditionally,
+    # with no configured principal), so it must neither list those
+    # records nor mutate them by id.
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        store.append("legacy note")
+        scoped = ScopedMemoryStore(
+            store,
+            MemoryAccessContext(
+                principal_id="alice",
+                project_id="app",
+                authenticated=True,
+                private_session=True,
+            ),
+        )
+        personal = scoped.append("alice personal note")
+    finally:
+        store.close()
+    v3_id = str(personal["memory_id"])
+
+    client = _serve(monkeypatch)
+
+    items = client.get("/agui/memories").json()["memories"]
+    assert [item["note"] for item in items] == ["legacy note"]
+
+    updated = client.put(f"/agui/memories/{v3_id}", json={"note": "overwritten"})
+    assert updated.status_code == 404
+    assert client.delete(f"/agui/memories/{v3_id}").status_code == 404
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        record = store.get(v3_id)
+        assert record is not None
+        assert record["note"] == "alice personal note"
+        assert record["status"] == "active"
+        assert record["revision"] == 1
+    finally:
+        store.close()
 
 
 def test_get_memories_reports_an_unreadable_store(monkeypatch) -> None:
