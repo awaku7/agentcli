@@ -173,6 +173,11 @@ def normalize_gateway_base_url(base_url: str | None) -> str:
     host = urlparse(url).hostname or ""
     if not _OFFICIAL_RESPONSES_HOST_RE.match(host.strip().lower()):
         return url
+    # Only official hosts are rewritten, so a query or fragment copied
+    # along with an official URL is dropped here, after the host check:
+    # a proxy or third-party gateway URL above keeps its query, which
+    # may carry authentication or routing parameters.
+    url = url.split("?", 1)[0].split("#", 1)[0].rstrip("/")
     for suffix, base in (
         ("/openai/v1/responses", "/openai/v1"),
         ("/openai/v1/chat/completions", "/openai/v1"),
