@@ -17,6 +17,7 @@ from uagent.tools.context import ToolCallbacks, get_callbacks, init_callbacks
 from uagent.tools.safe_exec_ops import (
     ExecOutputBuffer,
     SubprocessInterrupted,
+    _process_group_live_state,
     run_interruptible,
 )
 
@@ -548,6 +549,94 @@ def test_finished_entry_with_live_descendant_survives_pruning(tmp_path):
     assert killed is not None
     time.sleep(4.5)
     assert not marker.exists(), "descendant survived kill after pruning pressure"
+
+
+def _fake_stat(proc_root, pid: int, state: str, pgid: int) -> None:
+    proc_dir = proc_root / str(pid)
+    proc_dir.mkdir()
+    (proc_dir / "stat").write_text(
+        f"{pid} (fake comm) {state} 1 {pgid} {pgid} 0 -1 0 0 0 0\n"
+    )
+
+
+def test_process_group_live_state_distinguishes_zombies(tmp_path):
+    # A group whose only members are zombies has no running member:
+    # killpg(pgid, 0) would still report it as alive, so the /proc
+    # scan is what lets a finished entry be pruned on hosts whose
+    # init does not reap orphaned descendants.
+    proc_root = tmp_path / "proc"
+    proc_root.mkdir()
+    _fake_stat(proc_root, 101, "Z", 4242)
+    _fake_stat(proc_root, 102, "S", 7777)
+    assert _process_group_live_state(4242, str(proc_root)) is False
+    assert _process_group_live_state(7777, str(proc_root)) is True
+    assert _process_group_live_state(9999, str(proc_root)) is False
+    _fake_stat(proc_root, 103, "R", 4242)
+    assert _process_group_live_state(4242, str(proc_root)) is True
+    assert _process_group_live_state(4242, str(tmp_path / "missing")) is None
+
+
+def test_finished_entry_with_zombie_only_descendant_is_pruned(tmp_path):
+    # Regression (Linux): the descendant exits at once and, with the
+    # test process as subreaper, stays an unreaped zombie in the
+    # recorded process group after the main process finishes.  The
+    # entry must not be treated as owning a live descendant forever:
+    # it is pruned once the finished-entry limit is exceeded.
+    import ctypes
+    import os
+
+    if os.name == "nt" or not os.path.isdir("/proc"):
+        pytest.skip("zombie process groups need Linux /proc")
+    libc = ctypes.CDLL("libc.so.6", use_errno=True)
+    PR_SET_CHILD_SUBREAPER = 36
+    if libc.prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) != 0:
+        pytest.skip("cannot become a child subreaper")
+    grandchild_pid_file = tmp_path / "grandchild.pid"
+    grandchild_pid = None
+    try:
+        grandchild = "import os; open(%r, 'w').write(str(os.getpid()))" % str(
+            grandchild_pid_file
+        )
+        code = (
+            "import subprocess, sys;"
+            " subprocess.Popen([sys.executable, '-c', %r]);"
+            " print('main-done', flush=True)" % grandchild
+        )
+        entry = _start(code)
+        done = exec_background.poll_exec(entry.exec_id, wait_ms=10000)
+        assert done is not None and done["status"] == "finished"
+
+        # Wait for the orphaned grandchild to show up as a zombie
+        # under this process (it is never wait()ed for here).
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            if grandchild_pid is None and grandchild_pid_file.exists():
+                grandchild_pid = int(grandchild_pid_file.read_text())
+            if grandchild_pid is not None:
+                try:
+                    raw = open(f"/proc/{grandchild_pid}/stat", "rb").read().decode()
+                except OSError:
+                    raw = ""
+                fields = raw[raw.rfind(")") + 2 :].split() if raw else []
+                if fields and fields[0] == "Z":
+                    break
+            time.sleep(0.05)
+        else:
+            pytest.fail("orphaned descendant did not become a zombie")
+        assert entry.streamed.descendants_may_be_alive() is False
+
+        for _ in range(exec_background._MAX_FINISHED_KEPT + 2):
+            filler = _start("print('filler', flush=True)")
+            filled = exec_background.poll_exec(filler.exec_id, wait_ms=10000)
+            assert filled is not None and filled["status"] == "finished"
+        assert exec_background.get_exec(entry.exec_id) is None
+    finally:
+        libc.prctl(PR_SET_CHILD_SUBREAPER, 0, 0, 0, 0)
+        if grandchild_pid is not None:
+            try:
+                os.waitpid(grandchild_pid, 0)
+            except (ChildProcessError, OSError):
+                pass
 
 
 def test_concurrency_cap_refuses_the_fifth_start():

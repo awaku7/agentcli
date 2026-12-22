@@ -142,6 +142,47 @@ def _kill_recorded_group(pgid: Optional[int], proc: Optional[subprocess.Popen]) 
                 pass
 
 
+def _process_group_live_state(pgid: int, proc_root: str = "/proc") -> Optional[bool]:
+    """Whether a process group has a member that is actually running.
+
+    Reads ``/proc`` (Linux): True when a member of ``pgid`` is in a
+    state other than zombie/dead, False when the group has no running
+    member -- no members at all, or only zombies left behind by an
+    init that does not reap orphans (``killpg(pgid, 0)`` reports such
+    a group as alive forever, so it cannot make this distinction).
+    None when ``/proc`` cannot be listed at all, leaving the caller
+    to fall back to ``killpg``.
+    """
+    try:
+        names = os.listdir(proc_root)
+    except OSError:
+        return None
+    for name in names:
+        if not name.isdigit():
+            continue
+        try:
+            with open(os.path.join(proc_root, name, "stat"), "rb") as fh:
+                raw = fh.read().decode("utf-8", "replace")
+        except OSError:
+            continue
+        # comm is parenthesised and may itself contain spaces or
+        # parentheses; the fields after the last ')' are state, ppid,
+        # pgrp, in that order.
+        rparen = raw.rfind(")")
+        if rparen < 0:
+            continue
+        fields = raw[rparen + 2 :].split()
+        if len(fields) < 3:
+            continue
+        try:
+            member_pgid = int(fields[2])
+        except ValueError:
+            continue
+        if member_pgid == pgid and fields[0] not in ("Z", "X"):
+            return True
+    return False
+
+
 def _terminate_process_tree(proc: subprocess.Popen) -> None:
     """Kill ``proc`` together with its descendants, then reap it.
 
@@ -400,10 +441,14 @@ class StreamedProcess:
 
         True while a reader thread is still draining (a descendant
         holds an output pipe open) or, on POSIX, while the recorded
-        process group still has members.  The background registry
-        uses this to keep cleanup ownership of the group: an entry
-        pruned while a descendant lives would leave that descendant
-        with no way to be stopped.
+        process group still has a running member.  A group whose
+        only remaining members are zombies does not count: the
+        descendants have exited, and keeping the entry for them
+        would retain it (and its capture buffers) indefinitely on
+        hosts whose init does not reap orphans.  The background
+        registry uses this to keep cleanup ownership of the group:
+        an entry pruned while a descendant lives would leave that
+        descendant with no way to be stopped.
         """
         if not self.stream_at_eof("stdout") or not self.stream_at_eof("stderr"):
             return True
@@ -411,6 +456,9 @@ class StreamedProcess:
             return False
         if self.process_group == os.getpgrp():
             return False
+        live = _process_group_live_state(self.process_group)
+        if live is not None:
+            return live
         try:
             os.killpg(self.process_group, 0)
         except ProcessLookupError:
