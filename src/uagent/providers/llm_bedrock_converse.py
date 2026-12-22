@@ -46,7 +46,7 @@ from ..llm_helpers import iter_until_stopped, stream_stop_requested
 from ..reasoning_display import show_reasoning
 
 _CONVERSE_REQUEST_PATH_RE = re.compile(
-    r"^(https?://[^/]+)(?:/model/[^/]+)?/(?:converse|converse-stream)$"
+    r"^(https?://.+?)(?:/model/[^/]+)?/(?:converse|converse-stream)$"
 )
 
 
@@ -60,14 +60,21 @@ def _normalize_converse_endpoint(base_url: Any) -> str | None:
     (``.../model/<id>/converse-stream``): keeping it would double the
     path, and the service's plain error body then surfaces as an
     event-stream checksum mismatch instead of the real error, so such
-    a URL is reduced to its scheme and authority.
+    a URL is reduced to the endpoint it was aimed at. The reduction
+    also holds when the request path sits behind a proxy path prefix
+    (the prefix is kept) or the copied URL carries a query or
+    fragment (never part of an endpoint, and botocore would append
+    its paths after it).
     """
     url = str(base_url or "").strip().rstrip("/")
+    url = url.split("?", 1)[0].split("#", 1)[0].rstrip("/")
     if url.endswith("/openai/v1"):
         url = url[: -len("/openai/v1")].rstrip("/")
     request_path = _CONVERSE_REQUEST_PATH_RE.match(url)
     if request_path:
         url = request_path.group(1)
+        if url.endswith("/openai/v1"):
+            url = url[: -len("/openai/v1")].rstrip("/")
     return url or None
 
 
@@ -442,6 +449,7 @@ def _has_signed_reasoning_blocks(blocks: Any) -> bool:
 
 
 _BYTES_MARKER = "__uagent_b64__"
+_DICT_MARKER = "__uagent_dict__"
 
 
 def _encode_bytes_for_history(value: Any) -> Any:
@@ -454,11 +462,20 @@ def _encode_bytes_for_history(value: Any) -> Any:
     native blocks and any tool calls on the same message. Encoding
     bytes as base64 in a single-key tagged dict keeps the preserved
     blocks JSON-safe and exactly reversible on replay.
+
+    A plain dict whose only key is one of the reserved markers would
+    be misread on replay (as tagged bytes, or as an escaped dict), so
+    it is wrapped in the dict marker instead: the round trip stays
+    exact even for tool inputs that legitimately contain a dict of
+    the tagged shape.
     """
     if isinstance(value, (bytes, bytearray)):
         return {_BYTES_MARKER: base64.b64encode(bytes(value)).decode("ascii")}
     if isinstance(value, dict):
-        return {key: _encode_bytes_for_history(item) for key, item in value.items()}
+        encoded = {key: _encode_bytes_for_history(item) for key, item in value.items()}
+        if set(encoded) in ({_BYTES_MARKER}, {_DICT_MARKER}):
+            return {_DICT_MARKER: encoded}
+        return encoded
     if isinstance(value, (list, tuple)):
         return [_encode_bytes_for_history(item) for item in value]
     return copy.deepcopy(value)
@@ -477,6 +494,21 @@ def _decode_bytes_from_history(value: Any) -> Any:
                 return base64.b64decode(value[_BYTES_MARKER], validate=True)
             except Exception:
                 return copy.deepcopy(value)
+        if (
+            set(value) == {_DICT_MARKER}
+            and isinstance(value[_DICT_MARKER], dict)
+            and set(value[_DICT_MARKER]) in ({_BYTES_MARKER}, {_DICT_MARKER})
+        ):
+            # An escaped plain dict: decode its values, but do not
+            # reinterpret the dict itself as tagged bytes. The encoder
+            # only wraps marker-shaped dicts, so a dict marker whose
+            # inner dict is not marker-shaped cannot be an escape: it
+            # is a plain dict from history written before this marker
+            # existed, and it stays intact.
+            inner = value[_DICT_MARKER]
+            return {
+                key: _decode_bytes_from_history(item) for key, item in inner.items()
+            }
         return {key: _decode_bytes_from_history(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
         return [_decode_bytes_from_history(item) for item in value]
