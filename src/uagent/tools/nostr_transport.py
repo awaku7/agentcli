@@ -53,23 +53,24 @@ def run_tool(args: dict[str, Any]) -> str:
 
 def ensure_dependencies() -> bool:
     """Check required packages are importable and auto-install if missing."""
-    missing = []
+    missing: list[tuple[str, str]] = []
     try:
         import websockets  # noqa: F401
     except ImportError:
-        missing.append("websockets")
+        missing.append(("websockets", "websockets"))
     try:
         import nacl  # noqa: F401
     except ImportError:
-        missing.append("pynacl")
+        missing.append(("pynacl", "nacl"))
     if missing:
-        from ._pip_auto import ensure_packages
+        from .._pip_auto import install_with_status
 
-        if ensure_packages(missing, "nostr"):
+        if all(install_with_status(pkg, module) for pkg, module in missing):
             return True
+        names = [pkg for pkg, _module in missing]
         _notify_display(
-            f"[nostr] Missing dependencies: {', '.join(missing)}. "
-            f"Run: pip install {' '.join(missing)}"
+            f"[nostr] Missing dependencies: {', '.join(names)}. "
+            f"Run: pip install {' '.join(names)}"
         )
         return False
     return True
@@ -1811,7 +1812,7 @@ def _cmd_nostr_timeline(arg: str, **kwargs: Any) -> Any:
         req = json.dumps(["REQ", "timeline-fetch", sub_filter])
         for url in inst.relays:
             try:
-                async with websockets.connect(url, timeout=5) as ws:
+                async with websockets.connect(url, open_timeout=5) as ws:
                     await ws.send(req)
                     while True:
                         try:
