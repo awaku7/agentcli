@@ -18,14 +18,17 @@ import sys
 from datetime import timedelta
 
 import psutil
+import pytest
 
 from uagent.runtime import process_registry
+from uagent.runtime.process_identity import process_start_key
 from uagent.scheduler import (
     SCHEDULE_TYPE_ONCE,
     SCHEDULE_TYPE_PERIODIC,
     ScheduleItem,
     SchedulerStore,
     format_iso_datetime,
+    prune_scheduler_owner_records,
     reclaim_orphaned_timers,
     scheduler_instance_id,
     start_background_scheduler,
@@ -58,19 +61,30 @@ def _item(
     )
 
 
-def _write_record(tmp_path, scheduler_id: str, pid: int, create_time: float) -> None:
-    directory = tmp_path / "process_registry"
+def _write_record(
+    tmp_path, scheduler_id: str, pid: int, create_time: float, start_key: str = ""
+) -> None:
+    directory = tmp_path / "scheduler_owners"
     directory.mkdir(parents=True, exist_ok=True)
     payload = {
         "version": 1,
-        "instance_id": "install-uuid",
         "scheduler_instance_id": scheduler_id,
-        "entrypoint": "cli",
         "pid": pid,
         "create_time": create_time,
+        "start_key": start_key,
+        "exited": False,
     }
+    (directory / f"{scheduler_id}.json").write_text(
+        json.dumps(payload), encoding="utf-8"
+    )
+
+
+def _write_registry_only(tmp_path, pid: int, create_time: float) -> None:
+    """The record of a UAG version that predates owner records."""
+    directory = tmp_path / "process_registry"
+    directory.mkdir(parents=True, exist_ok=True)
     name = f"{pid}-{int(create_time * 1_000_000)}-cli.json"
-    (directory / name).write_text(json.dumps(payload), encoding="utf-8")
+    (directory / name).write_text("{}", encoding="utf-8")
 
 
 def _dead_process_identity() -> tuple[int, float]:
@@ -151,7 +165,7 @@ def test_dead_owner_pending_event_reclaimed_at_startup_pass(tmp_path, monkeypatc
     assert pending[0]["payload"]["reclaimed_from_instance_id"] == _DEAD
 
 
-def test_normal_shutdown_owner_reclaimed_via_tombstone(tmp_path, monkeypatch):
+def test_normal_shutdown_owner_reclaimed(tmp_path, monkeypatch):
     _registry_at_tmp(tmp_path, monkeypatch)
     owner = scheduler_instance_id()
     process_registry.activate_tracking("cli")
@@ -161,8 +175,9 @@ def test_normal_shutdown_owner_reclaimed_via_tombstone(tmp_path, monkeypatch):
     finally:
         process_registry.clear_tracking("cli")
     # The live record is gone (the Admin view), but the normal exit
-    # left a tombstone, so the owner is confirmed dead — its timer
-    # must be reclaimed, not deleted as an unrecorded owner's would.
+    # left the owner record marked as exited, so the owner is confirmed
+    # dead: its timer must be reclaimed, not deleted as an unrecorded
+    # owner's would.
     assert list((tmp_path / "process_registry").glob("*.json")) == []
     assert process_registry.scheduler_owner_confirmed_dead(owner) is True
 
@@ -199,35 +214,37 @@ def test_inaccessible_owner_left_untouched(tmp_path, monkeypatch):
     assert store.get_item("inaccessible-once").owner_instance_id == _LIVE
 
 
-def test_unreadable_registry_record_leaves_owner_untouched(tmp_path, monkeypatch):
+def test_damaged_owner_record_only_affects_its_owner(tmp_path, monkeypatch):
     _registry_at_tmp(tmp_path, monkeypatch)
-    directory = tmp_path / "process_registry"
-    directory.mkdir(parents=True, exist_ok=True)
-    # A *.json entry that cannot be read as a file: it might be the
-    # record of the very owner being classified, so "no record found"
-    # would be a guess, not evidence.
-    (directory / "broken.json").mkdir()
+    pid, create_time = _dead_process_identity()
+    _write_record(tmp_path, _DEAD, pid, create_time)
+    (tmp_path / "scheduler_owners" / f"{_LIVE}.json").write_text("{", encoding="utf-8")
+    events: list[tuple[str, dict]] = []
+    monkeypatch.setattr(
+        "uagent.runtime.logging_setup.log_event",
+        lambda code, **fields: events.append((code, fields)),
+    )
 
     store = SchedulerStore(tmp_path / "schedules.sqlite3")
-    store.add_item(_item("unknown-once", owner=_GHOST))
+    store.add_item(_item("damaged-once", owner=_LIVE))
+    store.add_item(_item("dead-once", owner=_DEAD))
+    store.add_item(_item("ghost-once", owner=_GHOST))
 
-    try:
-        process_registry.scheduler_owner_confirmed_dead(_GHOST)
-        raise AssertionError("unreadable registry must not yield a verdict")
-    except process_registry._RegistryScanError:
-        pass
+    with pytest.raises(process_registry._RegistryScanError):
+        process_registry.scheduler_owner_confirmed_dead(_LIVE)
 
     reclaimed = reclaim_orphaned_timers(store, _NEW)
 
-    # Not deleted as an unrecorded owner: the pass cannot tell.
-    assert reclaimed == []
-    assert store.get_item("unknown-once") is not None
+    # No verdict for the owner whose record is damaged, and the skip is
+    # logged; every other owner is still handled.
+    assert store.get_item("damaged-once").owner_instance_id == _LIVE
+    assert [item.id for item in reclaimed] == ["dead-once"]
+    assert store.get_item("ghost-once") is None
+    assert [code for code, _ in events] == ["scheduler.reclaim_skipped"]
 
 
-def test_unlistable_registry_leaves_owner_untouched(tmp_path, monkeypatch):
+def test_unlistable_registry_keeps_unrecorded_owner(tmp_path, monkeypatch):
     _registry_at_tmp(tmp_path, monkeypatch)
-    pid, create_time = _live_process_identity()
-    _write_record(tmp_path, _LIVE, pid, create_time)
 
     def _deny_scandir(path):
         raise PermissionError("cannot list")
@@ -237,18 +254,82 @@ def test_unlistable_registry_leaves_owner_untouched(tmp_path, monkeypatch):
     monkeypatch.setattr(process_registry.os, "scandir", _deny_scandir)
 
     store = SchedulerStore(tmp_path / "schedules.sqlite3")
-    store.add_item(_item("unlistable-once", owner=_LIVE))
+    store.add_item(_item("unlistable-once", owner=_GHOST))
 
+    with pytest.raises(process_registry._RegistryScanError):
+        process_registry.scheduler_owner_confirmed_dead(_GHOST)
+
+    assert reclaim_orphaned_timers(store, _NEW) == []
+    assert store.get_item("unlistable-once").owner_instance_id == _GHOST
+
+
+def test_running_older_version_keeps_unrecorded_timers(tmp_path, monkeypatch):
+    # UAG up to 0.8.33 registers its process but writes no owner record.
+    # While one runs, an unrecorded owner may be that very process.
+    _registry_at_tmp(tmp_path, monkeypatch)
+    older = subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE)
+    store = SchedulerStore(tmp_path / "schedules.sqlite3")
+    store.add_item(_item("older-once", owner=_GHOST))
     try:
-        process_registry.scheduler_owner_confirmed_dead(_LIVE)
-        raise AssertionError("unlistable registry must not yield a verdict")
-    except process_registry._RegistryScanError:
-        pass
+        _write_registry_only(
+            tmp_path, older.pid, psutil.Process(older.pid).create_time()
+        )
+        reclaim_orphaned_timers(store, _NEW)
+        assert store.get_item("older-once").owner_instance_id == _GHOST
+    finally:
+        older.communicate(b"\n")
 
-    reclaimed = reclaim_orphaned_timers(store, _NEW)
+    reclaim_orphaned_timers(store, _NEW)
+    assert store.get_item("older-once") is None
 
-    assert reclaimed == []
-    assert store.get_item("unlistable-once").owner_instance_id == _LIVE
+
+def test_recorded_live_process_does_not_shield_unrecorded_owner(tmp_path, monkeypatch):
+    _registry_at_tmp(tmp_path, monkeypatch)
+    other = subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE)
+    try:
+        create_time = psutil.Process(other.pid).create_time()
+        _write_registry_only(tmp_path, other.pid, create_time)
+        _write_record(tmp_path, _LIVE, other.pid, create_time)
+        assert process_registry.scheduler_owner_confirmed_dead(_GHOST) is None
+    finally:
+        other.communicate(b"\n")
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux start key")
+def test_clock_correction_does_not_kill_live_owner(tmp_path, monkeypatch):
+    # On Linux create_time() moves with the wall clock; the same process
+    # then reports another creation time than the one recorded.
+    _registry_at_tmp(tmp_path, monkeypatch)
+    pid, create_time = _live_process_identity()
+    _write_record(tmp_path, _LIVE, pid, create_time - 7200.0, process_start_key(pid))
+
+    store = SchedulerStore(tmp_path / "schedules.sqlite3")
+    store.add_item(_item("live-once", owner=_LIVE))
+
+    assert reclaim_orphaned_timers(store, _NEW) == []
+    assert store.get_item("live-once").owner_instance_id == _LIVE
+
+    # Another boot (or another start) is a different process run, even
+    # when the reported creation time happens to match.
+    _write_record(tmp_path, _LIVE, pid, create_time, "linux:other-boot:1")
+    assert process_registry.scheduler_owner_confirmed_dead(_LIVE) is True
+
+
+def test_unneeded_owner_records_are_pruned(tmp_path, monkeypatch):
+    _registry_at_tmp(tmp_path, monkeypatch)
+    pid, create_time = _dead_process_identity()
+    _write_record(tmp_path, _DEAD, pid, create_time)
+    _write_record(tmp_path, "instance-dead-timer", pid, create_time)
+    _write_record(tmp_path, _LIVE, *_live_process_identity())
+    store = SchedulerStore(tmp_path / "schedules.sqlite3")
+    store.add_item(_item("waiting-once", owner="instance-dead-timer"))
+
+    assert prune_scheduler_owner_records(store) == 1
+    # Kept: an owner that still has a timer, and a running process.
+    assert process_registry.list_scheduler_owner_record_ids() == [
+        "instance-dead-timer",
+        _LIVE,
+    ]
 
 
 def test_live_owner_timers_untouched(tmp_path, monkeypatch):

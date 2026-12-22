@@ -674,6 +674,11 @@ def main():
         from ..runtime.process_registry import activate_tracking
 
         activate_tracking("web")
+        # Web never runs the CLI/GUI startup reclaim pass, which also
+        # prunes the owner records exited processes leave behind.
+        from ..scheduler import prune_scheduler_owner_records
+
+        prune_scheduler_owner_records()
         try:
             from ..runtime.session_store import attach_opt_in_session_store
 

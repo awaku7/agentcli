@@ -10,12 +10,14 @@ from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 from typing import Any, Iterator
 
 import psutil
 
 from .instance_identity import get_instance_id
+from .process_identity import process_liveness, process_start_key
 from ..utils.paths import get_state_dir
 
 _ENTRYPOINTS = frozenset({"cli", "gui", "web", "a2a"})
@@ -24,7 +26,13 @@ _ENTRYPOINTS = frozenset({"cli", "gui", "web", "a2a"})
 _ACTIVE: dict[str, Path] = {}
 
 _REGISTRY_DIRNAME = "process_registry"
-_TOMBSTONE_DIRNAME = "process_registry_tombstones"
+_OWNER_DIRNAME = "scheduler_owners"
+_OWNER_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,128}")
+_RECORD_NAME_RE = re.compile(r"(\d+)-(\d+)-([a-z0-9]+)\.json")
+
+# Entrypoints of this process that are currently registered. The owner
+# record is per process, so it is marked exited only with the last one.
+_REGISTERED: set[str] = set()
 
 
 def _windows_protect(path: Path) -> None:
@@ -80,58 +88,56 @@ def _windows_protect(path: Path) -> None:
 def clear_tracking(entrypoint: str) -> None:
     record = _ACTIVE.pop(entrypoint, None)
     if record is not None:
-        _remove_record(record)
+        _unregister(entrypoint, record)
 
 
-def _remove_record(record: Path) -> None:
-    """Remove a live registry record, keeping its tombstone first.
+def _unregister(entrypoint: str, record: Path) -> None:
+    """Remove a live registry record on the normal-exit path.
 
-    A normal exit deletes the live record (UAG Admin's view), but the
-    scheduler reclaim pass still needs death evidence for this
-    process at the next startup: without it, the owner would look
-    unrecorded and its timers would be deleted instead of reclaimed.
-    The tombstone lives in a separate directory, so it never counts
-    as a live registration.
+    The scheduler owner record stays, marked as exited: the reclaim pass
+    needs death evidence for this process at the next startup. Without
+    it the owner would look unrecorded and its timers would be deleted
+    instead of reclaimed.
     """
-    try:
-        _preserve_tombstone(record)
-    except Exception:
-        pass
+    _REGISTERED.discard(entrypoint)
+    if not _REGISTERED:
+        try:
+            _write_owner_record(exited=True)
+        except Exception:
+            pass
     try:
         record.unlink(missing_ok=True)
     except OSError:
         pass
 
 
-def _preserve_tombstone(record: Path) -> None:
-    try:
-        payload = json.loads(record.read_text(encoding="utf-8"))
-    except Exception:
-        return
-    if not isinstance(payload, dict):
-        return
-    if not str(payload.get("scheduler_instance_id") or "").strip():
-        return
-    directory = _private_directory(_TOMBSTONE_DIRNAME)
-    _write_record_file(directory, record.name, payload)
-
-
 def activate_tracking(entrypoint: str) -> None:
-    """Best-effort registration only *after* workdir and dotenv resolution."""
-    clear_tracking(entrypoint)
+    """Best-effort registration only *after* workdir and dotenv resolution.
+
+    Startup may call this twice (the state directory can change once the
+    dotenv files are loaded). The new record is written before the old
+    one is dropped, so a running process never looks exited in between.
+    """
     try:
-        _ACTIVE[entrypoint] = _register(entrypoint)
+        record = _register(entrypoint)
     except Exception:
         # Optional monitoring must not abort the agent on native Windows
         # pywintypes errors; BaseException still propagates user interrupts.
-        pass
+        return
+    previous = _ACTIVE.get(entrypoint)
+    _ACTIVE[entrypoint] = record
+    if previous is not None and previous != record:
+        try:
+            previous.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def _scheduler_instance_id() -> str:
     """Scheduler owner id for this process, or "" when unavailable.
 
     The scheduler instance id is what persisted timers name as their
-    owner, so the registry record must carry it for a later process to
+    owner, so the owner record must carry it for a later process to
     confirm whether that owner is still alive. Registration stays
     best-effort: a missing scheduler id only means this process's
     timers cannot be reclaimed after it dies.
@@ -182,92 +188,133 @@ def _register(entrypoint: str) -> Path:
 
     pid = os.getpid()
     start = psutil.Process(pid).create_time()
-    identity = get_instance_id()
+    # UAG Admin accepts exactly these keys and ignores any other record,
+    # so scheduler data lives in the separate owner record instead.
     payload = {
         "version": 1,
-        "instance_id": identity,
-        "scheduler_instance_id": _scheduler_instance_id(),
+        "instance_id": get_instance_id(),
         "entrypoint": entrypoint,
         "pid": pid,
         "create_time": start,
     }
+    try:
+        _write_owner_record()
+    except Exception:
+        # The registry record alone still protects this process's timers:
+        # see _unidentified_process_may_be_alive.
+        pass
     filename = f"{pid}-{int(start * 1_000_000)}-{entrypoint}.json"
-    return _write_record_file(directory, filename, payload)
+    record = _write_record_file(directory, filename, payload)
+    _REGISTERED.add(entrypoint)
+    return record
+
+
+def _write_owner_record(*, exited: bool = False) -> None:
+    """Write this process's scheduler owner record.
+
+    One file per scheduler instance id, named after it, so a damaged or
+    unreadable file only affects its own owner.
+    """
+    owner = _scheduler_instance_id()
+    if not _OWNER_ID_RE.fullmatch(owner):
+        return
+    pid = os.getpid()
+    payload = {
+        "version": 1,
+        "scheduler_instance_id": owner,
+        "pid": pid,
+        "create_time": psutil.Process(pid).create_time(),
+        "start_key": process_start_key(pid),
+        "exited": exited,
+    }
+    _write_record_file(_private_directory(_OWNER_DIRNAME), f"{owner}.json", payload)
 
 
 class _RegistryScanError(Exception):
     """A registry directory could not be fully inspected."""
 
 
-def _list_record_files(directory: Path, *, strict: bool = False) -> list[Path]:
-    """List one registry directory's record files, sorted by name.
+def _list_record_files(directory: Path) -> list[Path]:
+    """List one directory's record files, sorted by name.
 
-    Uses os.scandir directly: Path.glob suppresses listing errors
-    (its selectors swallow OSError and yield nothing), so a directory
-    that exists but cannot be listed would look empty. With
-    ``strict``, a listing failure raises _RegistryScanError instead.
+    Uses os.scandir directly: Path.glob swallows listing errors, so a
+    directory that cannot be listed would look empty. A missing
+    directory is empty; any other failure raises _RegistryScanError.
     """
+    if directory.is_symlink():
+        raise _RegistryScanError(f"unsafe registry directory: {directory}")
     try:
         with os.scandir(directory) as entries:
-            paths = [
+            return sorted(
                 Path(entry.path) for entry in entries if entry.name.endswith(".json")
-            ]
-    except OSError:
-        if strict:
-            raise _RegistryScanError(f"cannot list registry directory: {directory}")
+            )
+    except FileNotFoundError:
         return []
-    return sorted(paths)
-
-
-def _scan_owner_record(
-    directory: Path, target: str, *, strict: bool = False
-) -> dict[str, Any] | None:
-    """Scan one registry directory for *target*'s record.
-
-    With ``strict``, a record file that cannot be read or parsed
-    raises _RegistryScanError instead of being skipped: the file
-    might be the very owner's record, so "not found" would be a
-    guess. Callers that act destructively on a "not found" result
-    must use strict scans; lenient scans only serve lookups where a
-    miss is harmless.
-    """
-    if directory.is_symlink() or not directory.is_dir():
-        if strict and directory.is_symlink():
-            raise _RegistryScanError(f"unsafe registry directory: {directory}")
-        return None
-    paths = _list_record_files(directory, strict=strict)
-    for path in paths:
-        try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
-            if strict:
-                raise _RegistryScanError(f"cannot read registry record: {path}")
-            continue
-        if not isinstance(payload, dict):
-            continue
-        if str(payload.get("scheduler_instance_id") or "").strip() == target:
-            return payload
-    return None
+    except OSError as exc:
+        raise _RegistryScanError(
+            f"cannot list registry directory: {directory}"
+        ) from exc
 
 
 def find_scheduler_owner_record(
     scheduler_instance_id: str,
 ) -> dict[str, Any] | None:
-    """Return the registry record written for one scheduler owner, if any.
+    """Return the record of one scheduler owner, or None if it has none.
 
-    The registry has no index; records are small files, so this scans
-    them. Anything unreadable is skipped: a record that cannot be read
-    cannot confirm anything about its owner. Live records are scanned
-    first; when none matches, the tombstones left by normal exits are
-    scanned, so a cleanly exited owner still has a record.
+    A record that exists but cannot be read or parsed raises
+    _RegistryScanError: callers act destructively on "no record", so a
+    guess is not acceptable.
     """
     target = str(scheduler_instance_id or "").strip()
-    if not target:
+    if not _OWNER_ID_RE.fullmatch(target):
         return None
-    record = _scan_owner_record(get_state_dir() / _REGISTRY_DIRNAME, target)
-    if record is not None:
-        return record
-    return _scan_owner_record(get_state_dir() / _TOMBSTONE_DIRNAME, target)
+    directory = get_state_dir() / _OWNER_DIRNAME
+    if directory.is_symlink():
+        raise _RegistryScanError(f"unsafe registry directory: {directory}")
+    path = directory / f"{target}.json"
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as exc:
+        raise _RegistryScanError(f"cannot read owner record: {path}") from exc
+    if not isinstance(payload, dict) or payload.get("scheduler_instance_id") != target:
+        raise _RegistryScanError(f"invalid owner record: {path}")
+    return payload
+
+
+def list_scheduler_owner_record_ids() -> list[str]:
+    """Scheduler instance ids that have an owner record."""
+    return [path.stem for path in _list_record_files(get_state_dir() / _OWNER_DIRNAME)]
+
+
+def _unidentified_process_may_be_alive() -> bool:
+    """Whether a registered UAG process may run without an owner record.
+
+    UAG versions that predate owner records only write the registry
+    record, and writing the owner record can fail. The timers of such a
+    process name an owner with no evidence, so while one may be running
+    an unrecorded owner must not be treated as gone. The pid and birth
+    time come from the file name, so a damaged record still counts.
+    """
+    identified: set[int] = {os.getpid()}
+    for owner in list_scheduler_owner_record_ids():
+        try:
+            record = find_scheduler_owner_record(owner)
+        except _RegistryScanError:
+            continue
+        if record is not None and process_record_is_alive(record):
+            identified.add(int(record["pid"]))
+    for path in _list_record_files(get_state_dir() / _REGISTRY_DIRNAME):
+        match = _RECORD_NAME_RE.fullmatch(path.name)
+        if match is None or match.group(3) not in _ENTRYPOINTS:
+            continue
+        pid = int(match.group(1))
+        if pid in identified:
+            continue
+        if process_liveness(pid, int(match.group(2)) / 1_000_000) is not False:
+            return True
+    return False
 
 
 def scheduler_owner_confirmed_dead(
@@ -275,107 +322,56 @@ def scheduler_owner_confirmed_dead(
 ) -> bool | None:
     """Death evidence for one scheduler owner: True, False, or None.
 
-    True means confirmed dead: either a tombstone exists (a tombstone
-    is written only on the normal-exit path, and a scheduler instance
-    id is per-process and never reused, so the tombstone itself is
-    the evidence) or a live record's process is confirmed dead.
-    False means a live record exists but death is not confirmed: the
-    process is alive, or it cannot be inspected. None means there is
-    no record and no tombstone — no evidence either way. When a
-    registry directory cannot be fully inspected (a record file is
-    unreadable), _RegistryScanError propagates instead of a guessed
-    answer: the unreadable file might be this owner's record.
+    True: the owner marked its own normal exit, or its process is
+    confirmed gone. False: death is not confirmed -- the process is
+    alive or cannot be inspected, or the owner has no record while a
+    UAG process without an owner record may be running. None: no record,
+    and no running process the owner could be. _RegistryScanError
+    propagates when the evidence cannot be read.
     """
     target = str(scheduler_instance_id or "").strip()
     if not target:
         return None
-    live = _scan_owner_record(get_state_dir() / _REGISTRY_DIRNAME, target, strict=True)
-    if live is not None:
-        return process_record_is_dead(live)
-    tombstone = _scan_owner_record(
-        get_state_dir() / _TOMBSTONE_DIRNAME, target, strict=True
-    )
-    if tombstone is not None:
-        return True
-    return None
+    record = find_scheduler_owner_record(target)
+    if record is not None:
+        return record.get("exited") is True or process_record_is_dead(record)
+    return False if _unidentified_process_may_be_alive() else None
 
 
-def forget_scheduler_owner_records(scheduler_instance_id: str) -> None:
-    """Drop one scheduler owner's live records and tombstones.
-
-    Called once a startup reclaim pass has finished with a confirmed
-    dead owner, so its evidence does not linger or get processed
-    again. Best-effort: anything unreadable or unremovable is left.
-    """
+def forget_scheduler_owner_record(scheduler_instance_id: str) -> None:
+    """Drop one scheduler owner's record. Best-effort."""
     target = str(scheduler_instance_id or "").strip()
-    if not target:
+    directory = get_state_dir() / _OWNER_DIRNAME
+    if not _OWNER_ID_RE.fullmatch(target) or directory.is_symlink():
         return
-    for dirname in (_REGISTRY_DIRNAME, _TOMBSTONE_DIRNAME):
-        directory = get_state_dir() / dirname
-        if directory.is_symlink() or not directory.is_dir():
-            continue
-        for path in _list_record_files(directory):
-            try:
-                payload = json.loads(path.read_text(encoding="utf-8"))
-            except Exception:
-                continue
-            if not isinstance(payload, dict):
-                continue
-            if str(payload.get("scheduler_instance_id") or "").strip() == target:
-                try:
-                    path.unlink(missing_ok=True)
-                except OSError:
-                    pass
+    try:
+        (directory / f"{target}.json").unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def _record_liveness(record: dict[str, Any] | None) -> bool | None:
+    if not isinstance(record, dict):
+        return None
+    return process_liveness(
+        record.get("pid") or 0,
+        record.get("create_time") or 0.0,
+        str(record.get("start_key") or ""),
+    )
 
 
 def process_record_is_alive(record: dict[str, Any] | None) -> bool:
-    """Whether the process a registry record names is still that process.
-
-    The pid alone is not enough: pids are reused. The record's process
-    creation time must also match the live process with that pid, so a
-    new process that recycled the pid does not count as the owner.
-    """
-    if not isinstance(record, dict):
-        return False
-    try:
-        pid = int(record.get("pid") or 0)
-        create_time = float(record.get("create_time") or 0.0)
-    except (TypeError, ValueError):
-        return False
-    if pid <= 0 or create_time <= 0.0:
-        return False
-    try:
-        actual = psutil.Process(pid).create_time()
-    except Exception:
-        return False
-    return abs(actual - create_time) < 0.01
+    """Whether the process a record names is confirmed to be running."""
+    return _record_liveness(record) is True
 
 
 def process_record_is_dead(record: dict[str, Any] | None) -> bool:
-    """Whether the process a registry record names is confirmed dead.
+    """Whether the process a record names is confirmed gone.
 
-    Only two observations confirm death: the pid no longer names a
-    process at all, or a live process with that pid has a different
-    creation time (the pid was recycled). An inspection failure such
-    as AccessDenied confirms nothing — the owner may still be
-    running — so it must never authorize a reclaim or a deletion.
+    An inspection failure confirms nothing, so it never authorizes a
+    reclaim or a deletion.
     """
-    if not isinstance(record, dict):
-        return False
-    try:
-        pid = int(record.get("pid") or 0)
-        create_time = float(record.get("create_time") or 0.0)
-    except (TypeError, ValueError):
-        return False
-    if pid <= 0 or create_time <= 0.0:
-        return False
-    try:
-        actual = psutil.Process(pid).create_time()
-    except psutil.NoSuchProcess:
-        return True
-    except Exception:
-        return False
-    return abs(actual - create_time) >= 0.01
+    return _record_liveness(record) is False
 
 
 @contextmanager
@@ -394,4 +390,4 @@ def tracked_process(entrypoint: str) -> Iterator[None]:
     finally:
         if record is not None:
             # Remove only our own record; its PID + birth time is unique.
-            _remove_record(record)
+            _unregister(entrypoint, record)

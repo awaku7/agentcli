@@ -396,6 +396,53 @@ def print_pending_timer_notice(store: SchedulerStore, instance_id: str) -> list[
     return lines
 
 
+def _log_reclaim_skip(reason: str, error: Exception) -> None:
+    """Record why the startup pass left something untouched."""
+    try:
+        from ..runtime.logging_setup import log_event
+
+        log_event(
+            "scheduler.reclaim_skipped",
+            reason=reason,
+            error_type=type(error).__name__,
+        )
+    except Exception:
+        pass
+
+
+def prune_scheduler_owner_records(store: SchedulerStore | None = None) -> int:
+    """Drop owner records nobody needs; return how many were dropped.
+
+    Every process leaves its owner record behind on exit, so without
+    this each run would add a file forever. A record is needed only
+    while its process may run, or while the store still holds timers or
+    pending events of that owner. Best-effort.
+    """
+    from ..runtime import process_registry
+
+    try:
+        recorded = process_registry.list_scheduler_owner_record_ids()
+        if not recorded:
+            return 0
+        owners = set((store or SchedulerStore()).list_owner_instance_ids())
+    except Exception as exc:
+        _log_reclaim_skip("prune", exc)
+        return 0
+    pruned = 0
+    for recorded_id in recorded:
+        if recorded_id in owners:
+            continue
+        try:
+            if process_registry.scheduler_owner_confirmed_dead(recorded_id) is True:
+                process_registry.forget_scheduler_owner_record(recorded_id)
+                pruned += 1
+        except Exception:
+            # A damaged record of an owner without timers is left alone;
+            # it affects nobody else.
+            continue
+    return pruned
+
+
 def reclaim_orphaned_timers(
     store: SchedulerStore,
     instance_id: str,
@@ -413,17 +460,17 @@ def reclaim_orphaned_timers(
     open; this pass also deletes, so it fails closed instead.
 
     An owner is reclaimed only when the process registry confirms it
-    is dead: a tombstone left by its normal exit, or a record whose
-    pid (checked together with its creation time, so a recycled pid
-    does not count) no longer names a live process. An inspection
-    failure (the recorded process exists but cannot be examined)
-    confirms neither life nor death, so such owners are left
-    untouched. An expired one-shot of a dead owner is discarded, not
-    reclaimed, so it never fires late. Owners with no registry record
-    cannot be confirmed dead; the user
-    accepted deleting their schedules and pending events immediately
-    rather than keeping them for a later reclaim. Live owners are
-    never touched. Within the pass, reclaim runs before deletion.
+    is dead: its owner record is marked as exited, or names a process
+    run that no longer exists. When the evidence cannot be read, or the
+    process cannot be examined, the owner is left untouched. An expired
+    one-shot of a dead owner is discarded, not reclaimed, so it never
+    fires late. Owners with no record cannot be confirmed dead; the
+    user accepted deleting their schedules and pending events
+    immediately rather than keeping them for a later reclaim -- but not
+    while a UAG process without an owner record (an older version) may
+    be running, since the timers could be its own. Live owners are
+    never touched. Within the pass, reclaim runs before deletion, and
+    owner records no longer needed are pruned last.
     """
     owner = str(instance_id or "").strip()
     if not owner:
@@ -450,9 +497,10 @@ def reclaim_orphaned_timers(
     for other in others:
         try:
             confirmed_dead = process_registry.scheduler_owner_confirmed_dead(other)
-        except Exception:
+        except Exception as exc:
             # Evidence that cannot even be read confirms nothing; leave
             # the owner untouched rather than deleting on a guess.
+            _log_reclaim_skip("evidence_unreadable", exc)
             confirmed_dead = False
         if confirmed_dead is None:
             unrecorded.append(other)
@@ -472,10 +520,6 @@ def reclaim_orphaned_timers(
             result = store.reclaim_orphaned_instance(other, owner)
         except Exception:
             continue
-        try:
-            process_registry.forget_scheduler_owner_records(other)
-        except Exception:
-            pass
         moved = int(result.get("schedules", 0) or 0)
         if moved > 0:
             reclaimed.extend(snapshot[:moved])
@@ -484,6 +528,7 @@ def reclaim_orphaned_timers(
             store.delete_orphaned_instance(other)
         except Exception:
             continue
+    prune_scheduler_owner_records(store)
     return reclaimed
 
 

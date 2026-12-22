@@ -7,7 +7,7 @@ incarnation.
 
 from __future__ import annotations
 
-import math
+from functools import lru_cache
 import os
 from pathlib import Path
 import sqlite3
@@ -21,6 +21,7 @@ import psutil
 
 from ..env_utils import env_get
 from ..utils.paths import get_state_dir
+from .process_identity import process_liveness, process_start_key
 
 DEFAULT_POLL_INTERVAL = 0.5
 HEARTBEAT_INTERVAL = 2.0
@@ -44,9 +45,18 @@ def local_messaging_enabled() -> bool:
     return value in {"1", "true", "yes", "on"}
 
 
+@lru_cache(maxsize=4)
+def _process_key(pid: int) -> str:
+    return f"{pid}:{int(psutil.Process(pid).create_time() * 1_000_000)}"
+
+
 def current_process_key() -> str:
-    process = psutil.Process(os.getpid())
-    return f"{process.pid}:{int(process.create_time() * 1_000_000)}"
+    """This process's key, fixed at first use.
+
+    On Linux the reported creation time moves with clock corrections; a
+    recomputed key would no longer name the endpoint registered earlier.
+    """
+    return _process_key(os.getpid())
 
 
 def current_endpoint_id(entrypoint: str = "cli") -> str:
@@ -85,14 +95,8 @@ def local_endpoint_is_active(endpoint_id: str) -> bool:
         return str(endpoint_id) in _ACTIVE_ENDPOINTS
 
 
-def _process_is_alive(pid: int, create_time: float) -> bool:
-    try:
-        process = psutil.Process(int(pid))
-        return process.is_running() and math.isclose(
-            process.create_time(), float(create_time), rel_tol=0.0, abs_tol=0.01
-        )
-    except (psutil.Error, OSError, TypeError, ValueError):
-        return False
+def _process_is_alive(pid: int, create_time: float, start_key: Any = "") -> bool:
+    return process_liveness(pid, create_time, str(start_key or "")) is True
 
 
 def _ensure_private_directory(path: Path) -> None:
@@ -194,6 +198,7 @@ class LocalMessageStore:
                     workdir TEXT NOT NULL DEFAULT '',
                     purpose TEXT NOT NULL DEFAULT '',
                     accepts_requests INTEGER,
+                    start_key TEXT NOT NULL DEFAULT '',
                     enabled_at REAL NOT NULL,
                     heartbeat_at REAL NOT NULL
                 );
@@ -225,6 +230,7 @@ class LocalMessageStore:
                 "project_id",
                 "workdir",
                 "purpose",
+                "start_key",
             ):
                 if column not in existing_columns:
                     connection.execute(
@@ -274,6 +280,9 @@ class LocalMessageStore:
         resolved_create_time = (
             float(process.create_time()) if create_time is None else float(create_time)
         )
+        # An explicit create_time describes a run this call did not observe,
+        # so only the creation time can be compared for it.
+        start_key = process_start_key(resolved_pid) if create_time is None else ""
         now = time.time()
         resolved_process_key = process_key or (
             f"{resolved_pid}:{int(resolved_create_time * 1_000_000)}"
@@ -289,8 +298,8 @@ class LocalMessageStore:
                 INSERT INTO endpoints(
                     endpoint_id, process_key, entrypoint, pid, create_time,
                     principal_id, room_id, project_id, workdir, purpose,
-                    accepts_requests, enabled_at, heartbeat_at
-                ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    accepts_requests, start_key, enabled_at, heartbeat_at
+                ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(endpoint_id) DO UPDATE SET
                     process_key=excluded.process_key,
                     entrypoint=excluded.entrypoint,
@@ -304,6 +313,7 @@ class LocalMessageStore:
                     accepts_requests=COALESCE(
                         excluded.accepts_requests, endpoints.accepts_requests
                     ),
+                    start_key=excluded.start_key,
                     heartbeat_at=excluded.heartbeat_at
                 """,
                 (
@@ -318,6 +328,7 @@ class LocalMessageStore:
                     str(workdir or ""),
                     str(purpose or ""),
                     resolved_accepts_requests,
+                    start_key,
                     now,
                     now,
                 ),
@@ -396,13 +407,15 @@ class LocalMessageStore:
             row = connection.execute(
                 "SELECT endpoint_id, process_key, entrypoint, pid, create_time, "
                 "principal_id, room_id, project_id, workdir, purpose, "
-                "accepts_requests, enabled_at, heartbeat_at "
+                "accepts_requests, start_key, enabled_at, heartbeat_at "
                 "FROM endpoints WHERE endpoint_id=?",
                 (endpoint_id,),
             ).fetchone()
         if row is None or float(row["heartbeat_at"]) < now - ENDPOINT_TTL:
             return None
-        if not _process_is_alive(int(row["pid"]), float(row["create_time"])):
+        if not _process_is_alive(
+            int(row["pid"]), float(row["create_time"]), row["start_key"]
+        ):
             return None
         return dict(row)
 
@@ -461,7 +474,7 @@ class LocalMessageStore:
             rows = connection.execute(
                 "SELECT endpoint_id, process_key, entrypoint, pid, create_time, "
                 "principal_id, room_id, project_id, workdir, purpose, "
-                "accepts_requests, enabled_at, heartbeat_at "
+                "accepts_requests, start_key, enabled_at, heartbeat_at "
                 "FROM endpoints WHERE " + " AND ".join(filters) + " "
                 "ORDER BY enabled_at, endpoint_id",
                 params,
@@ -473,7 +486,9 @@ class LocalMessageStore:
             endpoint_id = str(row["endpoint_id"])
             if endpoint_id == exclude_endpoint_id:
                 continue
-            if not _process_is_alive(int(row["pid"]), float(row["create_time"])):
+            if not _process_is_alive(
+                int(row["pid"]), float(row["create_time"]), row["start_key"]
+            ):
                 stale.append(endpoint_id)
                 continue
             peers.append(dict(row))
@@ -517,7 +532,7 @@ class LocalMessageStore:
             for endpoint_id in (sender_endpoint_id, recipient_endpoint_id):
                 row = connection.execute(
                     "SELECT pid, create_time, heartbeat_at, principal_id, room_id, project_id, "
-                    "entrypoint, accepts_requests "
+                    "entrypoint, accepts_requests, start_key "
                     "FROM endpoints "
                     "WHERE endpoint_id=?",
                     (endpoint_id,),
@@ -525,7 +540,9 @@ class LocalMessageStore:
                 if (
                     row is None
                     or float(row["heartbeat_at"]) < now - ENDPOINT_TTL
-                    or not _process_is_alive(int(row["pid"]), float(row["create_time"]))
+                    or not _process_is_alive(
+                        int(row["pid"]), float(row["create_time"]), row["start_key"]
+                    )
                 ):
                     connection.rollback()
                     raise ValueError(f"endpoint is not active: {endpoint_id}")
