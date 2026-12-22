@@ -111,12 +111,19 @@ owner未設定のscheduleをclaimした場合は、claimしたinstanceをrun met
 process再起動では新しい`instance_id`が発行されるため、旧instanceのschedule/eventを自動的に新instanceへ移してはいけない。
 現在は明示的な`reclaim_orphaned_instance(previous_instance_id, new_instance_id)`で、旧ownerの有効scheduleとpending outboxを同じtransaction内で新ownerへ移せる。
 
-このreclaimは **自動実行しない**。callerは以下を再検証してから実行する必要がある。
+このreclaimは原則として **自動実行しない**。callerは以下を再検証してから実行する必要がある。
 
 - `session_id` が現在も有効か
 - 保存時と現在のprincipal / project / room境界が整合するか
 - authentication configurationが失効・変更されていないか
 - operatorが旧instanceの停止を確認しているか
+
+例外はローカル入口（CLI / GUI）のスケジューラ起動時だけである。この起動パスは認証境界を持たない単一ユーザーの対話セッションであり、再検証を次の2点に絞って自動実行する（`service.reclaim_orphaned_timers`）。
+
+- ローカルidentityのturnであること（`current_turn_is_local()` の柵。満たさなければ移すことも消すこともしない）
+- 旧ownerの死亡がprocess registryで確認できること。registry記録はスケジューラの`instance_id`を持ち、記録のpidとプロセス生成時刻が実プロセスと一致しなければ死亡とみなす（pidの使い回しでは生存と誤認しない）
+
+この起動パスでは、期限切れのone-shotは引き継がずに破棄する（遅れて発火させない）。registry記録が無いownerは死亡を確認できないため引き継がず、そのscheduleとpending eventは起動時に削除する（猶予期間は置かない。共有ストアを使う兄弟プロセスのタイマーを消しうる危険は、ユーザーが明示的に受け入れた）。生きているownerには一切触れない。同じ起動パス内では、削除より先にreclaimを走らせる。引き継いだ場合は件数と一覧を起動時に表示する。
 
 pending eventをreclaimした場合、payloadの`owner_instance_id`を新ownerへ更新し、`reclaimed_from_instance_id`へ旧ownerを残す。
 
@@ -128,7 +135,7 @@ pending eventをreclaimした場合、payloadの`owner_instance_id`を新owner�
 1. 不一致、失効、設定変更、存在しないsessionの場合はfail-closedとし、LLM/tool実行を行わず監査結果だけを残す。
 1. `session_id` の文字列だけでユーザーや権限を復元しない。必ずSession Storeのbindingを再解決する。
 
-現行のoutbox/reclaim APIはこの再検証を自動実行しないため、認証付きmulti-user環境で自動reclaimへ進む前にidentity-bound reclaim serviceを追加する。
+上記の自動実行はローカル入口の起動パスに限る。認証付きmulti-user環境で自動reclaimへ進む前に、引き続きidentity-bound reclaim serviceを追加する必要がある。
 
 ## 再起動と孤児タイマー
 
@@ -136,6 +143,7 @@ pending eventをreclaimした場合、payloadの`owner_instance_id`を新owner�
 
 - デフォルト: orphaned timer / pending eventを旧ownerに束縛したまま停止状態にする。
 - 明示reclaim時のみ: session / authentication境界を再検証したうえで新ownerへ移す。
+- ローカル入口（CLI / GUI）のスケジューラ起動時のみ: 上記の絞った再検証（ローカルの柵＋registryによる死亡確認）を満たす旧ownerを自動で引き継ぐ。期限切れone-shotは破棄し、registry記録が無いownerは引き継がずに削除する。
 - schedule確定前にcrashした場合はschedule側をreclaimする。
 - schedule確定後、consumer ACK前にcrashした場合はpending outbox側をreclaimする。
 
@@ -168,6 +176,7 @@ pending eventをreclaimした場合、payloadの`owner_instance_id`を新owner�
 - 同一runのnotice配信失敗時に後続execution eventが追い越さない。
 - pending eventを別instanceが自動claimしない。
 - 明示reclaimでschedule確定前／outbox生成後の双方を新instanceへ引き継げる。
+- 起動時reclaim配線: 死亡確認できたownerのschedule / pending eventが新instanceへ移り、生きているownerは不変、registry記録が無いownerは削除され、期限切れone-shotは引き継がれず破棄される（`tests/test_scheduler_reclaim_wiring.py`）。
 - schedule claimを失ったtransactionではoutbox rowも作られない。
 
 継続検証:

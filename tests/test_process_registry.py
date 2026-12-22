@@ -21,6 +21,7 @@ def test_tracks_and_cleans_process(tmp_path, monkeypatch):
         assert record == {
             "version": 1,
             "instance_id": _UUID,
+            "scheduler_instance_id": registry._scheduler_instance_id(),
             "entrypoint": "cli",
             "pid": os.getpid(),
             "create_time": registry.psutil.Process(os.getpid()).create_time(),

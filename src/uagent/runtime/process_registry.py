@@ -11,7 +11,7 @@ import json
 import os
 from pathlib import Path
 import secrets
-from typing import Iterator
+from typing import Any, Iterator
 
 import psutil
 
@@ -94,6 +94,23 @@ def activate_tracking(entrypoint: str) -> None:
         pass
 
 
+def _scheduler_instance_id() -> str:
+    """Scheduler owner id for this process, or "" when unavailable.
+
+    The scheduler instance id is what persisted timers name as their
+    owner, so the registry record must carry it for a later process to
+    confirm whether that owner is still alive. Registration stays
+    best-effort: a missing scheduler id only means this process's
+    timers cannot be reclaimed after it dies.
+    """
+    try:
+        from ..scheduler.identity import scheduler_instance_id
+
+        return str(scheduler_instance_id() or "")
+    except Exception:
+        return ""
+
+
 def _register(entrypoint: str) -> Path:
     if entrypoint not in _ENTRYPOINTS:
         raise ValueError("invalid UAG entrypoint")
@@ -114,6 +131,7 @@ def _register(entrypoint: str) -> Path:
     payload = {
         "version": 1,
         "instance_id": identity,
+        "scheduler_instance_id": _scheduler_instance_id(),
         "entrypoint": entrypoint,
         "pid": pid,
         "create_time": start,
@@ -133,6 +151,60 @@ def _register(entrypoint: str) -> Path:
     finally:
         pending.unlink(missing_ok=True)
     return target
+
+
+def find_scheduler_owner_record(
+    scheduler_instance_id: str,
+) -> dict[str, Any] | None:
+    """Return the registry record written for one scheduler owner, if any.
+
+    The registry has no index; records are small files, so this scans
+    them. Anything unreadable is skipped: a record that cannot be read
+    cannot confirm anything about its owner.
+    """
+    target = str(scheduler_instance_id or "").strip()
+    if not target:
+        return None
+    directory = get_state_dir() / "process_registry"
+    if directory.is_symlink() or not directory.is_dir():
+        return None
+    try:
+        paths = sorted(directory.glob("*.json"))
+    except OSError:
+        return None
+    for path in paths:
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(payload, dict):
+            continue
+        if str(payload.get("scheduler_instance_id") or "").strip() == target:
+            return payload
+    return None
+
+
+def process_record_is_alive(record: dict[str, Any] | None) -> bool:
+    """Whether the process a registry record names is still that process.
+
+    The pid alone is not enough: pids are reused. The record's process
+    creation time must also match the live process with that pid, so a
+    new process that recycled the pid does not count as the owner.
+    """
+    if not isinstance(record, dict):
+        return False
+    try:
+        pid = int(record.get("pid") or 0)
+        create_time = float(record.get("create_time") or 0.0)
+    except (TypeError, ValueError):
+        return False
+    if pid <= 0 or create_time <= 0.0:
+        return False
+    try:
+        actual = psutil.Process(pid).create_time()
+    except Exception:
+        return False
+    return abs(actual - create_time) < 0.01
 
 
 @contextmanager

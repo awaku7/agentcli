@@ -15,6 +15,9 @@ from .service import (
     pending_owned_timers,
     pending_timer_notice_lines,
     print_pending_timer_notice,
+    print_reclaimed_timer_notice,
+    reclaim_orphaned_timers,
+    reclaimed_timer_notice_lines,
     start_background_scheduler,
     stop_background_scheduler,
 )
@@ -49,4 +52,7 @@ __all__ = [
     "pending_owned_timers",
     "pending_timer_notice_lines",
     "print_pending_timer_notice",
+    "reclaim_orphaned_timers",
+    "reclaimed_timer_notice_lines",
+    "print_reclaimed_timer_notice",
 ]
