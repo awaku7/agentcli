@@ -3399,7 +3399,9 @@ def build_app(
             raw = await request.body()
             try:
                 payload = json.loads(raw) if raw.strip() else {}
-            except ValueError:
+            except (ValueError, RecursionError):
+                # RecursionError: an extremely deeply nested body is
+                # malformed for this endpoint, like unparseable JSON.
                 payload = None
             if not isinstance(payload, dict):
                 raise A2AHttpError(
@@ -3469,7 +3471,9 @@ def build_app(
             raw = await request.body()
             try:
                 payload = json.loads(raw) if raw.strip() else None
-            except ValueError:
+            except (ValueError, RecursionError):
+                # RecursionError: an extremely deeply nested body is
+                # malformed for this endpoint, like unparseable JSON.
                 payload = None
             if not isinstance(payload, dict):
                 raise A2AHttpError(

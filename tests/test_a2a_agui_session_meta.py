@@ -228,6 +228,29 @@ def test_title_route_rejects_a_malformed_body(monkeypatch, body):
     assert response.json()["error"]["status"] == "INVALID_ARGUMENT"
 
 
+def test_title_route_rejects_a_deeply_nested_body(monkeypatch):
+    # json.loads raises RecursionError (not ValueError) on an extremely
+    # deeply nested body; that is a malformed body here, so the answer
+    # is the endpoint's usual 400, not a 500.
+    monkeypatch.setenv("UAGENT_A2A_AGUI_ENABLED", "1")
+    monkeypatch.setattr(server, "require_bearer_auth", _allow_auth)
+    store = InMemoryTaskStore()
+    store.create(_task("t1", "A"))
+    monkeypatch.setattr(server, "_build_task_store", lambda: store)
+    app = server.build_app(credential_store=object(), sandbox_required=False)
+    client = TestClient(app, raise_server_exceptions=False)
+
+    body = '{"title": ' + "[" * 20000 + "]" * 20000 + "}"
+    response = client.post(
+        "/agui/sessions/A/title",
+        content=body,
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["status"] == "INVALID_ARGUMENT"
+
+
 def test_title_route_accepts_the_maximum_length(monkeypatch):
     store = InMemoryTaskStore()
     store.create(_task("t1", "A"))

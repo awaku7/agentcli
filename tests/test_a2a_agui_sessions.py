@@ -432,6 +432,30 @@ def test_fork_rejects_a_body_that_is_not_an_object(monkeypatch, body) -> None:
     assert response.status_code == 400
 
 
+def test_fork_rejects_a_deeply_nested_body(monkeypatch) -> None:
+    # json.loads raises RecursionError (not ValueError) on an extremely
+    # deeply nested body; that is a malformed body here, so the answer
+    # is the endpoint's usual 400, not a 500.
+    monkeypatch.setenv("UAGENT_A2A_AGUI_ENABLED", "1")
+    monkeypatch.setattr(server, "require_bearer_auth", _allow_auth)
+    store = _store(_task("t", "S", created=1))
+    monkeypatch.setattr(server, "_build_task_store", lambda: store)
+    app = server.build_app(credential_store=object(), sandbox_required=False)
+    client = TestClient(app, raise_server_exceptions=False)
+
+    body = '{"throughTurn": ' + "[" * 20000 + "]" * 20000 + "}"
+    response = client.post(
+        "/agui/sessions/S/fork",
+        content=body,
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["status"] == "INVALID_ARGUMENT"
+    # Nothing was written.
+    assert len(client.get("/agui/sessions").json()["sessions"]) == 1
+
+
 def test_fork_unknown_thread_is_404(monkeypatch) -> None:
     client = _serve(monkeypatch, _store(_task("t", "S", created=1)))
 
