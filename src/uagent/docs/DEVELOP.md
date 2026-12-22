@@ -1033,11 +1033,16 @@ By default (`UAGENT_SHOW_TOOL_RESULTS=2`), a localized action line is printed
 to stdout before tool execution. Tools with a `TOOL_DESCRIBER` supply the line;
 other tools use a short generic summary of the action and main target. Free-form
 payloads are represented by size, and secrets are masked. On the CLI the mode-2
-display is a tree: when a describer supplied the action line, a content tier
-under it lists the important arguments (the same masked, size-bounded summary
-the generic sentence uses), and the bounded result summary follows as the third
+display is a tree: a content tier under the action line shows the arguments
+with their contents, and the bounded result summary follows as the third
 tier — nested under its call when that call's trace was the last one printed,
 otherwise as a standalone line naming the tool (the parallel-batch shape).
+In the content tier (CLI and Web), a patch is shown as a coloured diff of up to
+200 lines and any other long argument with its first 20 lines, followed by the
+number of lines left out. Secrets are masked. Environment variables, headers,
+keys, encoded data, login codes and the text given to the `secrets` tool are
+shown by size only. The action sentence itself, which also goes to remote
+progress feeds, never carries contents.
 Mode `0` restores the classic `[TOOL] 2025-... name=<tool> args=<masked-json>`
 trace; mode `1` adds a bounded result summary after execution.
 

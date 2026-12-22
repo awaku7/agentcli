@@ -9,8 +9,8 @@
 * ``2`` (default): a localized pre-execution action replaces the
   ``name=/args=`` trace body. Tools with a ``TOOL_DESCRIBER`` supply the
   action; other tools use the generic summary. On the CLI the display is
-  a tree: when a describer supplied the action, a content tier under it
-  lists the important arguments, and the result follows as the third
+  a tree: a content tier under the action shows the arguments with
+  their contents, and the result follows as the third
   tier (nested under its call, or naming the tool when other traces
   intervened, as with parallel batches).
 
@@ -86,8 +86,8 @@ def tool_args_full_enabled() -> bool:
 
     Opt-in via ``UAGENT_TOOL_ARGS=full``; values stay secret-masked,
     only the length bounds are lifted. Python source passed to ``python_exec``
-    is shown by default in the tool trace; other free-form values remain
-    bounded unless this option is enabled.
+    is shown by default in the tool trace; other long values show their
+    first lines unless this option is enabled.
     """
 
     raw = str(env_get("UAGENT_TOOL_ARGS", "") or "").strip().lower()

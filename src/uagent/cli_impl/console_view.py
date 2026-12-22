@@ -705,9 +705,9 @@ def _kind_style(kind: str) -> str:
         return ""
     if kind == "reasoning":
         return "ansibrightblack"
-    if kind == "tool_success":
+    if kind in {"tool_success", "tool_diff_add"}:
         return "ansigreen"
-    if kind == "tool_failure":
+    if kind in {"tool_failure", "tool_diff_del"}:
         return "ansired"
     if kind == "tool_warning":
         return "ansiyellow"

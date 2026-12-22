@@ -110,6 +110,8 @@ SEGMENT_KINDS = (
     "tool",
     "tool_success",
     "tool_failure",
+    "tool_diff_add",
+    "tool_diff_del",
     "user",
     "output",
     "debug",

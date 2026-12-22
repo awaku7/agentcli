@@ -12,11 +12,13 @@ import time
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime
+from itertools import groupby
 from pathlib import Path
 from threading import Lock
 from typing import Any, Iterator
 
 from ..runtime.spinner import stop_quietly as _spinner_stop_quietly
+from ..utils.secret_mask import SECRET_MASK as _SECRET_MASK
 from ..utils.secret_mask import mask_args as _mask_args
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
@@ -583,6 +585,166 @@ def _generic_action_details(
     return details
 
 
+# Lines shown of one long argument; UAGENT_TOOL_ARGS=full lifts both.
+_ARGUMENT_MAX_LINES = 20
+_PATCH_MAX_LINES = 200
+_INLINE_ARGUMENT_CHARS = 80
+
+_ELIDED_DETAIL_RE = re.compile(
+    r"=(?:<(?:\d+ (?:chars|items|fields|steps)|provided)>.*|.*\.\.\.\"|.*\(\+\d+ more\))$",
+    re.DOTALL,
+)
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+_PRIVATE_KEY_RE = re.compile(
+    r"-----BEGIN [^-\r\n]*PRIVATE KEY-----.*?(?:-----END [^-\r\n]*PRIVATE KEY-----|\Z)",
+    re.DOTALL,
+)
+
+
+# Credentials whose argument name does not say so to mask_args: environment
+# and header values, keys and one-time codes, and what the secrets tool gets.
+_HIDDEN_ARGUMENT_RE = re.compile(
+    r"^(?:env|environment|environ|(?:\w+_)?headers?|(?:\w+_)?(?:nsec|otp|pin|passphrase|"
+    r"mnemonic|b64|base64))$",
+    re.IGNORECASE,
+)
+_HIDDEN_ARGUMENTS = frozenset({("secrets", "text")})
+_KNOWN_TOKEN_RE = re.compile(
+    r"\b(?:nsec1[a-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
+    r"AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|"
+    r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*)"
+)
+
+
+def _mask_known_tokens(text: str) -> str:
+    text = _PRIVATE_KEY_RE.sub(_SECRET_MASK, text)
+    return _KNOWN_TOKEN_RE.sub(_SECRET_MASK, text)
+
+
+def _is_opaque_value(key: str, text: str) -> bool:
+    """A login code, encoded file or the like: nothing a person can read."""
+    single_token = text.isascii() and not re.search(r"\s", text.strip())
+    return single_token and (
+        key.lower() == "code" or len(text) > _INLINE_ARGUMENT_CHARS
+    )
+
+
+def _bound_argument_line(line: str, *, diff: bool, max_chars: int) -> str:
+    """Mask and bound one line, keeping its indentation."""
+    from ..utils.secret_mask import _mask_inline_secrets
+
+    line = line.expandtabs(4).rstrip()
+    marker = ""
+    if diff and line[:1] in {"+", "-", " "}:
+        # Some mask patterns look at the start of a line.
+        marker, line = line[0], line[1:]
+    return (marker + _mask_inline_secrets(line))[:max_chars]
+
+
+def _argument_lines(key: str, value: Any, *, full: bool) -> list[tuple[str, str]]:
+    """Display an already masked argument as ``(kind, line)`` pairs.
+
+    Short values stay on one ``key=value`` line; others become a ``key:``
+    header with indented lines. Empty when only the size should be shown.
+    """
+    diff = key == "patch_text"
+    if isinstance(value, str):
+        text = _mask_known_tokens(value.replace("\r\n", "\n"))
+        text = _CONTROL_CHARS_RE.sub("", _ANSI_ESCAPE_RE.sub("", text))
+        if not full and _is_opaque_value(key, text):
+            return []
+        if not diff:
+            text = _sanitize_urls_in_text(text)
+        inline = json.dumps(text, ensure_ascii=False)
+    else:
+        safe = _sanitize_urls_deep(value)
+        inline = _mask_known_tokens(
+            json.dumps(safe, ensure_ascii=False, separators=(",", ":"))
+        )
+        text = _mask_known_tokens(json.dumps(safe, ensure_ascii=False, indent=2))
+    if "\n" not in text.strip() or not isinstance(value, str):
+        if len(inline) <= _INLINE_ARGUMENT_CHARS:
+            return [("tool", f"{key}={inline}")]
+
+    lines = text.strip("\n").splitlines()
+    limit = _PATCH_MAX_LINES if diff else _ARGUMENT_MAX_LINES
+    hidden = 0 if full else max(0, len(lines) - limit)
+    if hidden:
+        lines = lines[:limit]
+    result = [("tool", f"{key}:")]
+    for line in lines:
+        kind = "tool"
+        if diff and line.startswith("+") and not line.startswith("+++ "):
+            kind = "tool_diff_add"
+        elif diff and line.startswith("-") and not line.startswith("--- "):
+            kind = "tool_diff_del"
+        shown = _bound_argument_line(
+            line, diff=diff, max_chars=100_000 if full else 400
+        )
+        result.append((kind, "    " + shown))
+    if hidden:
+        more = _(
+            "trace.more_lines", default="… %(count)s more lines", count=str(hidden)
+        )
+        result.append(("tool", "    " + str(more)))
+    return result
+
+
+def _hides_argument(name: str, key: str) -> bool:
+    return (name, key) in _HIDDEN_ARGUMENTS or bool(_HIDDEN_ARGUMENT_RE.match(key))
+
+
+def _argument_tier(
+    name: str, args: dict[str, Any], details: list[str]
+) -> list[tuple[str, str]]:
+    """The argument lines under the local action line.
+
+    Unlike ``details``, which also feeds one-line and remote displays, this
+    shows the contents of long arguments and every text argument.
+    """
+    from ..runtime.tool_result_display import tool_args_full_enabled
+
+    full = tool_args_full_enabled()
+    values = _mask_args(args or {}, truncate=False)
+    if not isinstance(values, dict):
+        values = {}
+    result: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for detail in details:
+        key = detail.split("=", 1)[0]
+        seen.add(key)
+        value = values.get(key)
+        lines: list[tuple[str, str]] = []
+        if name == "python_exec" and key == "code":
+            pass  # shown as highlighted source by the caller
+        elif full:
+            # Already whole; only text of several lines reads better as a block.
+            if isinstance(value, str) and "\n" in value.strip():
+                lines = _argument_lines(key, value, full=True)
+        elif (
+            _ELIDED_DETAIL_RE.search(detail)
+            and value is not None
+            and not _hides_argument(name, key)
+        ):
+            lines = _argument_lines(key, value, full=False)
+        result.extend(lines or [("tool", detail)])
+    for raw_key, value in values.items():
+        key = str(raw_key)
+        if (
+            key in seen
+            or not value
+            or value == _SECRET_MASK
+            or not isinstance(value, (str, list, dict))
+        ):
+            continue
+        lines = []
+        if not _hides_argument(name, key):
+            lines = _argument_lines(key, value, full=full)
+        unit = "chars" if isinstance(value, str) else "items"
+        result.extend(lines or [("tool", f"{key}=<{len(value)} {unit}>")])
+    return result
+
+
 def _generic_tool_action(name: str, args: dict[str, Any]) -> str:
     """Build an i18n-aware action summary for tools without a describer.
 
@@ -786,7 +948,13 @@ def _emit_trace_line(line: str, kind: str = "tool") -> None:
     except Exception:
         pass
     if view is None:
-        ansi_codes = {"tool_success": "32", "tool_failure": "31", "tool_warning": "33"}
+        ansi_codes = {
+            "tool_success": "32",
+            "tool_failure": "31",
+            "tool_warning": "33",
+            "tool_diff_add": "32",
+            "tool_diff_del": "31",
+        }
         if kind in ansi_codes:
             try:
                 from ..reasoning_display import _reasoning_ansi_enabled
@@ -1076,6 +1244,18 @@ def _emit_tool_trace(
         if localized and "\n" in body:
             body, *extra_lines = body.split("\n")
         warning_lines = _tool_warning_lines(name, args) if localized else []
+        details = _generic_action_details(name, args)
+        tier: list[tuple[str, str]] = []
+        try:
+            from ..runtime.tool_result_display import tool_result_display_mode
+
+            if tool_result_display_mode() >= 2:
+                tier = _argument_tier(name, args, details)
+                if not localized:
+                    # The generic sentence already carries the short ones.
+                    tier = [item for item in tier if item[1] not in body]
+        except Exception:
+            tier = [("tool", detail) for detail in details] if localized else []
 
         # Legacy displays include a full timestamp only when requested.
         try:
@@ -1129,42 +1309,22 @@ def _emit_tool_trace(
                         from ..runtime.tool_result_display import (
                             bound_display_lines,
                             bound_display_text,
-                            tool_args_full_enabled,
                         )
 
                         sink = getattr(get_callbacks(), "tool_trace", None)
                         if sink is not None:
+                            shown = [line.removeprefix("    ") for _kind, line in tier]
+                            if name == "python_exec":
+                                shown = _python_exec_details_for_display(shown, args)
                             if localized:
-                                details = _generic_action_details(name, args)
-                                if name == "python_exec":
-                                    details = _python_exec_details_for_display(
-                                        details, args
-                                    )
-                                tier_lines = [
-                                    body,
-                                    *warning_lines,
-                                    *extra_lines,
-                                    *details,
-                                ]
-                                if tool_args_full_enabled() or name == "python_exec":
-                                    # Full mode: masking still applies,
-                                    # the per-line length bound does not,
-                                    # matching the CLI content tier. Python
-                                    # source is shown by default.
-                                    sink(
-                                        name,
-                                        bound_display_lines(
-                                            "\n".join(tier_lines),
-                                            max_chars=100_000,
-                                        ),
-                                    )
-                                else:
-                                    sink(
-                                        name,
-                                        bound_display_lines("\n".join(tier_lines)),
-                                    )
+                                head = bound_display_lines(
+                                    "\n".join([body, *warning_lines, *extra_lines])
+                                )
                             else:
-                                sink(name, bound_display_text(body))
+                                head = bound_display_text(body)
+                            # The tier is masked and bounded already, and
+                            # keeps its indentation.
+                            sink(name, "\n".join([head, *shown]))
                     except Exception:
                         pass
                     return
@@ -1199,27 +1359,30 @@ def _emit_tool_trace(
                             _emit_trace_line("└ " + warning, "tool_warning")
                         for extra in extra_lines:
                             _emit_trace_line("└ " + extra)
-                        # Content tier: the important arguments, one per
-                        # line under the describer's action sentence.
-                        # Tools without a describer already carry them
-                        # in the sentence.
-                        details = _generic_action_details(name, args)
-                        full_python_code = None
-                        if name == "python_exec":
-                            full_python_code = _python_exec_code_for_display(args)
-                        for detail in details:
-                            if full_python_code is not None and detail.startswith(
+                    # Content tier: the arguments under the action line.
+                    full_python_code = None
+                    if name == "python_exec":
+                        full_python_code = _python_exec_code_for_display(args)
+                    for kind, group in groupby(
+                        tier, key=lambda item: (item[0], item[1].startswith("    "))
+                    ):
+                        lines = [line for _kind, line in group]
+                        if kind[1]:
+                            _emit_trace_line("\n".join(lines), kind[0])
+                            continue
+                        for line in lines:
+                            if full_python_code is not None and line.startswith(
                                 "code="
                             ):
                                 _emit_trace_line("└ code:")
                                 code_lines = full_python_code.splitlines()
                                 if code_lines:
                                     display_code = "\n".join(
-                                        "    " + line for line in code_lines
+                                        "    " + code for code in code_lines
                                     )
                                     _emit_trace_line(display_code, "tool_code")
                             else:
-                                _emit_trace_line("└ " + detail)
+                                _emit_trace_line("└ " + line)
                     # With the console view rendering the document, the
                     # result line can later be inserted back under this
                     # block; bookmark where the block ends. Plain print

@@ -1,0 +1,149 @@
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+
+from uagent import core
+from uagent import tools as tools_pkg
+from uagent.tools import _trace
+
+PATCH = "\n".join(
+    [
+        "--- a/src/x.py",
+        "+++ b/src/x.py",
+        "@@ -1,2 +1,3 @@",
+        " def f():",
+        "-    return 1",
+        '+    token = "abc123secret"',
+        "+    return 2",
+        "",
+    ]
+)
+
+
+@pytest.fixture
+def shown(monkeypatch):
+    monkeypatch.setenv("UAGENT_SHOW_TOOL_RESULTS", "2")
+    monkeypatch.delenv("UAGENT_TOOL_ARGS", raising=False)
+    monkeypatch.setattr(core, "_is_web", False, raising=False)
+    monkeypatch.setattr(core, "IS_GUI", False, raising=False)
+    monkeypatch.setattr(_trace, "_spinner_stop_quietly", lambda: None)
+    monkeypatch.setattr(_trace, "_PENDING_TRACES", [])
+    lines: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        _trace,
+        "_emit_trace_line",
+        lambda text, kind="tool": lines.extend(
+            (kind, line) for line in text.split("\n")
+        ),
+    )
+    monkeypatch.setitem(
+        tools_pkg._TOOL_DESCRIBERS, "apply_patch", lambda _args: "Applying the patch."
+    )
+    return lines
+
+
+def test_patch_is_shown_as_a_diff_with_secrets_masked(shown):
+    tools_pkg._emit_tool_trace("apply_patch", {"patch_text": PATCH})
+    assert ("tool", "    --- a/src/x.py") in shown
+    assert ("tool", "    +++ b/src/x.py") in shown
+    assert ("tool", "     def f():") in shown
+    assert ("tool_diff_del", "    -    return 1") in shown
+    assert ("tool_diff_add", "    +    return 2") in shown
+    assert "abc123secret" not in str(shown)
+
+
+def test_authorization_header_and_private_key_in_a_patch_are_masked(shown):
+    patch = (
+        "--- a/x\n+++ b/x\n@@ -0,0 +1,4 @@\n"
+        "+Authorization: abcdef1234567890abcdef1234567890\n"
+        "+-----BEGIN RSA PRIVATE KEY-----\n+MIIEabc\n+-----END RSA PRIVATE KEY-----\n"
+    )
+    tools_pkg._emit_tool_trace("apply_patch", {"patch_text": patch})
+    assert "abcdef1234567890" not in str(shown)
+    assert "MIIEabc" not in str(shown)
+
+
+def test_tool_without_a_describer_shows_all_its_text_arguments(shown):
+    tools_pkg._emit_tool_trace(
+        "finish_skill_probe",
+        {"message": "Found it.\nThree results.", "skill": "review"},
+    )
+    lines = [line for _kind, line in shown]
+    assert lines[1:] == [
+        "└ message:",
+        "    Found it.",
+        "    Three results.",
+        '└ skill="review"',
+    ]
+
+
+def test_long_arguments_are_cut_and_the_rest_is_counted(shown, monkeypatch):
+    content = "\n".join(f"line {i}" for i in range(50))
+    tools_pkg._emit_tool_trace("probe", {"content": content})
+    text = "\n".join(line for _kind, line in shown)
+    assert "    line 19" in text and "line 20" not in text
+    assert "30" in shown[-1][1]
+
+    shown.clear()
+    monkeypatch.setenv("UAGENT_TOOL_ARGS", "full")
+    tools_pkg._emit_tool_trace("probe", {"content": content})
+    assert ("tool", "    line 49") in shown
+
+
+def test_unreadable_and_secret_values_stay_hidden(shown):
+    tools_pkg._emit_tool_trace(
+        "probe",
+        {
+            "code": "4/0AbCdEf",
+            "data": "QUJD" * 100,
+            "api_key": "k-123",
+            "env": {"GITHUB_PAT": "pat-value"},
+            "headers": {"X-Custom": "header-value"},
+            "nostr_nsec": "nsec-value",
+            "note": "use ghp_" + "a1" * 15,
+            "message": "\x1b[2Jhello\x07 world",
+        },
+    )
+    text = str(shown)
+    assert "4/0AbCdEf" not in text
+    assert "QUJDQUJD" not in text
+    assert "k-123" not in text
+    for hidden in ("pat-value", "header-value", "nsec-value", "ghp_a1"):
+        assert hidden not in text
+    assert "hello world" in text and "\\x1b" not in text and "\\x07" not in text
+
+
+def test_remote_progress_text_does_not_carry_contents(shown):
+    sentence = _trace.tool_action_sentence("probe", {"message": "private memo"})
+    assert "private memo" not in sentence
+
+
+def test_web_receives_the_patch_with_its_indentation(shown, monkeypatch):
+    received: list[str] = []
+    monkeypatch.setattr(core, "_is_web", True, raising=False)
+    monkeypatch.setattr(
+        _trace,
+        "get_callbacks",
+        lambda: SimpleNamespace(tool_trace=lambda _name, text: received.append(text)),
+    )
+    tools_pkg._emit_tool_trace("apply_patch", {"patch_text": PATCH})
+    assert "\n-    return 1\n" in received[0]
+
+
+def test_diff_lines_have_their_own_colours(monkeypatch):
+    from uagent.cli_impl.console_view import _kind_style
+
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.delenv("UAGENT_NO_COLOR", raising=False)
+    assert _kind_style("tool_diff_add") == "ansigreen"
+    assert _kind_style("tool_diff_del") == "ansired"
+
+
+def test_plain_text_given_to_the_secrets_tool_is_not_shown(shown):
+    from uagent.tools import secrets_tool
+
+    name = secrets_tool.TOOL_SPEC["function"]["name"]
+    tools_pkg._emit_tool_trace(name, {"action": "encrypt", "text": "plain words"})
+    assert "plain words" not in str(shown)
