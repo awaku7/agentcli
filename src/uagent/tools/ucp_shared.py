@@ -253,7 +253,7 @@ def _ap2_check_mandate_constraints(
                 for entry in allowed
                 if isinstance(entry, dict) and entry.get("website")
             }
-            if allowed_urls and merchant_url.rstrip("/") not in allowed_urls:
+            if merchant_url.rstrip("/") not in allowed_urls:
                 return {
                     "status": "error",
                     "code": "merchant_not_allowed",

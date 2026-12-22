@@ -1650,6 +1650,25 @@ def test_ap2_execute_token_rejects_merchant_not_allowed():
     assert result["code"] == "merchant_not_allowed"
 
 
+def test_ap2_execute_token_rejects_empty_merchant_allowlist():
+    mandate = ucp_shared.ap2_create_payment_mandate(
+        merchant_name="Shop A",
+        merchant_url="https://shop-a.example",
+        max_amount=10000,
+        currency="USD",
+        constraints=[{"type": "payment.allowed_merchants", "allowed": []}],
+    )
+    result = ucp_shared.ap2_execute_token(
+        mandate["signed_jwt"],
+        "chk_1",
+        5000,
+        "USD",
+        merchant_url="https://shop-a.example",
+    )
+    assert result["status"] == "error"
+    assert result["code"] == "merchant_not_allowed"
+
+
 def test_ap2_execute_token_within_mandate_constraints():
     result = ucp_shared.ap2_execute_token(
         _make_ap2_mandate_jwt(),
