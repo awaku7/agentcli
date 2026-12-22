@@ -518,6 +518,53 @@ def test_mgmt_load_unload_cycle_detected_with_rotating_arg_shapes() -> None:
     assert period == 2
 
 
+def test_batched_loads_sharing_only_first_target_are_not_a_cycle() -> None:
+    # Batched loads that share only their first target load different tool
+    # sets each time: the fingerprint must cover every batch target, or
+    # these six rounds collapse into a repeating load/unload cycle.
+    history: deque = deque(maxlen=12)
+    batches = (
+        ["read_file", "search_web"],
+        ["read_file", "list_dir"],
+        ["read_file", "fetch_url"],
+    )
+    for batch in batches:
+        for round_calls in (
+            [_tc("tool_load", names=batch)],
+            [_tc("unload_tool", name="read_file")],
+        ):
+            blocked, _cycle, _period = check_repeating_tool_round_cycle(
+                round_calls, history=history
+            )
+            assert not blocked
+
+
+def test_batched_load_unload_cycle_detected_when_batch_repeats() -> None:
+    # The same batch repeated is still a cycle, whatever order or shape
+    # the batch is spelled in: the target set is canonicalized (sorted).
+    history: deque = deque(maxlen=12)
+    shapes = (
+        {"names": ["read_file", "search_web"]},
+        {"names": ["search_web", "read_file"]},
+        {"name": "read_file, search_web"},
+    )
+    blocked = False
+    names: tuple = ()
+    period = 0
+    for shape in shapes:
+        for round_calls in (
+            [_tc("tool_load", **shape)],
+            [_tc("unload_tool", **shape)],
+        ):
+            round_blocked, names, period = check_repeating_tool_round_cycle(
+                round_calls, history=history
+            )
+            blocked = blocked or round_blocked
+    assert blocked
+    assert names == (("tool_load",), ("unload_tool",))
+    assert period == 2
+
+
 def test_load_unload_of_different_tools_is_not_a_cycle() -> None:
     # Loading and unloading *different* tools in turn is legitimate use:
     # targets differ, so no round signature repeats and nothing is blocked.

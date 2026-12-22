@@ -299,23 +299,20 @@ def _mgmt_tool_targets(name: str, args: Any) -> list[str]:
     return ordered
 
 
-def _mgmt_tool_target(name: str, args: Any) -> str:
-    """Return the target tool name for load/unload, else empty."""
-    targets = _mgmt_tool_targets(name, args)
-    return targets[0] if targets else ""
-
-
 def _mgmt_tool_fingerprint(name: str, args: Any) -> str:
     """Build a loop-detection key for a management tool call.
 
-    tool_load/unload_tool are keyed by the *target* tool name so that
-    parallel loads of different tools do not share a counter.
+    tool_load/unload_tool are keyed by the complete set of *target* tool
+    names (sorted, so batch order and argument shape do not matter) so
+    that parallel loads of different tools do not share a counter, and a
+    batch that only shares its first target with another batch is not
+    mistaken for the same call.
     """
     if not isinstance(args, dict):
         return f"{name}:{args!r}"
     if name in ("tool_load", "unload_tool"):
-        target = _mgmt_tool_target(name, args)
-        return f"{name}:{target}"
+        targets = _mgmt_tool_targets(name, args)
+        return f"{name}:{','.join(sorted(targets))}"
     if name == "tool_catalog":
         return (
             f"tool_catalog:query={args.get('query', '')}:all={args.get('all', False)}"
@@ -580,11 +577,11 @@ def check_repeating_tool_round_cycle(
 
     Each round is represented by sorted ``(tool name, args digest)`` pairs.
     Arguments are hashed so raw values are not retained in the loop history or
-    emitted in diagnostics. tool_load/unload_tool are digested by target tool
-    name instead of the full arguments, so rotating argument shapes cannot
-    disguise a load/unload cycle. The bounded history detects repeated cycles
-    of 2-4 rounds after three repetitions; one-round repetition remains the
-    job of the exact-argument loop guard.
+    emitted in diagnostics. tool_load/unload_tool are digested by their
+    target tool names instead of the full arguments, so rotating argument
+    shapes cannot disguise a load/unload cycle. The bounded history detects
+    repeated cycles of 2-4 rounds after three repetitions; one-round
+    repetition remains the job of the exact-argument loop guard.
 
     Tools in ``_CYCLE_LOOP_EXEMPT_TOOLS`` (polling only) are left out of the
     signature: exec_poll waiting on a background command is not cycle
@@ -608,9 +605,9 @@ def check_repeating_tool_round_cycle(
             continue
         args = _parse_mgmt_tool_args(function.get("arguments", "{}"))
         if name in ("tool_load", "unload_tool"):
-            # Key load/unload by the target tool name, not the argument
+            # Key load/unload by the complete target set, not the argument
             # shape: rotating shapes (name= / names= / tool=) for the same
-            # target must not change the cycle signature, or the load/unload
+            # targets must not change the cycle signature, or the load/unload
             # cycle this guard exists to catch is trivially evaded.
             fingerprint = _mgmt_tool_fingerprint(name, args)
         else:
