@@ -222,7 +222,13 @@ def test_ensure_dependencies_reports_failed_install(monkeypatch) -> None:
 
 def test_ensure_dependencies_installs_nothing_when_present(monkeypatch) -> None:
     """With websockets and nacl importable, no install is attempted."""
+    import sys
+    import types
+
     import uagent._pip_auto as pip_auto
+
+    monkeypatch.setitem(sys.modules, "websockets", types.ModuleType("websockets"))
+    monkeypatch.setitem(sys.modules, "nacl", types.ModuleType("nacl"))
 
     calls: list[tuple] = []
     monkeypatch.setattr(
