@@ -151,6 +151,54 @@ def test_dead_owner_pending_event_reclaimed_at_startup_pass(tmp_path, monkeypatc
     assert pending[0]["payload"]["reclaimed_from_instance_id"] == _DEAD
 
 
+def test_normal_shutdown_owner_reclaimed_via_tombstone(tmp_path, monkeypatch):
+    _registry_at_tmp(tmp_path, monkeypatch)
+    owner = scheduler_instance_id()
+    process_registry.activate_tracking("cli")
+    store = SchedulerStore(tmp_path / "schedules.sqlite3")
+    try:
+        store.add_item(_item("shutdown-once", owner=owner, message="after restart"))
+    finally:
+        process_registry.clear_tracking("cli")
+    # The live record is gone (the Admin view), but the normal exit
+    # left a tombstone, so the owner is confirmed dead — its timer
+    # must be reclaimed, not deleted as an unrecorded owner's would.
+    assert list((tmp_path / "process_registry").glob("*.json")) == []
+    assert process_registry.scheduler_owner_confirmed_dead(owner) is True
+
+    reclaimed = reclaim_orphaned_timers(store, _NEW)
+
+    assert [item.id for item in reclaimed] == ["shutdown-once"]
+    assert store.get_item("shutdown-once").owner_instance_id == _NEW
+    # The evidence is consumed once the owner has been dealt with.
+    assert process_registry.scheduler_owner_confirmed_dead(owner) is None
+
+
+def test_inaccessible_owner_left_untouched(tmp_path, monkeypatch):
+    _registry_at_tmp(tmp_path, monkeypatch)
+    pid, create_time = _live_process_identity()
+    _write_record(tmp_path, _LIVE, pid, create_time)
+
+    class _Inaccessible:
+        def __init__(self, pid):
+            self._pid = pid
+
+        def create_time(self):
+            raise psutil.AccessDenied(pid=self._pid)
+
+    monkeypatch.setattr(process_registry.psutil, "Process", _Inaccessible)
+
+    store = SchedulerStore(tmp_path / "schedules.sqlite3")
+    store.add_item(_item("inaccessible-once", owner=_LIVE))
+
+    reclaimed = reclaim_orphaned_timers(store, _NEW)
+
+    # Inspection failure confirms neither life nor death: the owner
+    # is neither reclaimed nor deleted as unrecorded.
+    assert reclaimed == []
+    assert store.get_item("inaccessible-once").owner_instance_id == _LIVE
+
+
 def test_live_owner_timers_untouched(tmp_path, monkeypatch):
     _registry_at_tmp(tmp_path, monkeypatch)
     pid, create_time = _live_process_identity()

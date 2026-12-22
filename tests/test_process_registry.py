@@ -93,6 +93,26 @@ def test_activate_after_workdir_and_clear(tmp_path, monkeypatch):
     assert list((tmp_path / "process_registry").glob("*.json")) == []
 
 
+def test_clear_tracking_leaves_scheduler_tombstone(tmp_path, monkeypatch):
+    monkeypatch.setattr(registry, "get_state_dir", lambda: tmp_path)
+    monkeypatch.setattr(registry, "get_instance_id", lambda: _UUID)
+    registry.activate_tracking("cli")
+    try:
+        assert len(list((tmp_path / "process_registry").glob("*.json"))) == 1
+    finally:
+        registry.clear_tracking("cli")
+    # The live record is removed, but a normal exit leaves death
+    # evidence for the scheduler reclaim pass in its own directory.
+    assert list((tmp_path / "process_registry").glob("*.json")) == []
+    tombstones = list((tmp_path / "process_registry_tombstones").glob("*.json"))
+    assert len(tombstones) == 1
+    scheduler_id = registry._scheduler_instance_id()
+    assert scheduler_id
+    assert registry.scheduler_owner_confirmed_dead(scheduler_id) is True
+    registry.forget_scheduler_owner_records(scheduler_id)
+    assert registry.scheduler_owner_confirmed_dead(scheduler_id) is None
+
+
 def test_windows_registry_acl_is_current_user_only(tmp_path, monkeypatch):
     if os.name != "nt":
         return
