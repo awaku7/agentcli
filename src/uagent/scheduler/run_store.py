@@ -21,6 +21,9 @@ _TERMINAL_SQL = "('" + "','".join(sorted(TERMINAL_RUN_STATUSES)) + "')"
 
 _DB_NAME = "scheduler_runs.sqlite3"
 _LEGACY_NAME = "scheduler_runs.json"
+_SQLITE_MAGIC = b"SQLite format 3\x00"
+# A copied record only ever moves forward.
+_PROGRESS = {"queued": 0, "running": 1}
 _COLUMNS = (
     "run_id",
     "schedule_id",
@@ -92,12 +95,18 @@ class SchedulerRunStore:
 
     Earlier versions kept all records in ``scheduler_runs.json``. That file is
     read, never changed: an older UAG may still be running on it. Its records
-    are copied here when the file is new or has changed.
+    are copied here when the file is new or has changed, which every call
+    checks first. A JSON history given as ``path`` itself is renamed to
+    ``<name>.legacy`` and copied the same way.
     """
 
     def __init__(self, path: str | Path | None = None) -> None:
         self.path = Path(path or get_schedules_json_path().with_name(_DB_NAME))
-        self._legacy_path = self.path.with_name(_LEGACY_NAME)
+        self._legacy_paths = [self.path.with_name(f"{self.path.name}.legacy")]
+        if self.path.name != _LEGACY_NAME:
+            self._legacy_paths.append(self.path.with_name(_LEGACY_NAME))
+        # What this store last saw of each JSON history: (stamp, copied).
+        self._seen: dict[str, tuple[str, bool]] = {}
         self._ready = False
 
     # -- database -------------------------------------------------------
@@ -145,25 +154,54 @@ class SchedulerRunStore:
         finally:
             db.close()
 
-    def _prepare(self) -> None:
-        if self._ready:
+    def _set_aside_foreign_file(self) -> None:
+        """Move a file that is not a database out of the way, keeping it."""
+        try:
+            data = self.path.read_bytes()
+        except FileNotFoundError:
+            return
+        if not data or data.startswith(_SQLITE_MAGIC):
             return
         try:
-            self._create_tables()
-        except sqlite3.OperationalError:
-            # Locked or unwritable, not damaged.
-            raise
-        except sqlite3.DatabaseError:
-            # Preserve the evidence instead of silently overwriting a corrupt
-            # history.
-            suffix = f".corrupt.{int(time.time())}"
-            for side in ("", "-wal", "-shm"):
-                source = Path(f"{self.path}{side}")
-                if source.exists():
-                    os.replace(source, f"{self.path}{suffix}{side}")
-            self._create_tables()
-        self._ready = True
-        self._import_legacy()
+            is_history = isinstance(json.loads(data), (dict, list))
+        except ValueError:
+            is_history = False
+        if not is_history:
+            self._quarantine()
+            return
+        legacy = self._legacy_paths[0]
+        if legacy.exists():
+            os.replace(legacy, f"{legacy}.{int(time.time())}")
+        os.replace(self.path, legacy)
+
+    def _quarantine(self) -> None:
+        # Preserve the evidence instead of silently overwriting a corrupt
+        # history.
+        suffix = f".corrupt.{int(time.time())}"
+        for side in ("", "-wal", "-shm"):
+            source = Path(f"{self.path}{side}")
+            if source.exists():
+                os.replace(source, f"{self.path}{suffix}{side}")
+
+    def _prepare(self) -> None:
+        if not self._ready:
+            try:
+                self._create_tables()
+            except sqlite3.OperationalError:
+                # Locked or unwritable, not damaged.
+                raise
+            except sqlite3.DatabaseError:
+                self._set_aside_foreign_file()
+                try:
+                    self._create_tables()
+                except sqlite3.OperationalError:
+                    raise
+                except sqlite3.DatabaseError:
+                    self._quarantine()
+                    self._create_tables()
+            self._ready = True
+        for source in self._legacy_paths:
+            self._import_legacy(source)
 
     @contextmanager
     def _reading(self) -> Iterator[sqlite3.Connection]:
@@ -174,17 +212,22 @@ class SchedulerRunStore:
         finally:
             db.close()
 
+    @staticmethod
+    @contextmanager
+    def _transaction(db: sqlite3.Connection) -> Iterator[None]:
+        db.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+        except BaseException:
+            db.execute("ROLLBACK")
+            raise
+        db.execute("COMMIT")
+
     @contextmanager
     def _writing(self) -> Iterator[sqlite3.Connection]:
         """One write transaction, exclusive across threads and processes."""
-        with self._reading() as db:
-            db.execute("BEGIN IMMEDIATE")
-            try:
-                yield db
-            except BaseException:
-                db.execute("ROLLBACK")
-                raise
-            db.execute("COMMIT")
+        with self._reading() as db, self._transaction(db):
+            yield db
 
     # -- rows -----------------------------------------------------------
 
@@ -241,45 +284,60 @@ class SchedulerRunStore:
 
     # -- records of earlier versions --------------------------------------
 
-    def _import_legacy(self) -> bool:
-        """Copy records from the JSON history if it is new or has changed."""
-        if self._legacy_path == self.path:
-            return False
+    @staticmethod
+    def _legacy_stamp(source: Path) -> str:
         try:
-            stat = self._legacy_path.stat()
+            stat = source.stat()
         except OSError:
-            return False
-        stamp = f"{stat.st_mtime_ns}:{stat.st_size}"
-        query = "SELECT stamp FROM scheduler_run_imports WHERE source=?"
-        with self._reading() as db:
-            known = db.execute(query, (_LEGACY_NAME,)).fetchone()
-        if known is not None and known["stamp"] == stamp:
-            return False
+            return ""
+        return f"{stat.st_mtime_ns}:{stat.st_size}"
+
+    def _import_legacy(self, source: Path) -> None:
+        """Copy records from a JSON history if it is new or has changed."""
+        stamp = self._legacy_stamp(source)
+        if not stamp or self._seen.get(source.name, ("", False))[0] == stamp:
+            return
+        db = self._connect()
         try:
-            raw = json.loads(self._legacy_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            # Unreadable or damaged: the older version owns that file.
-            return False
-        items = raw.get("runs", []) if isinstance(raw, dict) else raw
-        with self._writing() as db:
-            for item in items if isinstance(items, list) else []:
+            known = db.execute(
+                "SELECT stamp FROM scheduler_run_imports WHERE source=?",
+                (source.name,),
+            ).fetchone()
+            if known is None or known["stamp"] != stamp:
                 try:
-                    run = SchedulerRun(**item).normalized()
-                    if self._insert(db, run, ignore=True):
-                        continue
-                    if run.status not in TERMINAL_RUN_STATUSES:
-                        continue
-                    # The older version finished a run copied while it was open.
-                    current = self._find(db, run.run_id)
-                    if current and current.status not in TERMINAL_RUN_STATUSES:
-                        self._save(db, run)
-                except (TypeError, ValueError):
-                    continue
-            db.execute(
-                "INSERT OR REPLACE INTO scheduler_run_imports VALUES (?,?)",
-                (_LEGACY_NAME, stamp),
-            )
-        return True
+                    raw = json.loads(source.read_text(encoding="utf-8"))
+                except OSError:
+                    return
+                except ValueError:
+                    # Damaged: leave the file to the version that owns it.
+                    self._seen[source.name] = (stamp, False)
+                    return
+                items = raw.get("runs", []) if isinstance(raw, dict) else raw
+                with self._transaction(db):
+                    for item in items if isinstance(items, list) else []:
+                        self._import_record(db, item)
+                    db.execute(
+                        "INSERT OR REPLACE INTO scheduler_run_imports VALUES (?,?)",
+                        (source.name, stamp),
+                    )
+        finally:
+            db.close()
+        self._seen[source.name] = (stamp, True)
+
+    @classmethod
+    def _import_record(cls, db: sqlite3.Connection, item: Any) -> None:
+        try:
+            run = SchedulerRun(**item).normalized()
+            if cls._insert(db, run, ignore=True):
+                return
+            # The older version may have continued a run copied earlier.
+            current = cls._find(db, run.run_id)
+            if current and _PROGRESS.get(run.status, 2) > _PROGRESS.get(
+                current.status, 2
+            ):
+                cls._save(db, run)
+        except (TypeError, ValueError):
+            return
 
     # -- lifecycle --------------------------------------------------------
 
@@ -335,24 +393,22 @@ class SchedulerRunStore:
                 (cutoff,),
             )
             removed = max(0, cursor.rowcount)
-        try:
-            if (
-                self._legacy_path != self.path
-                and self._legacy_path.stat().st_mtime < cutoff
-            ):
-                self._legacy_path.unlink()
-        except OSError:
-            pass
+        for source in self._legacy_paths:
+            try:
+                if (
+                    source.stat().st_mtime < cutoff
+                    # Only a file whose present contents were copied.
+                    and self._seen.get(source.name)
+                    == (self._legacy_stamp(source), True)
+                ):
+                    source.unlink()
+            except OSError:
+                pass
         return removed
 
     def get(self, run_id: str) -> Optional[SchedulerRun]:
         with self._reading() as db:
-            run = self._find(db, run_id)
-        if run is None and self._import_legacy():
-            # An older version sharing this directory may have added it.
-            with self._reading() as db:
-                run = self._find(db, run_id)
-        return run
+            return self._find(db, run_id)
 
     def list(self, schedule_id: str = "", limit: int = 100) -> list[SchedulerRun]:
         sid = str(schedule_id or "").strip()

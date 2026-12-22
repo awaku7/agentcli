@@ -94,11 +94,14 @@ def test_changes_an_older_version_makes_are_picked_up(tmp_path):
     store = SchedulerRunStore(tmp_path / "scheduler_runs.sqlite3")
     assert store.get("open").status == "queued"
 
+    _write_legacy(tmp_path, _legacy_run("open", "running"))
+    assert store.claim("open") is None
+
     _write_legacy(
         tmp_path, _legacy_run("open", "success"), _legacy_run("later", "queued")
     )
-    assert store.get("later").status == "queued"
     assert store.get("open").status == "success"
+    assert store.get("later").status == "queued"
 
 
 def test_damaged_json_history_does_not_block_new_runs(tmp_path):
@@ -115,10 +118,31 @@ def test_unused_json_history_is_removed_after_the_retention_window(tmp_path):
     store = SchedulerRunStore(tmp_path / "scheduler_runs.sqlite3")
     store.prune_terminal_runs(30)
     assert legacy.exists()
+    # Added by an older version after the first copy.
+    _write_legacy(tmp_path, _legacy_run("open", "queued"), _legacy_run("new", "queued"))
     os.utime(legacy, (1, 1))
     store.prune_terminal_runs(30)
     assert not legacy.exists()
-    assert store.get("open") is not None
+    assert {run.run_id for run in store.list()} == {"open", "new"}
+
+
+def test_damaged_json_history_is_never_removed(tmp_path):
+    legacy = tmp_path / "scheduler_runs.json"
+    legacy.write_text("not json", encoding="utf-8")
+    os.utime(legacy, (1, 1))
+    SchedulerRunStore(tmp_path / "scheduler_runs.sqlite3").prune_terminal_runs(30)
+    assert legacy.exists()
+
+
+@pytest.mark.parametrize("name", ["scheduler_runs.json", "custom.json"])
+def test_json_history_given_as_the_path_is_converted(tmp_path, name):
+    source = _write_legacy(tmp_path, _legacy_run("done", "success"))
+    path = source.rename(tmp_path / name)
+    store = SchedulerRunStore(path)
+    assert [run.run_id for run in store.list()] == ["done"]
+    assert store.create("schedule-1", idempotency_key="key-done").run_id == "done"
+    assert (tmp_path / f"{name}.legacy").exists()
+    assert not list(tmp_path.glob("*.corrupt.*"))
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX file modes")
