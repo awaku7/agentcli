@@ -2,7 +2,7 @@
 """Object-oriented Agent Skills: manifest loading and validation.
 
 This is PR1 of the object-oriented skills design
-(docs/unimplemented/UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md): load and
+(docs/design/UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md): load and
 validate only. No instances are created and nothing is executed.
 
 Entry point: :func:`validate_object_skill`.

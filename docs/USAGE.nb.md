@@ -200,15 +200,15 @@ uag
 ### Lokal Ollama med kun grunnleggende verktøy
 
 ```
-sett UAGENT_PROVIDER=ollama
-sett UAGENT_OLLAMA_MODEL=qwen2.5:7b
+set UAGENT_PROVIDER=ollama
+set UAGENT_OLLAMA_DEPNAME=qwen2.5:7b
 uag
 ```
 
 ### Webserver på alle grensesnitt
 
 ```
-sett UAGENT_WEB_HOST=0.0.0.0
+set UAGENT_WEB_HOST=0.0.0.0
 uagw
 ```
 

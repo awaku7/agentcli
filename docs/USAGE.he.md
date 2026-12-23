@@ -200,15 +200,15 @@ uag
 ### Ollama מקומי עם כלים בסיסיים בלבד
 
 ```
-הגדר UAGENT_PROVIDER=ollama
-הגדר UAGENT_OLLAMA_MODEL=qwen2.5:7b
+set UAGENT_PROVIDER=ollama
+set UAGENT_OLLAMA_DEPNAME=qwen2.5:7b
 uag
 ```
 
 ### שרת אינטרנט על כל הממשקים
 
 ```
-הגדר UAGENT_WEB_HOST=0.0.0.0
+set UAGENT_WEB_HOST=0.0.0.0
 uagw
 ```
 

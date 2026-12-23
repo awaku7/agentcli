@@ -48,7 +48,6 @@
 - [`network-toolkit.md`](network-toolkit.md): Network Toolkit運用品質
 - [`mcp-current-implementation.md`](mcp-current-implementation.md): MCP現行実装棚卸し
 - [`gitlab-mcp-oauth.md`](gitlab-mcp-oauth.md): GitLab MCPを主要ユースケースとした汎用MCP OAuth DCR / pre-registered client設計
-- [`VLLM_REASONING_BUDGET.md`](VLLM_REASONING_BUDGET.md): vLLM/Qwen3 reasoning token budgetの将来実装計画
 - [`uag-refactoring-proposals.md`](uag-refactoring-proposals.md): リファクタリング候補と残る作業
 - [`UAG_STRUCTURED_COMPACTION_LIVE_TEST.md`](UAG_STRUCTURED_COMPACTION_LIVE_TEST.md): 構造化圧縮の実LLM検証手順（未実施）
 

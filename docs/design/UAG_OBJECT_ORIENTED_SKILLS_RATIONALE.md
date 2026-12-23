@@ -3,7 +3,7 @@
 
 - 文書状態: 完成（2026-11-27）
 - 対象: UAG / `awaku7/agentcli`
-- 対応する設計書: `docs/unimplemented/UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md`（本書は「どう作るか」ではなく「なぜこの形か」を記録する）
+- 対応する設計書: `docs/design/UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md`（本書は「どう作るか」ではなく「なぜこの形か」を記録する）
 
 ## 要旨
 

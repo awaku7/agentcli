@@ -343,7 +343,6 @@ Required if `UAGENT_PROVIDER=ollama`:
 
 - `UAGENT_OLLAMA_DEPNAME` (required)
 - `UAGENT_OLLAMA_BASE_URL` (optional, default: `http://localhost:11434/v1`)
-- `UAGENT_OLLAMA_FORMAT` (optional): set to `json` or a JSON Schema to request Ollama native structured output.
 
 #### llama.cpp / llama-server
 
@@ -630,7 +629,6 @@ not the normal chat-completions endpoint.
 - `UAGENT_WEB_ALLOWED_ORIGINS`: Comma-separated exact browser origins allowed to open `/ws` (for example `https://uag.example.com`). Non-local identity modes require this setting for network-exposed WebSocket access. Browser and local modes default only to loopback origins (`http://localhost:8000`, `http://127.0.0.1:8000`, `http://[::1]:8000`, and Vite `http://localhost:5173`). Wildcards are not accepted.
 - `UAGENT_STREAMING`: Enable/disable streaming LLM responses (`1`: Enabled(default), `0`: Disabled).
 - `UAGENT_VERBOSITY`: Output verbosity level (`off`, `low`, `medium`, `high`). `low`, `medium`, and `high` also apply shared output-token ceilings of 2,048, 4,096, and 8,192 tokens across the main chat providers. vLLM receives the token ceiling, but not the unverified Responses API `text.verbosity` field. `off` or unset leaves provider defaults and explicit token limits in effect. These are hard API output caps, not just style hints; providers may count hidden reasoning against the cap, and long replies or tool calls can be truncated.
-- `UAGENT_DEBUG_ENDPOINT`: Set to `1` to output endpoint and model info at startup.
 - `UAGENT_PARALLEL_WORKERS`: Number of threads for parallel tool execution (default: `8`). Increase for more concurrency on I/O-bound tasks.
 - `UAGENT_AUTO_UNLOAD_ROUNDS`: Automatically unload tools that haven't been used for this many LLM rounds (default: `10`). Set to `0` to disable auto-unload.
 - `UAGENT_AUTO_SENTINEL`: Set to `1` to use single-LLM auto-pilot sentinel mode. `<AUTO_CONTINUE>` continues and `<AUTO_COMPLETE>` finishes; capitalization, surrounding whitespace, and optional angle brackets are accepted. A missing or malformed marker still stops safely.
@@ -662,7 +660,6 @@ Optional parameters passed directly to the LLM API.
 - `UAGENT_SEED`: Random seed for reproducible generation.
 - `UAGENT_FREQUENCY_PENALTY`: Frequency penalty (e.g. `0.5`).
 - `UAGENT_PRESENCE_PENALTY`: Presence penalty (e.g. `0.5`).
-- `UAGENT_RESPONSE_FORMAT`: Response format (`json` for JSON mode).
 
 ### 4. Advanced Features (Responses API, Reasoning, etc.)
 
@@ -672,7 +669,6 @@ Optional parameters passed directly to the LLM API.
 - `UAGENT_VLLM_THINKING_TOKEN_BUDGET`: Optional positive integer hard ceiling for vLLM Chat Completions reasoning tokens on models with explicit llmcapa `thinking_token_budget` support; overrides budgets derived from `UAGENT_REASONING` for llmcapa-verified budget-style models (no simultaneous effort parameter); auto transport selects Chat Completions, explicit Responses is rejected. When an output-token cap is active, the reasoning budget is reduced as needed to reserve 1,024 tokens for the final answer. If the model's verified minimum budget cannot fit, the numeric reasoning budget is omitted with a warning.
 - `UAGENT_REASONING_EFFORT`: Reasoning effort level for Grok / xAI models (`none`, `low`, `medium`, `high`).
 - `UAGENT_DEBUG_OPENAI_RUNTIME`: Set to `1` to log OpenAI-compatible runtime metadata. For Sarashina it also reports request field names, message roles/field names/content types, tool names/count, and per-tool schema keyword names, never prompt, response, API-key, or tool-argument values. For Foundry Local it includes request tool names/count and response finish/tool-call counts, but not prompt, response, or tool-argument contents.
-- `UAGENT_STREAMING_DEBUG`: Set to `1` to dump each streaming event (JSON) to `outputs/streaming_debug/`.
 
 ### 5. Built-in Web Search
 

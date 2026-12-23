@@ -1,7 +1,7 @@
 """SkillObjectRuntime: object-skill instances and persistent state.
 
 PR2 of the object-oriented skills design
-(docs/unimplemented/UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md sections 4,
+(docs/design/UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md sections 4,
 5.3, 5.4, 6, 6.1, 6.2, 10). PR1 (tools/agent_skills_object.py)
 validates and resolves a skill definition; this layer creates
 instances of a validated definition, pins the definition snapshot

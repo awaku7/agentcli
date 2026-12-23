@@ -305,7 +305,6 @@ InceptionはOpenAI互換のChat Completions APIを使用します。reasoningの
 
 - `UAGENT_OLLAMA_DEPNAME`（必須）
 - `UAGENT_OLLAMA_BASE_URL`（省略可、既定: `http://localhost:11434/v1`）
-- `UAGENT_OLLAMA_FORMAT`（省略可）: `json` または JSON Schema を指定すると、ネイティブAPIの構造化出力を要求します。
 
 #### llama.cpp / llama-server
 
@@ -582,7 +581,6 @@ Decisions API（`/api/alpha/decisions`）を使用します。
 - `UAGENT_WEB_HOST`: Web サーバーのバインドアドレス（既定: `127.0.0.1`）。外部アクセスを許可するには `0.0.0.0` に設定します。
 - `UAGENT_STREAMING`: LLM 応答のストリーミング表示の有効/無効（`1`: 有効（既定）、`0`: 無効）。
 - `UAGENT_VERBOSITY`: ログ出力の冗長性（`off`, `low`, `medium`, `high`）。
-- `UAGENT_DEBUG_ENDPOINT`: `1` に設定すると、起動時にエンドポイントとモデル情報を出力します。
 - `UAGENT_PARALLEL_WORKERS`: 並列ツール実行のスレッド数（既定: `8`）。I/O バウンドなタスクが多い場合は増やしてください。
 - `UAGENT_AUTO_UNLOAD_ROUNDS`: 指定されたラウンド数だけ使用されなかったツールを自動的にアンロードします（既定: `10`）。`0` に設定すると自動アンロードが無効になります。
 - `UAGENT_CONSECUTIVE_TOOL_CALL_LIMIT`: 隣接するLLMラウンドが同じtool名だけを使う場合の上限です。引数は問いません。tool名が混在するラウンドでリセットされます（既定: `50`）。
@@ -611,7 +609,6 @@ LLM API に直接渡されるオプションパラメータです。
 - `UAGENT_SEED`: 再現性のある生成のための乱数シード。
 - `UAGENT_FREQUENCY_PENALTY`: 頻度ペナルティ（例: `0.5`）。
 - `UAGENT_PRESENCE_PENALTY`: 存在ペナルティ（例: `0.5`）。
-- `UAGENT_RESPONSE_FORMAT`: 応答形式（JSON モードの場合は `json`）。
 
 ### 4. 高度な機能（Responses API, 推論など）
 
@@ -621,7 +618,6 @@ LLM API に直接渡されるオプションパラメータです。
 - `UAGENT_VLLM_THINKING_TOKEN_BUDGET`: vLLM Chat Completionsで使用する推論トークン上限（省略可、正の整数）。llmcapaで`thinking_token_budget`対応を確認したモデルのみ対象。指定時はbudget対応モデルの`UAGENT_REASONING`から算出した値より優先し、effortを同時送信しません。自動選択時はChat Completionsを選び、Responsesの明示指定はエラーとします。
 - `UAGENT_REASONING_EFFORT`: Grok / xAI モデルの推論努力レベル（`none`, `low`, `medium`, `high`）。
 - `UAGENT_DEBUG_OPENAI_RUNTIME`: `1` に設定すると、OpenAI互換ランタイムのメタデータを記録します。Sarashinaではリクエストのフィールド名、メッセージのrole/フィールド名/content型、ツール名/数、ツールごとのスキーマキーワード名を記録します（プロンプト、応答、APIキー、ツール引数の値は記録しません）。Foundry Localではツール名/数や応答のfinish reason/ツール呼び出し数を記録しますが、プロンプト、応答本文、ツール引数は記録しません。
-- `UAGENT_STREAMING_DEBUG`: `1` に設定すると、ストリーミング中の各イベント（JSON）を `outputs/streaming_debug/` に保存します。
 
 ### 5. 組み込み Web 検索
 

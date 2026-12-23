@@ -1,5 +1,7 @@
 # 画像Capability連携 残作業
 
+2026-12-23にコードと照合して、完了の印を更新した。
+
 ## 現在の達成状況
 
 - llmcapaの`ImageCapability`をUAGから取得できる
@@ -13,40 +15,40 @@
 
 ### P1: OpenAI Image APIの機能差を反映
 
-- [ ] `output_format`を`generate_image` / `img2img`に追加
+- [x] `output_format`を`generate_image` / `img2img`に追加
   - `png` / `jpeg` / `webp`
   - llmcapaの`output_formats`で検証
   - 保存ファイルの拡張子とMIMEタイプを出力形式に合わせる
-- [ ] `output_compression`を追加
-  - JPEG/WebPのみ許可
+- [x] `output_compression`を追加
+  - JPEG/WebPで有効（PNGでは無視する）
   - 0〜100の範囲を検証
-- [ ] `background`をCapabilityで検証
+- [x] `background`をCapabilityで検証
   - `auto` / `opaque` / `transparent`
   - 透明背景時はPNG/WebPだけを許可
-- [ ] 任意サイズの検証を追加
+- [x] 任意サイズの検証を追加
   - `size_divisible_by`
   - アスペクト比の最小・最大
   - 最大幅・最大高さ・最大ピクセル数
 
 ### P1: ストリーミング
 
-- [ ] `stream`引数を画像生成ツールに追加
-- [ ] `partial_images`を追加
-- [ ] `image_generation.partial_image`イベントを処理
-- [ ] 部分画像を一時ファイルとして保存し、最終画像と区別する
-- [ ] llmcapaの`supports_streaming`と`partial_images_min/max`を参照する
-- [ ] ストリーミング非対応モデルにはパラメータを送信しない
+- [ ] `stream`引数を画像生成ツールに追加（`generate_image`は対応済み。`img2img`は引数を受け取って検証するが、APIへ渡していない）
+- [ ] `partial_images`を追加（`generate_image`は対応済み。`img2img`は引数を受け取って検証するが、APIへ渡していない）
+- [x] `image_generation.partial_image`イベントを処理
+- [x] 部分画像を一時ファイルとして保存し、最終画像と区別する（出力先の`partials/`に保存）
+- [x] llmcapaの`supports_streaming`と`partial_images_min/max`を参照する
+- [x] ストリーミング非対応モデルにはパラメータを送信しない
 
 ### P1: Responses API画像生成
 
-- [ ] OpenAI Responses APIの画像生成ツール経路を追加
-- [ ] `ImageEndpointCapability.responses_image_tool`を参照
-- [ ] 上位のResponsesモデルと画像生成モデルを分離して設定
-- [ ] `responses_mainline_model_required`を検証
+- [x] OpenAI Responses APIの画像生成ツール経路を追加（`generate_image`のOpenAIのみ）
+- [x] `ImageEndpointCapability.responses_image_tool`を参照
+- [x] 上位のResponsesモデルと画像生成モデルを分離して設定
+- [x] `responses_mainline_model_required`を検証
 - [ ] `action`の`auto` / `generate` / `edit`をサポート
-- [ ] `previous_response_id`を利用したマルチターン編集を追加
+- [ ] `previous_response_id`を利用したマルチターン編集を追加（Metaの`img2img`のみ対応済み）
 - [ ] 会話コンテキスト内の画像入力・出力を処理
-- [ ] Image APIとResponses APIの利用経路をログ・メタデータに記録
+- [x] Image APIとResponses APIの利用経路をログ・メタデータに記録
 
 ### P1: 画像編集の拡張
 
@@ -83,11 +85,11 @@
 
 ### P2: 成果物・レスポンス処理
 
-- [ ] PNG固定の保存処理を出力形式対応に変更
-- [ ] 生成画像のMIMEタイプを正しく添付
-- [ ] URLレスポンスとBase64レスポンスを統一的に処理
-- [ ] `usage`の画像入力・画像出力トークンをメタデータに保存
-- [ ] `revised_prompt`やResponses APIの`revised_prompt`を保持
+- [x] PNG固定の保存処理を出力形式対応に変更
+- [x] 生成画像のMIMEタイプを正しく添付
+- [x] URLレスポンスとBase64レスポンスを統一的に処理
+- [ ] `usage`の画像入力・画像出力トークンをメタデータに保存（計測には記録済み。メタデータのファイルには未保存）
+- [ ] `revised_prompt`やResponses APIの`revised_prompt`を保持（Images APIは対応済み。Responses APIは未対応）
 - [ ] 部分画像と最終画像のartifact登録を分離
 
 ### P2: エラーと安全性

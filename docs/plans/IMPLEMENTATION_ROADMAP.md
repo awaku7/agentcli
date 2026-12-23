@@ -111,9 +111,9 @@ Web Memory API request-store cleanup、Entra overageのlogin-time Graph解決と
 
 ## P1: Memory / Session検索の正確性・診断改善
 
-- Status: planned（現行コードの読取調査と計画文書のみ完了。修正・テスト未実施）
+- Status: MR-01〜06は実装済み（PR #282）。実利用データでの性能と再現率の測定だけが残る
 - Priority: P1（検索の取りこぼし、誤一致、読込障害の可観測性から着手）
-- Source: [Memory / Session検索の正確性・診断改善計画](./UAG_MEMORY_RETRIEVAL_HARDENING_20261026.md)
+- Source: [Memory / Session検索の正確性・診断改善計画](../archive/UAG_MEMORY_RETRIEVAL_HARDENING_20261026.md)
 
 ### 対象
 
@@ -262,7 +262,7 @@ v0.7.14でSQLite-backed claim / lease、expired lease reclaim、WAL、scheduler 
 
 ## P1: Auto-Pilot / Interruptの残課題
 
-- Status: in-progress（割り込みの実測と修正は [`UAG_INTERRUPT_REVIEW_20261125.md`](UAG_INTERRUPT_REVIEW_20261125.md) で管理）
+- Status: in-progress（割り込みの修正は完了。実測と修正の記録は [`UAG_INTERRUPT_REVIEW_20261125.md`](../archive/UAG_INTERRUPT_REVIEW_20261125.md) を参照）
 - Priority: P1
 - Source: [`docs/INTERRUPT.md`](../INTERRUPT.md)、[`src/uagent/docs/AUTO_REVIEW.md`](../../src/uagent/docs/AUTO_REVIEW.md)
 
@@ -272,6 +272,7 @@ v0.7.14でSQLite-backed claim / lease、expired lease reclaim、WAL、scheduler 
 - non-streaming経路の遅延対応
 - 環境変数による割り込み動作のカスタマイズ
 - CLI / Web / GUIでの停止表示と状態同期
+- llmcapaが知らないモデル名を使うと、ツールの読み込みに時間がかかる問題（割り込みの調査中に見つかったもの。現在も起きるかは未確認）
 
 ## P2: VS Code拡張の追加機能
 
@@ -374,6 +375,7 @@ OpenTelemetryのtrace/span/exporter実装は [現行OpenTelemetry設計](../desi
 
 | 日付 | 内容 |
 |---|---|
+| 2026-12-23 | Memory検索とAuto-Pilot / Interruptの状態を現状に合わせて更新し、完了した計画を`docs/archive/`へ移動 |
 | 2026-09-24 | Scheduler durable dispatchのSQLite outbox、dequeue ACK、明示orphan reclaim実装を反映 |
 | 2026-09-24 | Web Memory request cleanup実装を反映し、Memory V3残作業を更新 |
 | 2026-09-24 | v0.7.14実装レビューを反映し、Memory V3 rollout/security completionをP0、Scheduler durable dispatchをP1へ追加 |

@@ -28,4 +28,4 @@ Web は端末 stdout ではなく `core.log_message` のストリームイベン
 - `tests/test_registry_round_parity.py`: registry stream 表示と終端イベント、Web への橋渡し。
 - `tests/test_web_process_workers.py`、`tests/test_web_loaded_session_runtime.py`: Web worker の割り込み経路とアクティブルームの所有権。
 
-registry 経路の調査履歴は[割り込みレビュー計画](plans/UAG_INTERRUPT_REVIEW_20261125.md)を参照してください。
+registry 経路の調査履歴は[割り込みレビューの記録](archive/UAG_INTERRUPT_REVIEW_20261125.md)を参照してください。

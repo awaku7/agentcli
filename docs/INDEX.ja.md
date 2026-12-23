@@ -118,9 +118,12 @@
 | [コンテキスト管理](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) | [日本語](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
 | [構造化圧縮](design/UAG_STRUCTURED_COMPACTION_DESIGN.md) | [日本語](design/UAG_STRUCTURED_COMPACTION_DESIGN.md) |
 | [構造化圧縮の実装記録](design/UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md) | [日本語](design/UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md) |
+| [構造化圧縮の記憶の質](design/UAG_STRUCTURED_COMPACTION_MEMORY_FIDELITY_DESIGN.md) | [日本語](design/UAG_STRUCTURED_COMPACTION_MEMORY_FIDELITY_DESIGN.md) |
 | [Memory V3のアーキテクチャ](design/UAG_MEMORY_ARCHITECTURE_V3.md) | [日本語](design/UAG_MEMORY_ARCHITECTURE_V3.md) |
 | [Memory V3のセキュリティ強化](design/UAG_MEMORY_V3_SECURITY_HARDENING.md) | [English](design/UAG_MEMORY_V3_SECURITY_HARDENING.md) |
 | [ツール単位のコンテキストストア](design/TOOL_CONTEXT_STORE.md) | [日本語](design/TOOL_CONTEXT_STORE.md) |
+| [オブジェクト指向スキル](design/UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md) | [日本語](design/UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md) |
+| [オブジェクト指向スキルの設計根拠](design/UAG_OBJECT_ORIENTED_SKILLS_RATIONALE.md) | [日本語](design/UAG_OBJECT_ORIENTED_SKILLS_RATIONALE.md) |
 | [サブエージェントツール](design/subagent.md) | [日本語](design/subagent.md) |
 | [Decision Provider](design/DECISION_PROVIDER_DESIGN.md) | [English](design/DECISION_PROVIDER_DESIGN.md) |
 | [auto-pilotの判定へのDecision Providerの利用](design/AUTO_PILOT_DECISION_PROVIDER_DESIGN.md) | [English](design/AUTO_PILOT_DECISION_PROVIDER_DESIGN.md) |

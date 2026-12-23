@@ -1,7 +1,7 @@
 """Skill object instance rows. (``SessionStore`` mixin, split out of session_store.py).
 
 PR2 of the object-oriented skills design
-(docs/unimplemented/UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md sections 6,
+(docs/design/UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md sections 6,
 6.1, 6.2, 10): one row per SkillInstance in the namespaced
 ``skill_object_instances`` table. The row carries the pinned
 definition snapshot, the instance's private state and its
