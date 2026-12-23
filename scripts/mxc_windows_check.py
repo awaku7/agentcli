@@ -155,7 +155,13 @@ def find_node(log: Log, given: str | None) -> Path:
     )
 
 
-def check(log: Log, root: Path, given_node: str | None, facts: dict[str, str]) -> None:
+def check(
+    log: Log,
+    root: Path,
+    given_node: str | None,
+    facts: dict[str, str],
+    only: str | None = None,
+) -> None:
     facts["Windows"] = windows_build()
     facts["Python"] = f"{platform.python_version()} {platform.machine()}"
     if sys.version_info < (3, 11):
@@ -244,6 +250,9 @@ def check(log: Log, root: Path, given_node: str | None, facts: dict[str, str]) -
     log("\n[4/4] 本物のサンドボックスでテストします (数分かかります)")
     env["UAGENT_RUN_MXC_INTEGRATION"] = "1"
     command = [str(python), "-m", "pytest", "-v", "-rfsP", "--tb=short", TEST]
+    if only:
+        command += ["-k", only]
+        facts["対象"] = f"名前に {only} を含むテストだけ"
     code, text = run(log, command, source, env)
     totals = [
         line.strip("= ")
@@ -267,6 +276,7 @@ def main() -> int:
         description="Windows で UAG のサンドボックス (MXC) を確認します"
     )
     parser.add_argument("--node", help="Node.js のフォルダ、または node.exe")
+    parser.add_argument("--only", help="名前にこの文字を含むテストだけを動かす")
     args = parser.parse_args()
     if os.name != "nt":
         print("Windows で実行してください。")
@@ -280,7 +290,7 @@ def main() -> int:
     facts: dict[str, str] = {}
     verdict = "成功"
     try:
-        check(log, root, args.node, facts)
+        check(log, root, args.node, facts, args.only)
     except Stop as exc:
         verdict = f"問題あり: {exc}"
     except KeyboardInterrupt:

@@ -514,9 +514,9 @@ def test_mxc_windows_session_isolation_and_cleanup(tmp_path):
         server.close()
 
 
-# Asks Windows for things the sandbox must refuse, and changes nothing: it never
-# reads clipboard contents, and the mouse "moves" by zero pixels. MXC hands its
-# limits to Windows, which does not show them on the job, so only trying tells.
+# Asks Windows for things the sandbox must refuse, without reading clipboard
+# contents. MXC hands its limits to Windows, which does not show them on the job,
+# so only trying tells.
 _DESKTOP_PROBE = """
 import ctypes, json, time
 
@@ -540,19 +540,55 @@ user32.GetWindowThreadProcessId(window, ctypes.byref(owner))
 result["window"] = window
 result["sees_window"] = owner.value != 0
 
-class Mouse(ctypes.Structure):
-    _fields_ = [("dx", ctypes.c_long), ("dy", ctypes.c_long),
-                ("data", ctypes.c_uint32), ("flags", ctypes.c_uint32),
-                ("time", ctypes.c_uint32), ("extra", ctypes.c_size_t)]
-
-class Input(ctypes.Structure):
-    _fields_ = [("type", ctypes.c_uint32), ("mouse", Mouse)]
-
-move = Input(0, Mouse(0, 0, 0, 1, 0, 0))
-result["input"] = user32.SendInput(1, ctypes.byref(move), ctypes.sizeof(Input))
-result["input_error"] = ctypes.get_last_error()
 print("DESKTOP=" + json.dumps(result))
 """
+
+
+# Hold a key that no keyboard has and no program uses for a second.
+_UNUSED_KEY = 0xE8
+_PRESS_KEY = f"""
+import ctypes, time
+
+class Input(ctypes.Structure):
+    _fields_ = [("type", ctypes.c_uint32), ("_align", ctypes.c_uint32),
+                ("key", ctypes.c_uint16), ("scan", ctypes.c_uint16),
+                ("flags", ctypes.c_uint32), ("time", ctypes.c_uint32),
+                ("extra", ctypes.c_size_t), ("_rest", ctypes.c_uint64)]
+
+def send(flags):
+    event = Input(1, 0, {_UNUSED_KEY}, 0, flags, 0, 0, 0)
+    size = ctypes.sizeof(Input)
+    return ctypes.WinDLL("user32").SendInput(1, ctypes.byref(event), size)
+
+sent = send(0)
+time.sleep(1)
+send(2)  # release
+print("SENT", sent)
+"""
+
+
+def _key_arrives(press) -> tuple[bool, str]:
+    """Run ``press`` and watch from outside whether the key goes down."""
+    import ctypes
+
+    state = ctypes.WinDLL("user32").GetAsyncKeyState
+    state.restype = ctypes.c_short
+    done = threading.Event()
+    seen = threading.Event()
+
+    def watch() -> None:
+        while not done.wait(0.01):
+            if state(_UNUSED_KEY) < 0:
+                seen.set()
+
+    watcher = threading.Thread(target=watch)
+    watcher.start()
+    try:
+        output = press()
+    finally:
+        done.set()
+        watcher.join()
+    return seen.is_set(), output
 
 
 def _desktop_result(text: str) -> dict:
@@ -645,6 +681,21 @@ def test_mxc_windows_runs_everyday_programs_without_desktop_access(tmp_path):
             answer = _run_python(manager, scope, code)
             seen[name] = _desktop_result(answer["stdout"] + answer["stderr"])
         print("[desktop]", json.dumps(seen))
+
+        # SendInput also reports success for input that Windows drops, so watch
+        # for the key itself.
+        def press_inside() -> str:
+            answer = _run_python(manager, scope, _PRESS_KEY)
+            return answer["stdout"] + answer["stderr"]
+
+        host_key, host_output = _key_arrives(lambda: _run_on_host(_PRESS_KEY))
+        sandbox_key, sandbox_output = _key_arrives(press_inside)
+        print(
+            f"[key] host: arrived={host_key} {host_output.strip()} / "
+            f"sandbox: arrived={sandbox_key} {sandbox_output.strip()}"
+        )
+        assert "SENT" in sandbox_output, sandbox_output
+        assert not sandbox_key, "the sandbox can type into other programs"
         for name in ("python", "child"):
             for right in ("clipboard", "sees_window"):
                 # Without the right on the host, a refusal inside proves nothing.
