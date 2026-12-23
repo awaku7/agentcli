@@ -550,7 +550,7 @@ print("UI_LIMITS=" + (done.stdout.strip() or "-1"), done.stderr)
 _HTTPS = """
 import os, ssl, tempfile, urllib.request
 
-HOST = "example.com"
+HOST = "pypi.org"
 try:
     with urllib.request.urlopen(f"https://{HOST}", timeout=15) as response:
         print("HTTPS", response.status)
