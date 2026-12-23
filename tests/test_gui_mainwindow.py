@@ -8,6 +8,7 @@ from __future__ import annotations
 import io
 import os
 import queue
+import time
 
 import pytest
 
@@ -118,6 +119,11 @@ def test_answering_a_question_keeps_the_attachments(
     attachment = tmp_path / "note.txt"
     attachment.write_text("x", encoding="utf-8")
     window._on_files_dropped([str(attachment)])
+    # Items are added to the strip by a delayed timer.
+    deadline = time.monotonic() + 10
+    while window._thumbs.count() == 0 and time.monotonic() < deadline:
+        app.processEvents(QtCore.QEventLoop.AllEvents, 50)
+        time.sleep(0.01)
     answers: queue.Queue = queue.Queue()
     monkeypatch.setattr(core, "human_ask_active", True)
     monkeypatch.setattr(core, "human_ask_queue", answers)
@@ -159,7 +165,9 @@ def test_paste_shortcut_is_not_taken(app, window) -> None:
 
 def test_stylesheet_is_used_for_ordinary_light_palettes(app, monkeypatch) -> None:
     # Fails if this Qt lacks the API that _is_high_contrast() relies on.
-    QtGui.QGuiApplication.styleHints().accessibility().contrastPreference()
+    style_hints = QtGui.QGuiApplication.styleHints()
+    preference = style_hints.accessibility().contrastPreference()
+    assert isinstance(preference, QtCore.Qt.ContrastPreference)
 
     original = app.palette()
     monkeypatch.setattr(theme, "_is_high_contrast", lambda: False)

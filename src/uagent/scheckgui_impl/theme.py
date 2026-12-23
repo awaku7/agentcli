@@ -40,8 +40,11 @@ def _is_high_contrast() -> bool:
     # Qt 6.10+ reports the preference on every platform. Palette contrast is no
     # substitute: ordinary black on near-white is as strong as a contrast theme.
     try:
-        hints = QtGui.QGuiApplication.styleHints().accessibility()
-        return hints.contrastPreference() == QtCore.Qt.ContrastPreference.HighContrast
+        # Keep style_hints referenced: dropping its wrapper also invalidates the
+        # accessibility object it owns.
+        style_hints = QtGui.QGuiApplication.styleHints()
+        preference = style_hints.accessibility().contrastPreference()
+        return preference == QtCore.Qt.ContrastPreference.HighContrast
     except Exception:
         return False
 
