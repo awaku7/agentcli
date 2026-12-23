@@ -349,8 +349,9 @@ unchanged. `SubAgentJobManager` accepts an optional host-owned
 dispatch against the immutable Job owner before admission, carries it on the
 worker execution context, rejects shared-store publication and live inbox
 messages, and the worker passes it through a private runtime argument to
-`SubAgentRunner`. No current host installs this policy yet; each host must add
-its own bounded Goal/source selection and access checks before opting in.
+`SubAgentRunner`. The CLI installs this policy when structured handoff is enabled
+(see below); any other host must add its own bounded Goal/source selection and
+access checks before opting in.
 SQLite profile reconstruction excludes `sub-agent` sessions before reading
 messages or applying its log-count limit. Child objectives and generated
 findings must not become long-term user preferences injected into Main prompts.
@@ -1400,7 +1401,7 @@ discovers and activates those skills without requiring APM CLI integration.
 | Command | Description |
 |---|---|
 | `:skills apm list` | Scan `apm_modules/` package directories for `.apm/skills/` SKILL.md files and list them |
-| `:skills apm use <name\|#>` | Load and activate an APM skill (injects `[SKILL]` system message) |
+| `:skills apm use <name\|#>` | Load and activate an APM skill |
 | `:skills apm dir` | Show current APM project root (default: workdir) |
 | `:skills apm dir <path>` | Set APM project root directory |
 | `:skills apm help` | Show help |
@@ -1411,8 +1412,9 @@ discovers and activates those skills without requiring APM CLI integration.
   `:skills apm dir <path>` or via module-level `_apm_dir`.
 - Skills are loaded via existing `load_skill_doc()` / `load_skill_frontmatter_only()`
   from `agent_skills_shared.py` (same Agent Skills spec format).
-- `:skills apm use` builds the same `[SKILL]`-prefixed system message as `:skills <name>`
-  and injects it into conversation history.
+- `:skills apm use` adds the skill to the conversation history as a user message
+  built by the same builder as `:skills <name>`, or as a `[SKILL]` system message
+  with `UAGENT_SKILL_INJECTION=system` (see section 3.7).
 - The user runs `apm install` themselves; uagent only reads the resulting files.
 - The tool provides no `TOOL_SPEC` (CLI-only; LLM does not call it directly).
 
@@ -1854,14 +1856,15 @@ exits without a final snapshot, reconnects continue to use live display messages
 until a successful turn or explicit history replacement supersedes the stale
 history. The active-worker flag is still cleared to release room admission.
 
-## Sandbox tool-routing status (Remote Web / A2A MXC default)
+## Sandbox tool-routing status (Remote Web / A2A MXC)
 
 `runtime/execution_broker.py` defines execution classes, trusted scope contracts,
 and the Remote minimum isolation setting. The common `tools.run_tool()`
 dispatcher consults it before a Host runner can be invoked. Remote Web defaults
-to `--sandbox auto` (MXC ProcessContainer); tool-enabled A2A initializes the
-already-installed MXC backend at startup and binds each task to a server-created
-scope. The default Web identity mode is `browser`: an opaque signed HttpOnly cookie
+to `--sandbox auto` (MXC ProcessContainer). MXC is opt-in for A2A: by default its
+tools run on the host. When a sandbox mode is selected, a tool-enabled A2A server
+initializes the already-installed MXC backend at startup and binds each task to a
+server-created scope (see [the default policy](../../../docs/REMOTE_MXC_DEFAULT.md)). The default Web identity mode is `browser`: an opaque signed HttpOnly cookie
 provides a separate anonymous guest principal/private Project per browser
 profile. It is not human authentication; OIDC or a secured identity adapter is
 required for identified users. Exact `127.0.0.1` bind with `browser` (default)
