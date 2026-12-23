@@ -106,6 +106,33 @@ uag --non-interactive --workdir /tmp/project
 
 ______________________________________________________________________
 
+## Token counts in the CLI
+
+The full-screen CLI shows token counts at the bottom of the screen. `:tokens` prints the same line.
+
+```text
+ctx 48,210/200k (24%) | Session: in 120,430 / cached 98,000 / out 3,400
+```
+
+| Display | Meaning |
+|---|---|
+| `ctx 48,210` | Size of the conversation now. It shrinks when the history is compressed |
+| `/200k (24%)` | The most the model can handle at once, and the share in use. Not shown when the limit is unknown |
+| `~` (before the number) | Partly estimated. The next response that reports its usage normally corrects it |
+| `in` | Total sent to the model, including `cached` |
+| `cached` | The part of `in` that was read from the provider's cache. Many providers charge less for it |
+| `out` | Total returned by the model, including reasoning |
+
+- The `ctx` percentage tells how much room is left; the `Session` numbers tell how much has been used.
+- It is normal for `in` to be much larger than `ctx`. The model takes the whole conversation as input on every call, and all of it is added to `in` each time. With tools, one request can take many calls.
+- The `Session` totals return to 0 when `uag` restarts or switches to another session.
+- Counts the provider does not report are left out. On a narrow screen only `ctx` is shown.
+- These numbers are a guide, not a bill. Check your provider's console for exact usage.
+
+Set `UAGENT_SHOW_USAGE=0` to hide the line. `:tokens` still works.
+
+______________________________________________________________________
+
 ## Web server options (`uagw`)
 
 ### `--host <address>`
