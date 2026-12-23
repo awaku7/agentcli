@@ -81,7 +81,7 @@
 | 文書 | 言語 |
 | --- | --- |
 | [メッセージ送信ツール](COMMUNICATION.md) | [English](COMMUNICATION.md) |
-| [BLEメッシュ通信（bitchat）](BITCHAT.md) | [English](BITCHAT.md) / [日本語](BITCHAT.md) |
+| [BLEメッシュ通信（bitchat）](BITCHAT.md) | [English](BITCHAT.md) |
 | [IoT、LAN、BLE機器の操作](IOT_USECASE.md) | [English](IOT_USECASE.md) |
 | [ネットワークツール群](network-toolkit.md) | [日本語](network-toolkit.md) |
 | [リポジトリ解析ツール](REPOSITORY_TOOLS.ja.md) | [English](REPOSITORY_TOOLS.md) / [日本語](REPOSITORY_TOOLS.ja.md) |
@@ -104,6 +104,7 @@
 | [スキル導入の仕様](../src/uagent/docs/DEVELOP_SKILLS_INSTALL.md) | [English](../src/uagent/docs/DEVELOP_SKILLS_INSTALL.md) |
 | [オブザーバビリティ](../src/uagent/docs/DEVELOP_OBSERVABILITY.md) | [English](../src/uagent/docs/DEVELOP_OBSERVABILITY.md) |
 | [モデルへのツールの渡し方](../src/uagent/docs/TOOL_FLOW.md) | [English](../src/uagent/docs/TOOL_FLOW.md) |
+| [pybitchatの開発者向けメモ](../src/uagent/docs/BITCHAT_DEVELOP.md) | [日本語](../src/uagent/docs/BITCHAT_DEVELOP.md) |
 | [WebSocketサーバー](../src/uagent/docs/WS_SERVER.md) | [日本語](../src/uagent/docs/WS_SERVER.md) |
 | [アーキテクチャと運用上の不変条件](ARCHITECTURE.md) | [English](ARCHITECTURE.md) |
 | [プロバイダーのランタイムレジストリ](REGISTRY_ROLLOUT.md) | [English](REGISTRY_ROLLOUT.md) |
