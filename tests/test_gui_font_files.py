@@ -42,7 +42,16 @@ def _serve(monkeypatch, data: bytes) -> list[str]:
     ],
 )
 def test_only_missing_fonts_for_the_language(lang, installed, expected) -> None:
-    assert [font.family for font in missing_fonts(lang, installed)] == expected
+    families = [font.family for font in missing_fonts(lang, installed)]
+    assert list(dict.fromkeys(families)) == expected
+
+
+def test_han_fonts_come_in_two_weights() -> None:
+    sources = [font.source for font in missing_fonts("ja", {"Noto Color Emoji"})]
+    assert [source.rsplit("-", 1)[1] for source in sources] == [
+        "Regular.otf",
+        "Bold.otf",
+    ]
 
 
 def test_download_is_checked_and_cached(font, monkeypatch) -> None:
@@ -51,7 +60,7 @@ def test_download_is_checked_and_cached(font, monkeypatch) -> None:
     path = download_font(font)
     assert font.is_cached()
     assert path.read_bytes() == DATA
-    assert urls[0].startswith("https://") and urls[0].endswith("/ofl/a/B%5Bwght%5D.ttf")
+    assert urls[0].startswith("https://") and urls[0].endswith("/a/B%5Bwght%5D.ttf")
 
 
 @pytest.mark.parametrize("data", [DATA[:-1], DATA + b"x", b"y" * len(DATA)])

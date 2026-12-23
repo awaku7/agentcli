@@ -276,8 +276,9 @@ def main():
     state._FONT_SIZE_LEVEL = _load_font_size_config()
 
     # ---- Modern font (base; _apply_font_size will fine-tune) ----
+    fonts_to_download = []
     try:
-        load_cached_fonts()
+        fonts_to_download = load_cached_fonts()
         _is_mac = sys.platform == "darwin"
         ui_sizes = state._UI_FONT_SIZES_MAC if _is_mac else state._UI_FONT_SIZES
         app.setFont(text_font(ui_sizes[state._FONT_SIZE_LEVEL]))
@@ -314,7 +315,7 @@ def main():
     font_downloader = FontDownloader(
         win, lambda: win._apply_font_size(state._FONT_SIZE_LEVEL)
     )
-    font_downloader.start()
+    font_downloader.start(fonts_to_download)
 
     # Fire SessionStart hook and inject stdout into the open conversation
     try:

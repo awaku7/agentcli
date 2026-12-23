@@ -13,10 +13,6 @@ from .font_files import FontFile, download_font, missing_fonts
 from .fonts import EMOJI_FONT
 
 
-def _missing() -> list[FontFile]:
-    return missing_fonts(detect_lang(), QtGui.QFontDatabase.families())
-
-
 def draws_colour_emoji(family: str) -> bool:
     """Tell whether this Qt can draw the colour glyphs of an emoji font.
 
@@ -51,12 +47,17 @@ def use_noto_emoji() -> None:
         pass
 
 
-def load_cached_fonts() -> None:
-    """Register fonts downloaded earlier; call before choosing the app font."""
-    for font in _missing():
+def load_cached_fonts() -> list[FontFile]:
+    """Register fonts downloaded earlier and return those still to be fetched.
+
+    Call before choosing the application font.
+    """
+    needed = missing_fonts(detect_lang(), QtGui.QFontDatabase.families())
+    for font in needed:
         if font.is_cached():
             QtGui.QFontDatabase.addApplicationFont(str(font.path))
     use_noto_emoji()
+    return [font for font in needed if not font.is_cached()]
 
 
 class FontDownloader(QtCore.QObject):
@@ -70,10 +71,8 @@ class FontDownloader(QtCore.QObject):
         self._apply_fonts = apply_fonts
         self._sig_finished.connect(self._on_finished)
 
-    def start(self) -> None:
+    def start(self, fonts: list[FontFile]) -> None:
         policy = _install_policy()
-        # A cached font that is still missing could not be loaded; do not refetch it.
-        fonts = [font for font in _missing() if not font.is_cached()]
         if policy == "off" or not fonts:
             return
         if policy == "prompt":

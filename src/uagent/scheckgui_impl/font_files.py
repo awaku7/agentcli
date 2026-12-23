@@ -1,7 +1,9 @@
 """Noto fonts that the GUI downloads when they are missing. Free of Qt.
 
-The files come from Google Fonts at a fixed commit and are used only when size and
-SHA-256 match. They are licensed under the SIL Open Font License.
+The files come from the Google Fonts and Noto CJK repositories at fixed commits and
+are used only when size and SHA-256 match. They are licensed under the SIL Open Font
+License. The Han fonts are the static ones: Qt on Linux draws the variable release at
+its thinnest weight.
 """
 
 from __future__ import annotations
@@ -19,9 +21,10 @@ from urllib.request import urlopen
 from ..utils.paths import get_state_dir
 from .fonts import EMOJI_FONT, han_region
 
-_BASE_URL = (
-    "https://raw.githubusercontent.com/google/fonts/"
-    "ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/"
+_BASE_URL = "https://raw.githubusercontent.com/"
+_GOOGLE_FONTS = "google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/"
+_NOTO_CJK = (
+    "notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/SubsetOTF/"
 )
 
 
@@ -35,8 +38,8 @@ class FontFile:
     @property
     def path(self) -> Path:
         # The hash keeps files of different releases apart.
-        name = f"{self.family.replace(' ', '')}-{self.sha256[:12]}.ttf"
-        return get_state_dir() / "fonts" / name
+        name = f"{self.family.replace(' ', '')}-{self.sha256[:12]}"
+        return get_state_dir() / "fonts" / (name + Path(self.source).suffix)
 
     def is_cached(self) -> bool:
         try:
@@ -47,39 +50,71 @@ class FontFile:
 
 _LATIN = FontFile(
     "Noto Sans",
-    "notosans/NotoSans[wdth,wght].ttf",
+    _GOOGLE_FONTS + "notosans/NotoSans[wdth,wght].ttf",
     2049096,
     "bfb7bb691513f12e734dc346c03a03f784912432d7e3fa8e56efcf906fe86b3d",
 )
 _HAN = {
-    "JP": FontFile(
-        "Noto Sans JP",
-        "notosansjp/NotoSansJP[wght].ttf",
-        9589900,
-        "c2f3b4d463500a2ddcd3849cded1fceeb9fd6d1c32e6cbecd568453ba50fc68f",
+    "JP": (
+        FontFile(
+            "Noto Sans JP",
+            _NOTO_CJK + "JP/NotoSansJP-Regular.otf",
+            4533028,
+            "dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073",
+        ),
+        FontFile(
+            "Noto Sans JP",
+            _NOTO_CJK + "JP/NotoSansJP-Bold.otf",
+            4656448,
+            "1b0edfb500b73a4fa8a4fcaae1bbbd403994e08e73e3e0da37e70d3853f42c5f",
+        ),
     ),
-    "KR": FontFile(
-        "Noto Sans KR",
-        "notosanskr/NotoSansKR[wght].ttf",
-        10414588,
-        "194018e6b2b293a7964f037b25c0249ce1418bc9ab3c971060a03aa57861e252",
+    "KR": (
+        FontFile(
+            "Noto Sans KR",
+            _NOTO_CJK + "KR/NotoSansKR-Regular.otf",
+            4644748,
+            "69975a0ac8472717870aefeab0a4d52739308d90856b9955313b2ad5e0148d68",
+        ),
+        FontFile(
+            "Noto Sans KR",
+            _NOTO_CJK + "KR/NotoSansKR-Bold.otf",
+            4816044,
+            "5a6ceb287ed2fc6cfc6213144ebea68cbd94b20fc9eb873d8486493bf02d9bda",
+        ),
     ),
-    "SC": FontFile(
-        "Noto Sans SC",
-        "notosanssc/NotoSansSC[wght].ttf",
-        17772300,
-        "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+    "SC": (
+        FontFile(
+            "Noto Sans SC",
+            _NOTO_CJK + "SC/NotoSansSC-Regular.otf",
+            8331336,
+            "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9",
+        ),
+        FontFile(
+            "Noto Sans SC",
+            _NOTO_CJK + "SC/NotoSansSC-Bold.otf",
+            8543168,
+            "c6cb5a93abaa9edc8ee7463b7ebb7f42d618d40e6ed2f7a5371c97b0b64767c0",
+        ),
     ),
-    "TC": FontFile(
-        "Noto Sans TC",
-        "notosanstc/NotoSansTC[wght].ttf",
-        11941968,
-        "864727d210d54f2537bbe23b3a839436c3992af72de9322af5270897246bd44f",
+    "TC": (
+        FontFile(
+            "Noto Sans TC",
+            _NOTO_CJK + "TC/NotoSansTC-Regular.otf",
+            5683368,
+            "5bab0cb3c1cf89dde07c4a95a4054b195afbcfe784d69d75c340780712237537",
+        ),
+        FontFile(
+            "Noto Sans TC",
+            _NOTO_CJK + "TC/NotoSansTC-Bold.otf",
+            5839972,
+            "55420b259eb119bf5f2a0aadba10cf9d736c12d64ab93e78546d69ef5f43558b",
+        ),
     ),
 }
 _EMOJI = FontFile(
     EMOJI_FONT,
-    "notocoloremoji/NotoColorEmoji-Regular.ttf",
+    _GOOGLE_FONTS + "notocoloremoji/NotoColorEmoji-Regular.ttf",
     25332736,
     "4d82a18d8d95f60ba883ce242bbadbf84a576e987745dd7ba38d71c67cff2d73",
 )
@@ -88,9 +123,12 @@ _EMOJI = FontFile(
 def missing_fonts(lang: str, installed: Collection[str]) -> list[FontFile]:
     """Return the fonts for ``lang`` that the system does not have."""
     region = han_region(lang)
-    text = _HAN[region] if region else _LATIN
-    names = {text.family, f"Noto Sans CJK {region}"} if region else {text.family}
-    fonts = [] if names & set(installed) else [text]
+    fonts: list[FontFile] = []
+    if region:
+        if not {f"Noto Sans {region}", f"Noto Sans CJK {region}"} & set(installed):
+            fonts.extend(_HAN[region])
+    elif _LATIN.family not in installed:
+        fonts.append(_LATIN)
     if EMOJI_FONT not in installed:
         fonts.append(_EMOJI)
     return fonts

@@ -329,7 +329,6 @@ def test_font_download_follows_the_install_policy(
     monkeypatch.setenv("UAGENT_AUTO_INSTALL", policy)
     monkeypatch.setenv("UAGENT_STATE_DIR", str(tmp_path / "state"))
     fonts = font_loader.missing_fonts("ja", set())
-    monkeypatch.setattr(font_loader, "_missing", lambda: fonts)
     requested = []
     applied = []
 
@@ -347,7 +346,7 @@ def test_font_download_follows_the_install_policy(
         lambda *args: questions.append(args) or QtWidgets.QMessageBox.No,
     )
     downloader = font_loader.FontDownloader(window, lambda: applied.append(True))
-    downloader.start()
+    downloader.start(fonts)
     deadline = time.monotonic() + (10 if policy == "allow" else 0.3)
     while not applied and time.monotonic() < deadline:
         app.processEvents()
