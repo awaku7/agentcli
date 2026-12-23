@@ -6462,7 +6462,7 @@ msgstr "无法加载会话历史"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "最大回合数"
+msgstr "最大轮数"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

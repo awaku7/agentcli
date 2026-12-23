@@ -6783,7 +6783,7 @@ msgstr "Δεν ήταν δυνατή η φόρτωση του ιστορικού
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "Μέγιστος γύρος"
+msgstr "Μέγιστοι γύροι"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

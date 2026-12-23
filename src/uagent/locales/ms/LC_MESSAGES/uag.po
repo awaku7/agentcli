@@ -6400,7 +6400,7 @@ msgstr "Tidak dapat memuatkan sejarah sesi"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "Pusingan maks"
+msgstr "Bilangan maksimum pusingan"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

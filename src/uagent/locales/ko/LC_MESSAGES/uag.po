@@ -6480,7 +6480,7 @@ msgstr "세션 기록을 불러올 수 없습니다"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "최대 라운드"
+msgstr "최대 라운드 수"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

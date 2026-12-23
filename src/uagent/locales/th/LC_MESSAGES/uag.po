@@ -6633,7 +6633,7 @@ msgstr "ไม่สามารถโหลดประวัติเซสช
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "รอบสูงสุด"
+msgstr "จำนวนรอบสูงสุด"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

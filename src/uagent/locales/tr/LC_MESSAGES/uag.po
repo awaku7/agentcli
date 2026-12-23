@@ -6708,7 +6708,7 @@ msgstr "Oturum geçmişi yüklenemedi"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "Maksimum tur"
+msgstr "En fazla tur sayısı"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

@@ -6746,7 +6746,7 @@ msgstr "Nu s-a putut încărca istoricul sesiunilor"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "Max runde"
+msgstr "Număr maxim de runde"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

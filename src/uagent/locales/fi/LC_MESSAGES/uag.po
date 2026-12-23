@@ -6710,7 +6710,7 @@ msgstr "Istuntohistoriaa ei voitu ladata"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "Max kierrokset"
+msgstr "Kierroksia enintään"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

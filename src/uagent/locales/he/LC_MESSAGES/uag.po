@@ -6574,7 +6574,7 @@ msgstr "לא ניתן היה לטעון את היסטוריית ההפעלות"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "מקסימום סיבובים"
+msgstr "מספר סבבים מרבי"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

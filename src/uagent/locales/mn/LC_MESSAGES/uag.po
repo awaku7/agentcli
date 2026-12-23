@@ -6723,7 +6723,7 @@ msgstr "Сессийн түүхийг ачаалж чадсангүй"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "Хамгийн их тойрог"
+msgstr "Үе шатны дээд тоо"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

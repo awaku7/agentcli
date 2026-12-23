@@ -6717,7 +6717,7 @@ msgstr "Sessiegeschiedenis kon niet worden geladen"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "Maximale rondes"
+msgstr "Maximaal aantal rondes"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

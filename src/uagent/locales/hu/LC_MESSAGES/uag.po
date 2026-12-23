@@ -6740,7 +6740,7 @@ msgstr "Nem sikerült betölteni a munkamenet-előzményeket"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "Max körök"
+msgstr "Körök maximális száma"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

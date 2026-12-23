@@ -6768,7 +6768,7 @@ msgstr "Impossible de charger l'historique des sessions"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "Tours maximum"
+msgstr "Nombre maximal de tours"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

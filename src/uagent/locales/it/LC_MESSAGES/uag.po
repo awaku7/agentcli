@@ -6760,7 +6760,7 @@ msgstr "Impossibile caricare la cronologia delle sessioni"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "Giri massimi"
+msgstr "Numero massimo di turni"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"
