@@ -40,7 +40,8 @@ def list_session_items(
             row
             for row in rows
             if row["session_id"] in found
-            or needle in f"{row.get('summary')} {row.get('first_message')}".casefold()
+            or needle
+            in f"{row.get('summary') or ''} {row.get('first_message') or ''}".casefold()
         ][:LIST_LIMIT]
     return [
         SessionItem(

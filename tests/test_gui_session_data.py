@@ -53,6 +53,7 @@ def test_search_finds_text_beyond_the_title(store, tmp_path) -> None:
     scoped = list_session_items(store, query="zebra", workdir=str(tmp_path / "here"))
     assert [item.session_id for item in scoped] == [here]
     assert list_session_items(store, query="giraffe") == []
+    assert list_session_items(store, query="none") == []  # no summary is not text
 
 
 def test_matches_in_other_folders_do_not_crowd_out_this_one(
