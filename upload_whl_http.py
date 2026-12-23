@@ -29,10 +29,10 @@ Usage:
 Environment variables:
   Required:
     GITLAB_HOST        Examples (all accepted):
-                       - wgspace.sbc.nttdata-sbc.co.jp
-                       - http://wgspace.sbc.nttdata-sbc.co.jp
-                       - http://wgspace.sbc.nttdata-sbc.co.jp/gitlab
-                       - http://wgspace.sbc.nttdata-sbc.co.jp/gitlab/
+                       - gitlab.example.com
+                       - http://gitlab.example.com
+                       - http://gitlab.example.com/gitlab
+                       - http://gitlab.example.com/gitlab/
     GITLAB_PROJECT_ID  e.g. 340 (can be overridden by --project-id)
     GITLAB_TOKEN       Private Access Token used as "Private-Token" header
 
