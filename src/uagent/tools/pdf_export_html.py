@@ -95,7 +95,7 @@ def _load_markdown_it() -> Any:
         return None
 
 
-def _markdown_renderer() -> Any:
+def markdown_renderer() -> Any:
     cls = _load_markdown_it()
     if cls is None:
         return None
@@ -262,7 +262,7 @@ def render_conversation(
 
     render_markdown = None
     if not full and any(m.get("role") == "assistant" for m in shown):
-        render_markdown = _markdown_renderer()
+        render_markdown = markdown_renderer()
 
     rows = []
     for number, message in enumerate(shown, first + 1):

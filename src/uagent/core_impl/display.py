@@ -9,6 +9,7 @@ import time
 from ..env_utils import env_get
 from .. import core as _core
 from ..runtime import display_channel as _display_channel
+from ..runtime.output_kind import output_kind
 from ..runtime.spinner import stop_quietly as _stop_spinner_quietly
 
 
@@ -167,7 +168,8 @@ def print_stream_delta_locked(s: str) -> None:
         if s != chr(10):
             print("", flush=True)
         _core._reasoning_stream_open = False
-    print(s, end="", flush=True)
+    with output_kind("answer"):
+        print(s, end="", flush=True)
     # Open iff the final character is not a newline (handles embedded \n).
     _core._stream_line_open = not s.endswith(chr(10))
 
@@ -196,7 +198,7 @@ def print_reasoning_delta(s: str) -> None:
             s = "\x1b[90m" + s + "\x1b[0m"
     except Exception:
         pass
-    with _core.print_lock:
+    with _core.print_lock, output_kind("reasoning"):
         print(s, end="", flush=True)
         _core._stream_line_open = line_open
         _core._reasoning_stream_open = line_open

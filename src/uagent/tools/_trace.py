@@ -982,7 +982,10 @@ def _emit_trace_line(line: str, kind: str = "tool") -> None:
                     line = f"\x1b[{ansi_codes[kind]}m{line}\x1b[0m"
             except Exception:
                 pass
-        print(line, flush=True)
+        from ..runtime.output_kind import output_kind
+
+        with output_kind(kind):
+            print(line, flush=True)
 
 
 def note_tool_finished(call_id: str | None) -> None:
@@ -1418,6 +1421,9 @@ def _emit_tool_trace(
                     except Exception:
                         pass
             except Exception:
-                print(f"{trace_prefix}{ts_prefix}{body}", flush=True)
+                from ..runtime.output_kind import output_kind
+
+                with output_kind("tool"):
+                    print(f"{trace_prefix}{ts_prefix}{body}", flush=True)
     except Exception:
         return

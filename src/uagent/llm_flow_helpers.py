@@ -339,7 +339,10 @@ def _print_final_answer(text: str) -> None:
     except Exception:
         view = None
     if view is None:
-        print(text)
+        from .runtime.output_kind import output_kind
+
+        with output_kind("answer"):
+            print(text)
 
 
 def _emit_final_answer_if_any(

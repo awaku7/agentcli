@@ -5,7 +5,6 @@ Skipped without PySide6; the macOS platform job installs it and runs this file.
 
 from __future__ import annotations
 
-import io
 import json
 import os
 import queue
@@ -22,6 +21,8 @@ from uagent import core  # noqa: E402
 from uagent.scheckgui_impl import font_loader, mainwindow, state, theme  # noqa: E402
 from uagent.runtime.session_store import SessionStore  # noqa: E402
 from uagent.scheckgui_impl.config import GuiConfig  # noqa: E402
+from uagent.scheckgui_impl.log_buffer import LogBuffer  # noqa: E402
+from uagent.tools.pdf_export_html import markdown_renderer  # noqa: E402
 from uagent.utils.input_history import load_input_history  # noqa: E402
 
 
@@ -55,7 +56,7 @@ def window(app, monkeypatch, tmp_path):
     monkeypatch.setattr(mainwindow, "ScheckWorker", _IdleWorker)
     monkeypatch.setattr(mainwindow, "forward_to_mesh", lambda _text: None)
     monkeypatch.setattr(mainwindow, "stop_background_scheduler", lambda: [])
-    monkeypatch.setattr(state, "_log_buffer", io.StringIO())
+    monkeypatch.setattr(state, "_log_buffer", LogBuffer())
     monkeypatch.setattr(core, "event_queue", queue.Queue())
     monkeypatch.setattr(core, "human_ask_active", False)
     monkeypatch.setattr(core, "human_ask_is_password", False)
@@ -67,9 +68,8 @@ def window(app, monkeypatch, tmp_path):
     win.close()
 
 
-def _log(app, window, text: str) -> None:
-    state._log_buffer.seek(0, io.SEEK_END)
-    state._log_buffer.write(text)
+def _log(app, window, text: str, kind: str = "output") -> None:
+    state._log_buffer.write_kind(text, kind)
     window._update_ui_from_log()
     app.processEvents()
 
@@ -384,3 +384,99 @@ def test_new_session_button(app, sessions, window, monkeypatch) -> None:
 def test_new_session_shortcut(app, window) -> None:
     shortcut = window._sidebar.new_button.shortcut()
     assert shortcut == QtGui.QKeySequence(QtGui.QKeySequence.New)
+
+
+@pytest.fixture
+def markdown(window):
+    renderer = markdown_renderer()
+    assert renderer is not None
+    window._conversation._render = renderer
+
+
+def _has_table(window) -> bool:
+    return bool(window._output.document().rootFrame().childFrames())
+
+
+def test_answer_is_formatted_once_it_is_complete(app, window, markdown) -> None:
+    _log(app, window, "before\n")
+    _log(app, window, "| a | b |\n|---|", "answer")
+    _log(app, window, "---|\n| 1 | **2** |\n", "answer")
+    assert "| 1 | **2** |" in window._output.toPlainText()
+
+    window._update_ui_from_log()  # nothing new and idle: the answer is complete
+    text = window._output.toPlainText()
+    assert _has_table(window)
+    assert "**" not in text and "|---" not in text
+    assert "before" in text and "2" in text
+
+    _log(app, window, "after\n")
+    assert window._output.toPlainText().rstrip().endswith("after")
+
+
+def test_status_lines_do_not_split_an_answer(app, window, markdown) -> None:
+    _log(app, window, "**bo", "answer")
+    _log(app, window, "\n[STATE] BUSY [LLM]\n")
+    _log(app, window, "ld** end", "answer")
+    window._conversation.finish()
+    assert "bold end" in window._output.toPlainText()
+
+
+def test_answer_stays_readable_without_the_renderer(app, window) -> None:
+    window._conversation._render = None
+    _log(app, window, "**bold**\n", "answer")
+    window._conversation.finish()
+    window._conversation.add_answer("**again**")
+    text = window._output.toPlainText()
+    assert text.count("**bold**") == 1 and "**again**" in text
+
+
+def test_folds_open_and_close_in_place(app, window, markdown) -> None:
+    _log(app, window, "first question\n", "user")
+    _log(app, window, "[TOOL] read_file a\n  \u2514 10 lines\n", "tool")
+    _log(app, window, "[TOOL] read_file b\n  \u2514 20 lines\n", "tool")
+    _log(app, window, "the answer\n", "answer")
+    _log(app, window, "second question\n", "user")
+    closed = window._output.toPlainText()
+    assert "read_file b (+1)" in closed
+    assert "10 lines" not in closed
+
+    (block_id,) = window._conversation._folds
+    link = QtCore.QUrl(f"uag-fold:{block_id}")
+    window._handle_output_anchor(link)
+    opened = window._output.toPlainText()
+    order = ["first question", "10 lines", "20 lines", "the answer", "second question"]
+    positions = [opened.index(part) for part in order]
+    assert positions == sorted(positions)
+
+    window._handle_output_anchor(link)
+    assert window._output.toPlainText() == closed
+    for _ in range(4):
+        window._handle_output_anchor(link)
+    assert window._output.toPlainText() == closed
+
+
+def test_fold_names_the_call_and_not_its_diff(app, window, markdown) -> None:
+    _log(app, window, "[TOOL] edit_file a.py\n", "tool")
+    _log(app, window, "- old\n", "tool_diff_del")
+    _log(app, window, "+ new\n", "tool_diff_add")
+    _log(app, window, "  \u2514 done\n", "tool_success")
+    text = window._output.toPlainText()
+    assert "[TOOL] edit_file a.py" in text
+    assert "+ new" not in text and "a.py (+" not in text
+    (block_id,) = window._conversation._folds
+    window._handle_output_anchor(QtCore.QUrl(f"uag-fold:{block_id}"))
+    assert "- old\n+ new\n" in window._output.toPlainText()
+
+
+def test_sent_message_is_shown_as_text(app, window, monkeypatch) -> None:
+    monkeypatch.setattr("sys.stdout", mainwindow_redirect())
+    window._input.setPlainText("<b>hi</b>\nthere")
+    window._on_send()
+    window._update_ui_from_log()
+    assert "<b>hi</b>" in window._output.toPlainText()
+
+
+def mainwindow_redirect():
+    from uagent.scheckgui_impl.widgets import RedirectToLog
+
+    return RedirectToLog(state._log_buffer, None)

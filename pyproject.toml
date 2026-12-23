@@ -130,7 +130,9 @@ development = [
     "tree-sitter-language-pack==1.25.0",
 ]
 platform = [
+    "markdown-it-py>=4.0.0,<5",
     "ewmh>=0.1.6,<0.2; sys_platform == 'linux'",
+    "pygments>=2.21.0,<3",
     "PySide6>=6.12.1,<7",
     "pyobjc>=13.1,<14; sys_platform == 'darwin'",
     "pyobjc-framework-CoreLocation>=11.1; sys_platform == 'darwin'",
