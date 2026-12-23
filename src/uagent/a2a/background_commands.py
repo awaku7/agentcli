@@ -29,7 +29,8 @@ class BackgroundCommands:
         self._running: dict[str, dict[str, str]] = {}
         self._for_model: deque[dict[str, Any]] = deque(maxlen=_MAX_WAITING)
         self._for_client: deque[dict[str, Any]] = deque(maxlen=_MAX_WAITING)
-        self._listener: Listener | None = None
+        # One per active run: runs of one conversation can overlap.
+        self._listeners: list[Listener] = []
         self.users = 0
 
     @property
@@ -49,9 +50,9 @@ class BackgroundCommands:
             # Whoever stopped a command knows that it ended.
             if notice.get("state") != "killed":
                 self._for_model.append(notice)
-            if self._listener is not None:
-                self._listener(notice)
-            else:
+            for listener in self._listeners:
+                listener(notice)
+            if not self._listeners:
                 self._for_client.append(notice)
 
     # -- called by the run -----------------------------------------------
@@ -59,15 +60,15 @@ class BackgroundCommands:
     def attach(self, listener: Listener) -> None:
         """Send the client's news to ``listener``, beginning with what waits."""
         with self._lock:
-            self._listener = listener
+            self._listeners.append(listener)
             while self._for_client:
                 listener(self._for_client.popleft())
 
     def detach(self, listener: Listener) -> list[dict[str, str]]:
         """Stop using ``listener``; return the commands still running."""
         with self._lock:
-            if self._listener == listener:
-                self._listener = None
+            if listener in self._listeners:
+                self._listeners.remove(listener)
             return [dict(command) for command in self._running.values()]
 
     def take_model_text(self) -> str:

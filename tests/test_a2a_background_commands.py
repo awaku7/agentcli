@@ -16,7 +16,6 @@ from uagent.a2a.background_commands import (  # noqa: E402
     BackgroundCommands,
     ConversationCommands,
 )
-from uagent.runtime.identity_context import RunScope  # noqa: E402
 from uagent.tools import exec_background, exec_kill_tool, python_exec_tool  # noqa: E402
 
 
@@ -88,6 +87,19 @@ def test_news_waits_for_the_next_run_of_the_conversation() -> None:
     assert not conversations._items
 
 
+def test_overlapping_runs_both_hear_the_news() -> None:
+    commands = BackgroundCommands()
+    first: list[dict] = []
+    second: list[dict] = []
+    commands.attach(first.append)
+    commands.attach(second.append)
+    commands.finished(_notice("exec-1"))
+    commands.detach(second.append)
+    commands.finished(_notice("exec-2"))
+    assert [item["exec_id"] for item in first] == ["exec-1", "exec-2"]
+    assert [item["exec_id"] for item in second] == ["exec-1"]
+
+
 def test_uncollected_news_is_bounded() -> None:
     conversations = ConversationCommands()
     for number in range(300):
@@ -111,10 +123,10 @@ def test_model_continues_when_a_command_ended_during_the_turn(stop_reason) -> No
         messages.append({"role": "assistant", "content": "it is built"})
 
     engine._apply_background_notices(
-        RunScope(stop_reason=stop_reason),
         messages,
         run_turn,
         commands=commands,
+        stop_reason=lambda: stop_reason,
         cancelled=lambda: False,
     )
     if stop_reason:

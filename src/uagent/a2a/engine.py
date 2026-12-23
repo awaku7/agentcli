@@ -464,11 +464,11 @@ def _apply_stop_continuations(
 
 
 def _apply_background_notices(
-    run_scope: Any,
     messages: list,
     run_turn: Any,
     *,
     commands: Any,
+    stop_reason: Any,
     cancelled: Any,
     log_message: Any = None,
 ) -> None:
@@ -479,7 +479,8 @@ def _apply_background_notices(
     that never end. Their notices go to the conversation's next run.
     """
     for _round in range(_BACKGROUND_NOTICE_LIMIT):
-        if (run_scope is not None and run_scope.stop_reason) or cancelled():
+        # A spent budget, a failure, or an interruption ends the run as it is.
+        if stop_reason() or cancelled():
             return
         text = commands.take_model_text()
         if not text:
@@ -817,10 +818,15 @@ def run_once_uag(
             _run_turn()
             if background_commands is not None and not _input_requested():
                 _apply_background_notices(
-                    run_scope,
                     messages,
                     _run_turn,
                     commands=background_commands,
+                    # Ordinary A2A requests have no run scope.
+                    stop_reason=lambda: (
+                        run_scope.stop_reason
+                        if run_scope is not None
+                        else str(getattr(core, "_last_round_reason", "") or "")
+                    ),
                     cancelled=_a2a_task_cancelled_while_waiting,
                     log_message=core.log_message,
                 )
