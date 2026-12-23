@@ -6743,7 +6743,7 @@ msgstr "Не вдалося завантажити історію сеансів
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "Макс раундів"
+msgstr "Макс. кількість раундів"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

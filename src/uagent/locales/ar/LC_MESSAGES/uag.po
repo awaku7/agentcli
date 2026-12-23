@@ -6621,7 +6621,7 @@ msgstr "تعذر تحميل سجل الجلسات"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "جولات ماكس"
+msgstr "الحد الأقصى للجولات"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

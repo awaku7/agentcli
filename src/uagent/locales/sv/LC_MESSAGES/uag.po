@@ -6668,7 +6668,7 @@ msgstr "Det gick inte att läsa in sessionshistoriken"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "Max rundor"
+msgstr "Högsta antal omgångar"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

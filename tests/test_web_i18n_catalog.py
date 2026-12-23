@@ -145,3 +145,50 @@ def test_localized_wiring_for_remaining_hardcoded_strings() -> None:
     ):
         assert f"t('{key}')" in stores
     assert "Unable to start a private session:" not in stores
+
+
+def _catalog_values() -> dict[str, dict[str, str]]:
+    text = _read("frontend/src/lib/i18n.svelte.js")
+    block = re.search(r"export const locales = \{(.*?)\n\};", text, re.S)
+    assert block
+    values: dict[str, dict[str, str]] = {}
+    current = ""
+    for line in block.group(1).splitlines():
+        header = re.match(r"  (\w+): \{", line)
+        entry = re.match(r"    (\w+): '(.*)',$", line)
+        if header:
+            current = header.group(1)
+            values[current] = {}
+        elif entry:
+            values[current][entry.group(1)] = entry.group(2)
+    return values
+
+
+def test_labels_are_not_translated_out_of_context():
+    """Words such as "Auto" and "Building..." were once translated on their own."""
+    values = _catalog_values()
+    wrong = {
+        "zh_CN": {"tabAuto": "汽车", "tabProfile": "公司简介", "building": "建筑..."},
+        "zh_TW": {"tabAuto": "汽車", "tabProfile": "公司簡介", "building": "建築..."},
+        "de": {"building": "Gebäude...", "clear": "Klar", "environment": "Umwelt"},
+        "es": {"building": "Edificio...", "environment": "Medio ambiente"},
+        "fr": {"building": "Bâtiment...", "code": "Coder"},
+        "ko": {"building": "건물..."},
+        "ro": {"tabLogs": "Bușteni", "clear": "Clar"},
+        "ru": {"building": "Здание...", "environment": "Окружающая среда"},
+    }
+    for locale, labels in wrong.items():
+        for key, label in labels.items():
+            assert values[locale][key] != label, (locale, key)
+
+
+def test_placeholders_and_the_file_count_are_localized():
+    values = _catalog_values()
+    english = values["en"]
+    for locale, labels in values.items():
+        for key, label in labels.items():
+            assert sorted(re.findall(r"\{\w+\}", label)) == sorted(
+                re.findall(r"\{\w+\}", english[key])
+            ), (locale, key)
+        if locale != "en":
+            assert labels["filesCount"] != english["filesCount"], locale

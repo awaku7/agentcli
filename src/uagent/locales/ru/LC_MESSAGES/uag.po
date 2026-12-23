@@ -6755,7 +6755,7 @@ msgstr "Не удалось загрузить историю сеансов"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "Макс. раундов"
+msgstr "Макс. число раундов"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

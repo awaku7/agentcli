@@ -6392,7 +6392,7 @@ msgstr "Sessionshistorikken kunne ikke indlæses"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "Maks. runder"
+msgstr "Maks. antal runder"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

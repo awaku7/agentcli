@@ -6579,7 +6579,7 @@ msgstr "Haikuweza kupakia historia ya vikao"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "Upeo wa raundi"
+msgstr "Idadi ya juu ya raundi"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

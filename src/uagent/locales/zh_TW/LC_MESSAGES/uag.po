@@ -6460,7 +6460,7 @@ msgstr "無法載入工作階段記錄"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "最大回合數"
+msgstr "最大輪數"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

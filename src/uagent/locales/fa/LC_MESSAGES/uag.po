@@ -6622,7 +6622,7 @@ msgstr "بارگیری تاریخچه جلسات ممکن نشد"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "حداکثر دور"
+msgstr "حداکثر تعداد دورها"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"

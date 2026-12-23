@@ -6717,7 +6717,7 @@ msgstr "Não foi possível carregar o histórico de sessões"
 
 #: src/uagent/scheckgui_impl
 msgid "Max rounds"
-msgstr "Máximo de rodadas"
+msgstr "Número máximo de rodadas"
 
 #: src/uagent/scheckgui_impl
 msgid "Command"
