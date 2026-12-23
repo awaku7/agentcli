@@ -439,7 +439,12 @@ class MainWindow(QtWidgets.QMainWindow):
         app = QtWidgets.QApplication.instance()
         if app:
             try:
-                app.setFont(text_font(ui_size))
+                font = text_font(ui_size)
+                app.setFont(font)
+                # Styled widgets and platforms with per-widget fonts ignore the
+                # application font; they do inherit the window's.
+                self.setFont(font)
+                app.setStyleSheet(app.styleSheet())
             except Exception:
                 pass
 

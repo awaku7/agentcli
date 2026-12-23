@@ -26,6 +26,7 @@ done = []
 d = fl.FontDownloader(win, lambda: (win._apply_font_size(1), done.append(1)))
 t0 = time.time(); d.start()
 while not done and time.time() - t0 < 120: app.processEvents(); time.sleep(0.02)
+print("fonts", {type(w).__name__+":"+w.objectName(): QtGui.QFontInfo(w.font()).family() for w in (win._btn, win._status_label, win._sidebar.list, win._sidebar.search, win._sidebar.all_folders, win._mode_btn, win.menuBar(), win._output, win._input)})
 print("downloaded", bool(done), round(time.time() - t0, 1), "missing", [f.family for f in fl._missing()], "emoji", QtGui.QFontDatabase.applicationEmojiFontFamilies(), "colour", fl.draws_colour_emoji("Noto Color Emoji"), QtGui.QFontInfo(app.font()).family())
 win._output.clear(); state._log_buffer.write("[TOOL] read_file path=売上.csv 📄\n\n1月から3月までの売上をまとめました。合計は 6,000 円です 😀🎉✅\nThe trend is steady, so next month should land near 4,000. 🚀\n\n| 月 | 売上 |\n| 1月 | 1,000 |\n"); win._update_ui_from_log(); app.processEvents(); time.sleep(0.3); app.processEvents()
 b = QtCore.QByteArray(); f = QtCore.QBuffer(b); f.open(QtCore.QIODevice.WriteOnly); win.grab().toImage().scaledToWidth(1000, QtCore.Qt.SmoothTransformation).save(f, "PNG")
