@@ -1664,6 +1664,16 @@ class SessionStore(
         return messages
 
     @_db_locked
+    def list_message_times(self, session_id: str) -> list[str]:
+        """Return each message's UTC creation time, in ``list_messages`` order."""
+        self._require_session(session_id)
+        rows = self._execute(
+            "SELECT created_at FROM messages WHERE session_id = ? ORDER BY message_id",
+            (session_id,),
+        ).fetchall()
+        return [str(row["created_at"] or "") for row in rows]
+
+    @_db_locked
     def is_exact_indexed_message_available(self, ref: SourceRef) -> bool:
         """Check one exact indexed message without loading session history.
 

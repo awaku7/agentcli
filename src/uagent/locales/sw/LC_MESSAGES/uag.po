@@ -2735,8 +2735,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[kumbukumbu] Faharasa batili ya PDF: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[magogo] Matumizi: :logs pdf <index> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[magogo] Matumizi: :logs pdf <index> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5357,8 +5357,8 @@ msgstr "[sessions] Kipindi hakina ujumbe."
 msgid "[sessions] Load failed: "
 msgstr "[sessions] Upakiaji umeshindwa: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] Matumizi: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] Matumizi: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] Usafirishaji wa PDF umeshindwa: "
@@ -5423,8 +5423,8 @@ msgstr "Ya ndani: list/find/active/clear (status/show ni lakabu za active; searc
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "Tafuta na udhibiti vipindi vya SQLite vya hiari"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "Udumu wa kipindi ni wa hiari kupitia UAGENT_SESSION_STORE=1.\n:sessions list             Orodhesha vipindi vilivyohifadhiwa.\n:sessions load <id>       Pakia kipindi kilichohifadhiwa.\n:sessions search <query>  Tafuta ujumbe uliohifadhiwa.\n:sessions delete <id> --yes  Futa kipindi kimoja.\n:sessions vacuum           Rejesha kurasa za SQLite zisizotumika.\n:sessions pdf <id> [path]  Safirisha kipindi kwa pdf_export.\n:sessions import <path>    Ingiza kumbukumbu ya zamani ya JSONL."
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Udumu wa kipindi ni wa hiari kupitia UAGENT_SESSION_STORE=1.\n:sessions list             Orodhesha vipindi vilivyohifadhiwa.\n:sessions load <id>       Pakia kipindi kilichohifadhiwa.\n:sessions search <query>  Tafuta ujumbe uliohifadhiwa.\n:sessions delete <id> --yes  Futa kipindi kimoja.\n:sessions vacuum           Rejesha kurasa za SQLite zisizotumika.\n:sessions pdf <id> [path] [--max N|all] [--full]  Safirisha kipindi kwa pdf_export.\n:sessions import <path>    Ingiza kumbukumbu ya zamani ya JSONL."
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "Bonyeza F12 kukatiza jibu la sasa la LLM na kusimamisha auto-pilot."
@@ -6016,7 +6016,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6028,7 +6028,7 @@ msgstr ""
 ":sessions search <query>  Tafuta kwenye ujumbe uliohifadhiwa (chaguomsingi: vipya zaidi, kisha idadi ya mechi; tumia --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Futa kipindi kimoja.\n"
 ":sessions vacuum           Rejesha kurasa za SQLite zisizotumika.\n"
-":sessions pdf <id> [path]  Hamisha kipindi kwa pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Hamisha kipindi kwa pdf_export.\n"
 ":sessions import <path>    Ingiza kumbukumbu ya zamani ya JSONL.\n"
 ":sessions export <id> <file.uag>  Hamisha kipindi kinachobebeka kilichosimbwa.\n"
 ":sessions import-uag <file.uag>  Ingiza kipindi kinachobebeka kilichosimbwa.\n"

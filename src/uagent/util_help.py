@@ -144,7 +144,10 @@ def _static_help_catalog(*, tr: Any) -> dict[str, dict[str, Any]]:
         ),
         "logs": e(
             tr("Show conversation log file list"),
-            usage=(":logs [N|all] [--global] [--verbose]"),
+            usage=(
+                ":logs [N|all] [--global] [--verbose] | "
+                "pdf <index> [output_path] [--max N|all] [--full]"
+            ),
             detail=tr(
                 "Lists sessions from the current workdir, newest first. In SQLite mode, uses the :sessions list compact format; --verbose expands rows. "
                 "--global lists all workdirs; all lifts the count limit."
@@ -249,7 +252,7 @@ def _static_help_catalog(*, tr: Any) -> dict[str, dict[str, Any]]:
             usage=(
                 ":sessions list [--all] [--verbose] | load [<index|session_id>] | search <query> | candidates | "
                 "approve <number> | delete <session_id> --yes | vacuum | "
-                "pdf <session_id> [output.pdf] | import <jsonl_path> | "
+                "pdf <session_id> [output.pdf] [--max N|all] [--full] | import <jsonl_path> | "
                 "export <id> <file.uag> | import-uag <file.uag> | resume <id>"
             ),
             detail=tr(
@@ -259,7 +262,7 @@ def _static_help_catalog(*, tr: Any) -> dict[str, dict[str, Any]]:
                 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
                 ":sessions delete <id> --yes  Delete one session.\n"
                 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-                ":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+                ":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
                 ":sessions import <path>    Import a legacy JSONL log.\n"
                 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
                 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"

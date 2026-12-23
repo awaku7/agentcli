@@ -94,6 +94,7 @@ _ALLOWED_PACKAGES = {
         "tree-sitter",
         "tree-sitter-language-pack",
         "mdformat",
+        "markdown-it-py",
         "markitdown",
         "oletools",
         "packaging",

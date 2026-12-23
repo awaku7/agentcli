@@ -2735,8 +2735,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[logs] نمایه PDF نامعتبر: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[logs] استفاده: :logs pdf <index> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[logs] استفاده: :logs pdf <index> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5400,8 +5400,8 @@ msgstr "[sessions] نشست هیچ پیامی ندارد."
 msgid "[sessions] Load failed: "
 msgstr "[sessions] بارگیری ناموفق بود: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] کاربرد: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] کاربرد: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] خروجی PDF ناموفق بود: "
@@ -5466,8 +5466,8 @@ msgstr "داخلی: list/find/active/clear (status/show نام‌های مستع
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "جستجو و مدیریت نشست‌های اختیاری SQLite"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "ماندگاری نشست از طریق UAGENT_SESSION_STORE=1 اختیاری است.\n:sessions list             نشست‌های ذخیره‌شده را فهرست کن.\n:sessions load <id>       یک نشست ذخیره‌شده را بارگیری کن.\n:sessions search <query>  در پیام‌های ماندگار جستجو کن.\n:sessions delete <id> --yes  یک نشست را حذف کن.\n:sessions vacuum           صفحات بلااستفاده SQLite را بازیابی کن.\n:sessions pdf <id> [path]  یک نشست را با pdf_export خروجی بگیر.\n:sessions import <path>    یک گزارش قدیمی JSONL را وارد کن."
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "ماندگاری نشست از طریق UAGENT_SESSION_STORE=1 اختیاری است.\n:sessions list             نشست‌های ذخیره‌شده را فهرست کن.\n:sessions load <id>       یک نشست ذخیره‌شده را بارگیری کن.\n:sessions search <query>  در پیام‌های ماندگار جستجو کن.\n:sessions delete <id> --yes  یک نشست را حذف کن.\n:sessions vacuum           صفحات بلااستفاده SQLite را بازیابی کن.\n:sessions pdf <id> [path] [--max N|all] [--full]  یک نشست را با pdf_export خروجی بگیر.\n:sessions import <path>    یک گزارش قدیمی JSONL را وارد کن."
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "برای قطع پاسخ فعلی LLM و توقف خلبان خودکار F12 را فشار دهید."
@@ -6059,7 +6059,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6071,7 +6071,7 @@ msgstr ""
 ":sessions search <query>  جست‌وجو در پیام‌های ذخیره‌شده (پیش‌فرض: جدیدترین، سپس تعداد تطابق؛ از --sort date|matches|date,matches استفاده کنید).\n"
 ":sessions delete <id> --yes  حذف یک نشست.\n"
 ":sessions vacuum           بازپس‌گیری صفحه‌های استفاده‌نشده SQLite.\n"
-":sessions pdf <id> [path]  صدور نشست با pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  صدور نشست با pdf_export.\n"
 ":sessions import <path>    وارد کردن گزارش JSONL قدیمی.\n"
 ":sessions export <id> <file.uag>  صدور نشست قابل حمل رمزگذاری‌شده.\n"
 ":sessions import-uag <file.uag>  وارد کردن نشست قابل حمل رمزگذاری‌شده.\n"

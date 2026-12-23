@@ -2799,8 +2799,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[naplók] Érvénytelen PDF-index: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[naplók] Használat: :logs pdf <index> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[naplók] Használat: :logs pdf <index> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5518,8 +5518,8 @@ msgstr "[sessions] A munkamenet nem tartalmaz üzeneteket."
 msgid "[sessions] Load failed: "
 msgstr "[sessions] A betöltés sikertelen: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] Használat: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] Használat: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] A PDF-exportálás sikertelen: "
@@ -5584,8 +5584,8 @@ msgstr "Beépített: list/find/active/clear (a status/show az active álnevei; a
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "Opcionális SQLite-munkamenetek keresése és kezelése"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "A munkamenetek megőrzése opcionális, az UAGENT_SESSION_STORE=1 beállítással kapcsolható be.\n:sessions list             A tárolt munkamenetek listázása.\n:sessions load <id>       Tárolt munkamenet betöltése.\n:sessions search <query>  Keresés a megőrzött üzenetek között.\n:sessions delete <id> --yes  Egy munkamenet törlése.\n:sessions vacuum           A fel nem használt SQLite-oldalak visszaigénylése.\n:sessions pdf <id> [path]  Munkamenet exportálása a pdf_export segítségével.\n:sessions import <path>    Örökölt JSONL-napló importálása."
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "A munkamenetek megőrzése opcionális, az UAGENT_SESSION_STORE=1 beállítással kapcsolható be.\n:sessions list             A tárolt munkamenetek listázása.\n:sessions load <id>       Tárolt munkamenet betöltése.\n:sessions search <query>  Keresés a megőrzött üzenetek között.\n:sessions delete <id> --yes  Egy munkamenet törlése.\n:sessions vacuum           A fel nem használt SQLite-oldalak visszaigénylése.\n:sessions pdf <id> [path] [--max N|all] [--full]  Munkamenet exportálása a pdf_export segítségével.\n:sessions import <path>    Örökölt JSONL-napló importálása."
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "Nyomja meg az F12 billentyűt az aktuális LLM-válasz megszakításához és az autopilot leállításához."
@@ -6177,7 +6177,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6189,7 +6189,7 @@ msgstr ""
 ":sessions search <query>  Keresés a mentett üzenetekben (alapértelmezés: legújabb, majd találatszám; használd: --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Egy munkamenet törlése.\n"
 ":sessions vacuum           Nem használt SQLite-lapok felszabadítása.\n"
-":sessions pdf <id> [path]  Munkamenet exportálása a pdf_export eszközzel.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Munkamenet exportálása a pdf_export eszközzel.\n"
 ":sessions import <path>    Régi JSONL-napló importálása.\n"
 ":sessions export <id> <file.uag>  Titkosított hordozható munkamenet exportálása.\n"
 ":sessions import-uag <file.uag>  Titkosított hordozható munkamenet importálása.\n"

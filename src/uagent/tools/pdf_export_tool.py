@@ -7,6 +7,7 @@ import json
 import os
 from typing import Any
 
+from ._pdf_export_html import render_conversation
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -14,6 +15,10 @@ _ = make_tool_translator(__file__)
 
 BUSY_LABEL = True
 STATUS_LABEL = "tool:pdf_export"
+
+DEFAULT_MAX_MESSAGES = 500
+# Rendering every message of a long session takes well over Playwright's 30 s.
+RENDER_TIMEOUT_MS = 600_000
 
 TOOL_SPEC: dict[str, Any] = {
     "load_order": 10,
@@ -75,173 +80,28 @@ TOOL_SPEC: dict[str, Any] = {
                         default="Output path for the PDF file. Defaults to log_path with .pdf extension.",
                     ),
                 },
+                "max_messages": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "default": DEFAULT_MAX_MESSAGES,
+                    "description": _(
+                        "param.max_messages.description",
+                        default="Number of newest messages to include. 0 includes all messages. Default: 500.",
+                    ),
+                },
+                "full": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": _(
+                        "param.full.description",
+                        default="If true, output every message verbatim, including system prompts and complete tool results. Default: false (easy-to-read layout).",
+                    ),
+                },
             },
             "required": ["log_path"],
         },
     },
 }
-
-
-def _format_role(role: str) -> str:
-    return {
-        "user": "You",
-        "assistant": "Assistant",
-        "system": "System",
-        "tool": "Tool",
-    }.get(role, role.capitalize())
-
-
-def _messages_to_html(messages: list[dict[str, Any]]) -> str:
-    """Convert a list of message dicts to an HTML conversation view."""
-    rows = []
-    msg_count = len(messages)
-    for i, msg in enumerate(messages):
-        role = msg.get("role", "unknown")
-        content = msg.get("content", "")
-        label = _format_role(role)
-        css_class = f"msg-{role}"
-
-        # Format content
-        if isinstance(content, str) and content.strip():
-            escaped = (
-                content.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-            )
-            formatted = f"<pre>{escaped}</pre>"
-        elif isinstance(content, list):
-            parts = []
-            for block in content:
-                if isinstance(block, dict):
-                    if block.get("type") == "text":
-                        txt = block.get("text", "")
-                        escaped = (
-                            txt.replace("&", "&amp;")
-                            .replace("<", "&lt;")
-                            .replace(">", "&gt;")
-                        )
-                        parts.append(f"<pre>{escaped}</pre>")
-                    elif block.get("type") == "tool_use":
-                        parts.append(
-                            f'<div class="tool-call">[Tool: {block.get("name", "?")}]</div>'
-                        )
-            formatted = "".join(parts)
-        else:
-            formatted = ""
-
-        # Tool calls on assistant messages
-        tool_calls = msg.get("tool_calls")
-        if tool_calls and isinstance(tool_calls, list):
-            tc_html = ""
-            for tc in tool_calls:
-                fname = tc.get("function", {}).get("name", "?")
-                tc_html += f'<div class="tool-call">Calling: {fname}</div>'
-            formatted = tc_html + formatted
-
-        # Insert page break before every 30th message for long logs
-        page_break = ""
-        if i > 0 and i % 30 == 0 and msg_count > 30:
-            page_break = '<div class="page-break"></div>'
-
-        rows.append(
-            f"{page_break}"
-            f'<div class="message {css_class}">'
-            f'<div class="msg-label">#{i + 1} {label}</div>'
-            f'<div class="msg-body">{formatted}</div>'
-            f"</div>"
-        )
-
-    import datetime
-
-    now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-
-    return f"""<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<style>
-  @page {{
-    size: A4;
-    margin: 20mm 15mm;
-  }}
-  body {{
-    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
-    font-size: 10pt;
-    line-height: 1.6;
-    color: #1a1a1a;
-    margin: 0;
-    padding: 0;
-  }}
-  h1 {{
-    font-size: 16pt;
-    border-bottom: 2px solid #333;
-    padding-bottom: 6px;
-    margin: 0 0 20px 0;
-    color: #222;
-  }}
-  .meta {{
-    font-size: 9pt;
-    color: #888;
-    margin-bottom: 20px;
-  }}
-  .message {{
-    margin-bottom: 10px;
-    padding: 8px 12px;
-    border-radius: 4px;
-    border-left: 4px solid #ddd;
-  }}
-  .msg-label {{
-    font-weight: 600;
-    font-size: 9pt;
-    margin-bottom: 3px;
-    color: #555;
-  }}
-  .msg-user .msg-label {{ color: #1565c0; }}
-  .msg-assistant .msg-label {{ color: #e65100; }}
-  .msg-system .msg-label {{ color: #666; }}
-  .msg-tool .msg-label {{ color: #6a1b9a; }}
-  .msg-body pre {{
-    margin: 4px 0;
-    white-space: pre-wrap;
-    word-break: break-all;
-    font-family: "SF Mono", "Courier New", monospace;
-    font-size: 8.5pt;
-    line-height: 1.4;
-  }}
-  .msg-user {{ border-left-color: #1565c0; background: #f5f9ff; }}
-  .msg-assistant {{ border-left-color: #e65100; background: #fffaf0; }}
-  .msg-system {{ border-left-color: #999; background: #f8f8f8; font-size: 9pt; }}
-  .msg-tool {{ border-left-color: #6a1b9a; background: #faf5ff; }}
-  .tool-call {{
-    background: #f0f0f0;
-    padding: 2px 8px;
-    margin: 4px 0;
-    border-radius: 3px;
-    font-size: 8pt;
-    color: #666;
-    font-family: monospace;
-  }}
-  .page-break {{
-    page-break-before: always;
-  }}
-  @media print {{
-    .page-break {{ page-break-before: always; }}
-  }}
-  .footer {{
-    margin-top: 30px;
-    padding-top: 10px;
-    border-top: 1px solid #ddd;
-    font-size: 8pt;
-    color: #aaa;
-    text-align: center;
-  }}
-</style>
-</head>
-<body>
-<h1>Conversation Log</h1>
-<div class="meta">{msg_count} messages / Generated {now_str}</div>
-{"".join(rows)}
-<div class="footer">Generated by pdf_export tool</div>
-</body>
-</html>"""
 
 
 def _generate_pdf_from_html(html: str, output_path: str) -> None:
@@ -251,80 +111,65 @@ def _generate_pdf_from_html(html: str, output_path: str) -> None:
         from .._pip_auto import install_playwright_with_chromium as _install_pw
 
         if not _install_pw():
-            return
+            raise RuntimeError(
+                "Playwright with Chromium is required but could not be installed. "
+                "Run: python -m pip install playwright && "
+                "python -m playwright install chromium"
+            )
         from playwright.async_api import async_playwright
 
         async with async_playwright() as p:
             browser = await p.chromium.launch(headless=True)
             try:
                 page = await browser.new_page()
-                await page.set_content(html, wait_until="networkidle")
-                await page.pdf(path=output_path, format="A4", print_background=True)
+                page.set_default_timeout(RENDER_TIMEOUT_MS)
+                await page.set_content(html, wait_until="load")
+                await page.pdf(
+                    path=output_path,
+                    format="A4",
+                    print_background=True,
+                    margin={
+                        "top": "16mm",
+                        "bottom": "18mm",
+                        "left": "15mm",
+                        "right": "15mm",
+                    },
+                    display_header_footer=True,
+                    header_template="<span></span>",
+                    footer_template=(
+                        '<div style="width:100%;text-align:center;font-size:8px;'
+                        'color:#777"><span class="pageNumber"></span> / '
+                        '<span class="totalPages"></span></div>'
+                    ),
+                )
             finally:
                 await browser.close()
 
     asyncio.run(_run())
 
 
-def run_tool(args: dict[str, Any]) -> str:
-    log_path = args.get("log_path", "")
-    if not log_path:
-        return make_std_response(
-            False,
-            _(
-                "err.log_path_required",
-                default="Error: log_path is required.",
-            ),
-            status="invalid_args",
-        )
-
-    if not os.path.exists(log_path):
-        return make_std_response(False, f"Error: Log file '{log_path}' does not exist.")
-
+def export_messages(
+    messages: list[dict[str, Any]],
+    output_path: str,
+    *,
+    source: str,
+    full: bool = False,
+    max_messages: int = DEFAULT_MAX_MESSAGES,
+    details: list[str] | None = None,
+) -> str:
+    """Write ``messages`` to a PDF and return a standard tool response."""
     try:
-        # Read all messages from the JSONL file
-        messages = []
-        with open(log_path, "r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    try:
-                        msg = json.loads(line)
-                        messages.append(msg)
-                    except json.JSONDecodeError:
-                        pass  # skip malformed lines
-    except Exception as e:
-        return make_std_response(False, f"Error reading log file: {e}")
-
-    if not messages:
-        return make_std_response(
-            True, f"No messages found in '{log_path}'.", {"messages": 0}
+        html, count = render_conversation(
+            messages, full=full, max_messages=max_messages, details=details
         )
+        if not count:
+            return make_std_response(
+                True, f"No messages found in '{source}'.", {"messages": 0}
+            )
 
-    # Limit to avoid huge PDFs
-    if len(messages) > 500:
-        messages = messages[-500:]
-        truncated_note = True
-    else:
-        truncated_note = False
-
-    html = _messages_to_html(messages)
-
-    if truncated_note:
-        html = html.replace(
-            "</body>",
-            '<div style="color:red;font-weight:bold;">Note: Only the last 500 messages are included.</div></body>',
-        )
-
-    output_path = args.get("output_path", "")
-    if not output_path:
-        base, _ext = os.path.splitext(log_path)
-        output_path = base + ".pdf"
-
-    try:
         out_dir = os.path.dirname(output_path)
-        if out_dir and not os.path.exists(out_dir):
-            os.makedirs(out_dir)
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
 
         _generate_pdf_from_html(html, output_path)
 
@@ -335,13 +180,13 @@ def run_tool(args: dict[str, Any]) -> str:
 
             artifacts = register_artifacts(
                 [output_path],
-                metadata={"kind": "pdf_export", "source_log": str(log_path)},
+                metadata={"kind": "pdf_export", "source_log": source},
             )
         except Exception:
             artifacts = []
         return make_std_response(
             True,
-            f"Successfully created PDF at '{output_path}' ({len(messages)} messages).",
+            f"Successfully created PDF at '{output_path}' ({count} messages).",
             {
                 "artifacts": artifacts,
                 "saved_files": [output_path],
@@ -358,3 +203,55 @@ def run_tool(args: dict[str, Any]) -> str:
         )
     except Exception as e:
         return make_std_response(False, f"Error generating PDF: {e}")
+
+
+def run_tool(args: dict[str, Any]) -> str:
+    log_path = args.get("log_path", "")
+    if not log_path:
+        return make_std_response(
+            False,
+            _(
+                "err.log_path_required",
+                default="Error: log_path is required.",
+            ),
+            status="invalid_args",
+        )
+
+    max_messages = args.get("max_messages")
+    if max_messages is None:
+        max_messages = DEFAULT_MAX_MESSAGES
+    if (
+        isinstance(max_messages, bool)
+        or not isinstance(max_messages, int)
+        or max_messages < 0
+    ):
+        return make_std_response(
+            False,
+            "Error: max_messages must be an integer of 0 or more.",
+            status="invalid_args",
+        )
+
+    if not os.path.exists(log_path):
+        return make_std_response(False, f"Error: Log file '{log_path}' does not exist.")
+
+    try:
+        messages = []
+        with open(log_path, "r", encoding="utf-8") as f:
+            for line in f:
+                try:
+                    message = json.loads(line)
+                except json.JSONDecodeError:
+                    continue  # skip blank and malformed lines
+                if isinstance(message, dict):
+                    messages.append(message)
+    except Exception as e:
+        return make_std_response(False, f"Error reading log file: {e}")
+
+    return export_messages(
+        messages,
+        args.get("output_path") or os.path.splitext(log_path)[0] + ".pdf",
+        source=str(log_path),
+        full=args.get("full") is True,
+        max_messages=max_messages,
+        details=[os.path.basename(log_path)],
+    )

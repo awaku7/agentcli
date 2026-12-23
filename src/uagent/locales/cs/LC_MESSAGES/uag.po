@@ -2774,8 +2774,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[protokoly] Neplatný index PDF: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[logs] Použití: :logs pdf <index> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[logs] Použití: :logs pdf <index> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5481,8 +5481,8 @@ msgstr "[sessions] Relace neobsahuje žádné zprávy."
 msgid "[sessions] Load failed: "
 msgstr "[sessions] Načtení se nezdařilo: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] Použití: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] Použití: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] Export do PDF se nezdařil: "
@@ -5547,8 +5547,8 @@ msgstr "Vestavěné: list/find/active/clear (status/show jsou aliasy pro active;
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "Vyhledávání a správa volitelných relací SQLite"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "Ukládání relací je volitelné pomocí UAGENT_SESSION_STORE=1.\n:sessions list             Výpis uložených relací.\n:sessions load <id>       Načtení uložené relace.\n:sessions search <query>  Hledání v uložených zprávách.\n:sessions delete <id> --yes  Odstranění jedné relace.\n:sessions vacuum           Uvolnění nevyužitých stránek SQLite.\n:sessions pdf <id> [path]  Export relace pomocí pdf_export.\n:sessions import <path>    Import staršího protokolu JSONL."
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Ukládání relací je volitelné pomocí UAGENT_SESSION_STORE=1.\n:sessions list             Výpis uložených relací.\n:sessions load <id>       Načtení uložené relace.\n:sessions search <query>  Hledání v uložených zprávách.\n:sessions delete <id> --yes  Odstranění jedné relace.\n:sessions vacuum           Uvolnění nevyužitých stránek SQLite.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export relace pomocí pdf_export.\n:sessions import <path>    Import staršího protokolu JSONL."
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "Stisknutím F12 přerušíte aktuální odpověď LLM a zastavíte autopilota."
@@ -6140,7 +6140,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6152,7 +6152,7 @@ msgstr ""
 ":sessions search <query>  Hledat v uložených zprávách (výchozí: nejnovější, pak počet shod; použijte --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Smazat jednu relaci.\n"
 ":sessions vacuum           Uvolnit nepoužívané stránky SQLite.\n"
-":sessions pdf <id> [path]  Exportovat relaci pomocí pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Exportovat relaci pomocí pdf_export.\n"
 ":sessions import <path>    Importovat starý protokol JSONL.\n"
 ":sessions export <id> <file.uag>  Exportovat šifrovanou přenosnou relaci.\n"
 ":sessions import-uag <file.uag>  Importovat šifrovanou přenosnou relaci.\n"

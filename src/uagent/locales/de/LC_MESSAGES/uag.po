@@ -2799,8 +2799,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[Protokolle] Ungültiger PDF-Index: „%(idx)s“"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[logs] Verwendung: :logs pdf <index> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[logs] Verwendung: :logs pdf <index> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5542,8 +5542,8 @@ msgstr "[sessions] Die Sitzung enthält keine Nachrichten."
 msgid "[sessions] Load failed: "
 msgstr "[sessions] Laden fehlgeschlagen: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] Verwendung: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] Verwendung: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] PDF-Export fehlgeschlagen: "
@@ -5608,8 +5608,8 @@ msgstr "Integriert: list/find/active/clear (status/show sind Aliase für active;
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "Opt-in-SQLite-Sitzungen suchen und verwalten"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "Die Sitzungspersistenz ist Opt-in über UAGENT_SESSION_STORE=1.\n:sessions list             Gespeicherte Sitzungen auflisten.\n:sessions load <id>       Eine gespeicherte Sitzung laden.\n:sessions search <query>  Persistierte Nachrichten durchsuchen.\n:sessions delete <id> --yes  Eine Sitzung löschen.\n:sessions vacuum           Nicht verwendete SQLite-Seiten freigeben.\n:sessions pdf <id> [path]  Eine Sitzung mit pdf_export exportieren.\n:sessions import <path>    Ein älteres JSONL-Protokoll importieren."
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Die Sitzungspersistenz ist Opt-in über UAGENT_SESSION_STORE=1.\n:sessions list             Gespeicherte Sitzungen auflisten.\n:sessions load <id>       Eine gespeicherte Sitzung laden.\n:sessions search <query>  Persistierte Nachrichten durchsuchen.\n:sessions delete <id> --yes  Eine Sitzung löschen.\n:sessions vacuum           Nicht verwendete SQLite-Seiten freigeben.\n:sessions pdf <id> [path] [--max N|all] [--full]  Eine Sitzung mit pdf_export exportieren.\n:sessions import <path>    Ein älteres JSONL-Protokoll importieren."
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "Drücken Sie F12, um die aktuelle LLM-Antwort zu unterbrechen und den Autopiloten zu stoppen."
@@ -6201,7 +6201,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6213,7 +6213,7 @@ msgstr ""
 ":sessions search <query>  Gespeicherte Nachrichten durchsuchen (Standard: neueste, dann Trefferzahl; --sort date|matches|date,matches verwenden).\n"
 ":sessions delete <id> --yes  Eine Sitzung löschen.\n"
 ":sessions vacuum           Ungenutzte SQLite-Seiten freigeben.\n"
-":sessions pdf <id> [path]  Eine Sitzung mit pdf_export exportieren.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Eine Sitzung mit pdf_export exportieren.\n"
 ":sessions import <path>    Ein altes JSONL-Protokoll importieren.\n"
 ":sessions export <id> <file.uag>  Eine verschlüsselte portable Sitzung exportieren.\n"
 ":sessions import-uag <file.uag>  Eine verschlüsselte portable Sitzung importieren.\n"

@@ -239,7 +239,9 @@ def _handle_cmd_logs(arg: str, *, core: Any, tr: Any) -> bool:
         store = core.session_store
         a = (arg or "").strip()
         if a.lower().startswith("pdf"):
-            print("[logs] Use :sessions pdf <session_id> [output.pdf] in sqlite mode.")
+            print(
+                "[logs] Use :sessions pdf <session_id> [output.pdf] [--max N|all] [--full] in sqlite mode."
+            )
             return True
         try:
             from .util_cmd_session import _session_selection_owner
@@ -307,6 +309,7 @@ def _handle_cmd_logs(arg: str, *, core: Any, tr: Any) -> bool:
     limit = 10
     global_scope = False
     export_pdf_index = None
+    pdf_options: dict[str, Any] = {}
 
     a = (arg or "").strip()
     parts = a.split() if a else []
@@ -320,14 +323,23 @@ def _handle_cmd_logs(arg: str, *, core: Any, tr: Any) -> bool:
         cmd = parts[0].lower()
 
         if cmd == "pdf":
-            if len(parts) >= 2:
+            from .util_pdf_export import parse_pdf_options
+
+            parsed = parse_pdf_options(parts)
+            if parsed is not None:
+                parts, pdf_options = parsed
+            if parsed is not None and len(parts) >= 2:
                 try:
                     export_pdf_index = int(parts[1])
                 except ValueError:
                     print(_("[logs] Invalid PDF index: '%(idx)s'") % {"idx": parts[1]})
                     return True
             else:
-                print(_("[logs] Usage: :logs pdf <index> [output_path]"))
+                print(
+                    _(
+                        "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+                    )
+                )
                 return True
         elif cmd in ("--all", "-a", "all"):
             show_all = True
@@ -382,8 +394,12 @@ def _handle_cmd_logs(arg: str, *, core: Any, tr: Any) -> bool:
         # Call the pdf_export tool
         from uagent.tools.pdf_export_tool import run_tool as pdf_export_run
 
-        result = pdf_export_run({"log_path": log_path, "output_path": output_path})
-        print(result)
+        from .util_pdf_export import result_message
+
+        result = pdf_export_run(
+            {"log_path": log_path, "output_path": output_path, **pdf_options}
+        )
+        print(result_message(result))
         return True
 
     from .util_cmd_session import _session_selection_owner

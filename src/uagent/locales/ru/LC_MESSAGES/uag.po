@@ -2807,8 +2807,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[журналы] Неверный индекс PDF: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[logs] Использование: :logs pdf <index> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[logs] Использование: :logs pdf <index> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5533,8 +5533,8 @@ msgstr "[sessions] В сеансе нет сообщений."
 msgid "[sessions] Load failed: "
 msgstr "[sessions] Ошибка загрузки: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] Использование: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] Использование: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] Ошибка экспорта PDF: "
@@ -5599,8 +5599,8 @@ msgstr "Встроенные: list/find/active/clear (status/show — псевд
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "Поиск и управление необязательными сеансами SQLite"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "Сохранение сеансов необязательно и включается через UAGENT_SESSION_STORE=1.\n:sessions list             Список сохранённых сеансов.\n:sessions load <id>       Загрузка сохранённого сеанса.\n:sessions search <query>  Поиск по сохранённым сообщениям.\n:sessions delete <id> --yes  Удаление одного сеанса.\n:sessions vacuum           Освобождение неиспользуемых страниц SQLite.\n:sessions pdf <id> [path]  Экспорт сеанса с помощью pdf_export.\n:sessions import <path>    Импорт устаревшего журнала JSONL."
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Сохранение сеансов необязательно и включается через UAGENT_SESSION_STORE=1.\n:sessions list             Список сохранённых сеансов.\n:sessions load <id>       Загрузка сохранённого сеанса.\n:sessions search <query>  Поиск по сохранённым сообщениям.\n:sessions delete <id> --yes  Удаление одного сеанса.\n:sessions vacuum           Освобождение неиспользуемых страниц SQLite.\n:sessions pdf <id> [path] [--max N|all] [--full]  Экспорт сеанса с помощью pdf_export.\n:sessions import <path>    Импорт устаревшего журнала JSONL."
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "Нажмите F12, чтобы прервать текущий ответ LLM и остановить автопилот."
@@ -6192,7 +6192,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6204,7 +6204,7 @@ msgstr ""
 ":sessions search <query>  Искать в сохранённых сообщениях (по умолчанию: сначала новые, затем по числу совпадений; используйте --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Удалить один сеанс.\n"
 ":sessions vacuum           Освободить неиспользуемые страницы SQLite.\n"
-":sessions pdf <id> [path]  Экспортировать сеанс через pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Экспортировать сеанс через pdf_export.\n"
 ":sessions import <path>    Импортировать старый журнал JSONL.\n"
 ":sessions export <id> <file.uag>  Экспортировать зашифрованный переносимый сеанс.\n"
 ":sessions import-uag <file.uag>  Импортировать зашифрованный переносимый сеанс.\n"

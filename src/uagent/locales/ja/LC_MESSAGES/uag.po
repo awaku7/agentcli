@@ -2316,8 +2316,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[ログ] 無効な PDF インデックス: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:295
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[ログ] 使用法: :logs pdf <インデックス> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[ログ] 使用法: :logs pdf <インデックス> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:305
 #, python-format
@@ -3026,8 +3026,8 @@ msgid "[sessions] Load failed: "
 msgstr "[sessions] 読み込みに失敗しました: "
 
 #: src/uagent/util_cmd_session.py:1072
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] 使用法: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] 使用法: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_session.py:1088
 msgid "[sessions] PDF export failed: "
@@ -3620,9 +3620,9 @@ msgid ""
 ":sessions search <query>  Search persisted messages.\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log."
-msgstr "セッションの保存は UAGENT_SESSION_STORE=1 のオプトインです。\n:sessions list             保存されたセッションの一覧。\n:sessions load <id>       保存されたセッションを読み込む。\n:sessions search <query>  保存されたメッセージを検索。\n:sessions delete <id> --yes  セッションを1つ消す。\n:sessions vacuum           使われていない SQLite ページを回収。\n:sessions pdf <id> [path]  pdf_export でセッションを出す。\n:sessions import <path>    昔の JSONL ログを取り込む。"
+msgstr "セッションの保存は UAGENT_SESSION_STORE=1 のオプトインです。\n:sessions list             保存されたセッションの一覧。\n:sessions load <id>       保存されたセッションを読み込む。\n:sessions search <query>  保存されたメッセージを検索。\n:sessions delete <id> --yes  セッションを1つ消す。\n:sessions vacuum           使われていない SQLite ページを回収。\n:sessions pdf <id> [path] [--max N|all] [--full]  pdf_export でセッションを出す。\n:sessions import <path>    昔の JSONL ログを取り込む。"
 
 #: src/uagent/util_help.py:232
 msgid ""
@@ -6453,7 +6453,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6465,7 +6465,7 @@ msgstr ""
 ":sessions search <query>  保存したメッセージを検索します (既定: 新しい順、次に一致数。--sort date|matches|date,matches で指定)。\n"
 ":sessions delete <id> --yes  セッションを1つ削除します。\n"
 ":sessions vacuum           使われていない SQLite のページを回収します。\n"
-":sessions pdf <id> [path]  pdf_export でセッションを書き出します。\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  pdf_export でセッションを書き出します。\n"
 ":sessions import <path>    旧形式の JSONL ログを取り込みます。\n"
 ":sessions export <id> <file.uag>  持ち運べる暗号化セッションを書き出します。\n"
 ":sessions import-uag <file.uag>  持ち運べる暗号化セッションを取り込みます。\n"

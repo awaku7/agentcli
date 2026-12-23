@@ -2753,8 +2753,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[บันทึก] ดัชนี PDF ไม่ถูกต้อง: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[บันทึก] การใช้งาน: :logs pdf <index> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[บันทึก] การใช้งาน: :logs pdf <index> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5411,8 +5411,8 @@ msgstr "[sessions] เซสชันไม่มีข้อความ"
 msgid "[sessions] Load failed: "
 msgstr "[sessions] โหลดล้มเหลว: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] วิธีใช้: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] วิธีใช้: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] ส่งออก PDF ล้มเหลว: "
@@ -5477,8 +5477,8 @@ msgstr "ในตัว: list/find/active/clear (status/show เป็นนา�
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "ค้นหาและจัดการเซสชัน SQLite แบบเลือกเข้าร่วม"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "การคงอยู่ของเซสชันเป็นแบบเลือกเข้าร่วมผ่าน UAGENT_SESSION_STORE=1\n:sessions list             แสดงรายการเซสชันที่จัดเก็บ\n:sessions load <id>       โหลดเซสชันที่จัดเก็บ\n:sessions search <query>  ค้นหาข้อความที่บันทึกไว้\n:sessions delete <id> --yes  ลบเซสชันหนึ่งรายการ\n:sessions vacuum           เรียกคืนเพจ SQLite ที่ไม่ได้ใช้\n:sessions pdf <id> [path]  ส่งออกเซสชันด้วย pdf_export\n:sessions import <path>    นำเข้าบันทึก JSONL รุ่นเก่า"
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "การคงอยู่ของเซสชันเป็นแบบเลือกเข้าร่วมผ่าน UAGENT_SESSION_STORE=1\n:sessions list             แสดงรายการเซสชันที่จัดเก็บ\n:sessions load <id>       โหลดเซสชันที่จัดเก็บ\n:sessions search <query>  ค้นหาข้อความที่บันทึกไว้\n:sessions delete <id> --yes  ลบเซสชันหนึ่งรายการ\n:sessions vacuum           เรียกคืนเพจ SQLite ที่ไม่ได้ใช้\n:sessions pdf <id> [path] [--max N|all] [--full]  ส่งออกเซสชันด้วย pdf_export\n:sessions import <path>    นำเข้าบันทึก JSONL รุ่นเก่า"
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "กด F12 เพื่อขัดจังหวะการตอบกลับของ LLM ปัจจุบันและหยุดระบบขับอัตโนมัติ"
@@ -6070,7 +6070,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6082,7 +6082,7 @@ msgstr ""
 ":sessions search <query>  ค้นหาในข้อความที่บันทึกไว้ (ค่าเริ่มต้น: ใหม่สุด แล้วตามจำนวนที่ตรงกัน ใช้ --sort date|matches|date,matches)\n"
 ":sessions delete <id> --yes  ลบเซสชันหนึ่งรายการ\n"
 ":sessions vacuum           เรียกคืนหน้า SQLite ที่ไม่ได้ใช้\n"
-":sessions pdf <id> [path]  ส่งออกเซสชันด้วย pdf_export\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  ส่งออกเซสชันด้วย pdf_export\n"
 ":sessions import <path>    นำเข้าบันทึก JSONL รุ่นเก่า\n"
 ":sessions export <id> <file.uag>  ส่งออกเซสชันแบบพกพาที่เข้ารหัส\n"
 ":sessions import-uag <file.uag>  นำเข้าเซสชันแบบพกพาที่เข้ารหัส\n"
