@@ -310,6 +310,12 @@ ______________________________________________________________________
       `~` は推定が混じっている印。
     - どちらも `src/uagent/runtime/token_ledger.py` が持つ。応答が報告した入力の大きさを基準にし、
       その後に増えたメッセージだけを推定する。
+    - ほかの画面は、ターンを `runtime/usage_report.UsageReport` で包む。リスナーは `TokenUsage` を
+      受け取る（表示用は `lines()`、プログラム用は `to_dict()`）。会話を複数持つホストは、会話ごとに
+      台帳を渡す。Web の部屋（`WebRoom.usage_report()`。部屋と一緒にワーカープロセスへ渡る）と
+      AG-UI の実行（`AguiRun.on_token_usage`。モデル呼び出しごとの `token_usage` という CUSTOM
+      イベントと、RUN_FINISHED の `context`）がこれに当たる。GUI とエディター用の WebSocket
+      サーバーも使う。
     - プロバイダーの使用量オブジェクトを読むのは `src/uagent/runtime/provider_usage.py` だけ。
       プロバイダーを足すときはここに書く。
 - **LLM Orchestration**: `src/uagent/uagent_llm.py`

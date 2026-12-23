@@ -1,4 +1,4 @@
-"""Session token ledger behind the CLI status line and ``:tokens``.
+"""Session token ledger behind the token counts of every interface.
 
 It keeps two different numbers that are easy to mix up:
 
@@ -116,6 +116,56 @@ def _short_count(value: int) -> str:
     return str(value)
 
 
+@dataclass(frozen=True)
+class TokenUsage:
+    """The counts to show at one moment. Unknown values are left out."""
+
+    context: ContextSize | None
+    window: int | None
+    # Only what the provider reported, under the names of _TOTAL_KEYS.
+    totals: Mapping[str, int]
+
+    def to_dict(self) -> dict[str, dict[str, Any]]:
+        """Return the form that programs receive."""
+        result: dict[str, dict[str, Any]] = {}
+        if self.context is not None:
+            result["context"] = {
+                "tokens": self.context.tokens,
+                "estimated": not self.context.measured,
+            }
+            if self.window:
+                result["context"]["window"] = self.window
+        if self.totals:
+            result["usage"] = dict(self.totals)
+        return result
+
+    def lines(self) -> tuple[str, str]:
+        """Return the full and the narrow status text."""
+        context = ""
+        if self.context is not None:
+            tokens = self.context.tokens
+            context = f"ctx {'' if self.context.measured else '~'}{tokens:,}"
+            if self.window:
+                share = round(tokens * 100 / self.window)
+                context += f"/{_short_count(self.window)} ({share}%)"
+        parts = [
+            f"{label} {self.totals[key]:,}"
+            for key, label in zip(_TOTAL_KEYS, ("in", "cached", "out"))
+            if key in self.totals
+        ]
+        session = "Session: " + " / ".join(parts) if parts else ""
+        full = " | ".join(part for part in (context, session) if part)
+        narrow = context or (
+            " / ".join(
+                f"{label} {self.totals.get(key, 0):,}"
+                for key, label in zip(_TOTAL_KEYS, ("in", "c", "out"))
+            )
+            if parts
+            else ""
+        )
+        return full, narrow
+
+
 class TokenLedger:
     """Thread-safe token balance of one session at a time."""
 
@@ -125,6 +175,25 @@ class TokenLedger:
         self._totals = dict.fromkeys(_TOTAL_KEYS, 0)
         self._reported: set[str] = set()
         self._balance: _Balance | None = None
+        # Set on a copy, whose history was copied too.
+        self._compare_by_value = False
+
+    def _is_last_message(self, message: Any, balance: _Balance) -> bool:
+        if message is balance.last_message:
+            return True
+        return self._compare_by_value and message == balance.last_message
+
+    def __getstate__(self) -> dict[str, Any]:
+        # A Web room carries its ledger to its worker process and back.
+        with self._lock:
+            state = self.__dict__.copy()
+        del state["_lock"]
+        return state
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        self.__dict__.update(state)
+        self._lock = threading.Lock()
+        self._compare_by_value = True
 
     def _enter_session(self, session_id: str | None) -> None:
         if session_id is None or session_id == self._session_id:
@@ -177,6 +246,7 @@ class TokenLedger:
                 # Not a trustworthy size: keep the older balance.
                 return
             self._balance = _Balance(tokens, model, reply_index + 1, reply)
+            self._compare_by_value = False
 
     def context(
         self,
@@ -198,7 +268,7 @@ class TokenLedger:
             balance is None
             or balance.model != model
             or len(messages) < balance.message_count
-            or messages[balance.message_count - 1] is not balance.last_message
+            or not self._is_last_message(messages[balance.message_count - 1], balance)
         ):
             return None
         added = messages[balance.message_count :]
@@ -206,7 +276,7 @@ class TokenLedger:
             return ContextSize(balance.tokens, True)
         return ContextSize(balance.tokens + estimate_added_tokens(added), False)
 
-    def lines(
+    def usage(
         self,
         messages: Sequence[Any],
         *,
@@ -214,8 +284,8 @@ class TokenLedger:
         session_id: str | None = None,
         window: int | None = None,
         estimate: Callable[[], int] | None = None,
-    ) -> tuple[str, str]:
-        """Return the full and the narrow status text.
+    ) -> TokenUsage:
+        """Return the counts to show now.
 
         ``estimate`` sizes the whole request when no balance applies.
         """
@@ -225,36 +295,24 @@ class TokenLedger:
                 size = ContextSize(max(0, int(estimate())), False)
             except Exception:
                 size = None
-        context = ""
-        if size is not None:
-            context = f"ctx {'' if size.measured else '~'}{size.tokens:,}"
-            if window:
-                share = round(size.tokens * 100 / window)
-                context += f"/{_short_count(window)} ({share}%)"
         with self._lock:
             same_session = session_id is None or session_id == self._session_id
-            totals = dict(self._totals)
-            shown = set(self._reported) if same_session else set()
-        parts = [
-            f"{label} {totals[key]:,}"
-            for key, label in zip(_TOTAL_KEYS, ("in", "cached", "out"))
-            if key in shown
-        ]
-        session = "Session: " + " / ".join(parts) if parts else ""
-        full = " | ".join(part for part in (context, session) if part)
-        narrow = context or (
-            f"in {totals['input_tokens']:,} / "
-            f"c {totals['cache_read_input_tokens']:,} / "
-            f"out {totals['output_tokens']:,}"
-            if parts
-            else ""
-        )
-        return full, narrow
+            totals = {
+                key: self._totals[key]
+                for key in _TOTAL_KEYS
+                if same_session and key in self._reported
+            }
+        return TokenUsage(size, window, totals)
+
+    def lines(self, messages: Sequence[Any], **query: Any) -> tuple[str, str]:
+        """Return the full and the narrow status text; see :meth:`usage`."""
+        return self.usage(messages, **query).lines()
 
 
 __all__ = [
     "ContextSize",
     "TokenLedger",
+    "TokenUsage",
     "estimate_added_tokens",
     "ran_hosted_tools",
 ]

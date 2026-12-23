@@ -64,7 +64,13 @@ from .session_data import pdf_file_name, recent_conversation
 from .sidebar import AutoPilotDialog, CommandDialog, PdfOptionsDialog, Sidebar
 from .theme import apply_theme, system_is_dark, text_font
 from .theme import current as current_theme
-from .widgets import DropInput, DropOutput, DropThumbs, _gui_norm_path
+from .widgets import (
+    DropInput,
+    DropOutput,
+    DropThumbs,
+    UsageLabel,
+    _gui_norm_path,
+)
 from .worker import ScheckWorker
 
 THUMB_SIZE_PX = 96
@@ -521,6 +527,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 self._fs_stamp = _stamp
                 for w in (
                     self._status_label,
+                    self._usage_label,
                     self._workdir_label,
                     self._provider_model_label,
                     self._mode_label,
@@ -548,9 +555,12 @@ class MainWindow(QtWidgets.QMainWindow):
         _save_font_size_config(level)
 
         level_name = state._FONT_SIZE_NAMES.get(level, "medium")
-        self.statusBar().showMessage(
-            _("Font size: %(name)s") % {"name": level_name}, 3000
-        )
+        # Not at start-up: before the window is shown, Qt would draw the message
+        # over the token counts.
+        if self.isVisible():
+            self.statusBar().showMessage(
+                _("Font size: %(name)s") % {"name": level_name}, 3000
+            )
 
     def __init__(self, cfg: GuiConfig):
         super().__init__()
@@ -741,6 +751,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self._status_label = QtWidgets.QLabel("IDLE")
         self._status_label.setObjectName("statusPill")
 
+        self._usage_label = UsageLabel()
+        self.statusBar().addWidget(self._usage_label, 1)
+
         self._sandbox_label = QtWidgets.QLabel(
             " " + sandbox_startup_label(bool(getattr(core, "_sandbox_enabled", False)))
         )
@@ -823,6 +836,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._worker.sig_job_confirmation_cancel.connect(
             self._on_job_confirmation_cancel
         )
+        self._worker.sig_token_usage.connect(self._usage_label.set_usage)
         self._worker.sig_inception_diffusion.connect(self._on_inception_diffusion)
         self._thread.started.connect(self._worker.run)
         self._thread.start()

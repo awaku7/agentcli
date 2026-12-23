@@ -18,6 +18,7 @@ from ..runtime.observability.trusted_ingress import (
     call_with_trusted_ingress,
     trusted_ingress_carrier_for_request,
 )
+from ..runtime.usage_report import bind_usage_report
 from ..runtime.web_origin_policy import validate_websocket_origin
 from .. import util_tools as tools_util
 from ..util_cmd_session import (
@@ -310,7 +311,10 @@ async def websocket_endpoint(websocket: WebSocket):
                             command_name,
                             serialize_all=web_manager.room_worker_pool is not None,
                         ):
-                            with bind_session_selection_context(room):
+                            with (
+                                bind_session_selection_context(room),
+                                bind_usage_report(room.usage_report()),
+                            ):
                                 with bind_room_auto_pilot(
                                     room,
                                     enabled=web_manager.room_worker_pool is not None,

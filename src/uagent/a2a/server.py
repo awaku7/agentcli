@@ -2216,6 +2216,8 @@ def build_app(
             from ..hooks_engine import bind_hook_event_observer
             from ..llm_flow_helpers import bind_tool_event_sink
             from ..runtime.display_channel import DisplayChannel, bind_stream_relay
+            from ..runtime.token_ledger import TokenLedger
+            from ..runtime.usage_report import UsageReport, bind_usage_report
             from ..runtime.identity_context import (
                 bind_external_interrupt,
                 bind_external_tool_executor,
@@ -2253,6 +2255,9 @@ def build_app(
                     bind_hook_event_observer(run.on_hook_event),
                     bind_message_boundary(run.close_open_message),
                     bind_run_scope(run.run_scope),
+                    bind_usage_report(
+                        UsageReport(run.on_token_usage, ledger=TokenLedger())
+                    ),
                 ):
                     await _execute_task(task_id, user_text, attachments)
             except asyncio.CancelledError:

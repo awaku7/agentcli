@@ -5,6 +5,7 @@
   import Chat from './lib/components/Chat.svelte';
   import LogPanel from './lib/components/LogPanel.svelte';
   import InputArea from './lib/components/InputArea.svelte';
+  import TokenUsage from './lib/components/TokenUsage.svelte';
   import Attachments from './lib/components/Attachments.svelte';
   import HumanAsk from './lib/components/HumanAsk.svelte';
   import PreviewPanel from './lib/components/PreviewPanel.svelte';
@@ -87,6 +88,7 @@
       onInterrupt={handleInterrupt}
       {pendingAttachments}
     />
+    <TokenUsage />
   </div>
 
   <PreviewPanel />

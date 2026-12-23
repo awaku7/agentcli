@@ -106,9 +106,9 @@ uag --non-interactive --workdir /tmp/project
 
 ______________________________________________________________________
 
-## Token counts in the CLI
+## Token counts
 
-The full-screen CLI shows token counts at the bottom of the screen. `:tokens` prints the same line.
+The full-screen CLI shows token counts at the bottom of the screen, the GUI in its status bar, and the Web UI below the input field. `:tokens` prints the same line.
 
 ```text
 ctx 48,210/200k (24%) | Session: in 120,430 / cached 98,000 / out 3,400
@@ -125,11 +125,18 @@ ctx 48,210/200k (24%) | Session: in 120,430 / cached 98,000 / out 3,400
 
 - The `ctx` percentage tells how much room is left; the `Session` numbers tell how much has been used.
 - It is normal for `in` to be much larger than `ctx`. The model takes the whole conversation as input on every call, and all of it is added to `in` each time. With tools, one request can take many calls.
-- The `Session` totals return to 0 when `uag` restarts or switches to another session.
-- Counts the provider does not report are left out. On a narrow screen only `ctx` is shown.
+- The `Session` totals return to 0 when `uag` restarts or switches to another session. Each Web room has its own counts.
+- Counts the provider does not report are left out. On a narrow screen only `ctx` is shown; the GUI shows the rest when you point at it.
 - These numbers are a guide, not a bill. Check your provider's console for exact usage.
 
 Set `UAGENT_SHOW_USAGE=0` to hide the line. `:tokens` still works.
+
+Programs get the same numbers as data; the display setting does not affect them.
+
+| Output | Where |
+|---|---|
+| AG-UI (`/agui/run`, used by `uag-sdk`) | A `token_usage` CUSTOM event after each model call, and `context` and `usage` in `RUN_FINISHED`. `usage` counts one run |
+| Editor WebSocket server | `context` and `usage` in the result of `chat` |
 
 ______________________________________________________________________
 

@@ -18,7 +18,10 @@ from fastapi import WebSocket
 from ..i18n import _, set_thread_lang
 from .. import core
 from ..env_utils import env_get
+from ..core_impl.display import usage_display_enabled
 from ..runtime import runtime_init as _runtime_init
+from ..runtime.token_ledger import TokenLedger, TokenUsage
+from ..runtime.usage_report import UsageReport
 from ..runtime.room_access import private_room_idle_ttl_seconds
 from ..runtime.sub_agent_job_access import register_web_job_runtime_resolver
 from ..runtime.identity_context import (
@@ -246,6 +249,10 @@ class WebRoom:
         # from zero.
         self.skill_activation_seq: int = 0
         self.session_id: str = ""
+        # Token counts of this room's conversation, and the last event that
+        # showed them, for browsers that connect later.
+        self.token_ledger = TokenLedger()
+        self.token_usage: dict[str, Any] = {}
         self.private_session: bool = False
         self.project_id: str = ""
         self.base_dir: str = os.getcwd()
@@ -529,6 +536,7 @@ class WebRoom:
                     "input_history": input_history,
                     "status": self.status,
                     "current_tool": self.current_tool,
+                    "token_usage": self.token_usage,
                     "modes": {
                         "reasoning": tools_util.get_reasoning_mode(),
                         "verbosity": tools_util.get_verbosity_mode(),
@@ -715,6 +723,28 @@ class WebRoom:
             asyncio.run_coroutine_threadsafe(
                 self.broadcast({"type": "status", "status": self.status}), self.loop
             )
+
+    def usage_report(self) -> UsageReport:
+        """Bind this around everything that changes the room's token counts."""
+        return UsageReport(
+            self._publish_token_usage,
+            ledger=self.token_ledger,
+            session_id=lambda: str(self.session_id or ""),
+        )
+
+    def _publish_token_usage(self, usage: TokenUsage) -> bool:
+        shown = usage_display_enabled()
+        text, short = usage.lines() if shown else ("", "")
+        event = {"text": text, "short": short}
+        if shown:
+            event.update(usage.to_dict())
+        self.token_usage = event
+        if self.loop:
+            asyncio.run_coroutine_threadsafe(
+                self.broadcast({"type": "token_usage", "token_usage": event}),
+                self.loop,
+            )
+        return shown
 
     def note_tool_call_start(self, name: str) -> None:
         """Record a tool call's start so its result can show elapsed time.
