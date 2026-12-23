@@ -6597,3 +6597,15 @@ msgstr "%(count)s tin nhắn cuối của phiên này"
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "Hiện hoặc ẩn thanh bên"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "Đang tải phông chữ..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "Không thể tải phông chữ: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "Tải phông chữ Noto cho giao diện (%(size)s MB)?"

@@ -6702,3 +6702,15 @@ msgstr "آخر %(count)s من رسائل هذه الجلسة"
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "إظهار الشريط الجانبي أو إخفاؤه"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "جارٍ تنزيل الخطوط..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "تعذر تنزيل الخطوط: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "هل تريد تنزيل خطوط Noto للواجهة (%(size)s MB)؟"

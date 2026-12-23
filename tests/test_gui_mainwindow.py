@@ -19,7 +19,7 @@ pytest.importorskip("PySide6")
 from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
 from uagent import core  # noqa: E402
-from uagent.scheckgui_impl import mainwindow, state, theme  # noqa: E402
+from uagent.scheckgui_impl import font_loader, mainwindow, state, theme  # noqa: E402
 from uagent.runtime.session_store import SessionStore  # noqa: E402
 from uagent.scheckgui_impl.config import GuiConfig  # noqa: E402
 from uagent.utils.input_history import load_input_history  # noqa: E402
@@ -319,20 +319,40 @@ def test_prose_uses_the_text_font_and_logs_do_not(app, window) -> None:
     for text, prose in (("Hello", True), ("[INFO] log", False)):
         cursor = window._output.document().find(text)
         families = cursor.charFormat().fontFamilies()
-        assert (list(families) == theme.text_font(10).families()) is prose
+        assert ((families[0] == "Noto Sans")) is prose
 
 
-def test_emoji_font_is_set_only_when_installed(app, monkeypatch) -> None:
-    database = QtGui.QFontDatabase
-    original = database.applicationEmojiFontFamilies()
-    try:
-        monkeypatch.setattr(theme, "EMOJI_FONT", "No Such Emoji Font")
-        theme.use_noto_emoji()
-        assert database.applicationEmojiFontFamilies() == original
+@pytest.mark.parametrize("policy", ["off", "prompt", "allow"])
+def test_font_download_follows_the_install_policy(
+    app, window, monkeypatch, tmp_path, policy
+) -> None:
+    monkeypatch.setenv("UAGENT_AUTO_INSTALL", policy)
+    monkeypatch.setenv("UAGENT_STATE_DIR", str(tmp_path / "state"))
+    fonts = font_loader.missing_fonts("ja", set())
+    monkeypatch.setattr(font_loader, "_missing", lambda: fonts)
+    requested = []
+    applied = []
 
-        installed = database.families()[0]
-        monkeypatch.setattr(theme, "EMOJI_FONT", installed)
-        theme.use_noto_emoji()
-        assert database.applicationEmojiFontFamilies() == [installed]
-    finally:
-        database.setApplicationEmojiFontFamilies(original)
+    def download(font):
+        requested.append(font.family)
+        if font.family == "Noto Color Emoji":
+            raise OSError("offline")
+        return tmp_path / "missing.ttf"
+
+    questions = []
+    monkeypatch.setattr(font_loader, "download_font", download)
+    monkeypatch.setattr(
+        QtWidgets.QMessageBox,
+        "question",
+        lambda *args: questions.append(args) or QtWidgets.QMessageBox.No,
+    )
+    downloader = font_loader.FontDownloader(window, lambda: applied.append(True))
+    downloader.start()
+    deadline = time.monotonic() + (10 if policy == "allow" else 0.3)
+    while not applied and time.monotonic() < deadline:
+        app.processEvents()
+        time.sleep(0.01)
+
+    assert bool(questions) is (policy == "prompt")
+    assert bool(requested) is (policy == "allow")
+    assert bool(applied) is (policy == "allow")

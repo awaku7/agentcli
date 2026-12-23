@@ -6784,3 +6784,15 @@ msgstr "Poslední zprávy této relace: %(count)s"
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "Zobrazit nebo skrýt postranní panel"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "Stahují se písma..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "Písma se nepodařilo stáhnout: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "Stáhnout písma Noto pro rozhraní (%(size)s MB)?"

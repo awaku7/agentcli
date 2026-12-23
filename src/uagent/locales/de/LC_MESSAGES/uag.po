@@ -6845,3 +6845,15 @@ msgstr "Letzte %(count)s Nachrichten dieser Sitzung"
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "Seitenleiste ein- oder ausblenden"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "Schriftarten werden heruntergeladen..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "Die Schriftarten konnten nicht heruntergeladen werden: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "Noto-Schriftarten für die Oberfläche herunterladen (%(size)s MB)?"

@@ -6543,3 +6543,15 @@ msgstr "此会话的最近 %(count)s 条消息"
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "显示或隐藏侧边栏"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "正在下载字体..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "无法下载字体: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "要下载用于界面的 Noto 字体吗(%(size)s MB)?"

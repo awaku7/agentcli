@@ -6831,3 +6831,15 @@ msgstr "Ostatnie wiadomości tej sesji: %(count)s"
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "Pokaż lub ukryj panel boczny"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "Pobieranie czcionek..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "Nie udało się pobrać czcionek: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "Pobrać czcionki Noto dla interfejsu (%(size)s MB)?"

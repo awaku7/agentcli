@@ -24,8 +24,9 @@ from ..utils.paths import get_state_dir
 from ..welcome import get_welcome_message
 from . import state
 from .config import GuiConfig, _load_font_size_config
+from .font_loader import FontDownloader, load_cached_fonts
 from .mainwindow import MainWindow
-from .theme import _GUI_STYLESHEET, should_use_stylesheet, text_font, use_noto_emoji
+from .theme import _GUI_STYLESHEET, should_use_stylesheet, text_font
 from .widgets import RedirectToLog
 
 
@@ -276,7 +277,7 @@ def main():
 
     # ---- Modern font (base; _apply_font_size will fine-tune) ----
     try:
-        use_noto_emoji()
+        load_cached_fonts()
         _is_mac = sys.platform == "darwin"
         ui_sizes = state._UI_FONT_SIZES_MAC if _is_mac else state._UI_FONT_SIZES
         app.setFont(text_font(ui_sizes[state._FONT_SIZE_LEVEL]))
@@ -310,6 +311,10 @@ def main():
 
     win = MainWindow(GuiConfig(prov, model, unknown[0] if unknown else None))
     win.show()
+    font_downloader = FontDownloader(
+        win, lambda: win._apply_font_size(state._FONT_SIZE_LEVEL)
+    )
+    font_downloader.start()
 
     # Fire SessionStart hook and inject stdout into the open conversation
     try:

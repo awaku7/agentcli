@@ -6791,3 +6791,15 @@ msgstr "Istunnon viimeiset %(count)s viestiä"
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "Näytä tai piilota sivupalkki"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "Ladataan fontteja..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "Fontteja ei voitu ladata: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "Ladataanko käyttöliittymän Noto-fontit (%(size)s MB)?"

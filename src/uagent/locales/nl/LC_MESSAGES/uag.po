@@ -6798,3 +6798,15 @@ msgstr "Laatste %(count)s berichten van deze sessie"
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "Zijbalk tonen of verbergen"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "Lettertypen worden gedownload..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "De lettertypen konden niet worden gedownload: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "De Noto-lettertypen voor de interface downloaden (%(size)s MB)?"

@@ -18,7 +18,7 @@ from urllib.request import Request, urlopen
 
 from PySide6 import QtCore, QtGui, QtMultimedia, QtWidgets
 
-from ..i18n import _
+from ..i18n import _, detect_lang
 from .. import core
 from ..utils.input_history import append_input_history, load_input_history
 from ..utils.paths import get_state_dir
@@ -44,6 +44,7 @@ from .config import (
     HistoryEntry,
     _save_font_size_config,
 )
+from .fonts import text_font_families
 from .icons import (
     _make_close_icon,
     _make_detail_icon,
@@ -277,7 +278,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return fmt
 
         fixed_fonts = self._output.font().families()
-        prose_fonts = text_font(10).families()
+        prose_fonts = text_font_families(detect_lang())
         size_step = QtGui.QTextFormat.FontSizeAdjustment
 
         def _insert_text(s: str, base_fmt: QtGui.QTextCharFormat) -> None:

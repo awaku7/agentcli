@@ -6714,3 +6714,15 @@ msgstr "%(count)s ข้อความล่าสุดของเซสช�
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "แสดงหรือซ่อนแถบด้านข้าง"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "กำลังดาวน์โหลดฟอนต์..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "ดาวน์โหลดฟอนต์ไม่สำเร็จ: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "ดาวน์โหลดฟอนต์ Noto สำหรับหน้าจอหรือไม่ (%(size)s MB)"

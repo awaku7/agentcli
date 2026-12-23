@@ -6561,3 +6561,15 @@ msgstr "이 세션의 최근 메시지 %(count)s개"
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "사이드바 표시 또는 숨기기"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "글꼴을 다운로드하는 중..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "글꼴을 다운로드하지 못했습니다: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "화면 표시용 Noto 글꼴을 다운로드할까요(%(size)s MB)?"

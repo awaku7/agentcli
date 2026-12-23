@@ -5674,3 +5674,15 @@ msgstr "Last %(count)s messages of this session"
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "Show or hide the sidebar"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "Downloading fonts..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "Could not download the fonts: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "Download the Noto fonts for the interface (%(size)s MB)?"

@@ -6749,3 +6749,15 @@ msgstr "Sessionens senaste %(count)s meddelanden"
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "Visa eller dölj sidofältet"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "Hämtar teckensnitt..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "Teckensnitten kunde inte hämtas: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "Hämta Noto-teckensnitten för gränssnittet (%(size)s MB)?"

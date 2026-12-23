@@ -6821,3 +6821,15 @@ msgstr "A munkamenet utolsó %(count)s üzenete"
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "Oldalsáv megjelenítése vagy elrejtése"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "Betűtípusok letöltése..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "A betűtípusok letöltése nem sikerült: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "Letölti a Noto betűtípusokat a felülethez (%(size)s MB)?"

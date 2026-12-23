@@ -6748,3 +6748,15 @@ msgstr "এই সেশনের শেষ %(count)sটি বার্তা"
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "সাইডবার দেখান বা লুকান"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "ফন্ট ডাউনলোড হচ্ছে..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "ফন্ট ডাউনলোড করা যায়নি: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "ইন্টারফেসের জন্য Noto ফন্ট ডাউনলোড করবেন (%(size)s MB)?"

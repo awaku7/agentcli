@@ -6864,3 +6864,15 @@ msgstr "Τελευταία %(count)s μηνύματα αυτής της συνε
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "Εμφάνιση ή απόκρυψη πλευρικής στήλης"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "Λήψη γραμματοσειρών..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "Δεν ήταν δυνατή η λήψη των γραμματοσειρών: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "Λήψη των γραμματοσειρών Noto για τη διεπαφή (%(size)s MB);"

@@ -7094,3 +7094,15 @@ msgstr "このセッションの直近 %(count)s 件のメッセージ"
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "サイドバーの表示を切り替える"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "フォントをダウンロードしています..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "フォントをダウンロードできませんでした: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "画面表示用のNotoフォントをダウンロードしますか?(%(size)s MB)"

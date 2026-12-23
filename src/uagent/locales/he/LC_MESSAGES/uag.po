@@ -6655,3 +6655,15 @@ msgstr "%(count)s ההודעות האחרונות בשיחה זו"
 #: src/uagent/scheckgui_impl
 msgid "Show or hide the sidebar"
 msgstr "הצגה או הסתרה של סרגל הצד"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "מוריד גופנים..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "לא ניתן להוריד את הגופנים: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "להוריד את גופני Noto עבור הממשק (%(size)s MB)?"
