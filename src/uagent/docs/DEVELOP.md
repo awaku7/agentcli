@@ -1746,7 +1746,7 @@ Office conversion tools when their richer Excel/PowerPoint-specific options are
 needed.
 
 `pdf_export` renders a conversation as an A4 PDF through Chromium. The page is built
-in `tools/_pdf_export_html.py`. The default layout is meant for reading: assistant
+in `tools/pdf_export_html.py`. The default layout is meant for reading: assistant
 Markdown is formatted (`markdown-it-py`, lazily installed; plain text when absent),
 system prompts are left out, and tool arguments and results are shortened. `full=true`
 outputs every message verbatim. Tool arguments are secret-masked in both layouts;

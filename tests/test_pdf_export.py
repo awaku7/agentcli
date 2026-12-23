@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 
 from uagent.runtime.session_store import SessionStore
-from uagent.tools import _pdf_export_html, pdf_export_tool
-from uagent.tools._pdf_export_html import render_conversation
+from uagent.tools import pdf_export_html, pdf_export_tool
+from uagent.tools.pdf_export_html import render_conversation
 from uagent.util_cmd_files import _handle_cmd_logs
 from uagent.util_cmd_session import _handle_cmd_sessions
 from uagent.util_pdf_export import parse_pdf_options
@@ -39,6 +39,11 @@ CONVERSATION = [
         "<script>alert(1)</script>\n\n![x](http://192.0.2.1/x.png)",
     },
 ]
+
+
+@pytest.fixture(autouse=True)
+def english(monkeypatch):
+    monkeypatch.setenv("UAGENT_LANG", "en")
 
 
 @pytest.fixture
@@ -76,6 +81,15 @@ def test_logged_markup_never_becomes_active(full) -> None:
     assert "<img" not in html
 
 
+def test_page_labels_follow_the_language(monkeypatch) -> None:
+    monkeypatch.setenv("UAGENT_LANG", "ja")
+
+    html, _count = render_conversation(CONVERSATION)
+
+    assert "#1 \u3042\u306a\u305f" in html
+    assert "#1 You" not in html
+
+
 def test_full_layout_keeps_everything_verbatim() -> None:
     html, count = render_conversation(CONVERSATION, full=True)
 
@@ -85,8 +99,23 @@ def test_full_layout_keeps_everything_verbatim() -> None:
     assert "| 1 | **2** |" in html
 
 
+def test_full_layout_keeps_long_arguments_but_still_masks_secrets() -> None:
+    content = "start" + "y" * 1000 + "end"
+    arguments = json.dumps({"content": content, "api_key": "sk-abcdef123456"})
+    call = {"id": "c", "function": {"name": "write_file", "arguments": arguments}}
+    messages = [{"role": "assistant", "content": "", "tool_calls": [call]}]
+
+    html, _count = render_conversation(messages, full=True)
+    assert content in html
+    assert "sk-abcdef123456" not in html
+
+    html, _count = render_conversation(messages)
+    assert content not in html
+    assert "sk-abcdef123456" not in html
+
+
 def test_answers_stay_readable_without_the_markdown_package(monkeypatch) -> None:
-    monkeypatch.setattr(_pdf_export_html, "_load_markdown_it", lambda: None)
+    monkeypatch.setattr(pdf_export_html, "_load_markdown_it", lambda: None)
 
     html, _count = render_conversation(CONVERSATION)
 

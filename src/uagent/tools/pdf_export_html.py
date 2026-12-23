@@ -14,21 +14,21 @@ import json
 from html import escape
 from typing import Any
 
-from ..utils.secret_mask import mask_tool_call_arguments_json
+from ..utils.secret_mask import mask_args
+from .i18n_helper import make_tool_translator
+
+_ = make_tool_translator(__file__)
 
 TITLE_CHARS = 60
 TOOL_ARGS_CHARS = 200
 TOOL_RESULT_CHARS = 400
 TOOL_RESULT_LINES = 6
+TIME_FORMAT = "%Y-%m-%d %H:%M"
+ELLIPSIS = "\u2026"
+FAILED_MARK = "\u2717"
 
 _SYSTEM_ROLES = {"system", "developer"}
-_ROLE_LABELS = {
-    "user": "You",
-    "assistant": "Assistant",
-    "system": "System",
-    "developer": "System",
-    "tool": "Tool",
-}
+_KNOWN_ROLES = {"user", "assistant", "tool"} | _SYSTEM_ROLES
 
 _CSS = """
   body {
@@ -105,6 +105,18 @@ def _markdown_renderer() -> Any:
     return parser.enable(["table", "strikethrough"]).disable("image").render
 
 
+def _role_label(role: str) -> str:
+    if role == "user":
+        return _("page.you", default="You")
+    if role == "assistant":
+        return _("page.assistant", default="Assistant")
+    if role == "tool":
+        return _("page.tool", default="Tool")
+    if role in _SYSTEM_ROLES:
+        return _("page.system", default="System")
+    return role.capitalize()
+
+
 def _as_text(value: Any) -> str:
     if isinstance(value, str):
         return value
@@ -151,23 +163,22 @@ def _tool_calls(message: dict[str, Any]) -> list[tuple[str, Any]]:
 
 def _format_call(name: str, arguments: Any, *, full: bool) -> str:
     """Render one call with secret-masked arguments."""
-    if arguments in (None, "", "{}", {}):
-        return f"{name}()"
-    try:
-        masked = mask_tool_call_arguments_json(_as_text(arguments))
-    except Exception:
-        return f"{name}(...)"
-    try:
-        parsed = json.loads(masked)
-    except ValueError:
-        parsed = None
-    if isinstance(parsed, dict):
-        masked = ", ".join(f"{key}={_as_text(val)}" for key, val in parsed.items())
+    if isinstance(arguments, str):
+        try:
+            arguments = json.loads(arguments)
+        except ValueError:
+            pass  # partial or non-JSON arguments are masked as plain text
+    # Masking runs on the whole value, before any shortening below.
+    arguments = mask_args(arguments, truncate=not full)
+    if isinstance(arguments, dict):
+        text = ", ".join(f"{key}={_as_text(val)}" for key, val in arguments.items())
+    else:
+        text = _as_text(arguments) if arguments else ""
     if not full:
-        masked = " ".join(masked.split())
-        if len(masked) > TOOL_ARGS_CHARS:
-            masked = masked[:TOOL_ARGS_CHARS] + "…"
-    return f"{name}({masked})"
+        text = " ".join(text.split())
+        if len(text) > TOOL_ARGS_CHARS:
+            text = text[:TOOL_ARGS_CHARS] + ELLIPSIS
+    return "".join((name, "(", text, ")"))
 
 
 def _summarize_tool_result(text: str) -> tuple[str, int]:
@@ -180,7 +191,7 @@ def _summarize_tool_result(text: str) -> tuple[str, int]:
         # Standard tool envelope: {"ok", "st", "msg", "d"}.
         lines = [str(parsed.get("msg") or "").strip()]
         if not parsed["ok"]:
-            lines[0] = f"Failed: {lines[0]}" if lines[0] else "Failed"
+            lines[0] = f"{FAILED_MARK} {lines[0]}".strip()
         payload = parsed.get("d", parsed.get("data"))
         if payload:
             lines.append(_as_text(payload))
@@ -192,7 +203,9 @@ def _summarize_tool_result(text: str) -> tuple[str, int]:
 
 def format_time(value: Any) -> str:
     """Format a stored timestamp in local time; "" when it is not one."""
+    text = ""
     try:
+        moment = None
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             moment = datetime.datetime.fromtimestamp(value, datetime.timezone.utc)
         elif isinstance(value, str) and value.strip():
@@ -200,11 +213,11 @@ def format_time(value: Any) -> str:
             if moment.tzinfo is None:
                 # SQLite CURRENT_TIMESTAMP is UTC without an offset.
                 moment = moment.replace(tzinfo=datetime.timezone.utc)
-        else:
-            return ""
-        return moment.astimezone().strftime("%Y-%m-%d %H:%M")
+        if moment is not None:
+            text = moment.astimezone().strftime(TIME_FORMAT)
     except (ValueError, OverflowError, OSError):
-        return ""
+        pass
+    return text
 
 
 def _guess_title(messages: list[dict[str, Any]]) -> str:
@@ -213,8 +226,8 @@ def _guess_title(messages: list[dict[str, Any]]) -> str:
             continue
         text = " ".join(_split_content(message.get("content"))[0].split())
         if text:
-            return text[:TITLE_CHARS] + ("…" if len(text) > TITLE_CHARS else "")
-    return "Conversation Log"
+            return text[:TITLE_CHARS] + (ELLIPSIS if len(text) > TITLE_CHARS else "")
+    return _("page.title", default="Conversation Log")
 
 
 def _is_readable(message: dict[str, Any]) -> bool:
@@ -256,7 +269,7 @@ def render_conversation(
         role = str(message.get("role") or "unknown")
         text, calls = _split_content(message.get("content"))
         calls = _tool_calls(message) + calls
-        label = _ROLE_LABELS.get(role, role.capitalize())
+        label = _role_label(role)
         if role == "tool":
             name = message.get("name") or names.get(str(message.get("tool_call_id")))
             label = f"{label}: {name}" if name else label
@@ -269,7 +282,11 @@ def render_conversation(
                 short, dropped = _summarize_tool_result(text)
                 body = f"<pre>{escape(short)}</pre>"
                 if dropped > 0:
-                    body += f'<div class="more">… {dropped:,} more characters</div>'
+                    more = _(
+                        "page.more_characters",
+                        default="%(count)s more characters",
+                    ) % {"count": f"{dropped:,}"}
+                    body += f'<div class="more">{ELLIPSIS} {escape(more)}</div>'
             elif role == "assistant" and render_markdown is not None:
                 body = f'<div class="markdown">{render_markdown(text)}</div>'
             else:
@@ -278,7 +295,7 @@ def render_conversation(
             call_text = _format_call(name, arguments, full=full)
             body += f'<div class="tool-call">{escape(call_text)}</div>'
 
-        css_role = role if role in _ROLE_LABELS else "unknown"
+        css_role = role if role in _KNOWN_ROLES else "unknown"
         css_role = "system" if css_role in _SYSTEM_ROLES else css_role
         time_text = format_time(message.get("created_at"))
         time_html = f'<span class="msg-time">{time_text}</span>' if time_text else ""
@@ -288,14 +305,20 @@ def render_conversation(
             f"{body}</div>"
         )
 
-    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-    meta = [*(details or []), f"{len(shown):,} messages", f"Generated {now}"]
+    now = datetime.datetime.now().strftime(TIME_FORMAT)
+    meta = [
+        *(details or []),
+        _("page.message_count", default="Messages: %(count)s")
+        % {"count": f"{len(shown):,}"},
+        _("page.generated", default="Generated: %(time)s") % {"time": now},
+    ]
     note = ""
     if first:
-        note = (
-            f'<div class="note">Showing the last {len(shown):,} of {total:,} '
-            "messages.</div>"
-        )
+        text = _(
+            "page.showing_last",
+            default="Showing the last %(shown)s of %(total)s messages.",
+        ) % {"shown": f"{len(shown):,}", "total": f"{total:,}"}
+        note = f'<div class="note">{escape(text)}</div>'
     page = (
         '<!DOCTYPE html>\n<html><head><meta charset="utf-8">'
         f"<title>{escape(title)}</title><style>{_CSS}</style></head><body>"
