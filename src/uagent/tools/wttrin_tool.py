@@ -21,7 +21,7 @@ TOOL_SPEC = {
         "name": "get_weather_wttr",
         "description": _(
             "tool.description",
-            default="Get weather information from wttr.in. Supports city name or GPS coordinates. Falls back to Open-Meteo API when wttr.in is unavailable.",
+            default="Get weather information for a city or GPS coordinates using Open-Meteo, with wttr.in as a fallback.",
         ),
         "x_search_terms": _(
             "x_search_terms",
@@ -114,8 +114,8 @@ def _fetch_openmeteo(lat: float, lon: float) -> dict | str:
     url = (
         f"https://api.open-meteo.com/v1/forecast"
         f"?latitude={lat}&longitude={lon}"
-        f"&current=temperature_2m,relative_humidity_2m,apparent_temperature,weathercode"
-        f"&daily=temperature_2m_max,temperature_2m_min,weathercode"
+        f"&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code"
+        f"&daily=temperature_2m_max,temperature_2m_min,weather_code"
         f"&timezone=auto"
     )
     resp = requests.get(url, timeout=15)
@@ -145,6 +145,33 @@ def _geocode_openmeteo(city: str) -> tuple[float, float, str] | str:
     return lat, lon, display
 
 
+def _geocode_nominatim(city: str) -> tuple[float, float, str] | str:
+    """Resolve names not recognized by Open-Meteo, including local scripts."""
+    resp = requests.get(
+        "https://nominatim.openstreetmap.org/search",
+        params={
+            "q": city,
+            "format": "jsonv2",
+            "limit": 1,
+            "accept-language": "en",
+        },
+        headers={"User-Agent": "uagent-weather-tool/1.0"},
+        timeout=10,
+    )
+    resp.raise_for_status()
+    results = resp.json()
+    if not results:
+        return _(
+            "err.geocoding_failed", default="Error: Could not locate city '{city}'."
+        ).format(city=city)
+    result = results[0]
+    return (
+        float(result["lat"]),
+        float(result["lon"]),
+        result.get("display_name", city),
+    )
+
+
 def _format_openmeteo(data: dict, display_city: str) -> str:
     """Format Open-Meteo response to match wttr.in-like output."""
     current = data.get("current", {})
@@ -153,7 +180,7 @@ def _format_openmeteo(data: dict, display_city: str) -> str:
     temp = current.get("temperature_2m", "?")
     feels = current.get("apparent_temperature", "?")
     humidity = current.get("relative_humidity_2m", "?")
-    wmo_code = current.get("weathercode", -1)
+    wmo_code = current.get("weather_code", current.get("weathercode", -1))
     desc = _wmo_desc(wmo_code)
 
     output = []
@@ -182,7 +209,7 @@ def _format_openmeteo(data: dict, display_city: str) -> str:
     times = daily.get("time", [])
     max_temps = daily.get("temperature_2m_max", [])
     min_temps = daily.get("temperature_2m_min", [])
-    codes = daily.get("weathercode", [])
+    codes = daily.get("weather_code", daily.get("weathercode", []))
 
     if times:
         output.append(_("output.forecast_header", default="\n--- Forecast ---"))
@@ -216,9 +243,7 @@ def run_tool(args):
     city = (args.get("city") or "").strip()
 
     # A coordinate query is valid only when both coordinates are present.
-    # If a city is supplied, it remains a valid city query and coordinates
-    # are ignored unless the pair is complete. Validate this before
-    # constructing the wttr.in URL.
+    # If a city is supplied, partial coordinates are ignored in favor of the city.
     if (lat is None) != (lon is None) and not city:
         return make_std_response(
             False,
@@ -237,12 +262,41 @@ def run_tool(args):
             ),
         )
 
-    # --- Primary: wttr.in ---
-    if lat is not None and lon is not None:
-        location = f"{lat},{lon}"
-    else:
-        location = city
+    # --- Primary: Open-Meteo ---
+    openmeteo_error = None
+    try:
+        if lat is not None and lon is not None:
+            om_lat, om_lon = lat, lon
+            display_city = city or f"{lat},{lon}"
+        else:
+            try:
+                result = _geocode_openmeteo(city)
+            except requests.exceptions.RequestException:
+                result = _geocode_nominatim(city)
+            else:
+                if isinstance(result, str):
+                    result = _geocode_nominatim(city)
+            if isinstance(result, str):
+                return make_std_response(False, result)
+            om_lat, om_lon, display_city = result
 
+        om_data = _fetch_openmeteo(om_lat, om_lon)
+        if isinstance(om_data, str):
+            raise ValueError(om_data)
+
+        output = _format_openmeteo(om_data, display_city)
+        _idx_text = output
+        return make_std_response(
+            True,
+            _idx_text.splitlines()[0] if _idx_text else "",
+            {"text": _idx_text},
+        )
+    except Exception as exc:
+        # Fall through to wttr.in only when Open-Meteo cannot provide a result.
+        openmeteo_error = exc
+
+    # --- Secondary: wttr.in ---
+    location = f"{lat},{lon}" if lat is not None and lon is not None else city
     try:
         url = f"https://wttr.in/{location}?format=j1"
         response = requests.get(url, verify=False, timeout=10)
@@ -251,14 +305,12 @@ def run_tool(args):
         data = response.json()
         current_cond = data.get("current_condition", [{}])[0]
 
-        # Resolve display name from API response
         display_city = city or f"{lat},{lon}"
-        if "nearest_area" in data and data["nearest_area"]:
+        if data.get("nearest_area"):
             area = data["nearest_area"][0].get("areaName", [{}])[0].get("value")
             if area:
                 display_city = area
 
-        # Weather condition (prefer Japanese)
         desc = _("weather.unknown", default="Unknown")
         if "lang_ja" in current_cond:
             desc = current_cond["lang_ja"][0].get(
@@ -269,130 +321,61 @@ def run_tool(args):
                 "value", _("weather.unknown", default="Unknown")
             )
 
-        temp_c = current_cond.get("temp_C", "?")
-        feels_like = current_cond.get("FeelsLikeC", "?")
-        humidity = current_cond.get("humidity", "?")
-
-        output = []
-        output.append(
+        output = [
             _("output.header", default="### Weather for {city}").format(
                 city=display_city
-            )
-        )
-        output.append(
+            ),
             _(
                 "output.temp",
                 default="- **Temp**: {temp}°C (feels like {feels}°C)",
-            ).format(temp=temp_c, feels=feels_like)
-        )
-        output.append(
+            ).format(
+                temp=current_cond.get("temp_C", "?"),
+                feels=current_cond.get("FeelsLikeC", "?"),
+            ),
             _(
                 "output.condition",
                 default="- **Condition**: {desc}",
-            ).format(desc=desc)
-        )
-        output.append(
+            ).format(desc=desc),
             _(
                 "output.humidity",
                 default="- **Humidity**: {humidity}%",
-            ).format(humidity=humidity)
-        )
+            ).format(humidity=current_cond.get("humidity", "?")),
+        ]
 
-        # Forecast
         if "weather" in data:
-            output.append(_("output.forecast_header", default="\n--- Forecast ---"))
+            output.append(_("output.forecast_header", default="--- Forecast ---"))
             for day in data["weather"]:
-                date = day.get("date", "")
-                max_t = day.get("maxtempC", "?")
-                min_t = day.get("mintempC", "?")
-
-                f_desc = ""
                 hourly = day.get("hourly", [])
+                forecast_desc = ""
                 if len(hourly) > 2:
-                    morn = hourly[2]
-                    if "lang_ja" in morn:
-                        f_desc = morn["lang_ja"][0].get("value", "")
-                    elif "weatherDesc" in morn:
-                        f_desc = morn["weatherDesc"][0].get("value", "")
-
+                    morning = hourly[2]
+                    if "lang_ja" in morning:
+                        forecast_desc = morning["lang_ja"][0].get("value", "")
+                    elif "weatherDesc" in morning:
+                        forecast_desc = morning["weatherDesc"][0].get("value", "")
                 output.append(
                     _(
                         "output.forecast_row",
                         default="- **{date}**: {min}°C / {max}°C ({desc})",
-                    ).format(date=date, min=min_t, max=max_t, desc=f_desc)
+                    ).format(
+                        date=day.get("date", ""),
+                        min=day.get("mintempC", "?"),
+                        max=day.get("maxtempC", "?"),
+                        desc=forecast_desc,
+                    )
                 )
 
-        _idx_text = "\n".join(output)
+        _idx_text = chr(10).join(output)
         return make_std_response(
             True,
             _idx_text.splitlines()[0] if _idx_text else "",
             {"text": _idx_text},
         )
-
-    except (
-        requests.exceptions.RequestException,
-        ValueError,
-        KeyError,
-        IndexError,
-        TypeError,
-    ) as wttr_err:
-        # --- Fallback: Open-Meteo ---
-        fallback_source = _("err.fallback_source", default="[via Open-Meteo fallback]")
-        try:
-            if lat is not None and lon is not None:
-                om_lat, om_lon = lat, lon
-                display_city = city or f"{lat},{lon}"
-            elif city:
-                # Geocode the city name
-                result = _geocode_openmeteo(city)
-                if isinstance(result, str):
-                    # Geocoding failed: no weather was retrieved.
-                    return make_std_response(False, result)
-                om_lat, om_lon, display_city = result
-            else:
-                return make_std_response(
-                    False,
-                    _(
-                        "err.location_required",
-                        default="Error: Provide a city name, or lat+lon coordinates.",
-                    ),
-                )
-
-            om_data = _fetch_openmeteo(om_lat, om_lon)
-            if isinstance(om_data, str):
-                # The fetch helper returns an error string on failure.
-                return make_std_response(False, om_data)
-
-            output = _format_openmeteo(om_data, display_city)
-            _idx_text = output + "\n" + fallback_source
-            return make_std_response(
-                True,
-                _idx_text.splitlines()[0] if _idx_text else "",
-                {"text": _idx_text},
-            )
-
-        except requests.exceptions.RequestException as om_err:
-            return make_std_response(
-                False,
-                _(
-                    "err.fetch",
-                    default="Error fetching weather data: {err}",
-                ).format(err=f"wttr.in: {wttr_err}; Open-Meteo: {om_err}"),
-            )
-        except Exception as e:
-            return make_std_response(
-                False,
-                _(
-                    "err.processing",
-                    default="Error processing data: {err}",
-                ).format(err=str(e)),
-            )
-
-    except Exception as e:
+    except Exception as wttr_err:
         return make_std_response(
             False,
             _(
-                "err.processing",
-                default="Error processing data: {err}",
-            ).format(err=str(e)),
+                "err.fetch",
+                default="Error fetching weather data: {err}",
+            ).format(err=f"Open-Meteo: {openmeteo_error}; wttr.in: {wttr_err}"),
         )

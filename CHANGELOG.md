@@ -1,3 +1,10 @@
+## [0.8.34] - 2026-12-23
+
+### Changed
+
+- Raise the minimum `llmcapa` version to `0.6.28` and synchronize the source-checkout fallback floor.
+- Prefer Open-Meteo for weather data, fall back to wttr.in when unavailable, and use Nominatim when Open-Meteo cannot geocode a city.
+
 ## [0.8.33] - 2026-12-21
 
 ### Added

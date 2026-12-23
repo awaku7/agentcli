@@ -1,6 +1,6 @@
 {
   "ja": {
-    "tool.description": "wttr.in から天気情報を取得します。都市名または GPS 座標に対応しています。wttr.in が利用できない場合は Open-Meteo API にフォールバックします。",
+    "tool.description": "Open-Meteo を優先し、利用できない場合は wttr.in を使って天気情報を取得します。都市名または GPS 座標に対応しています。",
     "param.city.description": "都市名（例：「東京」「大阪」）。lat+lon を指定しない場合は必須です。",
     "param.lat.description": "緯度（GPS）。city が指定されていない限り、lon と一緒に必須です。都市名よりも正確です。",
     "param.lon.description": "経度（GPS）。city が指定されていない場合は、lat と一緒に必須です。",
