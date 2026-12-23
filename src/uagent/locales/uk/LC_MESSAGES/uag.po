@@ -6429,8 +6429,8 @@ msgstr "Неприпустима конфігурація пісочниці: %(
 msgid "Install MXC Sandbox dependency?"
 msgstr "Встановити залежність пісочниці MXC?"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "Встановити закріплену версію MXC SDK (близько 105 МБ) у ваш профіль користувача?"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "Встановити закріплену версію MXC SDK (близько 190 МБ) у ваш профіль користувача?"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "Встановлення залежності пісочниці відхилено; запуск зупинено."
@@ -6720,3 +6720,7 @@ msgstr "Відстеження завдання припинено. Завдан
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] Фонові команди в цій кімнаті зупинено, оскільки її робочий процес завершився."
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "У Windows цей MXC SDK надсилає до Microsoft діагностичні дані про запуски в пісочниці (початок і кінець, тривалість, код завершення, тип помилки). Налаштування для вимкнення немає."

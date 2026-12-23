@@ -6166,8 +6166,8 @@ msgstr "샌드박스 구성이 잘못되었습니다: %(error)s"
 msgid "Install MXC Sandbox dependency?"
 msgstr "MXC 샌드박스 종속성을 설치할까요?"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "고정 버전의 MXC SDK(약 105 MB)를 사용자 프로필에 설치할까요?"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "고정 버전의 MXC SDK(약 190 MB)를 사용자 프로필에 설치할까요?"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "샌드박스 종속성 설치가 거부되어 시작을 중단했습니다."
@@ -6457,3 +6457,7 @@ msgstr "작업 추적을 중지했습니다. 작업은 계속 실행 중입니�
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] 워커 프로세스가 종료되어 이 방의 백그라운드 명령을 중지했습니다."
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "Windows에서 이 MXC SDK는 샌드박스 실행의 진단 데이터(시작과 종료, 소요 시간, 종료 코드, 오류 유형)를 Microsoft로 보냅니다. 이를 끄는 설정은 없습니다."

@@ -6396,8 +6396,8 @@ msgstr "Virheellinen hiekkalaatikon määritys: %(error)s"
 msgid "Install MXC Sandbox dependency?"
 msgstr "Asennetaanko MXC-hiekkalaatikon riippuvuus?"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "Asennetaanko kiinnitetty MXC SDK (noin 105 Mt) käyttäjäprofiiliisi?"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "Asennetaanko kiinnitetty MXC SDK (noin 190 Mt) käyttäjäprofiiliisi?"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "Hiekkalaatikon riippuvuuden asennus hylättiin; käynnistys pysäytettiin."
@@ -6687,3 +6687,7 @@ msgstr "Työn seuraaminen lopetettiin. Työ on yhä käynnissä."
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] Tämän huoneen taustakomennot pysäytettiin, koska sen työprosessi päättyi."
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "Windowsissa tämä MXC SDK lähettää Microsoftille diagnostiikkatietoja hiekkalaatikkoajoista (alku ja loppu, kesto, paluukoodi, virheen tyyppi). Tätä ei voi poistaa käytöstä asetuksilla."

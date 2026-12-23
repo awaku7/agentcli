@@ -6454,8 +6454,8 @@ msgstr "Configuration du bac à sable non valide : %(error)s"
 msgid "Install MXC Sandbox dependency?"
 msgstr "Installer la dépendance du bac à sable MXC ?"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "Installer le SDK MXC épinglé (environ 105 Mo) dans votre profil utilisateur ?"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "Installer le SDK MXC épinglé (environ 190 Mo) dans votre profil utilisateur ?"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "Installation de la dépendance du bac à sable refusée ; démarrage arrêté."
@@ -6745,3 +6745,7 @@ msgstr "Le suivi de la tâche est arrêté. La tâche continue de s'exécuter."
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] Les commandes en arrière-plan de ce salon ont été arrêtées, car son processus de travail s'est terminé."
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "Sous Windows, ce MXC SDK envoie à Microsoft des données de diagnostic sur les exécutions en bac à sable (début et fin, durée, code de sortie, type d'erreur). Aucun réglage ne permet de désactiver cet envoi."

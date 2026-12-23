@@ -11,11 +11,18 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from uagent.runtime.mxc_backend import MxcSessionManager, startup_scope
+from uagent.runtime.runtime_init import capture_startup_uagent_env_snapshot
 
 pytestmark = pytest.mark.skipif(
     os.name != "nt" or os.environ.get("UAGENT_RUN_MXC_INTEGRATION") != "1",
     reason="requires an explicitly enabled Windows MXC host integration run",
 )
+
+
+@pytest.fixture(autouse=True)
+def _trusted_overrides():
+    """Direct backend tests bypass startup, which records UAGENT_MXC_NODE."""
+    capture_startup_uagent_env_snapshot(force=True)
 
 
 def _run_python(manager, scope, code: str) -> dict:

@@ -6432,8 +6432,8 @@ msgstr "Configurație sandbox nevalidă: %(error)s"
 msgid "Install MXC Sandbox dependency?"
 msgstr "Instalezi dependența sandbox-ului MXC?"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "Instalezi SDK-ul MXC fixat (aproximativ 105 MB) în profilul tău de utilizator?"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "Instalezi SDK-ul MXC fixat (aproximativ 190 MB) în profilul tău de utilizator?"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "Instalarea dependenței sandbox-ului a fost refuzată; pornirea a fost oprită."
@@ -6723,3 +6723,7 @@ msgstr "S-a oprit urmărirea sarcinii. Sarcina rulează în continuare."
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] Comenzile din fundal din această cameră au fost oprite deoarece procesul ei de lucru s-a încheiat."
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "Pe Windows, acest MXC SDK trimite către Microsoft date de diagnosticare despre rulările în sandbox (început și sfârșit, durată, cod de ieșire, tipul erorii). Nu există nicio setare pentru dezactivare."

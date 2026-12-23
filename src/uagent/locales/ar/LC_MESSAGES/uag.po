@@ -6307,8 +6307,8 @@ msgstr "إعداد بيئة العزل غير صالح: %(error)s"
 msgid "Install MXC Sandbox dependency?"
 msgstr "هل تريد تثبيت اعتمادية بيئة عزل MXC؟"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "هل تريد تثبيت إصدار MXC SDK المثبّت (نحو 105 ميجابايت) في ملف تعريف المستخدم؟"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "هل تريد تثبيت إصدار MXC SDK المثبّت (نحو 190 ميجابايت) في ملف تعريف المستخدم؟"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "رُفض تثبيت اعتمادية بيئة العزل؛ توقف بدء التشغيل."
@@ -6598,3 +6598,7 @@ msgstr "تم إيقاف متابعة المهمة. المهمة لا تزال ق
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] تم إيقاف الأوامر التي تعمل في الخلفية في هذه الغرفة لأن عملية العامل انتهت."
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "على Windows، ترسل حزمة MXC SDK هذه إلى Microsoft بيانات تشخيصية عن عمليات التشغيل في البيئة المعزولة (البدء والانتهاء والمدة ورمز الخروج ونوع الخطأ). لا يوجد إعداد لإيقاف ذلك."

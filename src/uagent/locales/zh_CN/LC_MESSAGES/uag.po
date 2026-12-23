@@ -6148,8 +6148,8 @@ msgstr "沙盒配置无效: %(error)s"
 msgid "Install MXC Sandbox dependency?"
 msgstr "要安装 MXC 沙盒依赖吗？"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "要将固定版本的 MXC SDK (约 105 MB) 安装到用户配置文件中吗？"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "要将固定版本的 MXC SDK (约 190 MB) 安装到用户配置文件中吗？"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "已拒绝安装沙盒依赖；启动已停止。"
@@ -6439,3 +6439,7 @@ msgstr "已停止跟踪该作业。作业仍在运行。"
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] 由于工作进程已结束，此房间的后台命令已停止。"
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "在 Windows 上，此 MXC SDK 会将沙盒运行的诊断数据（开始和结束、时长、退出码、错误类型）发送给 Microsoft。没有可关闭此功能的设置。"

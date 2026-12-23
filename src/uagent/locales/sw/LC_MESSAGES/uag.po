@@ -6265,8 +6265,8 @@ msgstr "Usanidi wa sandbox si sahihi: %(error)s"
 msgid "Install MXC Sandbox dependency?"
 msgstr "Sakinisha tegemezi la MXC Sandbox?"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "Sakinisha MXC SDK iliyobanwa toleo (takriban MB 105) kwenye wasifu wako wa mtumiaji?"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "Sakinisha MXC SDK iliyobanwa toleo (takriban MB 190) kwenye wasifu wako wa mtumiaji?"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "Usakinishaji wa tegemezi la sandbox umekataliwa; uanzishaji umesimamishwa."
@@ -6556,3 +6556,7 @@ msgstr "Ufuatiliaji wa kazi umesimamishwa. Kazi bado inaendelea."
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] Amri za chinichini katika chumba hiki zimesimamishwa kwa sababu mchakato wake wa kazi umeisha."
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "Kwenye Windows, MXC SDK hii hutuma kwa Microsoft data ya uchunguzi kuhusu uendeshaji wa sandbox (mwanzo na mwisho, muda, msimbo wa kutoka, aina ya hitilafu). Hakuna mpangilio wa kuizima."

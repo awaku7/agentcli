@@ -11,6 +11,29 @@ or a production multi-tenant security guarantee. macOS resource monitoring
 uses periodic host sampling rather than hard Job Object/cgroup limits. See [Remote Web / A2A MXC default policy](REMOTE_MXC_DEFAULT.md)
 for the current decision and explicit limits.
 
+## Diagnostic data sent to Microsoft (Windows only)
+
+On supported Windows builds, the MXC SDK (since 1.1.0) sends diagnostic events
+to Microsoft when a sandbox starts and ends, and when it fails. They carry the
+backend, duration, exit code, outcome, error category and random identifiers.
+The SDK source shows no command text or file paths in these events. The SDK
+offers no setting, consent choice or policy that turns them off; the only way
+to avoid them is not to use the Sandbox on Windows. UAG shows this before it
+installs the SDK. Nothing is sent on Linux and macOS. See
+[MXC diagnostic data](https://github.com/microsoft/mxc/blob/v1.3.0/docs/telemetry.md)
+and the [Microsoft Privacy Statement](https://privacy.microsoft.com/privacystatement).
+
+## Updating the SDK
+
+UAG pins one SDK version. After an update that changes it, the Sandbox needs
+the new version: `--sandbox mxc` asks to install it, while `auto`, Remote Web
+and A2A refuse to start the Sandbox until it is installed.
+
+CI runs the real sandbox on Linux and macOS only. Before merging a change to the
+SDK version or the adapter, run `py scripts/mxc_windows_check.py` on a supported
+Windows machine. It installs the SDK after asking, starts the Sandbox, runs
+`tests/test_mxc_windows_integration.py`, and prints a summary.
+
 ## Usage
 
 ### Quick start: local CLI and private Git
@@ -75,7 +98,7 @@ Real Windows MXC/private Git server acceptance is still pending.
   MXC backend for the supported host (Windows ProcessContainer, Linux
   Bubblewrap or macOS Apple Silicon Seatbelt). On first interactive local use,
   UAG asks before
-  installing the pinned SDK in the current user's profile (about 105 MB). Web
+  installing the pinned SDK in the current user's profile (about 190 MB). Web
   startup refuses to install in non-interactive mode. Installation uses the Node
   runtime already available to the user and does not request elevation. If
   a supported Node.js 24.21+ or 26.8+ runtime is unavailable, startup
@@ -97,7 +120,7 @@ Real Windows MXC/private Git server acceptance is still pending.
   environment setting. Realtime dependencies may be installed/executed on the
   Host; Sandbox-enabled realtime startup is refused before the realtime runner.
 
-The Windows acceptance target is Windows 11 x64 with MXC Node SDK `1.0.1`,
+The Windows acceptance target is Windows 11 x64 with MXC Node SDK `1.3.0`,
 Node `24.22.0`, and the MXC `base-container` ProcessContainer tier. The adapter
 rejects unsupported Windows builds, probe warnings, DACL-augmentation
 requirements, and missing deny-path support. Linux x86_64 uses the pinned SDK's
@@ -163,6 +186,12 @@ the system package manager:
 ```bash
 sudo apt-get install apparmor bubblewrap iptables iproute2 slirp4netns util-linux
 ```
+
+Programs inside the sandbox have no capabilities and cannot create user
+namespaces, so tools that build their own sandbox (Chromium without
+`--no-sandbox`, rootless Podman, a nested `bwrap`) do not work there. When UAG
+runs as root, MXC also needs reserved ranges for root in `/etc/subuid` and
+`/etc/subgid` and Linux 5.3 or later.
 
 The host must permit unprivileged Bubblewrap/user namespaces. On Ubuntu
 24.04+ with `kernel.apparmor_restrict_unprivileged_userns=1`, AppArmor must
@@ -497,14 +526,14 @@ production flow.
 
 ## Network and Git acceptance status (2026-11-02)
 
-Outbound networking in MXC 1.0.1 is enabled; this does **not** mean that
+Outbound networking in MXC 1.3.0 is enabled; this does **not** mean that
 authenticated remote Git operations are supported.
 
 | Host | Verified in GitHub Actions | Still to validate |
 | --- | --- | --- |
 | Ubuntu 24.04 / 26.04 x86_64 | Real MXC Bubblewrap DNS + external TCP/443 egress, host loopback denial, host-file denial, child cleanup (PR #320) | Deployment-specific network, credentials and cleanup policy |
 | macOS 15+ ARM64 | Real MXC Seatbelt host-file and loopback denial, child cleanup across entry-point scopes (PR #320) | External DNS/TCP egress inside the sandbox; authenticated Git |
-| Windows x64 ProcessContainer | Earlier SDK 1.0.0 local smoke tested host-file and loopback denial | **MXC 1.0.1** DNS/TCP egress, host-loopback denial, cleanup and credential isolation on a supported real host |
+| Windows x64 ProcessContainer | Earlier SDK 1.0.0 local smoke tested host-file and loopback denial | **MXC 1.3.0** DNS/TCP egress, host-loopback denial, cleanup and credential isolation on a supported real host |
 
 The existing `git_ops` tool supports **local/offline** workspace Git
 operations only. It explicitly rejects `clone`, `fetch`, `pull`, `push`,

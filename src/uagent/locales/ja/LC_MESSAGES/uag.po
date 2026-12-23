@@ -6699,8 +6699,8 @@ msgstr "サンドボックスの設定が不正です: %(error)s"
 msgid "Install MXC Sandbox dependency?"
 msgstr "MXC サンドボックスの依存関係をインストールしますか？"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "固定版の MXC SDK (約 105 MB) をユーザープロファイルにインストールしますか？"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "固定版の MXC SDK (約 190 MB) をユーザープロファイルにインストールしますか？"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "サンドボックスの依存関係のインストールが拒否されたため、起動を中止しました。"
@@ -6990,3 +6990,7 @@ msgstr "ジョブの追跡をやめました。ジョブは実行を続けてい
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] ワーカープロセスが終了したため、このルームの裏で動いていたコマンドを停止しました。"
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "Windows では、この MXC SDK がサンドボックス実行の診断データ（開始と終了、時間、終了コード、エラーの種類）を Microsoft に送信します。停止する設定はありません。"

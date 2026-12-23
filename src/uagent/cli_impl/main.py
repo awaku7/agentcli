@@ -42,7 +42,7 @@ from ..util_tools import (
     provider_allows_chat_vision,
 )
 from ..cli_startup import run_cli_startup as _run_cli_startup
-from ..runtime.sandbox_config import sandbox_startup_label
+from ..runtime.sandbox_config import sandbox_data_notice, sandbox_startup_label
 from ..runtime.startup_timing import checkpoint
 from .history import _append_prompt_history_entry, _bootstrap_prompt_history
 from .startup import (
@@ -806,9 +806,12 @@ def main() -> int:
                     file=sys.stderr,
                 )
                 return False
+            data_notice = sandbox_data_notice()
+            if data_notice:
+                print(data_notice, file=sys.stderr)
             try:
                 answer = input(
-                    "Install the pinned MXC SDK (about 105 MB) in your user profile? [y/N] "
+                    "Install the pinned MXC SDK (about 190 MB) in your user profile? [y/N] "
                 )
             except (EOFError, KeyboardInterrupt):
                 answer = ""

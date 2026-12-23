@@ -6308,8 +6308,8 @@ msgstr "پیکربندی محیط ایزوله نامعتبر است: %(error)s"
 msgid "Install MXC Sandbox dependency?"
 msgstr "وابستگی محیط ایزوله MXC نصب شود؟"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "نسخه ثابت‌شده MXC SDK (حدود 105 مگابایت) در نمایه کاربری شما نصب شود؟"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "نسخه ثابت‌شده MXC SDK (حدود 190 مگابایت) در نمایه کاربری شما نصب شود؟"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "نصب وابستگی محیط ایزوله رد شد؛ راه‌اندازی متوقف شد."
@@ -6599,3 +6599,7 @@ msgstr "دنبال کردن کار متوقف شد. کار همچنان در ح�
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] فرمان‌های پس‌زمینهٔ این اتاق متوقف شدند، زیرا پردازش کارگر آن پایان یافت."
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "در Windows، این MXC SDK داده‌های تشخیصی اجراهای سندباکس (شروع و پایان، مدت، کد خروج، نوع خطا) را به Microsoft می‌فرستد. تنظیمی برای خاموش کردن آن وجود ندارد."
