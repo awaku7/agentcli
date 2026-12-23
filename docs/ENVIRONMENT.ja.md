@@ -48,8 +48,8 @@ UAGENT_PROFILE_ON_EXIT=0
 
 ### Memory projection / 評価（デフォルトON）
 
-Memory V2のturn単位projectionとstrict scopeは既定で有効です。既定値は
-strict-scopeの決定論的AcceptanceがPASSした結果に基づいています。詳細は
+turn単位のprojectionは既定で有効です。strict scopeは既定で無効で、projectは
+記録を除外せず、並び順だけを決めます。評価の方法は
 [`MEMORY_EVALUATION.md`](MEMORY_EVALUATION.md)を参照してください。
 
 ```env

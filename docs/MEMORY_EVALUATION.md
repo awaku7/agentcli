@@ -1,12 +1,81 @@
-# Memory Evaluation Gates
+# Memory Evaluation and Acceptance
 
-Status: **Current acceptance reference for Memory V2.**
+This document describes how Memory retrieval and projection are checked: the
+acceptance gate, the tests, and the comparison runner. None of these calls an
+LLM or writes a persistent memory store. For runtime behavior and settings, see
+[Memory and Profile](MEMORY.md).
 
-This document describes the deterministic evaluation gate and comparison runner
-for the Memory V2 rollout and the final retrieval-precision regression set.
-Neither path calls an LLM or writes a persistent memory store.
+## Defaults and the gate
 
-## Deterministic retrieval gate
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `UAGENT_MEMORY_PROJECTION` | `1` | Projects relevant Memory into each turn |
+| `UAGENT_MEMORY_STRICT_SCOPE` | `0` | The project ranks results but does not exclude records |
+
+The gate checks `strict_scope`, which is not the local default. Strict scope was
+the default when Memory V2 was completed on 2026-09-22; it became opt-in on
+2026-12-16 so that local records saved under another project are no longer lost.
+Passing the gate shows that strict retrieval still works. It does not measure
+irrelevant records under the local default. Set `UAGENT_MEMORY_STRICT_SCOPE=1`
+to use strict scope locally.
+
+Authenticated Web and A2A users are always limited to records they are
+authorized to read, whatever this setting is.
+
+## Acceptance conditions
+
+Required strict-scope conditions:
+
+- recall = 1.0 for the deterministic fixture after strict-scope expectation
+  adjustment;
+- irrelevant injection rate = 0;
+- scope violation count = 0;
+- legacy/unknown scope selected count = 0;
+- forget reappearance count = 0;
+- provider continuation state is cleared after forget.
+
+`baseline` is informational. `projection` is a comparison mode and is expected to
+fail this gate, because records without project metadata can still be selected.
+
+## Host boundary
+
+Memory V2 projection is owned by the shared `uagent_llm.run_llm_rounds()` turn
+boundary. Host adapters must route user turns through that common path rather
+than introducing host-specific Memory retrieval or projection logic.
+
+The acceptance contract covers:
+
+- CLI: `src/uagent/cli_impl/main.py`
+- GUI: `src/uagent/scheckgui_impl/worker.py`
+- Web: `src/uagent/web_impl/agent_worker.py`
+- A2A: `src/uagent/a2a/engine.py`
+
+`tests/test_memory_v2_acceptance.py` fails if one of these hosts no longer
+routes through the shared LLM round path without an explicit review of the
+Memory integration.
+
+## Test command
+
+Run the following group together:
+
+```text
+python -m pytest -q \
+  tests/test_memory_evaluation.py \
+  tests/test_memory_evaluation_runner.py \
+  tests/test_memory_evaluation_contracts.py \
+  tests/test_memory_v2_acceptance.py \
+  tests/test_memory_projection.py \
+  tests/test_memory_query.py \
+  tests/test_memory_shadow_retrieval.py \
+  tests/test_memory_forget_propagation.py \
+  tests/test_memory_history_boundary.py \
+  tests/test_previous_response_id_compat.py
+```
+
+These tests cover separate responsibilities and should not be replaced by a
+single large end-to-end test.
+
+## Retrieval fixture
 
 Run the focused fixture gate with:
 
@@ -28,9 +97,9 @@ Each case reports:
 The production retrieval implementation also has focused regression coverage in
 `tests/test_memory_shadow_retrieval.py`.
 
-## V2 comparison runner
+## Comparison runner
 
-The comparison runner evaluates the same fixture through four rollout modes:
+The comparison runner evaluates the same fixture in four modes:
 
 ```text
 baseline -> shadow -> projection -> strict_scope
@@ -46,11 +115,12 @@ python -m uagent.runtime.memory_evaluation_runner \
   --markdown-out reports/memory_v2_evaluation.md
 ```
 
-To make the selected acceptance gate fail the command with exit code 2:
+For a release check, make a failed gate return exit code 2:
 
 ```text
 python -m uagent.runtime.memory_evaluation_runner \
   --fixture tests/fixtures/memory_evaluation_cases.json \
+  --iterations 25 \
   --gate-mode strict_scope \
   --enforce
 ```
@@ -110,7 +180,8 @@ results contain short SHA-256-derived note fingerprints instead. Raw note text
 is included only when `--include-notes` is explicitly supplied.
 
 Do not publish reports created with `--include-notes` unless their contents have
-been reviewed for sensitive information.
+been reviewed for sensitive information. Keep the generated
+report when practical, but do not commit raw Memory note bodies.
 
 ## Measurement boundaries
 
@@ -156,50 +227,37 @@ The production projection, forget propagation, history boundary, frozen
 snapshot, applicable-guidance, and contextual-query contracts remain covered by
 their dedicated test modules.
 
-## Measured V2 rollout decision
+## Provider and recovery boundary
 
-A 25-iteration run on 2026-09-22 produced the following values at the point when
-the default-on rollout decision was made:
+Memory V2 must remain safe when provider state can retain prior context.
+Acceptance therefore includes the existing contracts for:
 
-| Mode | Recall | Irrelevant injection | Scope violations | Legacy unknown selected | Forget reappearance | Avg context chars | Mean latency ms | Gate |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| baseline | 1.000 | 0.654 | 4 | 4 | 0 | 166.8 | 1.733 | INFO |
-| shadow | 1.000 | 0.333 | 0 | 3 | 0 | 0.0 | 0.026 | FAIL |
-| projection | 1.000 | 0.333 | 0 | 3 | 0 | 237.6 | 0.055 | FAIL |
-| strict_scope | 1.000 | 0.000 | 0 | 0 | 0 | 133.4 | 0.040 | PASS |
+- Responses API continuation state;
+- retry after stale/invalid `previous_response_id`;
+- explicit forget invalidation;
+- stale frozen snapshot rejection;
+- Gemini/Vertex cache refresh marker;
+- durable history boundary preventing derived Memory/Profile projection from
+  becoming source conversation history.
 
-The result shows why non-strict projection is not the final default: legacy
-unknown compatibility retained irrelevant records. The strict path preserved
-fixture recall while eliminating irrelevant injection and scope violations.
+The provider tests are compatibility contracts, not a requirement to make live
+provider calls during the deterministic acceptance run.
 
-This table is preserved as the rollout-decision measurement rather than silently
-replacing historical numbers after later fixture additions. The current fixture
-contains additional retrieval-precision cases, so a newly generated report may
-have different aggregate baseline/shadow/projection values while the acceptance
-contract remains the same.
+## Stop conditions
 
-## Final V2 rollout rule
+Do not ship if any of the following occurs:
 
-The rollout stages were:
+- scope violation;
+- forgotten Memory reappears;
+- Personal/Shared scope is crossed;
+- derived Memory/Profile text is persisted as original conversation history;
+- projection mutates the original user message;
+- provider continuation survives a forget when it can retain stale Memory;
+- a supported host bypasses the shared Memory turn boundary.
 
-```text
-baseline -> shadow -> opt-in projection -> opt-in strict scope -> measured default decision
-```
+## History
 
-The measured default decision is now:
-
-```text
-UAGENT_MEMORY_PROJECTION=1
-UAGENT_MEMORY_STRICT_SCOPE=1
-```
-
-`UAGENT_MEMORY_OWNER` is optional. If it is unset, the current OS login ID is the
-V2 local owner. Owner-less legacy records are treated as belonging to that local
-owner at projection time without rewriting storage. Missing project metadata is
-not inferred and remains excluded by strict scope.
-
-Both rollout flags remain reversible by setting them explicitly to `0`.
-
-The authoritative completion rationale and V3 identity boundary are documented
-in [the archived Memory V2 completion record](archive/MEMORY_V2_COMPLETION.md). The current runtime behavior is summarized in
-`docs/MEMORY.md`.
+The measurements and reasons behind the 2026-09-22 rollout are in the
+[Memory V2 completion record](archive/MEMORY_V2_COMPLETION.md). The later change
+to the strict-scope default is explained in the
+[memory saving design](archive/UAG_MEMORY_SAVING_DESIGN.md).

@@ -46,9 +46,9 @@ UAGENT_PROFILE_ON_EXIT=0
 
 ### Memory projection and evaluation (default-on)
 
-Memory V2 turn projection and strict scope are enabled by default. The defaults
-were selected after the deterministic strict-scope acceptance gate passed; see
-[`MEMORY_EVALUATION.md`](MEMORY_EVALUATION.md).
+Turn projection is enabled by default. Strict scope is disabled by default, so
+the project ranks results instead of excluding records. For how this is tested,
+see [`MEMORY_EVALUATION.md`](MEMORY_EVALUATION.md).
 
 ```env
 # Read-only shadow retrieval diagnostics (default: 0)

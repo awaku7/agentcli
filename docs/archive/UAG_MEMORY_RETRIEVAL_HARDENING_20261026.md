@@ -173,5 +173,5 @@ python -m pytest -q . --durations=30
 - [Memory V3設計](../design/UAG_MEMORY_ARCHITECTURE_V3.md)
 - [Memory V3 security hardening](../design/UAG_MEMORY_V3_SECURITY_HARDENING.md)
 - [Structured Compaction実装記録](../design/UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md)
-- [Memory V2 acceptance](../MEMORY_V2_ACCEPTANCE.md)
+- [Memoryの評価と受け入れ条件](../MEMORY_EVALUATION.md)
 - [実装ロードマップ](../plans/IMPLEMENTATION_ROADMAP.md)

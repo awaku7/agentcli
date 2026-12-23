@@ -8,6 +8,10 @@ This document is the completion record for Memory V2. The current operational
 reference is [MEMORY.md](../MEMORY.md). The original V2 architecture review remains
 a historical design snapshot.
 
+> **Later change (2026-12-16):** `UAGENT_MEMORY_STRICT_SCOPE` now defaults to `0`.
+> See the [memory saving design](UAG_MEMORY_SAVING_DESIGN.md). The text below
+> records the defaults at completion time.
+
 ## 1. Final completion decision
 
 Memory V2 is complete when its safer retrieval path is the normal runtime path, not only an opt-in experiment.
@@ -61,7 +65,7 @@ These measurements are local deterministic retrieval/render measurements. They d
 
 The table above records the rollout decision point. Later retrieval-precision
 hardening added regression cases without changing the rollout defaults or scope
-contract; see [Memory Evaluation Gates](../MEMORY_EVALUATION.md).
+contract; see [Memory Evaluation and Acceptance](../MEMORY_EVALUATION.md).
 
 ## 4. Final V2 runtime contract
 

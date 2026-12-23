@@ -37,8 +37,7 @@
 | [Web認証と記憶](WEB_IDENTITY_MEMORY.ja.md) | [English](WEB_IDENTITY_MEMORY.md) / [日本語](WEB_IDENTITY_MEMORY.ja.md) |
 | [Webルームの同時実行](WEB_ROOM_CONCURRENCY.md) | [English](WEB_ROOM_CONCURRENCY.md) |
 | [セッションの書き出しと取り込み](SESSION_PORTABILITY.md) | [English](SESSION_PORTABILITY.md) |
-| [記憶の評価ゲート](MEMORY_EVALUATION.md) | [English](MEMORY_EVALUATION.md) |
-| [Memory V2の受け入れ条件](MEMORY_V2_ACCEPTANCE.md) | [English](MEMORY_V2_ACCEPTANCE.md) |
+| [記憶の評価と受け入れ条件](MEMORY_EVALUATION.md) | [English](MEMORY_EVALUATION.md) |
 
 ## 自動化とエージェント
 
