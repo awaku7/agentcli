@@ -1,9 +1,9 @@
 # llama.cpp APIオプション
 
-対象サーバー：
+対象サーバー（アドレスは例です）：
 
 ```text
-http://aispace.sbc.nttdata-sbc.co.jp/v1
+http://llama.example.com/v1
 ```
 
 確認したビルド情報：
