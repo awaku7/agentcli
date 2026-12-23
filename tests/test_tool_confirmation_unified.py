@@ -73,6 +73,7 @@ def test_all_38_languages_have_exact_yes_no_all_answers(monkeypatch, language):
     assert tool_policy._confirmation_reply_kind("unexpected answer") == "deny"
     if labels is not None:
         assert expected[2] in labels["ui.all_yes"]
+        assert labels["ui.all_yes_workdir"].strip()
 
 
 @pytest.mark.parametrize(
@@ -434,6 +435,7 @@ def test_all_confirmation_grants_are_bound_to_room_and_tool(monkeypatch):
 
 
 def test_all_grant_for_change_workdir_survives_the_move(monkeypatch, tmp_path):
+    monkeypatch.setenv("UAGENT_LANG", "en")
     from uagent.runtime.turn_context_runtime import resolved_turn_context
     from uagent.tools import human_ask_tool
 
@@ -462,6 +464,9 @@ def test_all_grant_for_change_workdir_survives_the_move(monkeypatch, tmp_path):
         assert _ask("change_workdir", "b", "other session") == 2
         assert _ask("delete_file", "a") == 3
         assert _ask("delete_file", "b") == 4
+        # Only the tools that ask again after a move say so.
+        note = "asks again from your next request"
+        assert [note in ask["message"] for ask in asks] == [False, False, True, True]
     finally:
         reset_confirmation_grants()
 

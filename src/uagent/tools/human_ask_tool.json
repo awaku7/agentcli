@@ -29,6 +29,7 @@
     "param.is_password.description": "true の場合、入力文字を非表示 (マスク) にします。パスワードまたはトークンを要求する場合にこれを使用します。",
     "param.choices.description": "任意の回答選択肢のリスト。ユーザーは選択肢の番号かラベル自体で答えることができ、選ばれたラベルが返信として返されます。パスワードを聞く場合は無視されます。",
     "ui.howto": "答え方:\n- 答えを入力して Enter キーを押します\n- 複数行モードに入るには「f」と入力します。\n- キャンセルするには「c」または「cancel」を入力します",
+    "ui.all_yes_workdir": "作業フォルダを変えると、次の依頼からもう一度確認します。",
     "ui.all_yes": "- 「全て」と入力すると、このセッション中はこのツールの確認を省略します。",
     "confirm.side_effecting_tool": "副作用のあるツール「%(tool)s」の実行を許可しますか？続行するには「はい」、キャンセルするには「いいえ」と答えてください。",
     "confirm.reply_yes": "はい",
@@ -104,6 +105,7 @@
       "todo",
       "todas"
     ],
+    "ui.all_yes_workdir": "Si cambia el directorio de trabajo, se volverá a preguntar a partir de su próxima solicitud.",
     "ui.all_yes": "- Escriba 'todos' para permitir esta herramienta durante el resto de la sesión.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] se omitió human_ask; el modelo debe decidir de forma autónoma.",
     "a2a.input_required": "La pregunta se envió al solicitante. Este turno termina ahora; su respuesta llegará como el siguiente mensaje del usuario.",
@@ -156,6 +158,7 @@
       "tout",
       "toutes"
     ],
+    "ui.all_yes_workdir": "Si le répertoire de travail change, la question sera de nouveau posée dès votre prochaine demande.",
     "ui.all_yes": "- Tapez « tous » pour autoriser cet outil pour le reste de la session.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask a été ignoré ; le modèle doit décider de manière autonome.",
     "a2a.input_required": "La question a été envoyée au demandeur. Ce tour se termine maintenant ; sa réponse arrivera comme prochain message utilisateur.",
@@ -209,6 +212,7 @@
       "전부",
       "전체"
     ],
+    "ui.all_yes_workdir": "작업 디렉터리를 바꾸면 다음 요청부터 다시 확인합니다.",
     "ui.all_yes": "- 이 세션 동안 이 도구를 허용하려면 '모두'을 입력하세요.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask를 건너뛰었습니다. 모델이 자율적으로 결정해야 합니다.",
     "a2a.input_required": "질문을 요청자에게 보냈습니다. 이 턴은 여기서 끝나며, 답변은 다음 사용자 메시지로 도착합니다.",
@@ -261,6 +265,7 @@
       "alles",
       "sämtliche"
     ],
+    "ui.all_yes_workdir": "Nach einem Wechsel des Arbeitsverzeichnisses wird ab Ihrer nächsten Anfrage erneut gefragt.",
     "ui.all_yes": "- Geben Sie „alle“ ein, um dieses Tool für den Rest der Sitzung zuzulassen.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask wurde übersprungen; das Modell muss autonom entscheiden.",
     "a2a.input_required": "Die Frage wurde an den Auftraggeber gesendet. Dieser Durchgang endet jetzt; die Antwort kommt als nächste Benutzernachricht.",
@@ -313,6 +318,7 @@
       "tutto",
       "tutte"
     ],
+    "ui.all_yes_workdir": "Se la directory di lavoro cambia, verrà chiesto di nuovo dalla prossima richiesta.",
     "ui.all_yes": "- Digita 'tutti' per consentire questo strumento per il resto della sessione.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask è stato ignorato; il modello deve decidere autonomamente.",
     "a2a.input_required": "La domanda è stata inviata al richiedente. Questo turno termina ora; la risposta arriverà come prossimo messaggio dell'utente.",
@@ -364,6 +370,7 @@
     "confirm.reply_all_aliases": [
       "всё"
     ],
+    "ui.all_yes_workdir": "После смены рабочего каталога подтверждение снова потребуется, начиная со следующего запроса.",
     "ui.all_yes": "- Введите «все», чтобы разрешить этот инструмент до конца сеанса.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask пропущен; модель должна принять решение самостоятельно.",
     "a2a.input_required": "Вопрос отправлен инициатору запроса. Этот ход завершается; ответ придёт следующим сообщением пользователя.",
@@ -418,6 +425,7 @@
       "tudo",
       "todas"
     ],
+    "ui.all_yes_workdir": "Se o diretório de trabalho mudar, a confirmação será pedida de novo a partir da sua próxima solicitação.",
     "ui.all_yes": "- Digite 'todos' para permitir esta ferramenta pelo restante da sessão.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask foi ignorado; o modelo deve decidir de forma autônoma.",
     "a2a.input_required": "A pergunta foi enviada ao solicitante. Este turno termina agora; a resposta chegará como a próxima mensagem do usuário.",
@@ -472,6 +480,7 @@
       "tudo",
       "todas"
     ],
+    "ui.all_yes_workdir": "Se o diretório de trabalho mudar, a confirmação será pedida novamente a partir do seu próximo pedido.",
     "ui.all_yes": "- Digite 'todos' para permitir esta ferramenta durante o resto da sessão.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask foi ignorado; o modelo deve decidir autonomamente.",
     "a2a.input_required": "A pergunta foi enviada ao requerente. Este turno termina agora; a resposta chegará como a próxima mensagem do utilizador.",
@@ -524,6 +533,7 @@
       "seluruh",
       "semuanya"
     ],
+    "ui.all_yes_workdir": "Jika direktori kerja berubah, konfirmasi akan diminta lagi mulai permintaan Anda berikutnya.",
     "ui.all_yes": "- Ketik 'semua' untuk mengizinkan alat ini selama sisa sesi.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask dilewati; model harus memutuskan secara mandiri.",
     "a2a.input_required": "Pertanyaan telah dikirim ke peminta. Giliran ini berakhir sekarang; jawabannya akan datang sebagai pesan pengguna berikutnya.",
@@ -576,6 +586,7 @@
       "mọi thứ",
       "tất cả mọi thứ"
     ],
+    "ui.all_yes_workdir": "Nếu thư mục làm việc thay đổi, hệ thống sẽ hỏi lại từ yêu cầu tiếp theo của bạn.",
     "ui.all_yes": "- Nhập 'tất cả' để cho phép công cụ này trong phần còn lại của phiên.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] đã bỏ qua human_ask; mô hình phải tự quyết định.",
     "a2a.input_required": "Câu hỏi đã được gửi đến bên yêu cầu. Lượt này kết thúc tại đây; câu trả lời sẽ đến dưới dạng tin nhắn người dùng tiếp theo.",
@@ -627,6 +638,7 @@
       "wszystko",
       "wszyscy"
     ],
+    "ui.all_yes_workdir": "Po zmianie katalogu roboczego pytanie pojawi się ponownie od następnego polecenia.",
     "ui.all_yes": "- Wpisz „wszystkie”, aby zezwolić na to narzędzie do końca sesji.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] pominięto human_ask; model musi zdecydować autonomicznie.",
     "a2a.input_required": "Pytanie zostało wysłane do zlecającego. Ta tura kończy się teraz; odpowiedź przyjdzie jako następna wiadomość użytkownika.",
@@ -680,6 +692,7 @@
       "सब",
       "सभी लोग"
     ],
+    "ui.all_yes_workdir": "कार्य निर्देशिका बदलने पर, आपके अगले अनुरोध से फिर पूछा जाएगा।",
     "ui.all_yes": "- इस सत्र के शेष समय के लिए इस टूल को अनुमति देने हेतु 'सभी' लिखें।\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask छोड़ दिया गया; मॉडल को स्वायत्त रूप से निर्णय लेना होगा।",
     "a2a.input_required": "प्रश्न अनुरोधकर्ता को भेज दिया गया है। यह टर्न अब समाप्त होता है; उत्तर अगले उपयोगकर्ता संदेश के रूप में आएगा।",
@@ -734,6 +747,7 @@
       "كل شيء",
       "كافة"
     ],
+    "ui.all_yes_workdir": "إذا تغيّر مجلد العمل، فسيُطلب التأكيد مجددًا بدءًا من طلبك التالي.",
     "ui.all_yes": "- اكتب 'الكل' للسماح بهذه الأداة لبقية الجلسة.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] تم تخطي human_ask؛ يجب على النموذج اتخاذ القرار ذاتيًا.",
     "a2a.input_required": "أُرسل السؤال إلى الجهة الطالبة. ينتهي هذا الدور الآن، وسيصل جوابها في رسالة المستخدم التالية.",
@@ -785,6 +799,7 @@
       "allt",
       "allihop"
     ],
+    "ui.all_yes_workdir": "Om arbetskatalogen ändras tillfrågas du igen från och med din nästa begäran.",
     "ui.all_yes": "- Skriv 'alla' för att tillåta verktyget under resten av sessionen.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask hoppades över; modellen måste besluta autonomt.",
     "a2a.input_required": "Frågan har skickats till beställaren. Den här omgången avslutas nu; svaret kommer som nästa användarmeddelande.",
@@ -838,6 +853,7 @@
       "vyote",
       "yote"
     ],
+    "ui.all_yes_workdir": "Saraka ya kazi ikibadilika, utaulizwa tena kuanzia ombi lako linalofuata.",
     "ui.all_yes": "- Andika 'zote' ili kuruhusu zana hii kwa kipindi kilichosalia.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask imerukwa; modeli lazima iamue kwa kujitegemea.",
     "a2a.input_required": "Swali limetumwa kwa mwombaji. Zamu hii inaishia hapa; jibu litafika kama ujumbe unaofuata wa mtumiaji.",
@@ -889,6 +905,7 @@
       "alt",
       "alle sammen"
     ],
+    "ui.all_yes_workdir": "Hvis arbeidsmappen endres, blir du spurt igjen fra og med neste forespørsel.",
     "ui.all_yes": "- Skriv «alle» for å tillate dette verktøyet resten av økten.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask ble hoppet over; modellen må avgjøre autonomt.",
     "a2a.input_required": "Spørsmålet er sendt til oppdragsgiveren. Denne runden avsluttes nå; svaret kommer som neste brukermelding.",
@@ -941,6 +958,7 @@
       "alles",
       "allemaal"
     ],
+    "ui.all_yes_workdir": "Als de werkmap verandert, wordt het vanaf uw volgende verzoek opnieuw gevraagd.",
     "ui.all_yes": "- Typ 'alle' om deze tool de rest van de sessie toe te staan.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask is overgeslagen; het model moet autonoom beslissen.",
     "a2a.input_required": "De vraag is naar de aanvrager gestuurd. Deze beurt eindigt nu; het antwoord komt binnen als het volgende gebruikersbericht.",
@@ -993,6 +1011,7 @@
       "kaiken",
       "jokainen"
     ],
+    "ui.all_yes_workdir": "Jos työhakemisto vaihtuu, vahvistus kysytään uudelleen seuraavasta pyynnöstäsi alkaen.",
     "ui.all_yes": "- Kirjoita 'kaikki', jos haluat sallia tämän työkalun loppuistunnon ajaksi.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask ohitettiin; mallin on päätettävä itsenäisesti.",
     "a2a.input_required": "Kysymys lähetettiin pyytäjälle. Tämä vuoro päättyy nyt; vastaus saapuu seuraavana käyttäjän viestinä.",
@@ -1045,6 +1064,7 @@
       "všechno",
       "všechny"
     ],
+    "ui.all_yes_workdir": "Po změně pracovního adresáře se dotaz od vašeho dalšího požadavku zobrazí znovu.",
     "ui.all_yes": "- Zadejte „vše“, chcete-li tento nástroj povolit po zbytek relace.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask byl přeskočen; model musí rozhodnout samostatně.",
     "a2a.input_required": "Otázka byla odeslána žadateli. Tento tah nyní končí; odpověď přijde jako další zpráva uživatele.",
@@ -1098,6 +1118,7 @@
       "все",
       "усе"
     ],
+    "ui.all_yes_workdir": "Після зміни робочого каталогу підтвердження знову знадобиться, починаючи з наступного запиту.",
     "ui.all_yes": "- Введіть «всі», щоб дозволити цей інструмент до кінця сеансу.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask пропущено; модель має вирішити самостійно.",
     "a2a.input_required": "Питання надіслано ініціатору запиту. Цей хід завершується; відповідь надійде наступним повідомленням користувача.",
@@ -1150,6 +1171,7 @@
       "hepsi",
       "tüm"
     ],
+    "ui.all_yes_workdir": "Çalışma dizini değişirse bir sonraki isteğinizden itibaren yeniden sorulur.",
     "ui.all_yes": "- Oturumun geri kalanında bu araca izin vermek için 'tümü' yazın.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask atlandı; model otonom olarak karar vermelidir.",
     "a2a.input_required": "Soru talep sahibine gönderildi. Bu tur şimdi bitiyor; yanıt bir sonraki kullanıcı mesajı olarak gelecek.",
@@ -1201,6 +1223,7 @@
       "ทุกอย่าง",
       "ทุกคน"
     ],
+    "ui.all_yes_workdir": "หากไดเรกทอรีทำงานเปลี่ยน ระบบจะถามอีกครั้งตั้งแต่คำขอถัดไปของคุณ",
     "ui.all_yes": "- พิมพ์ 'ทั้งหมด' เพื่ออนุญาตเครื่องมือนี้ตลอดช่วงเวลาที่เหลือของเซสชัน\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] ข้าม human_ask แล้ว โมเดลต้องตัดสินใจโดยอัตโนมัติ",
     "a2a.input_required": "ส่งคำถามไปยังผู้ร้องขอแล้ว เทิร์นนี้จบลงตรงนี้ และคำตอบจะมาเป็นข้อความถัดไปของผู้ใช้",
@@ -1255,6 +1278,7 @@
       "所有",
       "全都"
     ],
+    "ui.all_yes_workdir": "更改工作目录后，从您的下一个请求起会再次询问。",
     "ui.all_yes": "- 输入“全部”，即可在本次会话剩余时间内允许此工具。\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] 已跳过 human_ask；模型必须自主决定。",
     "a2a.input_required": "问题已发送给请求方。本轮到此结束，答复将作为下一条用户消息到达。",
@@ -1309,6 +1333,7 @@
       "所有",
       "全都"
     ],
+    "ui.all_yes_workdir": "變更工作目錄後，從您的下一個請求起會再次詢問。",
     "ui.all_yes": "- 輸入「全部」即可在本次工作階段剩餘時間允許此工具。\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] 已略過 human_ask；模型必須自主決定。",
     "a2a.input_required": "問題已傳送給請求方。本回合到此結束，答覆將以下一則使用者訊息送達。",
@@ -1361,6 +1386,7 @@
       "সবকিছু",
       "সমস্ত"
     ],
+    "ui.all_yes_workdir": "কাজের ডিরেক্টরি বদলালে আপনার পরবর্তী অনুরোধ থেকে আবার জিজ্ঞাসা করা হবে।",
     "ui.all_yes": "- বাকি সেশনের জন্য এই টুলের অনুমতি দিতে 'সব' লিখুন।\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask এড়িয়ে যাওয়া হয়েছে; মডেলকে স্বয়ংক্রিয়ভাবে সিদ্ধান্ত নিতে হবে।",
     "a2a.input_required": "প্রশ্নটি অনুরোধকারীর কাছে পাঠানো হয়েছে। এই টার্ন এখানেই শেষ; উত্তর পরের ব্যবহারকারী বার্তা হিসেবে আসবে।",
@@ -1414,6 +1440,7 @@
       "تمام",
       "همه‌چیز"
     ],
+    "ui.all_yes_workdir": "اگر پوشهٔ کاری تغییر کند، از درخواست بعدی شما دوباره پرسیده می‌شود.",
     "ui.all_yes": "- برای اجازه دادن به این ابزار تا پایان نشست، «همه» را وارد کنید.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask رد شد؛ مدل باید به‌صورت خودکار تصمیم بگیرد.",
     "a2a.input_required": "پرسش برای درخواست‌کننده فرستاده شد. این نوبت همین‌جا تمام می‌شود و پاسخ به‌عنوان پیام بعدی کاربر می‌رسد.",
@@ -1465,6 +1492,7 @@
       "бүх",
       "бүгдээрээ"
     ],
+    "ui.all_yes_workdir": "Ажлын хавтас өөрчлөгдвөл таны дараагийн хүсэлтээс эхлэн дахин асууна.",
     "ui.all_yes": "- Сеанс дуустал энэ хэрэгслийг зөвшөөрөхийн тулд 'бүгд' гэж бичнэ үү.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask алгасагдлаа; загвар бие даан шийдвэр гаргах ёстой.",
     "a2a.input_required": "Асуултыг хүсэлт гаргагч руу илгээлээ. Энэ ээлж одоо дуусна; хариулт дараагийн хэрэглэгчийн мессеж болж ирнэ.",
@@ -1518,6 +1546,7 @@
       "सगळे",
       "सगळं"
     ],
+    "ui.all_yes_workdir": "कार्य निर्देशिका बदलल्यास, तुमच्या पुढील विनंतीपासून पुन्हा विचारले जाईल.",
     "ui.all_yes": "- उर्वरित सत्रासाठी या साधनाला परवानगी देण्यासाठी 'सर्व' टाइप करा.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask वगळले; मॉडेलने स्वायत्तपणे निर्णय घ्यावा.",
     "a2a.input_required": "प्रश्न विनंतीकर्त्याकडे पाठवला आहे. हा टर्न आता संपतो; उत्तर पुढील वापरकर्ता संदेश म्हणून येईल.",
@@ -1570,6 +1599,7 @@
       "όλοι",
       "όλες"
     ],
+    "ui.all_yes_workdir": "Αν αλλάξει ο κατάλογος εργασίας, θα ερωτηθείτε ξανά από το επόμενο αίτημά σας.",
     "ui.all_yes": "- Πληκτρολογήστε «όλα» για να επιτρέψετε αυτό το εργαλείο για το υπόλοιπο της συνεδρίας.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] το human_ask παραλείφθηκε· το μοντέλο πρέπει να αποφασίσει αυτόνομα.",
     "a2a.input_required": "Η ερώτηση στάλθηκε στον αιτούντα. Αυτός ο γύρος τελειώνει τώρα· η απάντηση θα έρθει ως το επόμενο μήνυμα χρήστη.",
@@ -1623,6 +1653,7 @@
       "כולן",
       "הכול"
     ],
+    "ui.all_yes_workdir": "אם תיקיית העבודה תשתנה, תישאלו שוב החל מהבקשה הבאה שלכם.",
     "ui.all_yes": "- הקלד 'הכל' כדי לאפשר לכלי זה להמשך ההפעלה.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask דולג; המודל חייב להחליט באופן עצמאי.",
     "a2a.input_required": "השאלה נשלחה למבקש. התור הזה מסתיים עכשיו; התשובה תגיע כהודעת המשתמש הבאה.",
@@ -1674,6 +1705,7 @@
       "minden",
       "mind"
     ],
+    "ui.all_yes_workdir": "Ha a munkakönyvtár megváltozik, a következő kérésétől kezdve újra rákérdez.",
     "ui.all_yes": "- Írja be az „összes” szót, hogy az eszközt a munkamenet hátralévő részére engedélyezze.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] a human_ask kihagyásra került; a modellnek önállóan kell döntenie.",
     "a2a.input_required": "A kérdés elküldve a kérelmezőnek. Ez a kör most véget ér; a válasz a következő felhasználói üzenetként érkezik.",
@@ -1726,6 +1758,7 @@
       "toți",
       "tot"
     ],
+    "ui.all_yes_workdir": "Dacă directorul de lucru se schimbă, veți fi întrebat din nou începând cu următoarea solicitare.",
     "ui.all_yes": "- Tastați „toate” pentru a permite acest instrument pentru restul sesiunii.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask a fost omis; modelul trebuie să decidă autonom.",
     "a2a.input_required": "Întrebarea a fost trimisă solicitantului. Această tură se încheie acum; răspunsul va sosi ca următorul mesaj al utilizatorului.",
@@ -1779,6 +1812,7 @@
       "lahat-lahat",
       "lahat ng bagay"
     ],
+    "ui.all_yes_workdir": "Kapag nagbago ang working directory, magtatanong ulit simula sa susunod mong kahilingan.",
     "ui.all_yes": "- I-type ang 'lahat' upang payagan ang tool na ito sa natitirang bahagi ng session.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] nilaktawan ang human_ask; kailangang magpasya ang modelo nang awtonomo.",
     "a2a.input_required": "Naipadala na ang tanong sa humiling. Dito na nagtatapos ang turn na ito; darating ang sagot bilang susunod na mensahe ng user.",
@@ -1831,6 +1865,7 @@
       "semuanya",
       "kesemua"
     ],
+    "ui.all_yes_workdir": "Jika direktori kerja berubah, pengesahan akan diminta semula mulai permintaan anda yang seterusnya.",
     "ui.all_yes": "- Taip 'semua' untuk membenarkan alat ini sepanjang baki sesi.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask dilangkau; model mesti membuat keputusan secara autonomi.",
     "a2a.input_required": "Soalan telah dihantar kepada peminta. Giliran ini tamat sekarang; jawapannya akan tiba sebagai mesej pengguna seterusnya.",
@@ -1882,6 +1917,7 @@
       "alt",
       "alle sammen"
     ],
+    "ui.all_yes_workdir": "Hvis arbejdsmappen ændres, bliver du spurgt igen fra og med din næste anmodning.",
     "ui.all_yes": "- Skriv 'alle' for at tillade dette værktøj resten af sessionen.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask blev sprunget over; modellen skal beslutte selvstændigt.",
     "a2a.input_required": "Spørgsmålet er sendt til anmoderen. Denne tur slutter nu; svaret kommer som den næste brugerbesked.",
@@ -1933,6 +1969,7 @@
       "alt",
       "alle saman"
     ],
+    "ui.all_yes_workdir": "Dersom arbeidsmappa blir endra, blir du spurd igjen frå og med neste førespurnad.",
     "ui.all_yes": "- Skriv «alle» for å tillate dette verktøyet resten av økta.\n",
     "ui.non_interactive_skip": "[NON-INTERACTIVE] human_ask vart hoppa over; modellen må avgjere sjølvstendig.",
     "a2a.input_required": "Spørsmålet er sendt til oppdragsgjevaren. Denne runden er slutt no; svaret kjem som neste brukarmelding.",
