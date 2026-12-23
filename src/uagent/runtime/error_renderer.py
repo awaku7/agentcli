@@ -26,6 +26,7 @@ def provider_error_label(provider: str) -> str:
         "minimax": "MiniMax",
         "mimo": "Mimo",
         "moonshot": "Moonshot",
+        "muse_inference": "muse-inference",
         "novita": "Novita",
         "nvidia": "NVIDIA",
         "ollama": "Ollama",

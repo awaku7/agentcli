@@ -6826,3 +6826,19 @@ msgstr "Motiv: světlý"
 #: src/uagent/scheckgui_impl
 msgid "Theme: dark"
 msgstr "Motiv: tmavý"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference server base URL (optional, default: http://127.0.0.1:8000/v1)"
+msgstr "Základní adresa URL serveru muse-inference (volitelné, výchozí: http://127.0.0.1:8000/v1)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference model name (optional, default: glimmer_1_5)"
+msgstr "muse-inference název modelu (volitelné, výchozí: glimmer_1_5)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference request timeout in seconds (default: 300)"
+msgstr "Časový limit požadavku muse-inference v sekundách (výchozí: 300)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference temperature (optional)"
+msgstr "muse-inference teplota (volitelné)"

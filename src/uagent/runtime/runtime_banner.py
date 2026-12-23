@@ -557,6 +557,13 @@ def build_startup_banner(
                 )
             }
         )
+    elif provider == "muse_inference":
+        from ..providers.llm_muse_inference import muse_inference_base_url
+
+        lines.append(
+            _("[INFO] base_url = %(base_url)s")
+            % {"base_url": _normalize_url(core, muse_inference_base_url())}
+        )
     elif provider == "mimo":
         lines.append(
             _("[INFO] base_url = %(base_url)s")

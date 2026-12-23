@@ -22,6 +22,7 @@ from ..llm_helpers import (
 from ..runtime.capability_resolver import (
     native_structured_output_request_for_runtime,
 )
+from .llm_muse_inference import muse_inference_effort
 from .provider_caps import temperature_env_name
 
 
@@ -331,6 +332,25 @@ def sarashina_message_shapes(messages: Any) -> list[dict[str, Any]]:
     return shapes
 
 
+def muse_inference_reasoning_effort(
+    model: str,
+    messages: Any,
+    *,
+    reasoning: str | None = None,
+) -> str | None:
+    """Resolve the shared reasoning setting to a muse-inference effort."""
+    requested = (
+        (env_get("UAGENT_REASONING", "") or "") if reasoning is None else reasoning
+    )
+    requested = str(requested or "").strip().lower()
+    if requested == "auto":
+        user_text = _extract_latest_user_text(messages)
+        if not _is_thinking_task(user_text):
+            return None
+        requested = _choose_auto_effort(user_text)
+    return muse_inference_effort(model, requested)
+
+
 def sarashina_tool_schema_field_names(tool_specs: Any) -> list[str]:
     """Return schema keyword names only; never include tool values or arguments."""
     names: set[str] = set()
@@ -451,6 +471,13 @@ def build_openai_projection(
             if sarashina_effort:
                 options["reasoning_effort"] = sarashina_effort
             effort_used = sarashina_effort
+    elif provider_key == "muse_inference":
+        # Chat Completions only; the server rejects levels it does not know.
+        effort_used = muse_inference_reasoning_effort(
+            model, messages, reasoning=reasoning
+        )
+        if effort_used:
+            options["reasoning_effort"] = effort_used
     elif effort_used:
         if use_responses_api:
             options["reasoning"] = {"effort": effort_used}
@@ -463,6 +490,9 @@ def build_openai_projection(
     response_format = native_structured_output_request_for_runtime(
         messages, model_id=model, provider=provider
     )
+    if provider_key == "muse_inference":
+        # The model supports JSON output, but this server rejects the field.
+        response_format = None
     if response_format is not None:
         if use_responses_api:
             if response_format.get("type") == "json_schema":
@@ -642,6 +672,7 @@ def build_openai_projection(
 __all__ = [
     "OpenAIProjection",
     "build_openai_projection",
+    "muse_inference_reasoning_effort",
     "sanitize_sarashina_messages",
     "sanitize_sarashina_tool_specs",
     "sarashina_message_shapes",

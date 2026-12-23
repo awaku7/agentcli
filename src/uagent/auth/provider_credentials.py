@@ -40,6 +40,7 @@ _PROVIDER_ENV_NAMES: dict[str, tuple[str, ...]] = {
     "ollama": ("UAGENT_OLLAMA_API_KEY",),
     # vLLM's OpenAI-compatible server may be configured with --api-key.
     "vllm": ("UAGENT_VLLM_API_KEY", "VLLM_API_KEY"),
+    "muse_inference": ("UAGENT_MUSE_INFERENCE_API_KEY",),
     "inception": ("UAGENT_INCEPTION_API_KEY", "INCEPTION_API_KEY"),
 }
 

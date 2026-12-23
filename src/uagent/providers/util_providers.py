@@ -493,6 +493,8 @@ def get_model_name() -> str:
         # vLLM requires the request's model value to match the model it serves.
         # Startup validation reports a missing name rather than guessing one.
         return (env_get("UAGENT_VLLM_DEPNAME", "") or "").strip()
+    if provider == "muse_inference":
+        return env_get("UAGENT_MUSE_INFERENCE_DEPNAME", "glimmer_1_5") or "glimmer_1_5"
     if provider == "nvidia":
         return (
             env_get("UAGENT_NVIDIA_DEPNAME", "nvidia/nemotron-3-nano-30b-a3b")
@@ -1248,6 +1250,24 @@ def make_client(core: Any, model_override: str | None = None) -> tuple[str, Any,
         api_key = _provider_api_key(core, "VLLM") or "dummy"
         base_url = core.get_env_url("UAGENT_VLLM_BASE_URL", "http://localhost:8000/v1")
         timeout_sec = _env_float("UAGENT_VLLM_TIMEOUT_SEC", 120.0)
+        http_client = make_httpx_client(timeout=timeout_sec)
+        try:
+            client = OpenAI(api_key=api_key, base_url=base_url, http_client=http_client)
+        except TypeError:
+            client = OpenAI(api_key=api_key, base_url=base_url)
+        return provider, client, model_name
+
+    if provider == "muse_inference":
+        from openai import OpenAI  # muse-inference serves Chat Completions
+
+        from .llm_muse_inference import muse_inference_base_url
+
+        # The server has no authentication; a key only matters behind a proxy.
+        api_key = _provider_api_key(core, "MUSE_INFERENCE") or "dummy"
+        base_url = core.get_env_url(
+            "UAGENT_MUSE_INFERENCE_BASE_URL", muse_inference_base_url()
+        )
+        timeout_sec = _env_float("UAGENT_MUSE_INFERENCE_TIMEOUT_SEC", 300.0)
         http_client = make_httpx_client(timeout=timeout_sec)
         try:
             client = OpenAI(api_key=api_key, base_url=base_url, http_client=http_client)

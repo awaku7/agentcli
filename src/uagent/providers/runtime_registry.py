@@ -41,6 +41,7 @@ _SUPPORTED = frozenset(
         "grok",
         "sarashina",
         "vllm",
+        "muse_inference",
     }
 )
 

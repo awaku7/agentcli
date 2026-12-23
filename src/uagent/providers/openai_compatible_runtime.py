@@ -230,6 +230,10 @@ class OpenAICompatibleRuntime:
             messages = normalize_llama_cpp_messages(messages)
         if self._provider == "sarashina" and self._transport != "responses":
             messages = sanitize_sarashina_messages(messages)
+        if self._provider == "muse_inference":
+            from .llm_muse_inference import normalize_muse_inference_messages
+
+            messages = normalize_muse_inference_messages(messages)
         tool_specs = plan.tool_specs
         options = dict(self._options)
         if self._transport == "responses":
@@ -554,7 +558,7 @@ class OpenAICompatibleRuntime:
                     self._provider
                     in {"openai", "deepseek", "lmstudio", "ollama", "nvidia"}
                     or self._provider in {"alibaba", "moonshot", "meta"}
-                    or self._provider in {"perplexity", "bedrock"}
+                    or self._provider in {"perplexity", "bedrock", "muse_inference"}
                     or (
                         self._provider == "sakana"
                         and self._model.lower().startswith("fugu")

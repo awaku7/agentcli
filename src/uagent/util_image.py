@@ -345,6 +345,11 @@ def provider_allows_chat_vision(
         )
 
     provider_spec = DEFAULT_PROVIDER_REGISTRY.resolve(prov)
+    if provider_spec.name == "muse_inference":
+        # The served checkpoint decides, not the model name in the catalog.
+        from .providers.llm_muse_inference import muse_inference_max_images
+
+        return muse_inference_max_images() > 0
     if _messages_route(prov) or _converse_route(prov):
         # Anthropic Messages routes (Claude, and the opt-in Bedrock /
         # OpenRouter / DeepSeek Messages endpoints) carry images as

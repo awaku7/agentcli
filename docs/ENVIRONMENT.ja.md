@@ -227,7 +227,7 @@ ______________________________________________________________________
 ### 1. プロバイダの選択
 
 - `UAGENT_PROVIDER`（必須）: LLMプロバイダ名。
-  サポート値: `azure`, `openai`, `pfn`, `bedrock`, `openrouter`, `perplexity`, `ollama`, `llama_cpp`, `vllm`, `gemini`, `vertexai`, `claude`, `grok`, `nvidia`, `deepseek`, `zai`, `alibaba`, `moonshot`, `mimo`, `lmstudio`, `minimax`, `hf`, `novita`, `sakana`, `sakura`, `together`, `inception`, `vercel`。
+  サポート値: `azure`, `openai`, `pfn`, `bedrock`, `openrouter`, `perplexity`, `ollama`, `llama_cpp`, `vllm`, `muse_inference`, `gemini`, `vertexai`, `claude`, `grok`, `nvidia`, `deepseek`, `zai`, `alibaba`, `moonshot`, `mimo`, `lmstudio`, `minimax`, `hf`, `novita`, `sakana`, `sakura`, `together`, `inception`, `vercel`。
 - `UAGENT_USE_TOOL`: `0`, `false`, `no`, `off` に設定すると、LLMへのツール送信を無効化します。
 
 #### Azure OpenAI
@@ -337,6 +337,27 @@ llama.cpp 連携は現在 Chat Completions を使用します。互換プロキ�
 - `UAGENT_VLLM_TEMPERATURE`（省略可。未設定時は共通の`UAGENT_TEMPERATURE`を使用）
 
 llmcapaが設定モデルの対応を確認した場合、UAGはvLLMのOpenAI互換Responses APIを使用し、それ以外はChat Completionsを使用します。`UAGENT_RESPONSES=0`でChat Completionsに固定できます。`previous_response_id`による継続は実際の会話の次ターンで試し、サーバーに拒否された場合は会話履歴全体を付けて再試行します。非対応という結果はUAGプロセス終了まで記憶します。vLLM側では`VLLM_ENABLE_RESPONSES_API_STORE=1`でResponses storeを有効化できますが、保存応答はメモリ上に保持されます。Visionはこのプロバイダーアダプターでは利用できません。構造化出力はllmcapaのモデル別情報で判定されます。ツール呼び出しにはモデル側の対応とvLLM側のtool-call parser設定が必要です。ツールを使う場合は`--enable-auto-tool-choice`と、モデルに合った`--tool-call-parser`を指定してください。起動例とセキュリティ上の注意は[vLLMプロバイダー設定ガイド](VLLM.ja.md)を参照してください。
+
+#### muse-inference（Meta Muse Glimmer）
+
+[muse-inference](https://github.com/meta-models/muse-inference) は、MetaのMuse Glimmerモデルを手元のマシン（Appleシリコン、またはNVIDIA／AMDのGPUを載せたLinux）で動かすエンジンです。先にサーバーを起動してください。UAGはサーバーの起動やモデルのダウンロードを行いません。
+
+```sh
+muse-inference pull glimmer_1_5
+muse-inference serve
+```
+
+必須の設定は `UAGENT_PROVIDER=muse_inference` だけです（`muse-inference` とも書けます）。
+
+- `UAGENT_MUSE_INFERENCE_BASE_URL`（省略可、既定: `http://127.0.0.1:8000/v1`）。未設定の場合は、`muse-inference serve <スクリプト>` が設定する `MUSE_INFERENCE_BASE_URL` を使います。
+- `UAGENT_MUSE_INFERENCE_DEPNAME`（省略可、既定: `glimmer_1_5`）: `/v1/models` が返すIDと一致させます。Glimmer 1.0では `muse-glimmer-30B` です。
+- `UAGENT_MUSE_INFERENCE_MAX_IMAGES`（省略可、既定: `0`）: 1回の要求で送れる画像の枚数です。MacとCUDAの既定のモデルは文字専用です。MacかCUDAで `text-vision` のモデルを使う場合は `8` まで、`.ptn` のモデル（ROCm）では `1` を設定します。上限を超えた古い画像は、短い注記に置き換えます。
+- `UAGENT_MUSE_INFERENCE_TEMPERATURE`（省略可。未設定時は `UAGENT_TEMPERATURE`、それもなければサーバーの既定値）
+- `UAGENT_MUSE_INFERENCE_TIMEOUT_SEC`（省略可、既定: `300`）
+- `UAGENT_MUSE_INFERENCE_PROPS_TIMEOUT_SEC`（省略可、既定: `5`）: `/v1/models` からコンテキスト長を読むときのタイムアウトです。
+- `UAGENT_MUSE_INFERENCE_API_KEY`（省略可）: キーを確認するプロキシを挟む場合だけ使います。サーバー自体に認証はありません。
+
+UAGはChat Completionsを使います。サーバーにResponses APIとJSON出力モードはありません。Museは推論を止められないため、`UAGENT_REASONING=off` と `minimal` は `low` として送ります。`max` は `xhigh` として送り、Glimmer 1.0では `high` までに抑えます。
 
 #### Google Gemini
 

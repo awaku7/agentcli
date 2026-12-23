@@ -960,6 +960,9 @@ ______________________________________________________________________
      requires the configured served model ID. When vLLM Responses is explicitly
      enabled, each round sends full history; `previous_response_id` continuation
      is disabled because it can repeat tool calls on compatible endpoints.
+   - muse-inference rejects request fields it cannot honor, so
+     `providers/llm_muse_inference.py` maps reasoning levels and cleans images and
+     tool-call arguments in the history before each request.
 1. UI loop (CLI/GUI/Web) receives user input and enqueues events.
 1. LLM rounds run via `uagent_llm.run_llm_rounds()`:
    - If the assistant returns tool calls, tools are executed and results are appended.
