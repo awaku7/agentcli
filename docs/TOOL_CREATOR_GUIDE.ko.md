@@ -9,20 +9,13 @@ ______________________________________________________________________
 ## 목차
 
 0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-
-1. [기본 도구 구조](#1-%EA%B8%B0%EB%B3%B8-%EB%8F%84%EA%B5%AC-%EA%B5%AC%EC%A1%B0)
-
-1. [Python 도구 만들기](#2-creating-a-python-tool)
-
-1. [Rust + Python 도구 만들기](#3-creating-a-rust--python-tool)
-
-1. [TOOL_SPEC 참조](#4-tool_spec-reference)
-
-1. [국제화(i18n)](#5-%EA%B5%AD%EC%A0%9C%ED%99%94-i18n)
-
-1. [테스트 및 디버깅](#6-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EB%B0%8F-%EB%94%94%EB%B2%84%EA%B9%85)
-
-1. [참조 예](#7-reference-examples)
+1. [기본 도구 구조](#1-기본-도구-구조)
+1. [Python 도구 만들기](#2-python-도구-만들기)
+1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
+1. [TOOL_SPEC Reference](#4-tool_spec-reference)
+1. [Internationalization (i18n)](#5-internationalization-i18n)
+1. [Testing and Debugging](#6-testing-and-debugging)
+1. [Reference Examples](#7-reference-examples)
 
 ______________________________________________________________________
 
@@ -248,7 +241,7 @@ pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 ```toml
 [build-system]
 requires = ["maturin>=1.0"]
-build-backend = "maturin"]
+build-backend = "maturin"
 
 [project]
 name = "my_rust_tools"

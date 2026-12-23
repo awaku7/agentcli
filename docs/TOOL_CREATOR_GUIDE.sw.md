@@ -9,20 +9,13 @@ ______________________________________________________________________
 ## Yaliyomo
 
 0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-
 1. [Muundo wa Zana Msingi](#1-muundo-wa-zana-msingi)
-
 1. [Kuunda Zana ya Python](#2-kuunda-zana-ya-python)
-
-1. [Kuunda Zana ya Rust + Python](#3-kuunda-zana-ya-rust-python)
-
-1. [Marejeleo ya TOOL_SPEC](#4-marejeleo-ya-tool_spec)
-
-1. [Utandawazi (i18n)](#5-utandawazi-i18n)
-
-1. [Kujaribu na Utatuzi](#6-kujaribu-na-utatuzi)
-
-1. [Mifano ya Marejeleo](#7-mifano-ya-marejeleo)
+1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
+1. [TOOL_SPEC Reference](#4-tool_spec-reference)
+1. [Internationalization (i18n)](#5-internationalization-i18n)
+1. [Testing and Debugging](#6-testing-and-debugging)
+1. [Reference Examples](#7-reference-examples)
 
 ______________________________________________________________________
 
@@ -248,7 +241,7 @@ pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 ```toml
 [build-system]
 requires = ["maturin>=1.0"]
-build-backend = "maturin"]
+build-backend = "maturin"
 
 [project]
 name = "my_rust_tools"

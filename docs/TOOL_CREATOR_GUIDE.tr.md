@@ -9,20 +9,13 @@ ______________________________________________________________________
 ## İçindekiler
 
 0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-
-1. [Temel Araç Yapısı](#1-temel-ara%C3%A7-yap%C4%B1s%C4%B1)
-
-1. [Python Aracı Oluşturma](#2-bir-python-arac%C4%B1-olu%C5%9Fturma)
-
-1. [Bir Rust + Python Aracı Oluşturma](#3-pas-yaratma--python-arac%C4%B1)
-
-1. [TOOL_SPEC Referansı](#4-tool_spec-reference)
-
-1. [Uluslararasılaştırma (i18n)](#5-uluslararas%C4%B1la%C5%9Ft%C4%B1rma-i18n)
-
-1. [Test Etme ve Hata Ayıklama](#6-test-etme-ve-hata-ay%C4%B1klama)
-
-1. [Referans Örnekleri](#7-reference-examples)
+1. [Temel Araç Yapısı](#1-temel-araç-yapısı)
+1. [Python Aracı Oluşturma](#2-python-aracı-oluşturma)
+1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
+1. [TOOL_SPEC Reference](#4-tool_spec-reference)
+1. [Internationalization (i18n)](#5-internationalization-i18n)
+1. [Testing and Debugging](#6-testing-and-debugging)
+1. [Reference Examples](#7-reference-examples)
 
 ______________________________________________________________________
 
@@ -248,7 +241,7 @@ pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 ```toml
 [build-system]
 requires = ["maturin>=1.0"]
-build-backend = "maturin"]
+build-backend = "maturin"
 
 [project]
 name = "my_rust_tools"

@@ -9,20 +9,13 @@ ______________________________________________________________________
 ## Агуулга
 
 0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-
-1. \[Үндсэн хэрэгслийн бүтэц\](#1-үндсэн багаж-бүтэц)
-
-1. \[Python хэрэгсэл үүсгэх\](#2-python-tool үүсгэх)
-
-1. \[Rust + Python хэрэгсэл үүсгэх\](#3-зэв үүсгэх--python-tool)
-
-1. \[TOOL_SPEC лавлагаа\](#4-хэрэгслийн_техникийн лавлагаа)
-
-1. [Internationalization (i18n)](#5-Internationalization-i18n)
-
-1. \[Туршилт ба дибаг хийх\](#6-туршилт, дибаг хийх)
-
-1. [Лавлах жишээ](#7-%D0%BB%D0%B0%D0%B2%D0%BB%D0%B0%D0%B3%D0%B0%D0%B0-%D0%B6%D0%B8%D1%88%D1%8D%D1%8D%D0%BD%D2%AF%D2%AF%D0%B4)
+1. [Багажны үндсэн бүтэц](#1-багажны-үндсэн-бүтэц)
+1. [Python хэрэгсэл үүсгэх](#2-python-хэрэгсэл-үүсгэх)
+1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
+1. [TOOL_SPEC Reference](#4-tool_spec-reference)
+1. [Internationalization (i18n)](#5-internationalization-i18n)
+1. [Testing and Debugging](#6-testing-and-debugging)
+1. [Reference Examples](#7-reference-examples)
 
 ______________________________________________________________________
 
@@ -248,7 +241,7 @@ pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 ```toml
 [build-system]
 requires = ["maturin>=1.0"]
-build-backend = "maturin"]
+build-backend = "maturin"
 
 [project]
 name = "my_rust_tools"

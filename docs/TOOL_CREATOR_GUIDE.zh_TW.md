@@ -8,25 +8,14 @@ ______________________________________________________________________
 
 ## 目錄
 
-0. [快速開始：建立腳手架指令](#0-quick-start-scaffold-command)
-1. [工具基本結構](#1-)
-1. [建立 Python 工具](#2-python-)
-1. [建立 Rust + Python 工具](#3-creating-a-rust--python-tool)
-1. [TOOL_SPEC 參考](#4-tool_spec-reference)
-1. [國際化（i18n）](#5-internationalization-i18n)
-1. [測試與除錯](#6-testing-and-debugging)
-1. [參考範例](#7-reference-examples)
-
-##目錄
-0\. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-
-1. [基本工具結構](#1-%E5%9F%BA%E6%9C%AC%E5%B7%A5%E5%85%B7%E7%B5%90%E6%A7%8B)
-1. [創建Python工具](#2-%E5%89%B5%E5%BB%BA-python-%E5%B7%A5%E5%85%B7)
-1. [創建 Rust + Python 工具](#3-creating-python-%E5%B7%A5%E5%85%B7)
-1. \[創建 Rust + Python 工具\](#3-creating-a-tust--pythonon. [工具規格參考](#4-%E5%B7%A5%E5%85%B7%E8%A6%8F%E6%A0%BC%E5%8F%83%E8%80%83)
-1. [國際化 (i18n)](#5-%E5%9C%8B%E9%9A%9B%E5%8C%96-i18n)
-1. [測試與除錯](#6-%E6%B8%AC%E8%A9%A6%E8%88%87%E9%99%A4%E9%8C%AF)
-1. [參考範例](#7-%E5%8F%83%E8%80%83-%E7%AF%84%E4%BE%8B)
+0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
+1. [工具基本結構](#1-工具基本結構)
+1. [創建 Python 工具](#2-創建-python-工具)
+1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
+1. [TOOL_SPEC Reference](#4-tool_spec-reference)
+1. [Internationalization (i18n)](#5-internationalization-i18n)
+1. [Testing and Debugging](#6-testing-and-debugging)
+1. [Reference Examples](#7-reference-examples)
 
 ______________________________________________________________________
 
@@ -252,7 +241,7 @@ pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 ```toml
 [build-system]
 requires = ["maturin>=1.0"]
-build-backend = "maturin"]
+build-backend = "maturin"
 
 [project]
 name = "my_rust_tools"
