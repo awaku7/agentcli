@@ -4,9 +4,11 @@ import json
 import os
 import socket
 import subprocess
+import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
 
@@ -180,6 +182,7 @@ def _pid_is_alive(pid: int) -> bool:
         ["tasklist.exe", "/FI", f"PID eq {pid}", "/NH"],
         capture_output=True,
         text=True,
+        errors="replace",  # its messages use the console code page, not UTF-8
         timeout=5,
         check=False,
         shell=False,
@@ -525,6 +528,39 @@ print(f"UI_LIMITS={flags.value if ok else -1}")
 """
 
 
+_HTTPS = """
+import os, ssl, tempfile, urllib.request
+
+HOST = "example.com"
+try:
+    with urllib.request.urlopen(f"https://{HOST}", timeout=15) as response:
+        print("HTTPS", response.status)
+except OSError as exc:
+    print("HTTPS failed:", exc)
+print("trusted:", {n: len(ssl.enum_certificates(n)) for n in ("ROOT", "CA")})
+try:
+    pem = ssl.get_server_certificate((HOST, 443), timeout=15)
+    handle, path = tempfile.mkstemp()
+    with os.fdopen(handle, "w") as file:
+        file.write(pem)
+    print("issuer:", ssl._ssl._test_decode_cert(path)["issuer"])
+except (OSError, AttributeError) as exc:
+    print("issuer unknown:", exc)
+"""
+
+
+def _run_on_host(code: str) -> str:
+    done = subprocess.run(
+        [str(Path(sys.base_prefix) / "python.exe"), "-I", "-X", "utf8", "-c", code],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=60,
+        check=False,
+    )
+    return done.stdout + done.stderr
+
+
 def test_mxc_windows_runs_everyday_programs_without_desktop_access(tmp_path):
     """USER32 must load for ssl and Git, with the desktop still out of reach."""
     manager, _report = MxcSessionManager.initialize(allow_install=False)
@@ -535,14 +571,15 @@ def test_mxc_windows_runs_everyday_programs_without_desktop_access(tmp_path):
     )
     manager.activate_scope(scope)
     try:
-        https = _run_python(
-            manager,
-            scope,
-            "import ssl, urllib.request\n"
-            "with urllib.request.urlopen('https://example.com', timeout=15) as r:\n"
-            "    print('HTTPS', r.status)\n",
-        )
-        assert "HTTPS 200" in https["stdout"], https
+        https = _run_python(manager, scope, _HTTPS)
+        inside = https["stdout"] + https["stderr"]
+        assert "trusted:" in inside, inside  # the ssl module was loaded
+        if "HTTPS 200" not in inside:
+            # A machine that cannot reach the site itself says nothing about
+            # the sandbox; one that can must not lose that inside.
+            outside = _run_on_host(_HTTPS)
+            print(f"[https] sandbox: {inside}\n[https] host: {outside}")
+            assert "HTTPS 200" not in outside, "HTTPS works only outside the sandbox"
         child = json.loads(
             manager.run_tool(
                 scope,

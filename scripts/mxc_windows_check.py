@@ -243,7 +243,7 @@ def check(log: Log, root: Path, given_node: str | None, facts: dict[str, str]) -
 
     log("\n[4/4] 本物のサンドボックスでテストします (数分かかります)")
     env["UAGENT_RUN_MXC_INTEGRATION"] = "1"
-    command = [str(python), "-m", "pytest", "-v", "-rfs", "--tb=short", TEST]
+    command = [str(python), "-m", "pytest", "-v", "-rfsP", "--tb=short", TEST]
     code, text = run(log, command, source, env)
     totals = [
         line.strip("= ")
