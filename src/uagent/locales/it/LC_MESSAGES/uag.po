@@ -6741,3 +6741,103 @@ msgstr "[WARN] I comandi in background di questa stanza sono stati interrotti pe
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Su Windows, questo MXC SDK invia a Microsoft dati diagnostici sulle esecuzioni nella sandbox (inizio e fine, durata, codice di uscita, tipo di errore). Non esiste un'impostazione per disattivarlo."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "Cronologia sessioni"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "Cerca sessioni"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "Nessuna sessione ancora"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "Impossibile caricare la cronologia delle sessioni"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "Giri massimi"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "Comando"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "Seleziona un comando"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "Cerca comandi"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "Pilota automatico"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "Memoria"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "Profilo"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "Obiettivo"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "Tutte le cartelle"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "Riprendi"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "Esporta come PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "Elimina sessione"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "Eliminare questa sessione? L’operazione non può essere annullata."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "La sessione si aprirà al termine della risposta corrente."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "Creazione del PDF..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "Tutti i messaggi"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "Messaggi più recenti"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "Includi prompt di sistema e risultati completi degli strumenti"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "Apri il PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "Ultimi %(count)s messaggi di questa sessione"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "Mostra o nascondi la barra laterale"

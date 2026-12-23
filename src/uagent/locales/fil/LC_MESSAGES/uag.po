@@ -6450,3 +6450,103 @@ msgstr "[WARN] Inihinto ang mga background command sa room na ito dahil natapos 
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Sa Windows, nagpapadala ang MXC SDK na ito sa Microsoft ng diagnostic data tungkol sa mga pagpapatakbo sa sandbox (simula at katapusan, tagal, exit code, uri ng error). Walang setting para i-off ito."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "Kasaysayan ng session"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "Maghanap ng mga session"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "Wala pang mga session"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "Hindi ma-load ang kasaysayan ng session"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "Pinakamataas na rounds"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "Utos"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "Pumili ng utos"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "Maghanap ng mga utos"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "Autopilot"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "Memorya"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "Profile"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "Layunin"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "Lahat ng folder"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "Ipagpatuloy"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "I-export bilang PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "Burahin ang sesyon"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "Burahin ang sesyong ito? Hindi na ito maibabalik."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "Magbubukas ang sesyon kapag natapos ang kasalukuyang tugon."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "Ginagawa ang PDF..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "Lahat ng mensahe"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "Pinakabagong mensahe"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "Isama ang mga system prompt at buong resulta ng tool"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "Buksan ang PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "Huling %(count)s mensahe ng sesyong ito"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "Ipakita o itago ang sidebar"

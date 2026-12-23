@@ -6721,3 +6721,103 @@ msgstr "[WARN] A szoba háttérparancsai leálltak, mert a munkafolyamata befeje
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Windows rendszeren ez az MXC SDK diagnosztikai adatokat küld a Microsoftnak a homokozóbeli futtatásokról (kezdet és vég, időtartam, kilépési kód, hibatípus). Nincs beállítás a kikapcsolásához."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "Munkamenet-előzmények"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "Munkamenetek keresése"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "Még nincsenek munkamenetek"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "Nem sikerült betölteni a munkamenet-előzményeket"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "Max körök"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "Parancs"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "Válasszon parancsot"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "Parancsok keresése"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "Robotpilóta"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "Memória"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "Profil"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "Cél"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "Minden mappa"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "Folytatás"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "Exportálás PDF-be"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "Munkamenet törlése"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "Törli ezt a munkamenetet? A művelet nem vonható vissza."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "A munkamenet a jelenlegi válasz befejezése után nyílik meg."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "PDF készítése..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "Minden üzenet"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "Legújabb üzenetek"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "Rendszerpromptok és teljes eszközeredmények belefoglalása"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "PDF megnyitása"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "A munkamenet utolsó %(count)s üzenete"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "Oldalsáv megjelenítése vagy elrejtése"

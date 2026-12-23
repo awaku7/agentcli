@@ -62,23 +62,35 @@ def should_use_stylesheet() -> bool:
     return not _is_high_contrast() and not _is_dark_palette()
 
 
+# Reading type for the conversation; each platform uses the first one it has.
+READING_FONTS = [
+    "Source Serif 4",
+    "Noto Serif",
+    "Georgia",
+    "Noto Serif JP",
+    "Noto Serif CJK JP",
+    "Hiragino Mincho ProN",
+    "Yu Mincho",
+    "serif",
+]
+
 _GUI_STYLESHEET = """
     QMainWindow {
-        background-color: #f8f9fa;
+        background-color: #f6f6f3;
     }
     QPlainTextEdit, QTextBrowser {
         background-color: #ffffff;
-        border: 1px solid #d1d5db;
+        border: 1px solid #d5d9d4;
         border-radius: 6px;
         padding: 8px;
-        selection-background-color: #2563eb;
+        selection-background-color: #2f6f73;
         selection-color: #ffffff;
     }
     QPlainTextEdit:focus, QTextBrowser:focus {
-        border-color: #2563eb;
+        border-color: #2f6f73;
     }
     QPushButton {
-        background-color: #2563eb;
+        background-color: #2f6f73;
         color: white;
         border: none;
         border-radius: 6px;
@@ -87,41 +99,41 @@ _GUI_STYLESHEET = """
         min-height: 24px;
     }
     QPushButton:hover {
-        background-color: #1d4ed8;
+        background-color: #285f63;
     }
     QPushButton:pressed {
-        background-color: #1e40af;
+        background-color: #214f52;
     }
     QPushButton:disabled {
-        background-color: #93c5fd;
-        color: #dbeafe;
+        background-color: #a9c4c5;
+        color: #f6f6f3;
     }
     QLineEdit {
-        border: 1px solid #d1d5db;
+        border: 1px solid #d5d9d4;
         border-radius: 6px;
         padding: 6px 10px;
-        selection-background-color: #2563eb;
+        selection-background-color: #2f6f73;
         selection-color: #ffffff;
     }
     QLineEdit:focus {
-        border-color: #2563eb;
+        border-color: #2f6f73;
     }
     QListWidget {
-        background-color: #f8f9fa;
-        border: 1px solid #e5e7eb;
+        background-color: #f6f6f3;
+        border: 1px solid #dfe2de;
         border-radius: 6px;
         padding: 4px;
     }
     QStatusBar {
-        background-color: #f1f5f9;
-        border-top: 1px solid #e2e8f0;
+        background-color: #ecede9;
+        border-top: 1px solid #dfe2de;
         padding: 2px 8px;
         font-size: 11px;
-        color: #475569;
+        color: #5c6466;
     }
     QMenuBar {
-        background-color: #f8f9fa;
-        border-bottom: 1px solid #e5e7eb;
+        background-color: #f6f6f3;
+        border-bottom: 1px solid #dfe2de;
         padding: 2px;
     }
     QMenuBar::item {
@@ -129,11 +141,11 @@ _GUI_STYLESHEET = """
         border-radius: 4px;
     }
     QMenuBar::item:selected {
-        background-color: #e2e8f0;
+        background-color: #dfe2de;
     }
     QMenu {
         background-color: #ffffff;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #dfe2de;
         border-radius: 6px;
         padding: 4px;
     }
@@ -142,10 +154,65 @@ _GUI_STYLESHEET = """
         border-radius: 4px;
     }
     QMenu::item:selected {
-        background-color: #2563eb;
+        background-color: #2f6f73;
         color: white;
     }
     QLabel {
-        color: #374151;
+        color: #3a4244;
+    }
+    #sidebar {
+        background-color: #ffffff;
+        border-right: 1px solid #dfe2de;
+    }
+    #sidebarHeading {
+        color: #5c6466;
+        font-weight: 700;
+    }
+    #headerBar {
+        background-color: #ffffff;
+        border: 1px solid #dfe2de;
+        border-radius: 10px;
+    }
+    #workdirLabel {
+        color: #2f6f73;
+    }
+    #statusPill {
+        color: #047857;
+        background-color: #d1fae5;
+        border-radius: 9px;
+        padding: 2px 10px;
+        font-weight: 600;
+    }
+    #statusPill[busy="true"] {
+        color: #b91c1c;
+        background-color: #fee2e2;
+    }
+    #sessionList {
+        background-color: #ffffff;
+        border: none;
+        padding: 0;
+    }
+    #sessionList::item {
+        color: #24292b;
+        border-radius: 8px;
+        padding: 7px 8px;
+    }
+    #sessionList::item:hover {
+        background-color: #ecede9;
+    }
+    #sessionList::item:selected {
+        background-color: #dcebea;
+    }
+    #commandButton {
+        color: #5c6466;
+        background-color: #f6f6f3;
+        border: 1px solid #dfe2de;
+        border-radius: 8px;
+        padding: 6px 8px;
+        text-align: left;
+    }
+    #commandButton:hover {
+        color: #24292b;
+        background-color: #ecede9;
     }
 """

@@ -6497,3 +6497,103 @@ msgstr "[WARN] Các lệnh chạy nền trong phòng này đã bị dừng vì t
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Trên Windows, MXC SDK này gửi cho Microsoft dữ liệu chẩn đoán về các lần chạy trong sandbox (bắt đầu và kết thúc, thời lượng, mã thoát, loại lỗi). Không có cài đặt nào để tắt việc này."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "Lịch sử phiên"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "Tìm kiếm phiên"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "Chưa có phiên nào"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "Không thể tải lịch sử phiên"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "Số vòng tối đa"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "Lệnh"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "Chọn một lệnh"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "Tìm kiếm lệnh"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "Tự động chạy"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "Bộ nhớ"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "Hồ sơ"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "Mục tiêu"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "Tất cả thư mục"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "Tiếp tục"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "Xuất ra PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "Xóa phiên"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "Xóa phiên này? Không thể hoàn tác thao tác này."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "Phiên sẽ mở khi phản hồi hiện tại kết thúc."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "Đang tạo PDF..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "Tất cả tin nhắn"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "Tin nhắn mới nhất"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "Bao gồm prompt hệ thống và kết quả công cụ đầy đủ"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "Mở PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "%(count)s tin nhắn cuối của phiên này"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "Hiện hoặc ẩn thanh bên"

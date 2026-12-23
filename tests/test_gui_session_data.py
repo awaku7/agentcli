@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+import pytest
+
+from uagent.runtime.session_store import SessionStore
+from uagent.scheckgui_impl.line_style import LineStyler
+from uagent.scheckgui_impl.session_data import (
+    list_commands,
+    list_session_items,
+    pdf_file_name,
+    recent_conversation,
+)
+
+
+@pytest.fixture
+def store(tmp_path):
+    db = SessionStore(tmp_path / "sessions.sqlite3")
+    yield db
+    db.close()
+
+
+def _session(store, folder, *texts: str) -> str:
+    folder.mkdir(exist_ok=True)
+    session = store.create_session(
+        project=folder.name, entry_point="gui", project_path=str(folder)
+    )
+    for index, text in enumerate(texts):
+        role = "assistant" if index % 2 else "user"
+        store.append_message(session.session_id, role, text)
+    return session.session_id
+
+
+def test_list_is_scoped_to_the_folder_and_skips_empty_sessions(store, tmp_path) -> None:
+    here = _session(store, tmp_path / "here", "first\nquestion", "answer")
+    other = _session(store, tmp_path / "other", "elsewhere")
+    _session(store, tmp_path / "here")
+
+    items = list_session_items(store, workdir=str(tmp_path / "here"))
+    assert [item.session_id for item in items] == [here]
+    assert items[0].title == "first question"
+    assert items[0].meta.startswith("here · 20")
+    assert {item.session_id for item in list_session_items(store)} == {here, other}
+
+
+def test_search_finds_text_beyond_the_title(store, tmp_path) -> None:
+    here = _session(store, tmp_path / "here", "question", "the zebra answer")
+    other = _session(store, tmp_path / "other", "zebra title")
+
+    found = list_session_items(store, query="zebra")
+    assert {item.session_id for item in found} == {here, other}
+    scoped = list_session_items(store, query="zebra", workdir=str(tmp_path / "here"))
+    assert [item.session_id for item in scoped] == [here]
+    assert list_session_items(store, query="giraffe") == []
+
+
+def test_recent_conversation_keeps_order_and_skips_other_roles(store, tmp_path) -> None:
+    session_id = _session(store, tmp_path / "here", "q1", "a1", "q2", "a2")
+    store.append_message(session_id, "system", "hidden")
+
+    assert recent_conversation(store, session_id, limit=3) == [
+        ("assistant", "a1"),
+        ("user", "q2"),
+        ("assistant", "a2"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ('a/b: "c"?\n', "a b c.pdf"),
+        ("...", "session.pdf"),
+        ("x" * 100, "x" * 60 + ".pdf"),
+    ],
+)
+def test_pdf_file_name(title, expected) -> None:
+    assert pdf_file_name(title) == expected
+
+
+def test_commands_include_builtin_help() -> None:
+    commands = {name: usage for name, _summary, usage in list_commands()}
+    assert commands["sessions"].startswith(":sessions")
+
+
+def test_prose_and_fixed_width_lines_are_told_apart() -> None:
+    text = "Hello\n[INFO] x\n[link](http://a)\n| a | b |\n```\ncode\n```\nbye\n"
+    fixed = "".join(part for part, is_fixed in LineStyler().feed(text) if is_fixed)
+    assert fixed == "[INFO] x\n| a | b |\n```\ncode\n```\n"
+
+
+def test_streamed_pieces_of_a_line_keep_its_type() -> None:
+    styler = LineStyler()
+    parts = [
+        styler.feed(piece) for piece in ("Use ", "[INFO] tags", "\n", "[WARN]", " y\n")
+    ]
+    assert [part[0][1] for part in parts] == [False, False, False, True, True]

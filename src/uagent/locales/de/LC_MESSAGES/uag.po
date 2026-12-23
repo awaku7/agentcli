@@ -6745,3 +6745,103 @@ msgstr "[WARN] Hintergrundbefehle in diesem Raum wurden gestoppt, weil sein Work
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Unter Windows sendet dieses MXC SDK Diagnosedaten über Sandbox-Ausführungen (Beginn und Ende, Dauer, Exit-Code, Fehlertyp) an Microsoft. Es gibt keine Einstellung, um dies abzuschalten."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "Sitzungsverlauf"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "Sitzungen suchen"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "Noch keine Sitzungen"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "Sitzungsverlauf konnte nicht geladen werden"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "Maximale Runden"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "Befehl"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "Befehl auswählen"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "Befehle suchen"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "Autopilot"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "Gedächtnis"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "Profil"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "Ziel"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "Alle Ordner"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "Fortsetzen"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "Als PDF exportieren"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "Sitzung löschen"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "Diese Sitzung löschen? Das kann nicht rückgängig gemacht werden."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "Die Sitzung wird geöffnet, sobald die aktuelle Antwort fertig ist."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "PDF wird erstellt..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "Alle Nachrichten"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "Neueste Nachrichten"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "System-Prompts und vollständige Tool-Ergebnisse einschließen"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "PDF öffnen"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "Letzte %(count)s Nachrichten dieser Sitzung"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "Seitenleiste ein- oder ausblenden"

@@ -6603,3 +6603,103 @@ msgstr "[WARN] فرمان‌های پس‌زمینهٔ این اتاق متوق�
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "در Windows، این MXC SDK داده‌های تشخیصی اجراهای سندباکس (شروع و پایان، مدت، کد خروج، نوع خطا) را به Microsoft می‌فرستد. تنظیمی برای خاموش کردن آن وجود ندارد."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "تاریخچه جلسات"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "جستجوی جلسات"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "هنوز جلسه‌ای وجود ندارد"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "بارگیری تاریخچه جلسات ممکن نشد"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "حداکثر دور"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "دستور"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "یک دستور انتخاب کنید"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "جستجوی دستورات"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "خلبان خودکار"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "حافظه"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "نمایه"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "هدف"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "همه پوشه‌ها"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "ادامه"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "خروجی PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "حذف نشست"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "این نشست حذف شود؟ این کار بازگشت‌پذیر نیست."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "نشست پس از پایان پاسخ فعلی باز می‌شود."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "در حال ساخت PDF..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "همه پیام‌ها"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "جدیدترین پیام‌ها"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "شامل پرامپت‌های سیستم و نتایج کامل ابزارها"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "باز کردن PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "%(count)s پیام آخر این نشست"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "نمایش یا پنهان کردن نوار کناری"

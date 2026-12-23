@@ -6994,3 +6994,103 @@ msgstr "[WARN] ワーカープロセスが終了したため、このルーム�
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Windows では、この MXC SDK がサンドボックス実行の診断データ（開始と終了、時間、終了コード、エラーの種類）を Microsoft に送信します。停止する設定はありません。"
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "過去のセッション"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "セッションを検索"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "まだセッションがありません"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "セッション履歴を読み込めませんでした"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "最大ラウンド数"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "コマンド"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "コマンドを選択"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "コマンドを検索"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "自動実行"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "メモリ"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "プロフィール"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "目標"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "すべてのフォルダー"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "再開"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "PDFに書き出す"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "セッションを削除"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "このセッションを削除しますか?元に戻せません。"
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "今の応答が終わると、セッションが開きます。"
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "PDFを作成しています..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "すべてのメッセージ"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "最新のメッセージ"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "システムプロンプトとツール結果の全文を含める"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "PDFを開く"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "このセッションの直近 %(count)s 件のメッセージ"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "サイドバーの表示を切り替える"

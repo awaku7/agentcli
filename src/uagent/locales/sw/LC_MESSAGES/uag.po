@@ -6560,3 +6560,103 @@ msgstr "[WARN] Amri za chinichini katika chumba hiki zimesimamishwa kwa sababu m
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Kwenye Windows, MXC SDK hii hutuma kwa Microsoft data ya uchunguzi kuhusu uendeshaji wa sandbox (mwanzo na mwisho, muda, msimbo wa kutoka, aina ya hitilafu). Hakuna mpangilio wa kuizima."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "Historia ya vikao"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "Tafuta vikao"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "Hakuna vikao bado"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "Haikuweza kupakia historia ya vikao"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "Upeo wa raundi"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "Amri"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "Chagua amri"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "Tafuta amri"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "Uendeshaji otomatiki"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "Kumbukumbu"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "Wasifu"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "Lengo"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "Folda zote"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "Endelea"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "Hamisha kama PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "Futa kipindi"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "Ungependa kufuta kipindi hiki? Hatua hii haiwezi kutenduliwa."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "Kipindi kitafunguka jibu la sasa litakapokamilika."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "Inaunda PDF..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "Ujumbe wote"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "Ujumbe wa hivi karibuni"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "Jumuisha maagizo ya mfumo na matokeo kamili ya zana"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "Fungua PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "Ujumbe %(count)s wa mwisho wa kipindi hiki"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "Onyesha au ficha utepe wa kando"

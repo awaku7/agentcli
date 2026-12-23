@@ -5574,3 +5574,103 @@ msgstr "[WARN] Background commands in this room were stopped because its worker 
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "Session history"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "Search sessions"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "No sessions yet"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "Could not load session history"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "Max rounds"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "Command"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "Select a command"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "Search commands"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "Auto-pilot"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "Memory"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "Profile"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "Goal"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "All folders"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "Resume"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "Export as PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "Delete session"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "Delete this session? This cannot be undone."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "The session will open when the current response finishes."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "Creating the PDF..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "All messages"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "Newest messages"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "Include system prompts and full tool results"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "Open the PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "Last %(count)s messages of this session"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "Show or hide the sidebar"

@@ -6727,3 +6727,103 @@ msgstr "[WARN] Comenzile din fundal din această cameră au fost oprite deoarece
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Pe Windows, acest MXC SDK trimite către Microsoft date de diagnosticare despre rulările în sandbox (început și sfârșit, durată, cod de ieșire, tipul erorii). Nu există nicio setare pentru dezactivare."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "Istoricul sesiunilor"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "Caută sesiuni"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "Nu există sesiuni încă"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "Nu s-a putut încărca istoricul sesiunilor"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "Max runde"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "Comandă"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "Selectați o comandă"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "Caută comenzi"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "Pilot automat"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "Memorie"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "Profil"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "Obiectiv"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "Toate dosarele"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "Reia"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "Exportă ca PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "Șterge sesiunea"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "Ștergeți această sesiune? Acțiunea nu poate fi anulată."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "Sesiunea se va deschide când se termină răspunsul curent."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "Se creează PDF-ul..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "Toate mesajele"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "Cele mai noi mesaje"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "Include prompturile de sistem și rezultatele complete ale instrumentelor"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "Deschide PDF-ul"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "Ultimele %(count)s mesaje ale acestei sesiuni"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "Afișează sau ascunde bara laterală"

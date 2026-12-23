@@ -6736,3 +6736,103 @@ msgstr "[WARN] Фоновые команды в этой комнате оста
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "В Windows этот MXC SDK отправляет в Microsoft диагностические данные о запусках в песочнице (начало и конец, длительность, код завершения, тип ошибки). Настройки для отключения нет."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "История сеансов"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "Поиск сеансов"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "Сеансов пока нет"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "Не удалось загрузить историю сеансов"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "Макс. раундов"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "Команда"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "Выберите команду"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "Поиск команд"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "Автопилот"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "Память"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "Профиль"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "Цель"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "Все папки"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "Продолжить"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "Экспортировать в PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "Удалить сеанс"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "Удалить этот сеанс? Это действие нельзя отменить."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "Сеанс откроется, когда завершится текущий ответ."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "Создание PDF..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "Все сообщения"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "Последние сообщения"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "Включить системные промпты и полные результаты инструментов"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "Открыть PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "Последние сообщения этого сеанса: %(count)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "Показать или скрыть боковую панель"

@@ -6518,3 +6518,103 @@ msgstr "[WARN] Perintah latar belakang di ruang ini dihentikan karena proses wor
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Di Windows, MXC SDK ini mengirim data diagnostik tentang proses di sandbox (mulai dan selesai, durasi, kode keluar, jenis kesalahan) ke Microsoft. Tidak ada setelan untuk mematikannya."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "Riwayat sesi"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "Cari sesi"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "Belum ada sesi"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "Tidak dapat memuat riwayat sesi"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "Putaran maksimal"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "Perintah"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "Pilih perintah"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "Cari perintah"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "Pilot otomatis"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "Memori"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "Profil"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "Tujuan"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "Semua folder"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "Lanjutkan"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "Ekspor sebagai PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "Hapus sesi"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "Hapus sesi ini? Tindakan ini tidak dapat dibatalkan."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "Sesi akan dibuka setelah respons saat ini selesai."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "Membuat PDF..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "Semua pesan"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "Pesan terbaru"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "Sertakan prompt sistem dan hasil alat lengkap"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "Buka PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "%(count)s pesan terakhir sesi ini"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "Tampilkan atau sembunyikan bilah sisi"

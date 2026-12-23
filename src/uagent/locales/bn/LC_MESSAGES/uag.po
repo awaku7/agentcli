@@ -6648,3 +6648,103 @@ msgstr "[WARN] ওয়ার্কার প্রসেস শেষ হও�
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Windows-এ এই MXC SDK স্যান্ডবক্স চালানোর ডায়াগনস্টিক ডেটা (শুরু ও শেষ, সময়কাল, প্রস্থান কোড, ত্রুটির ধরন) Microsoft-এ পাঠায়। এটি বন্ধ করার কোনো সেটিং নেই।"
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "সেশনের ইতিহাস"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "সেশন খুঁজুন"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "এখনো কোনো সেশন নেই"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "সেশনের ইতিহাস লোড করা যায়নি"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "সর্বোচ্চ রাউন্ড"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "কমান্ড"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "একটি কমান্ড নির্বাচন করুন"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "কমান্ড খুঁজুন"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "অটোপাইলট"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "স্মৃতি"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "প্রোফাইল"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "লক্ষ্য"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "সব ফোল্ডার"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "আবার শুরু করুন"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "PDF হিসেবে রপ্তানি"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "সেশন মুছুন"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "এই সেশনটি মুছবেন? এটি ফেরানো যাবে না।"
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "বর্তমান উত্তর শেষ হলে সেশনটি খুলবে।"
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "PDF তৈরি হচ্ছে..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "সব বার্তা"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "সর্বশেষ বার্তা"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "সিস্টেম প্রম্পট ও টুলের সম্পূর্ণ ফলাফল রাখুন"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "PDF খুলুন"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "এই সেশনের শেষ %(count)sটি বার্তা"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "সাইডবার দেখান বা লুকান"
