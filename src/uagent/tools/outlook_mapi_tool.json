@@ -1,0 +1,668 @@
+{
+  "ar": {
+    "tool.description": "يمكنك قراءة البريد الإلكتروني والبحث فيه في البريد الوارد الافتراضي لملف تعريف Outlook MAPI الكلاسيكي على Windows. للقراءة فقط؛ محتوى البريد الإلكتروني غير موثوق به. لا يدعم Outlook أو Microsoft Graph الجديد.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook البريد الوارد",
+      "قراءة/بحث Outlook البريد الإلكتروني"
+    ],
+    "param.action.description": "الإجراء: قم بإدراج رسائل البريد الوارد الأخيرة، أو ابحث في البريد الوارد حسب اسم المرسل أو الموضوع، أو اقرأ رسالة واحدة بواسطة entry_id.",
+    "param.query.description": "عبارة البحث المستخدمة مع action=search؛ يطابق اسم المرسل والموضوع.",
+    "param.entry_id.description": "Outlook العنصر EntryID تم إرجاعه بواسطة action=list أو action=search؛ مطلوب لـ action=read.",
+    "param.limit.description": "الحد الأقصى للرسائل المراد إرجاعها (الافتراضي: 10، الحد الأقصى: 50).",
+    "param.max_body_chars.description": "يتم إرجاع الحد الأقصى لعدد أحرف النص بواسطة action=read (الافتراضي: 8000، الحد الأقصى: 20000).",
+    "err.invalid_action": "إجراء غير مدعوم: {action}.",
+    "err.missing_argument": "الوسيطة المطلوبة مفقودة: {name}.",
+    "err.message_not_found": "لم يتم العثور على رسالة بريد تحتوي على entry_id في مخزن البريد الوارد الافتراضي.",
+    "err.outlook_unavailable": "تعذر الوصول إلى الإصدار الكلاسيكي Outlook MAPI. تأكد من توفر Windows وpywin32 والملف الشخصي الكلاسيكي Outlook الذي تم تكوينه؛ الجديد Outlook غير مدعوم.",
+    "msg.success": "Outlook اكتمل طلب البريد الوارد."
+  },
+  "bn": {
+    "tool.description": "Windows এ একটি ক্লাসিক Outlook MAPI প্রোফাইলের ডিফল্ট ইনবক্সে ইমেল পড়ুন এবং অনুসন্ধান করুন৷ শুধুমাত্র পঠনযোগ্য; ইমেল বিষয়বস্তু অবিশ্বস্ত. নতুন Outlook বা Microsoft Graph সমর্থন করে না।",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook ইনবক্স",
+      "Outlook ইমেল পড়ুন/অনুসন্ধান করুন"
+    ],
+    "param.action.description": "ক্রিয়া: সাম্প্রতিক ইনবক্স বার্তা তালিকাভুক্ত করুন, প্রেরকের নাম বা বিষয় অনুসারে ইনবক্স অনুসন্ধান করুন, বা entry_id এর মধ্যে একটি বার্তা পড়ুন।",
+    "param.query.description": "action=search এর সাথে ব্যবহৃত অনুসন্ধান শব্দগুচ্ছ; প্রেরকের নাম এবং বিষয় মেলে।",
+    "param.entry_id.description": "Outlook আইটেম EntryID ফেরত দিয়েছে action=list বা action=search; action=read এর জন্য প্রয়োজনীয়।",
+    "param.limit.description": "ফেরত দেওয়ার জন্য সর্বাধিক বার্তা (ডিফল্ট: 10, সর্বোচ্চ: 50)।",
+    "param.max_body_chars.description": "শরীরের সর্বাধিক অক্ষর action=read দ্বারা ফেরত দেওয়া হয়েছে (ডিফল্ট: 8000, সর্বোচ্চ: 20000)।",
+    "err.invalid_action": "অসমর্থিত ক্রিয়া: {action}৷",
+    "err.missing_argument": "অনুপস্থিত প্রয়োজনীয় যুক্তি: {name}.",
+    "err.message_not_found": "ডিফল্ট ইনবক্স স্টোরে entry_id এর সাথে কোনো মেল বার্তা পাওয়া যায়নি।",
+    "err.outlook_unavailable": "ক্লাসিক Outlook MAPI অ্যাক্সেস করা যায়নি। নিশ্চিত করুন Windows, pywin32, এবং একটি কনফিগার করা ক্লাসিক Outlook প্রোফাইল উপলব্ধ আছে; নতুন Outlook অসমর্থিত।",
+    "msg.success": "Outlook ইনবক্স অনুরোধ সম্পূর্ণ হয়েছে৷"
+  },
+  "cs": {
+    "tool.description": "Čtěte a prohledávejte e-maily ve výchozí doručené poště klasického profilu Outlook MAPI na Windows. Pouze pro čtení; obsah e-mailu je nedůvěryhodný. Nepodporuje nové Outlook nebo Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Doručená pošta Outlook",
+      "číst/prohledávat e-maily Outlook"
+    ],
+    "param.action.description": "Akce: seznam nedávných zpráv ve složce Doručená pošta, vyhledávání ve složce Doručená pošta podle jména odesílatele nebo předmětu nebo čtení jedné zprávy podle entry_id.",
+    "param.query.description": "Hledaná fráze použitá s action=search; odpovídá jménu odesílatele a předmětu.",
+    "param.entry_id.description": "Outlook položka EntryID vrácená uživatelem action=list nebo action=search; vyžadováno pro action=read.",
+    "param.limit.description": "Maximální počet zpráv k vrácení (výchozí: 10, maximum: 50).",
+    "param.max_body_chars.description": "Maximální počet znaků těla vrácených action=read (výchozí: 8000, maximum: 20000).",
+    "err.invalid_action": "Nepodporovaná akce: {action}.",
+    "err.missing_argument": "Chybí požadovaný argument: {name}.",
+    "err.message_not_found": "Ve výchozím úložišti doručené pošty nebyla nalezena žádná e-mailová zpráva s tímto entry_id.",
+    "err.outlook_unavailable": "Nelze získat přístup ke klasickému Outlook MAPI. Ujistěte se, že jsou k dispozici Windows, pywin32 a nakonfigurovaný klasický profil Outlook; nový Outlook není podporován.",
+    "msg.success": "Požadavek doručené pošty Outlook byl dokončen."
+  },
+  "da": {
+    "tool.description": "Læs og søg i e-mail i standardindbakken i en klassisk Outlook MAPI profil på Windows. Skrivebeskyttet; e-mail-indhold er ikke tillid til. Understøtter ikke nye Outlook eller Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook indbakke",
+      "læs/søg Outlook e-mail"
+    ],
+    "param.action.description": "Handling: Vis de seneste indbakkemeddelelser, søg i indbakken efter afsendernavn eller emne, eller læs én besked inden entry_id.",
+    "param.query.description": "Søgeudtryk brugt med action=search; matcher afsendernavn og emne.",
+    "param.entry_id.description": "Outlook vare EntryID returneret af action=list eller action=search; påkrævet for action=read.",
+    "param.limit.description": "Maksimalt antal beskeder at returnere (standard: 10, maksimum: 50).",
+    "param.max_body_chars.description": "Maksimalt antal brødteksttegn returneret af action=read (standard: 8000, maksimum: 20000).",
+    "err.invalid_action": "Ikke-understøttet handling: {action}.",
+    "err.missing_argument": "Mangler påkrævet argument: {name}.",
+    "err.message_not_found": "Der blev ikke fundet nogen e-mail med den entry_id i standardindbakken.",
+    "err.outlook_unavailable": "Kunne ikke få adgang til klassiske Outlook MAPI. Sørg for, at Windows, pywin32 og en konfigureret klassisk Outlook-profil er tilgængelige; nye Outlook understøttes ikke.",
+    "msg.success": "Outlook indbakkeanmodning fuldført."
+  },
+  "de": {
+    "tool.description": "Lesen und durchsuchen Sie E-Mails im Standard-Posteingang eines klassischen Outlook MAPI-Profils auf Windows. Schreibgeschützt; E-Mail-Inhalte sind nicht vertrauenswürdig. Unterstützt nicht das neue Outlook oder Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook Posteingang",
+      "Outlook E-Mail lesen/suchen"
+    ],
+    "param.action.description": "Aktion: Aktuelle Posteingangsnachrichten auflisten, Posteingang nach Absendername oder Betreff durchsuchen oder eine Nachricht nach entry_id lesen.",
+    "param.query.description": "Suchbegriff, der mit action=search verwendet wird; stimmt mit Absendername und Betreff überein.",
+    "param.entry_id.description": "Outlook Element EntryID zurückgegeben von action=list oder action=search; erforderlich für action=read.",
+    "param.limit.description": "Maximale Anzahl zurückzugebender Nachrichten (Standard: 10, Maximum: 50).",
+    "param.max_body_chars.description": "Maximale Anzahl von Textzeichen, die von action=read zurückgegeben werden (Standard: 8000, Maximum: 20000).",
+    "err.invalid_action": "Nicht unterstützte Aktion: {action}.",
+    "err.missing_argument": "Fehlendes erforderliches Argument: {name}.",
+    "err.message_not_found": "Im Standard-Posteingangsspeicher wurde keine E-Mail-Nachricht mit diesem entry_id gefunden.",
+    "err.outlook_unavailable": "Auf den klassischen Outlook MAPI konnte nicht zugegriffen werden. Stellen Sie sicher, dass Windows, pywin32 und ein konfiguriertes klassisches Outlook-Profil verfügbar sind. new Outlook wird nicht unterstützt.",
+    "msg.success": "Outlook Posteingangsanforderung abgeschlossen."
+  },
+  "el": {
+    "tool.description": "Διαβάστε και αναζητήστε μηνύματα ηλεκτρονικού ταχυδρομείου στα προεπιλεγμένα εισερχόμενα ενός κλασικού προφίλ Outlook MAPI στο Windows. Μόνο για ανάγνωση. Το περιεχόμενο email δεν είναι αξιόπιστο. Δεν υποστηρίζει νέα Outlook ή Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook εισερχόμενα",
+      "ανάγνωση/αναζήτηση Outlook email"
+    ],
+    "param.action.description": "Ενέργεια: απαριθμήστε πρόσφατα μηνύματα εισερχομένων, αναζητήστε τα εισερχόμενα κατά όνομα ή θέμα αποστολέα ή διαβάστε ένα μήνυμα έως entry_id.",
+    "param.query.description": "Φράση αναζήτησης που χρησιμοποιείται με action=search. ταιριάζει με το όνομα και το θέμα του αποστολέα.",
+    "param.entry_id.description": "Outlook αντικείμενο EntryID επιστράφηκε από action=list ή action=search. απαιτείται για action=read.",
+    "param.limit.description": "Μέγιστα μηνύματα προς επιστροφή (προεπιλογή: 10, μέγιστο: 50).",
+    "param.max_body_chars.description": "Μέγιστος αριθμός χαρακτήρων σώματος που επιστράφηκαν από action=read (προεπιλογή: 8000, μέγιστος αριθμός: 20000).",
+    "err.invalid_action": "Μη υποστηριζόμενη ενέργεια: {action}.",
+    "err.missing_argument": "Λείπει το απαιτούμενο όρισμα: {name}.",
+    "err.message_not_found": "Δεν βρέθηκε μήνυμα ηλεκτρονικού ταχυδρομείου με αυτό το entry_id στο προεπιλεγμένο κατάστημα εισερχομένων.",
+    "err.outlook_unavailable": "Δεν ήταν δυνατή η πρόσβαση στο κλασικό Outlook MAPI. Βεβαιωθείτε ότι τα Windows, pywin32 και ένα διαμορφωμένο κλασικό προφίλ Outlook είναι διαθέσιμα. το νέο Outlook δεν υποστηρίζεται.",
+    "msg.success": "Outlook αίτημα εισερχομένων ολοκληρώθηκε."
+  },
+  "es": {
+    "tool.description": "Lea y busque correo electrónico en la bandeja de entrada predeterminada de un perfil clásico Outlook MAPI en Windows. Sólo lectura; El contenido del correo electrónico no es de confianza. No admite los nuevos Outlook o Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook bandeja de entrada",
+      "leer/buscar Outlook correo electrónico"
+    ],
+    "param.action.description": "Acción: enumerar los mensajes recientes de la bandeja de entrada, buscar en la bandeja de entrada por nombre del remitente o asunto, o leer un mensaje por entry_id.",
+    "param.query.description": "Frase de búsqueda utilizada con action=search; coincide con el nombre del remitente y el asunto.",
+    "param.entry_id.description": "Outlook artículo EntryID devuelto por action=list o action=search; requerido para action=read.",
+    "param.limit.description": "Máximo de mensajes a devolver (predeterminado: 10, máximo: 50).",
+    "param.max_body_chars.description": "Máximo de caracteres del cuerpo devueltos por action=read (predeterminado: 8000, máximo: 20000).",
+    "err.invalid_action": "Acción no admitida: {action}.",
+    "err.missing_argument": "Falta el argumento requerido: {name}.",
+    "err.message_not_found": "No se encontró ningún mensaje de correo con ese entry_id en la tienda de la bandeja de entrada predeterminada.",
+    "err.outlook_unavailable": "No se pudo acceder al clásico Outlook MAPI. Asegúrese de que Windows, pywin32 y un perfil Outlook clásico configurado estén disponibles; El nuevo Outlook no es compatible.",
+    "msg.success": "Outlook solicitud de bandeja de entrada completada."
+  },
+  "fa": {
+    "tool.description": "ایمیل را در صندوق ورودی پیش‌فرض نمایه کلاسیک Outlook MAPI در Windows بخوانید و جستجو کنید. فقط خواندنی؛ محتوای ایمیل غیرقابل اعتماد است. Outlook یا Microsoft Graph جدید را پشتیبانی نمی کند.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook صندوق ورودی",
+      "خواندن/جستجوی Outlook ایمیل"
+    ],
+    "param.action.description": "اقدام: پیام‌های صندوق ورودی اخیر را فهرست کنید، صندوق ورودی را با نام فرستنده یا موضوع جستجو کنید، یا یک پیام را توسط entry_id بخوانید.",
+    "param.query.description": "عبارت جستجوی مورد استفاده با action=search؛ با نام فرستنده و موضوع مطابقت دارد.",
+    "param.entry_id.description": "Outlook مورد EntryID توسط action=list یا action=search برگردانده شده است. برای action=read مورد نیاز است.",
+    "param.limit.description": "حداکثر پیام برای بازگشت (پیش‌فرض: 10، حداکثر: 50).",
+    "param.max_body_chars.description": "حداکثر نویسه‌های بدنه بازگشتی توسط action=read (پیش‌فرض: 8000، حداکثر: 20000).",
+    "err.invalid_action": "اقدام پشتیبانی نشده: {action}.",
+    "err.missing_argument": "آرگومان لازم وجود ندارد: {name}.",
+    "err.message_not_found": "هیچ پیام ایمیلی با آن entry_id در فروشگاه صندوق ورودی پیش‌فرض یافت نشد.",
+    "err.outlook_unavailable": "دسترسی به Outlook MAPI کلاسیک امکان‌پذیر نیست. اطمینان حاصل کنید که Windows، pywin32، و یک نمایه کلاسیک Outlook پیکربندی شده در دسترس هستند. Outlook جدید پشتیبانی نمی شود.",
+    "msg.success": "Outlook درخواست صندوق ورودی تکمیل شد."
+  },
+  "fi": {
+    "tool.description": "Lue ja hae sähköposteja perinteisen Outlook MAPI -profiilin oletuspostilaatikossa Windows:ssa. Vain luku; sähköpostin sisältö on epäluotettavaa. Ei tue uutta Outlook tai Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook postilaatikko",
+      "lue/hae Outlook sähköposti"
+    ],
+    "param.action.description": "Toimi: luettele viimeisimmät postilaatikon viestit, hae postilaatikkoa lähettäjän nimen tai aiheen mukaan tai lue yksi viesti entry_id mennessä.",
+    "param.query.description": "Hakulauseketta käytetään action=search:n kanssa; vastaa lähettäjän nimeä ja aihetta.",
+    "param.entry_id.description": "Outlook kohteen EntryID palauttaa action=list tai action=search; vaaditaan action=read.",
+    "param.limit.description": "Palautettavien viestien enimmäismäärä (oletus: 10, enimmäismäärä: 50).",
+    "param.max_body_chars.description": "Enimmäistekstimerkkien palauttama action=read (oletus: 8000, enimmäismäärä: 20000).",
+    "err.invalid_action": "Toiminto, jota ei tueta: {action}.",
+    "err.missing_argument": "Pakollinen argumentti puuttuu: {name}.",
+    "err.message_not_found": "Sähköpostiviestiä, jossa on entry_id, ei löytynyt oletuspostilaatikosta.",
+    "err.outlook_unavailable": "Klassista Outlook MAPI -versiota ei voitu käyttää. Varmista, että Windows, pywin32 ja määritetty klassinen Outlook -profiili ovat käytettävissä; uutta Outlook ei tueta.",
+    "msg.success": "Outlook postilaatikkopyyntö suoritettu."
+  },
+  "fil": {
+    "tool.description": "Basahin at hanapin ang email sa default na inbox ng isang klasikong Outlook MAPI na profile sa Windows. Read-only; hindi pinagkakatiwalaan ang nilalaman ng email. Hindi sumusuporta sa bagong Outlook o Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook inbox",
+      "basahin/hanapin ang Outlook email"
+    ],
+    "param.action.description": "Pagkilos: ilista ang mga kamakailang mensahe sa inbox, maghanap sa inbox ayon sa pangalan o paksa ng nagpadala, o basahin ang isang mensahe ni entry_id.",
+    "param.query.description": "Ang parirala sa paghahanap ay ginamit sa action=search; tumutugma sa pangalan at paksa ng nagpadala.",
+    "param.entry_id.description": "Outlook item EntryID ibinalik ni action=list o action=search; kinakailangan para sa action=read.",
+    "param.limit.description": "Pinakamataas na mga mensaheng ibabalik (default: 10, maximum: 50).",
+    "param.max_body_chars.description": "Maximum body character na ibinalik ng action=read (default: 8000, maximum: 20000).",
+    "err.invalid_action": "Hindi sinusuportahang pagkilos: {action}.",
+    "err.missing_argument": "Walang kinakailangang argumento: {name}.",
+    "err.message_not_found": "Walang mensaheng mail na may kasamang entry_id na nakita sa default na inbox store.",
+    "err.outlook_unavailable": "Hindi ma-access ang classic na Outlook MAPI. Tiyaking available ang Windows, pywin32, at isang naka-configure na classic na Outlook profile; hindi suportado ang bagong Outlook.",
+    "msg.success": "Nakumpleto ang Outlook na kahilingan sa inbox."
+  },
+  "fr": {
+    "tool.description": "Lisez et recherchez les e-mails dans la boîte de réception par défaut d'un profil Outlook MAPI classique sur Windows. Lecture seule ; le contenu des e-mails n'est pas fiable. Ne prend pas en charge les nouveaux Outlook ou Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Boîte de réception Outlook",
+      "lire/rechercher l'e-mail de Outlook"
+    ],
+    "param.action.description": "Action : répertoriez les messages récents de la boîte de réception, recherchez la boîte de réception par nom ou sujet de l'expéditeur, ou lisez un message par entry_id.",
+    "param.query.description": "Expression de recherche utilisée avec action=search ; correspond au nom de l'expéditeur et au sujet.",
+    "param.entry_id.description": "Outlook article EntryID retourné par action=list ou action=search ; requis pour action=read.",
+    "param.limit.description": "Nombre maximum de messages à renvoyer (par défaut : 10, maximum : 50).",
+    "param.max_body_chars.description": "Nombre maximal de caractères de corps renvoyés par action=read (par défaut : 8 000, maximum : 20 000).",
+    "err.invalid_action": "Action non prise en charge : {action}.",
+    "err.missing_argument": "Argument obligatoire manquant : {name}.",
+    "err.message_not_found": "Aucun message électronique contenant ce entry_id n'a été trouvé dans la boîte de réception par défaut.",
+    "err.outlook_unavailable": "Impossible d'accéder au classique Outlook MAPI. Assurez-vous que Windows, pywin32 et un profil Outlook classique configuré sont disponibles ; le nouveau Outlook n'est pas pris en charge.",
+    "msg.success": "Demande de boîte de réception Outlook terminée."
+  },
+  "he": {
+    "tool.description": "קרא וחפש אימייל בתיבת הדואר הנכנס של ברירת המחדל של פרופיל Outlook MAPI קלאסי ב-Windows. לקריאה בלבד; תוכן האימייל אינו מהימן. אינו תומך ב-Outlook או Microsoft Graph חדשים.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook תיבת דואר נכנס",
+      "קרא/חפש אימייל Outlook"
+    ],
+    "param.action.description": "פעולה: רשום הודעות אחרונות בתיבת הדואר הנכנס, חפש בתיבת הדואר הנכנס לפי שם השולח או נושא, או קרא הודעה אחת לפי entry_id.",
+    "param.query.description": "ביטוי חיפוש בשימוש עם action=search; תואם את שם השולח והנושא.",
+    "param.entry_id.description": "Outlook פריט EntryID הוחזר על ידי action=list או action=search; נדרש עבור action=read.",
+    "param.limit.description": "מקסימום הודעות להחזרה (ברירת מחדל: 10, מקסימום: 50).",
+    "param.max_body_chars.description": "מקסימום תווי גוף שהוחזרו על ידי action=read (ברירת מחדל: 8000, מקסימום: 20000).",
+    "err.invalid_action": "פעולה לא נתמכת: {action}.",
+    "err.missing_argument": "חסר ארגומנט נדרש: {name}.",
+    "err.message_not_found": "לא נמצאה הודעת דואר עם entry_id זה בחנות ברירת המחדל של תיבת הדואר הנכנס.",
+    "err.outlook_unavailable": "לא ניתן לגשת לקלאסי Outlook MAPI. ודא ש-Windows, pywin32 ופרופיל Outlook קלאסי מוגדר זמינים; Outlook חדש אינו נתמך.",
+    "msg.success": "Outlook בקשה לתיבת דואר נכנס הושלמה."
+  },
+  "hi": {
+    "tool.description": "Windows पर क्लासिक Outlook MAPI प्रोफ़ाइल के डिफ़ॉल्ट इनबॉक्स में ईमेल पढ़ें और खोजें। केवल पढ़ने के लिए; ईमेल सामग्री अविश्वसनीय है. नये Outlook या Microsoft Graph का समर्थन नहीं करता.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook इनबॉक्स",
+      "Outlook ईमेल पढ़ें/खोजें"
+    ],
+    "param.action.description": "क्रिया: हाल के इनबॉक्स संदेशों को सूचीबद्ध करें, प्रेषक के नाम या विषय के आधार पर इनबॉक्स खोजें, या entry_id द्वारा एक संदेश पढ़ें।",
+    "param.query.description": "action=search के साथ प्रयुक्त खोज वाक्यांश; प्रेषक के नाम और विषय से मेल खाता है।",
+    "param.entry_id.description": "Outlook आइटम EntryID action=list या action=search द्वारा लौटाया गया; action=read के लिए आवश्यक.",
+    "param.limit.description": "लौटाए जाने वाले अधिकतम संदेश (डिफ़ॉल्ट: 10, अधिकतम: 50)।",
+    "param.max_body_chars.description": "अधिकतम मुख्य वर्ण action=read द्वारा लौटाए गए (डिफ़ॉल्ट: 8000, अधिकतम: 20000)।",
+    "err.invalid_action": "असमर्थित कार्रवाई: {action}.",
+    "err.missing_argument": "आवश्यक तर्क गुम: {name}.",
+    "err.message_not_found": "डिफ़ॉल्ट इनबॉक्स स्टोर में entry_id वाला कोई मेल संदेश नहीं मिला।",
+    "err.outlook_unavailable": "क्लासिक Outlook MAPI तक नहीं पहुंच सका. सुनिश्चित करें कि Windows, pywin32, और एक कॉन्फ़िगर किया गया क्लासिक Outlook प्रोफ़ाइल उपलब्ध है; नया Outlook असमर्थित है.",
+    "msg.success": "Outlook इनबॉक्स अनुरोध पूरा हुआ।"
+  },
+  "hu": {
+    "tool.description": "Olvassa el és keressen e-maileket a Windows klasszikus Outlook MAPI profiljának alapértelmezett postafiókjában. Csak olvasható; az e-mail tartalma nem megbízható. Nem támogatja az új Outlook vagy Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook beérkező levelek",
+      "olvasni/keresni Outlook e-mailt"
+    ],
+    "param.action.description": "Művelet: listázza ki a legutóbbi beérkező leveleket, keressen a beérkező levelek között a feladó neve vagy tárgya alapján, vagy olvasson el egy üzenetet entry_id szerint.",
+    "param.query.description": "A action=search kifejezéssel használt keresési kifejezés; megfelel a feladó nevének és tárgyának.",
+    "param.entry_id.description": "Outlook elemet EntryID action=list vagy action=search adta vissza; szükséges a action=read számára.",
+    "param.limit.description": "A visszaküldendő üzenetek maximális száma (alapértelmezett: 10, maximum: 50).",
+    "param.max_body_chars.description": "A action=read által visszaadott maximális törzskarakterek száma (alapértelmezett: 8000, maximum: 20000).",
+    "err.invalid_action": "Nem támogatott művelet: {action}.",
+    "err.missing_argument": "Hiányzó kötelező argumentum: {name}.",
+    "err.message_not_found": "A entry_id e-mail üzenet nem található az alapértelmezett postafiók tárolóban.",
+    "err.outlook_unavailable": "Nem sikerült elérni a klasszikus Outlook MAPI. Győződjön meg arról, hogy a Windows, pywin32 és egy konfigurált klasszikus Outlook profil elérhető; az új Outlook nem támogatott.",
+    "msg.success": "Outlook beérkező levelek kérése teljesítve."
+  },
+  "id": {
+    "tool.description": "Baca dan telusuri email di kotak masuk default profil Outlook MAPI klasik di Windows. Hanya baca; konten email tidak dapat dipercaya. Tidak mendukung Outlook atau Microsoft Graph baru.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook kotak masuk",
+      "baca/telusuri Outlook email"
+    ],
+    "param.action.description": "Tindakan: membuat daftar pesan kotak masuk terbaru, mencari kotak masuk berdasarkan nama atau subjek pengirim, atau membaca satu pesan paling lambat entry_id.",
+    "param.query.description": "Frasa penelusuran yang digunakan dengan action=search; cocok dengan nama pengirim dan subjek.",
+    "param.entry_id.description": "Outlook item EntryID dikembalikan oleh action=list atau action=search; diperlukan untuk action=read.",
+    "param.limit.description": "Pesan maksimum yang akan dikembalikan (default: 10, maksimum: 50).",
+    "param.max_body_chars.description": "Karakter isi maksimum dikembalikan sebesar action=read (default: 8000, maksimum: 20000).",
+    "err.invalid_action": "Tindakan yang tidak didukung: {action}.",
+    "err.missing_argument": "Argumen wajib tidak ada: {name}.",
+    "err.message_not_found": "Tidak ada pesan email dengan entry_id yang ditemukan di penyimpanan kotak masuk default.",
+    "err.outlook_unavailable": "Tidak dapat mengakses Outlook MAPI klasik. Pastikan Windows, pywin32, dan profil Outlook klasik yang dikonfigurasi tersedia; Outlook baru tidak didukung.",
+    "msg.success": "Outlook permintaan kotak masuk selesai."
+  },
+  "it": {
+    "tool.description": "Leggi e cerca email nella posta in arrivo predefinita di un profilo classico Outlook MAPI su Windows. Sola lettura; il contenuto dell'e-mail non è attendibile. Non supporta il nuovo Outlook o Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook posta in arrivo",
+      "leggi/cerca Outlook email"
+    ],
+    "param.action.description": "Azione: elenca i messaggi di posta in arrivo recenti, cerca nella posta in arrivo per nome del mittente o oggetto oppure leggi un messaggio entro entry_id.",
+    "param.query.description": "Frase di ricerca utilizzata con action=search; corrisponde al nome del mittente e all'oggetto.",
+    "param.entry_id.description": "Outlook elemento EntryID restituito da action=list o action=search; richiesto per action=read.",
+    "param.limit.description": "Numero massimo di messaggi da restituire (predefinito: 10, massimo: 50).",
+    "param.max_body_chars.description": "Numero massimo di caratteri del corpo restituiti da action=read (impostazione predefinita: 8000, massimo: 20000).",
+    "err.invalid_action": "Azione non supportata: {action}.",
+    "err.missing_argument": "Argomento obbligatorio mancante: {name}.",
+    "err.message_not_found": "Nessun messaggio di posta con entry_id trovato nell'archivio della posta in arrivo predefinito.",
+    "err.outlook_unavailable": "Impossibile accedere alla versione classica Outlook MAPI. Assicurati che siano disponibili Windows, pywin32 e un profilo classico Outlook configurato; il nuovo Outlook non è supportato.",
+    "msg.success": "Outlook richiesta di posta in arrivo completata."
+  },
+  "ja": {
+    "tool.description": "Windows の従来の Outlook MAPI プロファイルのデフォルトの受信トレイにあるメールを読んで検索します。読み取り専用。電子メールの内容は信頼できません。新しい Outlook または Microsoft Graph はサポートされません。",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook 受信箱",
+      "Outlook メールを読む/検索する"
+    ],
+    "param.action.description": "アクション: 最近の受信箱メッセージを一覧表示するか、送信者名または件名で受信箱を検索するか、entry_id までに 1 つのメッセージを読み取ります。",
+    "param.query.description": "action=search で使用される検索フレーズ。送信者名と件名が一致します。",
+    "param.entry_id.description": "Outlook アイテム EntryID が action=list または action=search によって返されました。 action=read には必須です。",
+    "param.limit.description": "返されるメッセージの最大数 (デフォルト: 10、最大: 50)。",
+    "param.max_body_chars.description": "action=read によって返される本文の最大文字数 (デフォルト: 8000、最大: 20000)。",
+    "err.invalid_action": "サポートされていないアクション: {action}。",
+    "err.missing_argument": "必須の引数が欠落しています: {name}。",
+    "err.message_not_found": "entry_id を含むメール メッセージがデフォルトの受信トレイ ストアに見つかりませんでした。",
+    "err.outlook_unavailable": "従来の Outlook MAPI にアクセスできませんでした。 Windows、pywin32、および構成済みのクラシック Outlook プロファイルが使用可能であることを確認します。新しい Outlook はサポートされていません。",
+    "msg.success": "Outlook 受信箱リクエストが完了しました。"
+  },
+  "ko": {
+    "tool.description": "Windows에 있는 기본 Outlook MAPI 프로필의 기본 받은편지함에서 이메일을 읽고 검색하세요. 읽기 전용; 이메일 내용을 신뢰할 수 없습니다. 새로운 Outlook 또는 Microsoft Graph을 지원하지 않습니다.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook 받은편지함",
+      "Outlook 이메일 읽기/검색"
+    ],
+    "param.action.description": "조치: 최근 받은편지함 메시지를 나열하거나, 보낸 사람 이름이나 제목으로 받은편지함을 검색하거나, entry_id별로 메시지 하나를 읽습니다.",
+    "param.query.description": "action=search과 함께 사용되는 검색 문구; 발신자 이름 및 제목과 일치합니다.",
+    "param.entry_id.description": "Outlook 항목 EntryID이 action=list 또는 action=search에서 반환되었습니다. action=read에 필요합니다.",
+    "param.limit.description": "반환할 최대 메시지(기본값: 10, 최대값: 50)",
+    "param.max_body_chars.description": "action=read에서 반환되는 최대 본문 문자(기본값: 8000, 최대값: 20000)",
+    "err.invalid_action": "지원되지 않는 작업: {action}.",
+    "err.missing_argument": "필수 인수가 누락되었습니다: {name}.",
+    "err.message_not_found": "기본 받은 편지함 저장소에서 entry_id이(가) 포함된 메일 ​​메시지를 찾을 수 없습니다.",
+    "err.outlook_unavailable": "클래식 Outlook MAPI에 액세스할 수 없습니다. Windows, pywin32 및 구성된 클래식 Outlook 프로필을 사용할 수 있는지 확인하세요. 새로운 Outlook은 지원되지 않습니다.",
+    "msg.success": "Outlook 받은편지함 요청이 완료되었습니다."
+  },
+  "mn": {
+    "tool.description": "Windows дээрх сонгодог Outlook MAPI профайлын өгөгдмөл ирсэн имэйл хайрцагт имэйлийг уншиж, хайгаарай. Зөвхөн унших боломжтой; Имэйлийн агуулга нь итгэлгүй байна. Шинэ Outlook эсвэл Microsoft Graph-г дэмждэггүй.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook ирсэн имэйл",
+      "Outlook имэйл унших/хайх"
+    ],
+    "param.action.description": "Үйлдэл: саяхны ирсэн имэйлийг жагсаах, ирсэн имэйлээс илгээгчийн нэр эсвэл сэдвээр хайх, эсвэл entry_id-ын нэг мессежийг уншина уу.",
+    "param.query.description": "action=search-д ашигласан хэллэг хайх; илгээгчийн нэр болон сэдэвтэй таарч байна.",
+    "param.entry_id.description": "Outlook зүйл EntryID-ыг action=list эсвэл action=search буцаасан; action=read-д шаардлагатай.",
+    "param.limit.description": "Буцаах хамгийн их мессеж (өгөгдмөл: 10, дээд тал нь: 50).",
+    "param.max_body_chars.description": "action=read-р буцаасан хамгийн их биеийн тэмдэгтүүд (өгөгдмөл: 8000, дээд тал нь: 20000).",
+    "err.invalid_action": "Дэмжигдээгүй үйлдэл: {action}.",
+    "err.missing_argument": "Шаардлагатай аргумент дутуу байна: {name}.",
+    "err.message_not_found": "Өгөгдмөл ирсэн имэйлийн дэлгүүрт entry_id гэсэн мэйл зурвас олдсонгүй.",
+    "err.outlook_unavailable": "Сонгодог Outlook MAPI-д хандаж чадсангүй. Windows, pywin32 болон тохируулсан сонгодог Outlook профайл байгаа эсэхийг шалгаарай; шинэ Outlook дэмждэггүй.",
+    "msg.success": "Outlook ирсэн имэйлийн хүсэлт дууссан."
+  },
+  "mr": {
+    "tool.description": "Windows वरील क्लासिक Outlook MAPI प्रोफाईलच्या डीफॉल्ट इनबॉक्समध्ये ईमेल वाचा आणि शोधा. केवळ वाचनीय; ईमेल सामग्री अविश्वासू आहे. नवीन Outlook किंवा Microsoft Graph ला समर्थन देत नाही.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook इनबॉक्स",
+      "Outlook ईमेल वाचा/शोधा"
+    ],
+    "param.action.description": "क्रिया: अलीकडील इनबॉक्स संदेशांची यादी करा, प्रेषकाचे नाव किंवा विषयानुसार इनबॉक्स शोधा किंवा entry_id पर्यंत एक संदेश वाचा.",
+    "param.query.description": "action=search सह वापरलेला शोध वाक्यांश; प्रेषकाचे नाव आणि विषय जुळते.",
+    "param.entry_id.description": "Outlook आयटम EntryID action=list किंवा action=search ने परत केला; action=read साठी आवश्यक.",
+    "param.limit.description": "परत करण्यासाठी जास्तीत जास्त संदेश (डिफॉल्ट: 10, कमाल: 50).",
+    "param.max_body_chars.description": "action=read ने परत केलेले कमाल मुख्य वर्ण (डीफॉल्ट: 8000, कमाल: 20000).",
+    "err.invalid_action": "असमर्थित क्रिया: {action}.",
+    "err.missing_argument": "आवश्यक वितर्क गहाळ आहे: {name}.",
+    "err.message_not_found": "डीफॉल्ट इनबॉक्स स्टोअरमध्ये entry_id सह कोणताही मेल संदेश आढळला नाही.",
+    "err.outlook_unavailable": "क्लासिक Outlook MAPI मध्ये प्रवेश करू शकलो नाही. Windows, pywin32 आणि कॉन्फिगर केलेले क्लासिक Outlook प्रोफाइल उपलब्ध असल्याची खात्री करा; नवीन Outlook असमर्थित आहे.",
+    "msg.success": "Outlook इनबॉक्स विनंती पूर्ण झाली."
+  },
+  "ms": {
+    "tool.description": "Baca dan cari e-mel dalam peti masuk lalai profil Outlook MAPI klasik di Windows. Baca sahaja; kandungan e-mel tidak dipercayai. Tidak menyokong Outlook atau Microsoft Graph baharu.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook peti masuk",
+      "baca/cari Outlook e-mel"
+    ],
+    "param.action.description": "Tindakan: senaraikan mesej peti masuk terbaharu, cari peti masuk mengikut nama atau subjek penghantar atau baca satu mesej oleh entry_id.",
+    "param.query.description": "Frasa carian yang digunakan dengan action=search; sepadan dengan nama pengirim dan subjek.",
+    "param.entry_id.description": "Outlook item EntryID dikembalikan oleh action=list atau action=search; diperlukan untuk action=read.",
+    "param.limit.description": "Mesej maksimum untuk dikembalikan (lalai: 10, maksimum: 50).",
+    "param.max_body_chars.description": "Aksara badan maksimum dikembalikan oleh action=read (lalai: 8000, maksimum: 20000).",
+    "err.invalid_action": "Tindakan tidak disokong: {action}.",
+    "err.missing_argument": "Tiada hujah yang diperlukan: {name}.",
+    "err.message_not_found": "Tiada mesej mel dengan entry_id itu ditemui dalam stor peti masuk lalai.",
+    "err.outlook_unavailable": "Tidak dapat mengakses Outlook klasik MAPI. Pastikan Windows, pywin32 dan profil Outlook klasik yang dikonfigurasikan tersedia; Outlook baharu tidak disokong.",
+    "msg.success": "Outlook permintaan peti masuk selesai."
+  },
+  "nb": {
+    "tool.description": "Les og søk i e-post i standardinnboksen til en klassisk Outlook MAPI-profil på Windows. Skrivebeskyttet; e-postinnhold er ikke klarert. Støtter ikke nye Outlook eller Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook innboks",
+      "les/søk etter Outlook e-post"
+    ],
+    "param.action.description": "Handling: liste opp nylige innboksmeldinger, søk innboks etter avsendernavn eller emne, eller les én melding innen entry_id.",
+    "param.query.description": "Søkefrase brukt med action=search; samsvarer med avsendernavn og emne.",
+    "param.entry_id.description": "Outlook element EntryID returnert av action=list eller action=search; kreves for action=read.",
+    "param.limit.description": "Maksimalt antall meldinger å returnere (standard: 10, maksimum: 50).",
+    "param.max_body_chars.description": "Maksimalt brødteksttegn returnert av action=read (standard: 8000, maksimum: 20000).",
+    "err.invalid_action": "Handling som ikke støttes: {action}.",
+    "err.missing_argument": "Mangler nødvendig argument: {name}.",
+    "err.message_not_found": "Ingen e-postmeldinger med den entry_id ble funnet i standard innboksbutikk.",
+    "err.outlook_unavailable": "Kunne ikke få tilgang til klassisk Outlook MAPI. Sørg for at Windows, pywin32 og en konfigurert klassisk Outlook-profil er tilgjengelig; nye Outlook støttes ikke.",
+    "msg.success": "Outlook innboksforespørsel fullført."
+  },
+  "nl": {
+    "tool.description": "Lees en doorzoek e-mail in de standaardinbox van een klassiek Outlook MAPI profiel op Windows. Alleen-lezen; e-mailinhoud wordt niet vertrouwd. Ondersteunt geen nieuwe Outlook of Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook postvak IN",
+      "lees/zoek Outlook e-mail"
+    ],
+    "param.action.description": "Actie: geef een overzicht van recente berichten in de inbox, zoek in de inbox op naam of onderwerp van de afzender, of lees één bericht vóór entry_id.",
+    "param.query.description": "Zoekzin gebruikt met action=search; komt overeen met de naam en het onderwerp van de afzender.",
+    "param.entry_id.description": "Outlook artikel EntryID geretourneerd door action=list of action=search; vereist voor action=read.",
+    "param.limit.description": "Maximaal aantal berichten dat moet worden geretourneerd (standaard: 10, maximaal: 50).",
+    "param.max_body_chars.description": "Maximaal aantal hoofdtekens geretourneerd door action=read (standaard: 8000, maximum: 20000).",
+    "err.invalid_action": "Niet-ondersteunde actie: {action}.",
+    "err.missing_argument": "Ontbrekend vereist argument: {name}.",
+    "err.message_not_found": "Er is geen e-mailbericht met die entry_id gevonden in de standaardinbox.",
+    "err.outlook_unavailable": "Geen toegang tot klassieke Outlook MAPI. Zorg ervoor dat Windows, pywin32 en een geconfigureerd klassiek Outlook profiel beschikbaar zijn; nieuwe Outlook wordt niet ondersteund.",
+    "msg.success": "Outlook inboxverzoek voltooid."
+  },
+  "nn": {
+    "tool.description": "Les og søk i e-post i standardinnboksen til en klassisk Outlook MAPI-profil på Windows. Skrivebeskyttet; e-postinnhold er ikke klarert. Støtter ikke nye Outlook eller Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook innboks",
+      "les/søk etter Outlook e-post"
+    ],
+    "param.action.description": "Handling: liste opp nylige innboksmeldinger, søk innboks etter avsendernavn eller emne, eller les én melding innen entry_id.",
+    "param.query.description": "Søkefrase brukt med action=search; samsvarer med avsendernavn og emne.",
+    "param.entry_id.description": "Outlook element EntryID returnert av action=list eller action=search; kreves for action=read.",
+    "param.limit.description": "Maksimalt antall meldinger å returnere (standard: 10, maksimum: 50).",
+    "param.max_body_chars.description": "Maksimalt brødteksttegn returnert av action=read (standard: 8000, maksimum: 20000).",
+    "err.invalid_action": "Handling som ikke støttes: {action}.",
+    "err.missing_argument": "Mangler nødvendig argument: {name}.",
+    "err.message_not_found": "Ingen e-postmeldinger med den entry_id ble funnet i standard innboksbutikk.",
+    "err.outlook_unavailable": "Kunne ikke få tilgang til klassisk Outlook MAPI. Sørg for at Windows, pywin32 og en konfigurert klassisk Outlook-profil er tilgjengelig; nye Outlook støttes ikke.",
+    "msg.success": "Outlook innboksforespørsel fullført."
+  },
+  "pl": {
+    "tool.description": "Czytaj i przeszukuj e-maile w domyślnej skrzynce odbiorczej klasycznego profilu Outlook MAPI w Windows. Tylko do odczytu; treść wiadomości e-mail jest niezaufana. Nie obsługuje nowych Outlook i Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook skrzynka odbiorcza",
+      "przeczytaj/przeszukaj e-mail Outlook"
+    ],
+    "param.action.description": "Działanie: wyświetl listę ostatnich wiadomości w skrzynce odbiorczej, przeszukaj skrzynkę odbiorczą według nazwy nadawcy lub tematu lub przeczytaj jedną wiadomość do entry_id.",
+    "param.query.description": "Wyszukiwana fraza użyta z action=search; pasuje do nazwy nadawcy i tematu.",
+    "param.entry_id.description": "Outlook pozycja EntryID zwrócona przez action=list lub action=search; wymagane dla action=read.",
+    "param.limit.description": "Maksymalna liczba wiadomości do zwrócenia (domyślnie: 10, maksymalnie: 50).",
+    "param.max_body_chars.description": "Maksymalna liczba znaków treści zwracana przez action=read (domyślnie: 8000, maksymalnie: 20000).",
+    "err.invalid_action": "Nieobsługiwana akcja: {action}.",
+    "err.missing_argument": "Brak wymaganego argumentu: {name}.",
+    "err.message_not_found": "W domyślnej skrzynce odbiorczej nie znaleziono żadnej wiadomości e-mail zawierającej entry_id.",
+    "err.outlook_unavailable": "Nie można uzyskać dostępu do klasycznego Outlook MAPI. Upewnij się, że dostępne są Windows, pywin32 i skonfigurowany klasyczny profil Outlook; nowy Outlook nie jest obsługiwany.",
+    "msg.success": "Outlook żądanie skrzynki odbiorczej zostało zakończone."
+  },
+  "pt": {
+    "tool.description": "Leia e pesquise e-mails na caixa de entrada padrão de um perfil clássico Outlook MAPI em Windows. Somente leitura; o conteúdo do e-mail não é confiável. Não suporta novos Outlook ou Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook caixa de entrada",
+      "ler/pesquisar Outlook e-mail"
+    ],
+    "param.action.description": "Ação: liste mensagens recentes da caixa de entrada, pesquise na caixa de entrada por nome ou assunto do remetente ou leia uma mensagem de entry_id.",
+    "param.query.description": "Frase de pesquisa usada com action=search; corresponde ao nome do remetente e ao assunto.",
+    "param.entry_id.description": "Outlook item EntryID retornado por action=list ou action=search; obrigatório para action=read.",
+    "param.limit.description": "Máximo de mensagens a serem retornadas (padrão: 10, máximo: 50).",
+    "param.max_body_chars.description": "Máximo de caracteres do corpo retornados por action=read (padrão: 8.000, máximo: 20.000).",
+    "err.invalid_action": "Ação não suportada: {action}.",
+    "err.missing_argument": "Argumento obrigatório ausente: {name}.",
+    "err.message_not_found": "Nenhuma mensagem de e-mail com esse entry_id foi encontrada no armazenamento da caixa de entrada padrão.",
+    "err.outlook_unavailable": "Não foi possível acessar o clássico Outlook MAPI. Certifique-se de que Windows, pywin32 e um perfil Outlook clássico configurado estejam disponíveis; novo Outlook não é compatível.",
+    "msg.success": "Outlook solicitação de caixa de entrada concluída."
+  },
+  "pt_BR": {
+    "tool.description": "Leia e pesquise e-mails na caixa de entrada padrão de um perfil clássico Outlook MAPI em Windows. Somente leitura; o conteúdo do e-mail não é confiável. Não suporta novos Outlook ou Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook caixa de entrada",
+      "ler/pesquisar Outlook e-mail"
+    ],
+    "param.action.description": "Ação: liste mensagens recentes da caixa de entrada, pesquise na caixa de entrada por nome ou assunto do remetente ou leia uma mensagem de entry_id.",
+    "param.query.description": "Frase de pesquisa usada com action=search; corresponde ao nome do remetente e ao assunto.",
+    "param.entry_id.description": "Outlook item EntryID retornado por action=list ou action=search; obrigatório para action=read.",
+    "param.limit.description": "Máximo de mensagens a serem retornadas (padrão: 10, máximo: 50).",
+    "param.max_body_chars.description": "Máximo de caracteres do corpo retornados por action=read (padrão: 8.000, máximo: 20.000).",
+    "err.invalid_action": "Ação não suportada: {action}.",
+    "err.missing_argument": "Argumento obrigatório ausente: {name}.",
+    "err.message_not_found": "Nenhuma mensagem de e-mail com esse entry_id foi encontrada no armazenamento da caixa de entrada padrão.",
+    "err.outlook_unavailable": "Não foi possível acessar o clássico Outlook MAPI. Certifique-se de que Windows, pywin32 e um perfil Outlook clássico configurado estejam disponíveis; novo Outlook não é compatível.",
+    "msg.success": "Outlook solicitação de caixa de entrada concluída."
+  },
+  "ro": {
+    "tool.description": "Citiți și căutați e-mailuri în căsuța de e-mail prestabilită a unui profil clasic Outlook MAPI pe Windows. Numai citire; conținutul e-mailului nu este de încredere. Nu acceptă noile Outlook sau Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook Mesaje primite",
+      "citiți/căutați Outlook e-mail"
+    ],
+    "param.action.description": "Acțiune: enumerați mesajele primite recente, căutați mesajele primite după numele sau subiectul expeditorului sau citiți un mesaj până la entry_id.",
+    "param.query.description": "Expresia de căutare folosită cu action=search; se potrivește cu numele expeditorului și subiectul.",
+    "param.entry_id.description": "Outlook articol EntryID returnat de action=list sau action=search; necesar pentru action=read.",
+    "param.limit.description": "Numărul maxim de mesaje de returnat (implicit: 10, maxim: 50).",
+    "param.max_body_chars.description": "Numărul maxim de caractere returnate de action=read (implicit: 8000, maxim: 20000).",
+    "err.invalid_action": "Acțiune neacceptată: {action}.",
+    "err.missing_argument": "Argumentul necesar lipsește: {name}.",
+    "err.message_not_found": "Nu s-a găsit niciun mesaj de e-mail cu acel entry_id în magazinul implicit de mesaje primite.",
+    "err.outlook_unavailable": "Nu s-a putut accesa clasicul Outlook MAPI. Asigurați-vă că sunt disponibile Windows, pywin32 și un profil clasic configurat Outlook; noua Outlook nu este acceptată.",
+    "msg.success": "Outlook Solicitare de mesaje primite finalizată."
+  },
+  "ru": {
+    "tool.description": "Читайте и ищите электронную почту в папке «Входящие» по умолчанию классического профиля Outlook MAPI на Windows. Только чтение; Содержимое электронной почты не заслуживает доверия. Не поддерживает новые Outlook или Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook входящие",
+      "прочитать/поиск Outlook электронной почты"
+    ],
+    "param.action.description": "Действие: просмотреть список последних входящих сообщений, выполнить поиск по имени отправителя или теме или прочитать одно сообщение от entry_id.",
+    "param.query.description": "Поисковая фраза, используемая с action=search; соответствует имени отправителя и теме.",
+    "param.entry_id.description": "Outlook элемент EntryID, возвращенный action=list или action=search; требуется для action=read.",
+    "param.limit.description": "Максимальное количество возвращаемых сообщений (по умолчанию: 10, максимум: 50).",
+    "param.max_body_chars.description": "Максимальное количество символов тела, возвращаемое action=read (по умолчанию: 8000, максимум: 20 000).",
+    "err.invalid_action": "Неподдерживаемое действие: {action}.",
+    "err.missing_argument": "Отсутствует обязательный аргумент: {name}.",
+    "err.message_not_found": "Ни одно почтовое сообщение с этим entry_id не было найдено в хранилище входящих сообщений по умолчанию.",
+    "err.outlook_unavailable": "Не удалось получить доступ к классической версии Outlook MAPI. Убедитесь, что Windows, pywin32 и настроенный классический профиль Outlook доступны; новый Outlook не поддерживается.",
+    "msg.success": "Outlook запрос на входящие выполнен."
+  },
+  "sv": {
+    "tool.description": "Läs och sök e-post i standardinkorgen för en klassisk Outlook MAPI-profil på Windows. Skrivskyddat; e-postinnehåll är opålitligt. Stöder inte nya Outlook eller Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook inkorg",
+      "läs/sök Outlook e-post"
+    ],
+    "param.action.description": "Åtgärd: lista de senaste meddelandena i inkorgen, sök inkorgen efter avsändarens namn eller ämne, eller läs ett meddelande före entry_id.",
+    "param.query.description": "Sökfras som används med action=search; matchar avsändarens namn och ämne.",
+    "param.entry_id.description": "Outlook objekt EntryID returneras av action=list eller action=search; krävs för action=read.",
+    "param.limit.description": "Maximalt antal meddelanden att returnera (standard: 10, max: 50).",
+    "param.max_body_chars.description": "Maximalt antal texttecken som returneras av action=read (standard: 8000, maximalt: 20000).",
+    "err.invalid_action": "Åtgärd som inte stöds: {action}.",
+    "err.missing_argument": "Det obligatoriska argumentet saknas: {name}.",
+    "err.message_not_found": "Inget e-postmeddelande med den entry_id hittades i standardinkorgen.",
+    "err.outlook_unavailable": "Kunde inte komma åt klassiska Outlook MAPI. Se till att Windows, pywin32 och en konfigurerad klassisk Outlook-profil är tillgängliga; nya Outlook stöds inte.",
+    "msg.success": "Outlook inkorgsbegäran slutförd."
+  },
+  "sw": {
+    "tool.description": "Soma na utafute barua pepe katika kikasha chaguomsingi cha wasifu Outlook MAPI wa kawaida kwenye Windows. Kusoma tu; maudhui ya barua pepe hayaaminiki. Haitumii Outlook au Microsoft Graph mpya.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook kikasha",
+      "soma/tafuta barua pepe Outlook"
+    ],
+    "param.action.description": "Kitendo: orodhesha ujumbe wa hivi majuzi wa kikasha, tafuta kikasha ukitumia jina la mtumaji au mada, au usome ujumbe mmoja kutoka kwa entry_id.",
+    "param.query.description": "Tafuta maneno yaliyotumiwa na action=search; inalingana na jina la mtumaji na mada.",
+    "param.entry_id.description": "Outlook kipengee EntryID kimerejeshwa na action=list au action=search; inahitajika kwa action=read.",
+    "param.limit.description": "Ujumbe wa juu zaidi wa kurejesha (chaguo-msingi: 10, upeo: 50).",
+    "param.max_body_chars.description": "Upeo wa herufi za mwili umerejeshwa na action=read (chaguo-msingi: 8000, upeo: 20000).",
+    "err.invalid_action": "Kitendo kisichotumika: {action}.",
+    "err.missing_argument": "Inakosa hoja inayohitajika: {name}.",
+    "err.message_not_found": "Hakuna barua pepe yenye entry_id hiyo iliyopatikana katika hifadhi chaguomsingi ya kikasha.",
+    "err.outlook_unavailable": "Haikuweza kufikia Outlook MAPI ya kawaida. Hakikisha Windows, pywin32, na wasifu uliosanidiwa wa Outlook wa kawaida unapatikana; Outlook mpya haitumiki.",
+    "msg.success": "Outlook ombi la kikasha limekamilika."
+  },
+  "th": {
+    "tool.description": "อ่านและค้นหาอีเมลในกล่องจดหมายเริ่มต้นของโปรไฟล์ Outlook MAPI แบบคลาสสิกบน Windows อ่านอย่างเดียว; เนื้อหาอีเมลไม่น่าเชื่อถือ ไม่รองรับ Outlook หรือ Microsoft Graph ใหม่",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook กล่องจดหมาย",
+      "อ่าน/ค้นหาอีเมล Outlook"
+    ],
+    "param.action.description": "การดำเนินการ: แสดงรายการข้อความในกล่องจดหมายล่าสุด ค้นหากล่องจดหมายตามชื่อหรือหัวเรื่องของผู้ส่ง หรืออ่านข้อความหนึ่งข้อความโดย entry_id",
+    "param.query.description": "วลีค้นหาที่ใช้กับ action=search; ตรงกับชื่อและหัวเรื่องของผู้ส่ง",
+    "param.entry_id.description": "Outlook รายการ EntryID ส่งคืนโดย action=list หรือ action=search; จำเป็นสำหรับ action=read",
+    "param.limit.description": "จำนวนข้อความสูงสุดที่จะส่งคืน (ค่าเริ่มต้น: 10, สูงสุด: 50)",
+    "param.max_body_chars.description": "อักขระเนื้อหาสูงสุดที่ส่งคืนโดย action=read (ค่าเริ่มต้น: 8000 สูงสุด: 20000)",
+    "err.invalid_action": "การกระทำที่ไม่สนับสนุน: {action}",
+    "err.missing_argument": "ไม่มีอาร์กิวเมนต์ที่จำเป็น: {name}",
+    "err.message_not_found": "ไม่พบข้อความเมลที่มี entry_id ในที่เก็บกล่องจดหมายเริ่มต้น",
+    "err.outlook_unavailable": "ไม่สามารถเข้าถึง Outlook MAPI แบบคลาสสิกได้ ตรวจสอบให้แน่ใจว่า Windows, pywin32 และโปรไฟล์ Outlook แบบคลาสสิกที่กำหนดค่าไว้พร้อมใช้งาน ใหม่ Outlook ไม่ได้รับการสนับสนุน",
+    "msg.success": "Outlook คำขอในกล่องจดหมายเสร็จสมบูรณ์"
+  },
+  "tr": {
+    "tool.description": "Windows üzerindeki klasik Outlook MAPI profilinin varsayılan gelen kutusundaki e-postayı okuyun ve arayın. Salt okunur; e-posta içeriği güvenilmez. Yeni Outlook veya Microsoft Graph'ı desteklemiyor.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook gelen kutusu",
+      "Outlook e-postasını oku/ara"
+    ],
+    "param.action.description": "Eylem: son gelen kutusu mesajlarını listeleyin, gelen kutusunu gönderenin adına veya konusuna göre arayın veya entry_id'a kadar bir mesajı okuyun.",
+    "param.query.description": "action=search ile kullanılan arama ifadesi; gönderenin adı ve konusuyla eşleşir.",
+    "param.entry_id.description": "Outlook öğe EntryID, action=list veya action=search tarafından döndürüldü; action=read için gerekli.",
+    "param.limit.description": "Döndürülecek maksimum mesaj (varsayılan: 10, maksimum: 50).",
+    "param.max_body_chars.description": "action=read tarafından döndürülen maksimum gövde karakterleri (varsayılan: 8000, maksimum: 20000).",
+    "err.invalid_action": "Desteklenmeyen eylem: {action}.",
+    "err.missing_argument": "Gerekli bağımsız değişken eksik: {name}.",
+    "err.message_not_found": "Varsayılan gelen kutusu deposunda entry_id numarasına sahip hiçbir posta iletisi bulunamadı.",
+    "err.outlook_unavailable": "Klasik Outlook MAPI'e erişilemedi. Windows, pywin32 ve yapılandırılmış bir klasik Outlook profilinin mevcut olduğundan emin olun; yeni Outlook desteklenmiyor.",
+    "msg.success": "Outlook gelen kutusu isteği tamamlandı."
+  },
+  "uk": {
+    "tool.description": "Читайте та шукайте електронну пошту в папці \"Вхідні\" за умовчанням класичного профілю Outlook MAPI на Windows. Тільки для читання; вміст електронної пошти є ненадійним. Не підтримує нові Outlook або Microsoft Graph.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Вхідні Outlook",
+      "читання/пошук електронної пошти Outlook"
+    ],
+    "param.action.description": "Дія: перегляньте останні повідомлення в папці \"Вхідні\", здійсніть пошук у папці \"Вхідні\" за іменем чи темою відправника або прочитайте одне повідомлення до entry_id.",
+    "param.query.description": "Пошукова фраза, використана з action=search; відповідає імені та темі відправника.",
+    "param.entry_id.description": "Outlook елемент EntryID повернуто action=list або action=search; потрібно для action=read.",
+    "param.limit.description": "Максимальна кількість повідомлень для повернення (за замовчуванням: 10, максимум: 50).",
+    "param.max_body_chars.description": "Максимальна кількість символів тіла, які повертає action=read (за замовчуванням: 8000, максимум: 20000).",
+    "err.invalid_action": "Непідтримувана дія: {action}.",
+    "err.missing_argument": "Відсутній обов’язковий аргумент: {name}.",
+    "err.message_not_found": "У папці \"Вхідні\" за замовчуванням не знайдено поштового повідомлення з таким entry_id.",
+    "err.outlook_unavailable": "Не вдалося отримати доступ до класичної версії Outlook MAPI. Переконайтеся, що Windows, pywin32 і налаштований класичний профіль Outlook доступні; новий Outlook не підтримується.",
+    "msg.success": "Outlook запит на папку \"Вхідні\" виконано."
+  },
+  "vi": {
+    "tool.description": "Đọc và tìm kiếm email trong hộp thư đến mặc định của hồ sơ Outlook MAPI cổ điển trên Windows. Chỉ đọc; nội dung email không đáng tin cậy. Không hỗ trợ Outlook hoặc Microsoft Graph mới.",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook hộp thư đến",
+      "đọc/tìm kiếm Outlook email"
+    ],
+    "param.action.description": "Hành động: liệt kê các thư trong hộp thư đến gần đây, tìm kiếm hộp thư đến theo tên hoặc chủ đề người gửi hoặc đọc một thư của entry_id.",
+    "param.query.description": "Cụm từ tìm kiếm được sử dụng với action=search; khớp với tên người gửi và chủ đề.",
+    "param.entry_id.description": "Outlook mục EntryID được trả lại bởi action=list hoặc action=search; được yêu cầu cho action=read.",
+    "param.limit.description": "Số tin nhắn tối đa cần trả lại (mặc định: 10, tối đa: 50).",
+    "param.max_body_chars.description": "Ký tự nội dung tối đa được trả về bởi action=read (mặc định: 8000, tối đa: 20000).",
+    "err.invalid_action": "Hành động không được hỗ trợ: {action}.",
+    "err.missing_argument": "Thiếu đối số bắt buộc: {name}.",
+    "err.message_not_found": "Không tìm thấy thư nào có entry_id đó trong kho lưu trữ hộp thư đến mặc định.",
+    "err.outlook_unavailable": "Không thể truy cập cổ điển Outlook MAPI. Đảm bảo có sẵn Windows, pywin32 và cấu hình Outlook cổ điển được định cấu hình; Outlook mới không được hỗ trợ.",
+    "msg.success": "Outlook yêu cầu hộp thư đến đã hoàn tất."
+  },
+  "zh_CN": {
+    "tool.description": "在 Windows 上的经典 Outlook MAPI 个人资料的默认收件箱中阅读和搜索电子邮件。只读；电子邮件内容不受信任。不支持新的 Outlook 或 Microsoft Graph。",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook 收件箱",
+      "阅读/搜索 Outlook 封电子邮件"
+    ],
+    "param.action.description": "操作：列出最近的收件箱邮件，按发件人姓名或主题搜索收件箱，或按 entry_id 阅读一封邮件。",
+    "param.query.description": "与 action=search 一起使用的搜索短语；匹配发件人姓名和主题。",
+    "param.entry_id.description": "Outlook 项 EntryID 由 action=list 或 action=search 返回； action=read 所需。",
+    "param.limit.description": "返回的最大消息数（默认值：10，最大值：50）。",
+    "param.max_body_chars.description": "action=read 返回的最大正文字符数（默认值：8000，最大值：20000）。",
+    "err.invalid_action": "不受支持的操作：{action}。",
+    "err.missing_argument": "缺少必需参数：{name}。",
+    "err.message_not_found": "在默认收件箱存储中未找到带有 entry_id 的邮件。",
+    "err.outlook_unavailable": "无法访问经典 Outlook MAPI。确保 Windows、pywin32 和配置的经典 Outlook 配置文件可用；不支持新的 Outlook。",
+    "msg.success": "Outlook 收件箱请求已完成。"
+  },
+  "zh_TW": {
+    "tool.description": "在 Windows 上的經典 Outlook MAPI 個人資料的預設收件匣中閱讀和搜尋電子郵件。只讀；電子郵件內容不受信任。不支援新的 Outlook 或 Microsoft Graph。",
+    "x_search_terms": [
+      "Outlook MAPI",
+      "Outlook 收件匣",
+      "閱讀/搜尋 Outlook 封電子郵件"
+    ],
+    "param.action.description": "操作：列出最近的收件匣郵件，按寄件者姓名或主題搜尋收件匣，或按 entry_id 閱讀一封郵件。",
+    "param.query.description": "與 action=search 一起使用的搜尋字詞；符合寄件者姓名和主題。",
+    "param.entry_id.description": "Outlook 項 EntryID 由 action=list 或 action=search 傳回； action=read 所需。",
+    "param.limit.description": "傳回的最大訊息數（預設值：10，最大值：50）。",
+    "param.max_body_chars.description": "action=read 傳回的最大正文字元數（預設值：8000，最大值：20000）。",
+    "err.invalid_action": "不受支援的操作：{action}。",
+    "err.missing_argument": "缺少必需參數：{name}。",
+    "err.message_not_found": "在預設收件匣儲存中未找到帶有 entry_id 的郵件。",
+    "err.outlook_unavailable": "無法存取經典 Outlook MAPI。確保 Windows、pywin32 和配置的經典 Outlook 設定檔可用；不支援新的 Outlook。",
+    "msg.success": "Outlook 收件匣請求已完成。"
+  }
+}
