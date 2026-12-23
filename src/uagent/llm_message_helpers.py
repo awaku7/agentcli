@@ -276,12 +276,11 @@ def _log_context_size_difference(
     switching it to the measured size.
     """
     try:
-        from .core_impl.display import _current_session_id
+        from .core_impl.display import _ledger_and_session
         from .runtime.logging_setup import log_event
 
-        size = core.token_ledger.context(
-            messages, model=depname, session_id=_current_session_id(core)
-        )
+        ledger, session_id = _ledger_and_session(core)
+        size = ledger.context(messages, model=depname, session_id=session_id)
         if size is None:
             return
         log_event(

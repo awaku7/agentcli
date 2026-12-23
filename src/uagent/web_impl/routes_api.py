@@ -31,6 +31,7 @@ from ..runtime.memory_store import MemoryStoreConflictError, open_memory_store
 from ..runtime.session_store import SessionStoreError, project_id_from_path
 from ..runtime.project_access import ProjectAccessPolicy, ProjectMemoryService
 from ..runtime.project_context import PROJECT_CONTEXT_COOKIE, ProjectContextStore
+from ..runtime.usage_report import bind_usage_report
 from ..runtime.room_access import RoomAccessPolicy, RoomMemoryService
 from ..auth.oidc_sessions import get_oidc_session_store
 from ..env_utils import env_get
@@ -2001,7 +2002,10 @@ async def api_command(req: Request):
                 command_name,
                 serialize_all=web_manager.room_worker_pool is not None,
             ):
-                with bind_session_selection_context(room):
+                with (
+                    bind_session_selection_context(room),
+                    bind_usage_report(room.usage_report()),
+                ):
                     with bind_room_auto_pilot(
                         room, enabled=web_manager.room_worker_pool is not None
                     ):

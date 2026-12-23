@@ -11,6 +11,8 @@ from .. import core as _core
 from ..runtime import display_channel as _display_channel
 from ..runtime.output_kind import output_kind
 from ..runtime.spinner import stop_quietly as _stop_spinner_quietly
+from ..runtime.token_ledger import TokenLedger, TokenUsage
+from ..runtime.usage_report import current_usage_report
 
 
 def _abandoned() -> bool:
@@ -50,37 +52,56 @@ def _current_session_id(core: Any) -> str | None:
     return None
 
 
-def token_status_lines(
-    messages: list[dict[str, Any]], *, model: str = "", core: Any = None
-) -> tuple[str, str]:
-    """The token line for the status bar and ``:tokens``, full and narrow."""
-    from ..llm_message_helpers import estimate_request_tokens
-    from ..llmcapa_util import current_provider, get_context_window
-    from ..runtime.token_ledger import TokenLedger
-
-    core = core or _core
+def _ledger_and_session(core: Any) -> tuple[TokenLedger, str | None]:
+    """The ledger of the conversation running now, and its session."""
+    report = current_usage_report()
+    if report is not None and report.ledger is not None:
+        session_id = report.session_id() if report.session_id else None
+        return report.ledger, session_id or None
     ledger = getattr(core, "token_ledger", None)
     if not isinstance(ledger, TokenLedger):
-        ledger = TokenLedger()
+        ledger = core.token_ledger = TokenLedger()
+    return ledger, _current_session_id(core)
+
+
+def token_usage(
+    messages: list[dict[str, Any]], *, model: str = "", core: Any = None
+) -> TokenUsage:
+    """The token counts of the conversation running now."""
+    from ..llm_message_helpers import estimate_request_tokens
+    from ..llmcapa_util import current_provider, get_context_window
+
+    core = core or _core
+    ledger, session_id = _ledger_and_session(core)
     try:
         window = get_context_window(model or None, current_provider() or None)
     except Exception:
         window = None
-    return ledger.lines(
+    return ledger.usage(
         messages,
         model=model,
-        session_id=_current_session_id(core),
+        session_id=session_id,
         window=window,
         estimate=lambda: estimate_request_tokens(messages, core=core, depname=model),
     )
 
 
+def token_status_lines(
+    messages: list[dict[str, Any]], *, model: str = "", core: Any = None
+) -> tuple[str, str]:
+    """The token line for the status bar and ``:tokens``, full and narrow."""
+    return token_usage(messages, model=model, core=core).lines()
+
+
 def refresh_token_status(messages: list[dict[str, Any]], *, model: str = "") -> bool:
-    """Redraw the CLI status line's token part; False when there is none.
+    """Send the token counts to where they are shown; False when nowhere.
 
     Usage display is enabled by default and can be disabled with
     ``UAGENT_SHOW_USAGE=0``.
     """
+    report = current_usage_report()
+    if report is not None:
+        return bool(report.listener(token_usage(messages, model=model)))
     view = _active_console_view()
     if view is None:
         return False
@@ -94,22 +115,18 @@ def refresh_token_status(messages: list[dict[str, Any]], *, model: str = "") -> 
 def record_token_usage(
     usage: dict[str, Any] | None, messages: list[dict[str, Any]], *, model: str = ""
 ) -> bool:
-    """Book a response's usage and redraw the CLI status line.
+    """Book a response's usage and send the new counts to where they are shown.
 
-    Returns whether the status line shows it; otherwise the caller prints the
+    Returns whether the user sees them; otherwise the caller prints the
     ``[USAGE]`` fallback. A response without usage keeps the totals.
     """
-    from ..runtime.token_ledger import TokenLedger
-
     if usage:
-        ledger = getattr(_core, "token_ledger", None)
-        if not isinstance(ledger, TokenLedger):
-            ledger = _core.token_ledger = TokenLedger()
+        ledger, session_id = _ledger_and_session(_core)
         ledger.record(
             usage,
             messages,
             model=model,
-            session_id=_current_session_id(_core),
+            session_id=session_id,
             output_items=getattr(_core, "_last_responses_output_items", None),
         )
     return refresh_token_status(messages, model=model)

@@ -46,6 +46,8 @@ from .sandbox_rpc import (
 ROOM_FIELDS = (
     "room_id",
     "session_id",
+    "token_ledger",
+    "token_usage",
     "private_session",
     "project_id",
     "base_dir",
@@ -1674,6 +1676,8 @@ class RoomWorkerPool:
             elif kind == "assistant_stream_end":
                 # Retain text for crash recovery, but replay its ended state.
                 room._ended_streams.add(event["id"])
+            elif kind == "token_usage":
+                room.token_usage = event["token_usage"]
             elif kind == "tool_activity":
                 room.current_tool = str(event.get("name") or "")[:64]
             elif kind == "status":

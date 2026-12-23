@@ -571,6 +571,9 @@
     "RunFinishedEvent": {
       "additionalProperties": false,
       "properties": {
+        "context": {
+          "$ref": "#/$defs/ContextUsage"
+        },
         "metadata": {
           "$ref": "#/$defs/EventMetadata"
         },
@@ -1088,6 +1091,87 @@
         "attachments"
       ],
       "type": "object"
+    },
+    "ContextUsage": {
+      "$comment": "How full the model's context window is: tokens is the size of the conversation, estimated tells whether part of it is an estimate, window is the model's limit (absent when unknown).",
+      "additionalProperties": false,
+      "properties": {
+        "estimated": {
+          "type": "boolean"
+        },
+        "tokens": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "window": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tokens",
+        "estimated"
+      ],
+      "type": "object"
+    },
+    "TokenUsageCustomEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "name": {
+          "const": "token_usage"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "CUSTOM"
+        },
+        "value": {
+          "$ref": "#/$defs/TokenUsageValue"
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "value",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "TokenUsageValue": {
+      "$comment": "Token counts after one model call, published while the run goes on. usage holds the run's totals so far, only the counts the provider reported. RUN_FINISHED repeats the last context and the final usage.",
+      "additionalProperties": false,
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/ContextUsage"
+        },
+        "kind": {
+          "const": "token_usage"
+        },
+        "usage": {
+          "additionalProperties": false,
+          "properties": {
+            "cache_read_input_tokens": {
+              "type": "integer"
+            },
+            "input_tokens": {
+              "type": "integer"
+            },
+            "output_tokens": {
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
     }
   },
   "$id": "https://github.com/awaku7/agentcli/blob/main/src/uagent/a2a/agui-events.schema.json",
@@ -1155,6 +1239,9 @@
     },
     {
       "$ref": "#/$defs/ImageProgressCustomEvent"
+    },
+    {
+      "$ref": "#/$defs/TokenUsageCustomEvent"
     }
   ],
   "title": "UAG AG-UI event stream"

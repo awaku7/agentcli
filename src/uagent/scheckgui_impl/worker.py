@@ -13,6 +13,7 @@ from PySide6 import QtCore
 from ..i18n import _, detect_lang, set_thread_lang
 from .. import core
 from .. import tools
+from ..core_impl.display import refresh_token_status, usage_display_enabled
 from ..runtime import runtime_init as _runtime_init
 from ..runtime.execution import lifecycle_execution
 from ..runtime.local_messaging import (
@@ -22,6 +23,8 @@ from ..runtime.local_messaging import (
     start_host_local_messaging,
     stop_host_local_messaging,
 )
+from ..runtime.token_ledger import TokenUsage
+from ..runtime.usage_report import UsageReport, bind_usage_report
 from ..runtime.turn_context_runtime import (
     call_with_resolved_turn_context,
     resolved_turn_context,
@@ -98,6 +101,7 @@ class ScheckWorker(QtCore.QObject):
     sig_job_confirmation_request = QtCore.Signal(object)
     sig_job_confirmation_cancel = QtCore.Signal(str)
     sig_inception_diffusion = QtCore.Signal(object)
+    sig_token_usage = QtCore.Signal(str, str)  # full and narrow text
 
     def __init__(self, cfg: GuiConfig):
         super().__init__()
@@ -217,8 +221,17 @@ class ScheckWorker(QtCore.QObject):
         )
         self.tools.init_callbacks(cb)
 
+    def _publish_token_usage(self, usage: TokenUsage) -> bool:
+        shown = usage_display_enabled()
+        self.sig_token_usage.emit(*(usage.lines() if shown else ("", "")))
+        return shown
+
     @QtCore.Slot()
     def run(self):
+        with bind_usage_report(UsageReport(self._publish_token_usage)):
+            self._run()
+
+    def _run(self):
         prev_finish_skill = None
         try:
             self._init_callbacks()
@@ -621,6 +634,8 @@ class ScheckWorker(QtCore.QObject):
                             and getattr(core, "session_id", None) != previous_session
                         ):
                             mark_new_session_output()
+                        if getattr(core, "session_id", None) != previous_session:
+                            refresh_token_status(self.messages, model=self._depname)
                         if not result:
                             self._stop.set()
                             break

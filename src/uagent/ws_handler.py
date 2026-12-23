@@ -12,6 +12,8 @@ from html import unescape
 from pathlib import Path
 from typing import Any
 
+from uagent.runtime.token_ledger import TokenLedger
+from uagent.runtime.usage_report import UsageReport, bind_usage_report
 from uagent.ws_config import WsConfigManager
 from uagent.ws_session import WsSessionManager
 
@@ -349,22 +351,31 @@ class WsHandler:
                 len(cache["messages"]),
             )
 
+            token_counts: dict[str, Any] = {}
+
             def _run_rounds() -> None:
                 # asyncio.to_thread copies the caller's context into the
                 # worker thread; counters created there never reach the
                 # next request. Bind the handler's own state (one handler
                 # serves one conversation) so it persists across requests.
                 llm_util._bind_auto_unload_state(self)
-                llm_util.run_llm_rounds(
-                    cache["provider"],
-                    cache["client"],
-                    cache["depname"],
-                    cache["messages"],
-                    core=_core,
-                    make_client_fn=_providers.make_client,
-                    append_result_to_outfile_fn=lambda *a, **kw: None,
-                    try_open_images_from_text_fn=lambda *a, **kw: None,
-                )
+                ledger = cache.setdefault("token_ledger", TokenLedger())
+                with bind_usage_report(
+                    UsageReport(
+                        lambda usage: token_counts.update(usage.to_dict()),
+                        ledger=ledger,
+                    )
+                ):
+                    llm_util.run_llm_rounds(
+                        cache["provider"],
+                        cache["client"],
+                        cache["depname"],
+                        cache["messages"],
+                        core=_core,
+                        make_client_fn=_providers.make_client,
+                        append_result_to_outfile_fn=lambda *a, **kw: None,
+                        try_open_images_from_text_fn=lambda *a, **kw: None,
+                    )
 
             try:
                 await asyncio.to_thread(_run_rounds)
@@ -428,7 +439,10 @@ class WsHandler:
             if reply:
                 await self._send_chunk(reply)
 
-            return {"reply": reply or "[uag] No response generated."}
+            return {
+                "reply": reply or "[uag] No response generated.",
+                **token_counts,
+            }
 
         except (Exception, SystemExit) as e:
             return {"reply": f"[uag] {_format_llm_error(e)}"}

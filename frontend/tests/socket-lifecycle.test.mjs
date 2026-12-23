@@ -16,6 +16,12 @@ const bundle = readFileSync(
   'utf8',
 );
 
+test('token counts are shown by the bundled UI', () => {
+  assert.match(source, /case 'token_usage'/);
+  assert.match(bundle, /token_usage/);
+  assert.match(bundle, /token-usage/);
+});
+
 function makeSocketHarness() {
   const sockets = [];
   const timers = [];

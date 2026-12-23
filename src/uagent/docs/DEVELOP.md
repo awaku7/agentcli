@@ -805,6 +805,13 @@ Key modules:
     - `src/uagent/runtime/token_ledger.py` holds both numbers. It takes the
       prompt size each response reports and estimates only the messages added
       since.
+    - Other interfaces bind a `runtime/usage_report.UsageReport` around the
+      turn. Its listener receives a `TokenUsage` (`lines()` for display,
+      `to_dict()` for programs). A host with several conversations gives each
+      its own ledger: a Web room (`WebRoom.usage_report()`, which travels to
+      worker processes with the room) and an AG-UI run (`AguiRun.on_token_usage`:
+      a `token_usage` CUSTOM event per model call, and `context` in
+      RUN_FINISHED). The GUI and the editor WebSocket server use it too.
     - `src/uagent/runtime/provider_usage.py` is the only place that reads
       provider usage objects. Add new providers there.
 - LLM orchestration entrypoint: `src/uagent/uagent_llm.py`

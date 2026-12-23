@@ -35,6 +35,7 @@ class _IdleWorker(QtCore.QObject):
     sig_job_confirmation_request = QtCore.Signal(object)
     sig_job_confirmation_cancel = QtCore.Signal(str)
     sig_inception_diffusion = QtCore.Signal(object)
+    sig_token_usage = QtCore.Signal(str, str)
 
     def __init__(self, _cfg):
         super().__init__()
@@ -532,3 +533,29 @@ def mainwindow_redirect():
     from uagent.scheckgui_impl.widgets import RedirectToLog
 
     return RedirectToLog(state._log_buffer, None)
+
+
+def test_token_counts_fit_the_status_bar(app, window) -> None:
+    full = "ctx 48,210/200k (24%) | Session: in 120,430 / cached 98,000 / out 3,400"
+    narrow = "ctx 48,210/200k (24%)"
+    label = window._usage_label
+    assert window.statusBar().currentMessage() == ""
+    minimum = window.minimumSizeHint().width()
+    window._worker.sig_token_usage.emit(full, narrow)
+    app.processEvents()
+    assert window.minimumSizeHint().width() == minimum
+    window.resize(1900, 700)
+    app.processEvents()
+    assert label.text() == full
+    window.resize(window.minimumSizeHint())
+    app.processEvents()
+    assert label.text() == narrow
+    assert label.toolTip() == full
+    window._worker.sig_token_usage.emit("", "")
+    app.processEvents()
+    assert label.text() == ""
+
+    window._apply_font_size(state._FONT_SIZE_LEVEL)
+    assert label.isHidden()  # the message has the place for a moment
+    window.statusBar().clearMessage()
+    assert not label.isHidden()

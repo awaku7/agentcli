@@ -44,6 +44,35 @@ class RedirectToLog:
         return
 
 
+class UsageLabel(QtWidgets.QLabel):
+    """Token counts: the full text where it fits, otherwise the narrow one."""
+
+    def __init__(self) -> None:
+        super().__init__("")
+        self.setObjectName("usageLabel")
+        # Long text must not force the window wider.
+        self.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Fixed)
+        self._full = self._narrow = ""
+
+    def set_usage(self, full: str, narrow: str) -> None:
+        self._full, self._narrow = full, narrow
+        self.setToolTip(full)
+        self._choose_text()
+
+    def _choose_text(self) -> None:
+        fits = self.fontMetrics().horizontalAdvance(self._full) <= self.width()
+        self.setText(self._full if fits else self._narrow)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._choose_text()
+
+    def changeEvent(self, event) -> None:
+        super().changeEvent(event)
+        if event.type() == QtCore.QEvent.FontChange:
+            self._choose_text()
+
+
 class DropInput(QtWidgets.QPlainTextEdit):
     sig_files_dropped = QtCore.Signal(list)
 

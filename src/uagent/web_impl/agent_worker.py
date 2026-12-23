@@ -23,6 +23,7 @@ from ..util_cmd_session import bind_room_session_runtime
 from ..providers import util_providers as providers
 from .. import uagent_llm as llm_util
 from ..runtime.logging_setup import log_event
+from ..runtime.usage_report import bind_usage_report
 from ..runtime.execution import lifecycle_execution
 from ..runtime.turn_context_runtime import (
     call_with_resolved_turn_context,
@@ -350,21 +351,24 @@ def run_agent_worker(
     llm_util._bind_auto_unload_state(room)
 
     def _run_web_turn(fn, *args, **kwargs):
-        if turn_context is not None:
-            return call_with_turn_context(
-                turn_context, fn, *args, identity_context=identity_context, **kwargs
+        with bind_usage_report(room.usage_report()):
+            if turn_context is not None:
+                return call_with_turn_context(
+                    turn_context, fn, *args, identity_context=identity_context, **kwargs
+                )
+            # Legacy direct worker calls use the selected resolver; non-local modes
+            # fail closed because no authenticated connection was supplied.
+            return call_with_resolved_turn_context(
+                fn,
+                *args,
+                entry_point="web",
+                room_id=str(getattr(room, "room_id", "") or ""),
+                project_path=str(getattr(room, "base_dir", "") or os.getcwd()),
+                session_id=str(
+                    room.session_id or getattr(core, "session_id", "") or ""
+                ),
+                **kwargs,
             )
-        # Legacy direct worker calls use the selected resolver; non-local modes
-        # fail closed because no authenticated connection was supplied.
-        return call_with_resolved_turn_context(
-            fn,
-            *args,
-            entry_point="web",
-            room_id=str(getattr(room, "room_id", "") or ""),
-            project_path=str(getattr(room, "base_dir", "") or os.getcwd()),
-            session_id=str(room.session_id or getattr(core, "session_id", "") or ""),
-            **kwargs,
-        )
 
     # Construct the trusted execution profile before taking worker locks so a
     # context/import failure cannot strand a room reservation.

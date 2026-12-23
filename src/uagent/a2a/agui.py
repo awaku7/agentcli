@@ -80,6 +80,7 @@ from typing import Any
 from uuid import uuid4
 
 from ..runtime.display_channel import DisplayChannel, StreamDelta
+from ..runtime.token_ledger import TokenUsage
 from ..runtime.tool_result_display import bound_display_text
 from ..utils.secret_mask import mask_args
 from .agui_attachments import MAX_ATTACHMENTS, MAX_TOTAL_BYTES, is_valid_media_type
@@ -289,6 +290,7 @@ class AguiRun:
             # and final images while an image tool runs.
             run_scope.on_image_event = self.emit_image_progress
         self.buffer = AguiEventBuffer()
+        self._context_usage: dict[str, Any] | None = None
         self.pending_ask: dict[str, Any] | None = None
         self._pending_queue: Any = None
         # PreToolUse hooks declared by the client for this run: a
@@ -442,6 +444,25 @@ class AguiRun:
             }
         )
 
+    def on_token_usage(self, usage: TokenUsage) -> None:
+        """Publish the token counts after each model call.
+
+        ``context`` is how full the model's window is; ``usage`` is what
+        the run used so far. Not affected by ``UAGENT_SHOW_USAGE``, which
+        is about what UAG itself displays.
+        """
+        counts = usage.to_dict()
+        if not counts:
+            return
+        self._context_usage = counts.get("context")
+        self._emit(
+            {
+                "type": "CUSTOM",
+                "name": "token_usage",
+                "value": {"kind": "token_usage", **counts},
+            }
+        )
+
     def emit_run_finished(self, *, outcome: str, result: str = "") -> None:
         self.close_open_message()
         event: dict[str, Any] = {
@@ -458,6 +479,9 @@ class AguiRun:
         scope = self.run_scope
         if scope is not None and getattr(scope, "usage_totals", None):
             event["usage"] = dict(scope.usage_totals)
+        # How full the model's window was after the last model call.
+        if self._context_usage:
+            event["context"] = dict(self._context_usage)
         # The validated structured output, when the run declared an
         # output schema and its final answer matched it.
         if scope is not None:
