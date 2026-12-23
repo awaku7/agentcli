@@ -19,7 +19,8 @@ from PySide6 import QtCore, QtGui, QtMultimedia, QtWidgets
 
 from ..i18n import _
 from .. import core
-from ..utils.paths import get_history_file_path, get_state_dir
+from ..utils.input_history import append_input_history, load_input_history
+from ..utils.paths import get_state_dir
 from ..util_tools import (
     apply_reasoning_arg,
     apply_verbosity_arg,
@@ -51,6 +52,7 @@ from .icons import (
     _make_send_icon,
     _make_stop_icon,
 )
+from .output_scroll import ScrollFollower
 from .widgets import DropInput, DropOutput, DropThumbs, _gui_norm_path
 from .worker import ScheckWorker
 
@@ -190,7 +192,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self._inception_diffusion_anchor = None
             return
         try:
-            cursor = self._output.textCursor()
+            cursor = QtGui.QTextCursor(self._output.document())
             anchor = getattr(self, "_inception_diffusion_anchor", None)
             if anchor is None:
                 cursor.movePosition(QtGui.QTextCursor.End)
@@ -199,17 +201,33 @@ class MainWindow(QtWidgets.QMainWindow):
             cursor.movePosition(QtGui.QTextCursor.End, QtGui.QTextCursor.KeepAnchor)
             cursor.insertText(str(text))
             self._inception_diffusion_anchor = cursor.position()
-            self._output.setTextCursor(cursor)
-            self._output.ensureCursorVisible()
         except Exception:
             pass
+
+    def _output_end_cursor(self) -> QtGui.QTextCursor:
+        """Return a cursor for appending that leaves view and selection alone."""
+        cursor = QtGui.QTextCursor(self._output.document())
+        cursor.movePosition(QtGui.QTextCursor.End)
+        return cursor
+
+    def _on_output_scrolled(self, value: int) -> None:
+        self._scroll_follower.on_value_changed(
+            value, self._output.verticalScrollBar().maximum()
+        )
+
+    def _on_output_range_changed(self, _minimum: int, maximum: int) -> None:
+        if self._scroll_follower.following:
+            self._output.verticalScrollBar().setValue(maximum)
+
+    def _scroll_output_to_end(self) -> None:
+        self._scroll_follower.following = True
+        bar = self._output.verticalScrollBar()
+        bar.setValue(bar.maximum())
 
     def _append_ansi_text(self, text: str) -> None:
         """Append ANSI-colored text without using HTML. SGR underline is ignored."""
         text = text or ""
-        cursor = self._output.textCursor()
-        cursor.movePosition(QtGui.QTextCursor.End)
-        self._output.setTextCursor(cursor)
+        cursor = self._output_end_cursor()
 
         state: dict[str, Any] = {"fg": None, "bg": None, "bold": False, "italic": False}
 
@@ -314,8 +332,6 @@ class MainWindow(QtWidgets.QMainWindow):
 
         if not self._ansi_re.search(text):
             _insert_plain_semantic(text)
-            self._output.setTextCursor(cursor)
-            self._output.ensureCursorVisible()
             return
 
         pos = 0
@@ -339,8 +355,6 @@ class MainWindow(QtWidgets.QMainWindow):
         tail = text[pos:]
         if tail:
             cursor.insertText(tail, _format())
-        self._output.setTextCursor(cursor)
-        self._output.ensureCursorVisible()
 
     def _set_welcome_text(self) -> None:
         try:
@@ -371,9 +385,7 @@ class MainWindow(QtWidgets.QMainWindow):
             + "</div><br>"
         )
         try:
-            self._output.moveCursor(QtGui.QTextCursor.End)
-            self._output.insertHtml(html)
-            self._output.ensureCursorVisible()
+            self._output_end_cursor().insertHtml(html)
         except Exception:
             pass
 
@@ -543,6 +555,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self._output.setOpenExternalLinks(False)
         self._output.setOpenLinks(False)
         self._output.anchorClicked.connect(self._handle_output_anchor)
+        self._scroll_follower = ScrollFollower()
+        _bar = self._output.verticalScrollBar()
+        _bar.valueChanged.connect(self._on_output_scrolled)
+        _bar.rangeChanged.connect(self._on_output_range_changed)
         # Use a modern monospace font with fallback chain
         try:
             _fd = QtGui.QFontDatabase()
@@ -815,9 +831,6 @@ class MainWindow(QtWidgets.QMainWindow):
             QtGui.QShortcut(QtGui.QKeySequence("Ctrl+R"), self).activated.connect(
                 lambda: self._set_reasoning("auto")
             )
-            QtGui.QShortcut(QtGui.QKeySequence("Ctrl+V"), self).activated.connect(
-                lambda: self._set_verbosity("2")
-            )
         except Exception:
             pass
 
@@ -1011,8 +1024,6 @@ class MainWindow(QtWidgets.QMainWindow):
                     s = self._ansi_re.sub("", line).strip()
                     if s.startswith("[STATE]"):
                         continue
-                    if "multiline" in (s or "").lower():
-                        continue
                     # Strip mid-line [STATE] injections that can appear when
                     # status updates race with streaming assistant text.
                     plain = self._ansi_re.sub("", line)
@@ -1031,11 +1042,7 @@ class MainWindow(QtWidgets.QMainWindow):
                     try:
                         self._append_ansi_text(display_text)
                     except Exception:
-                        cursor = self._output.textCursor()
-                        cursor.movePosition(QtGui.QTextCursor.End)
-                        self._output.setTextCursor(cursor)
-                        self._output.insertPlainText(display_text)
-                        self._output.ensureCursorVisible()
+                        self._output_end_cursor().insertText(display_text)
 
             # The GUI must not use the redirected [STATE] log as its source of
             # truth. In GUI mode status lines can be coalesced with streamed
@@ -1353,10 +1360,9 @@ class MainWindow(QtWidgets.QMainWindow):
                     f'<a href="{html.escape(download_href, quote=True)}" style="color:#2563eb; text-decoration:underline;">Download</a>'
                     "</div>"
                 )
-                self._output.moveCursor(QtGui.QTextCursor.End)
-                self._output.insertHtml(html_block)
-                self._output.insertHtml("<br/>")
-                self._output.ensureCursorVisible()
+                cursor = self._output_end_cursor()
+                cursor.insertHtml(html_block)
+                cursor.insertHtml("<br/>")
             except Exception:
                 self._known_image_preview_paths.discard(key)
 
@@ -1490,10 +1496,9 @@ class MainWindow(QtWidgets.QMainWindow):
                     "</div>"
                     "</div>"
                 )
-                self._output.moveCursor(QtGui.QTextCursor.End)
-                self._output.insertHtml(html_block)
-                self._output.insertHtml("<br/>")
-                self._output.ensureCursorVisible()
+                cursor = self._output_end_cursor()
+                cursor.insertHtml(html_block)
+                cursor.insertHtml("<br/>")
             except Exception:
                 self._known_file_paths.discard(key)
 
@@ -1817,8 +1822,12 @@ class MainWindow(QtWidgets.QMainWindow):
             text = self._input.toPlainText()
             self._input.clear()
 
-        if not text.strip() and not self._attached_images and not self._attached_files:
+        if not text.strip() and (
+            active or not (self._attached_images or self._attached_files)
+        ):
             return
+
+        self._scroll_output_to_end()
 
         sent_images = list(self._attached_images)
         sent_files = list(self._attached_files)
@@ -1835,7 +1844,9 @@ class MainWindow(QtWidgets.QMainWindow):
             except Exception:
                 pass
 
+            # Attachments cannot go with an answer: keep them for the next message.
             q.put(text)
+            return
         else:
             try:
                 print(_("[USER] %(text)s") % {"text": text.strip()})
@@ -1865,7 +1876,10 @@ class MainWindow(QtWidgets.QMainWindow):
                     for path in sent_images:
                         self._append_image_preview(path, preview_prefix)
             self._history.append(HistoryEntry(text, sent_images, sent_files))
-            self._save_history_to_file()
+            try:
+                append_input_history(text)
+            except Exception:
+                pass
 
         self._attached_images.clear()
         self._attached_files.clear()
@@ -1919,38 +1933,16 @@ class MainWindow(QtWidgets.QMainWindow):
             return
 
     def _on_history_bootstrap(self, entries: list[str]) -> None:
-        for entry in entries:
-            if entry not in self._history:
-                self._history.append(HistoryEntry(entry, [], []))
+        known = {entry.text for entry in self._history}
+        for text in entries:
+            if text not in known:
+                known.add(text)
+                self._history.append(HistoryEntry(text, [], []))
 
     def _load_history_from_file(self) -> None:
-        try:
-            p = get_history_file_path()
-            if p.exists():
-                for line in p.read_text(
-                    encoding="utf-8", errors="replace"
-                ).splitlines():
-                    line = line.strip()
-                    if line.startswith("+") and len(line) > 1:
-                        entry = line[1:]
-                        if entry and entry not in self._history:
-                            self._history.append(HistoryEntry(entry, [], []))
-        except Exception:
-            pass
-
-    def _save_history_to_file(self) -> None:
-        try:
-            p = get_history_file_path()
-            p.parent.mkdir(parents=True, exist_ok=True)
-            seen = set()
-            with open(p, "w", encoding="utf-8") as f:
-                for e in self._history:
-                    t = e.text.strip()
-                    if t and t not in seen:
-                        seen.add(t)
-                        f.write(f"+{t}\n")
-        except Exception:
-            pass
+        # Repeated prompts are listed once, where they were last used.
+        latest = dict.fromkeys(reversed(load_input_history()))
+        self._history.extend(HistoryEntry(text, [], []) for text in reversed(latest))
 
     def _restore_history(self):
         self._thumbs.clear()
