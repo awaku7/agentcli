@@ -6,7 +6,6 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from ..runtime.session_command_service import SessionCommandService
 from ..tools.pdf_export_html import format_time, split_content
 
 LIST_LIMIT = 200
@@ -35,10 +34,8 @@ def list_session_items(
     rows = store.list_sessions(limit=None if query else LIST_LIMIT, workdir=workdir)
     if query:
         needle = query.casefold()
-        found = {
-            result.row["session_id"]
-            for result in SessionCommandService(store).search(query, limit=LIST_LIMIT)
-        }
+        # Every match, because the folder filter below must come before any limit.
+        found = {row["session_id"] for row in store.search_sessions(query)}
         rows = [
             row
             for row in rows

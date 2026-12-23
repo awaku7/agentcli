@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from uagent.runtime.session_store import SessionStore
+from uagent.scheckgui_impl import session_data
 from uagent.scheckgui_impl.line_style import LineStyler
 from uagent.scheckgui_impl.session_data import (
     list_commands,
@@ -51,6 +52,18 @@ def test_search_finds_text_beyond_the_title(store, tmp_path) -> None:
     scoped = list_session_items(store, query="zebra", workdir=str(tmp_path / "here"))
     assert [item.session_id for item in scoped] == [here]
     assert list_session_items(store, query="giraffe") == []
+
+
+def test_matches_in_other_folders_do_not_crowd_out_this_one(
+    store, tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(session_data, "LIST_LIMIT", 2)
+    here = _session(store, tmp_path / "here", "question", "the zebra answer")
+    for _ in range(5):
+        _session(store, tmp_path / "other", "question", "another zebra")
+
+    scoped = list_session_items(store, query="zebra", workdir=str(tmp_path / "here"))
+    assert [item.session_id for item in scoped] == [here]
 
 
 def test_recent_conversation_keeps_order_and_skips_other_roles(store, tmp_path) -> None:
