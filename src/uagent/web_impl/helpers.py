@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from ..utils.paths import get_history_file_path
+from ..utils.input_history import append_input_history, load_input_history
 
 # Same cap as util_image.image_file_to_data_url: an attachment's bytes
 # ride in the message payload itself, so they stay bounded.
@@ -35,38 +35,14 @@ def _strip_state_markers(text: str) -> str:
 
 def _load_input_history() -> list[str]:
     """Load input history from shared CLI history file."""
-    try:
-        p = get_history_file_path()
-        if p.exists():
-            result = []
-            for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
-                line = line.strip()
-                if line.startswith("+") and len(line) > 1:
-                    result.append(line[1:])
-            return result
-    except Exception:
-        pass
-    return []
+    return load_input_history()
 
 
 def _save_input_history(text: str) -> None:
     """Append to the shared CLI history file."""
     try:
-        t = text.replace("\r", "").strip()
-        if not t:
-            return
-        p = get_history_file_path()
-        p.parent.mkdir(parents=True, exist_ok=True)
-        # Read existing entries to avoid duplicates
-        existing = set()
-        if p.exists():
-            for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
-                line = line.strip()
-                if line.startswith("+") and len(line) > 1:
-                    existing.add(line[1:])
-        if t not in existing:
-            with open(p, "a", encoding="utf-8") as f:
-                f.write(f"+{t}\n")
+        if text.replace("\r", "").strip() not in load_input_history():
+            append_input_history(text)
     except Exception:
         pass
 

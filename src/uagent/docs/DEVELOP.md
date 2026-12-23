@@ -273,6 +273,8 @@ Notes:
 
 - In this document, **uagent** refers to the Python package / codebase, while **uag** refers to the user-facing CLI project name.
 - Startup behavior is shared across entry points unless noted otherwise.
+- The CLI, GUI and Web UI share one input history file in prompt_toolkit's `FileHistory` format. The GUI and Web UI use `utils/input_history.py`, which keeps multi-line entries whole.
+- The GUI output pane follows new text only while the reader is at the bottom (`scheckgui_impl/output_scroll.py`). `tests/test_gui_mainwindow.py` runs with real Qt in the macOS CI job.
 - Plugin system: see [DEVELOP_PLUGIN.md](DEVELOP_PLUGIN.md) for full documentation.
 
 ______________________________________________________________________

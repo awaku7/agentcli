@@ -25,7 +25,7 @@ from ..welcome import get_welcome_message
 from . import state
 from .config import GuiConfig, _load_font_size_config
 from .mainwindow import MainWindow
-from .theme import _GUI_STYLESHEET, _is_high_contrast
+from .theme import _GUI_STYLESHEET, should_use_stylesheet
 from .widgets import RedirectToLog
 
 
@@ -295,9 +295,9 @@ def main():
     except Exception:
         pass
 
-    # ---- Stylesheet (skip in high contrast mode to respect system palette) ----
+    # ---- Stylesheet (light only: dark and high contrast keep the system palette) ----
     try:
-        if not _is_high_contrast():
+        if should_use_stylesheet():
             app.setStyleSheet(_GUI_STYLESHEET)
     except Exception:
         pass

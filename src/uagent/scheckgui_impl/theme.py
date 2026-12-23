@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 
-from PySide6 import QtGui, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 
 def _is_high_contrast() -> bool:
@@ -37,22 +37,29 @@ def _is_high_contrast() -> bool:
         except Exception:
             pass
 
-    # Cross-platform fallback: check palette contrast
+    # Qt 6.10+ reports the preference on every platform. Palette contrast is no
+    # substitute: ordinary black on near-white is as strong as a contrast theme.
     try:
-        palette = QtWidgets.QApplication.palette()
-        win = palette.color(QtGui.QPalette.Window)
-        win_text = palette.color(QtGui.QPalette.WindowText)
-
-        def _lum(c):
-            return 0.299 * c.red() + 0.587 * c.green() + 0.114 * c.blue()
-
-        diff = abs(_lum(win) - _lum(win_text))
-        # Normal themes ~50-120, high contrast >200 (pure black/white = 255)
-        return diff > 200
+        # Keep style_hints referenced: dropping its wrapper also invalidates the
+        # accessibility object it owns.
+        style_hints = QtGui.QGuiApplication.styleHints()
+        preference = style_hints.accessibility().contrastPreference()
+        return preference == QtCore.Qt.ContrastPreference.HighContrast
     except Exception:
-        pass
+        return False
 
-    return False
+
+def _is_dark_palette() -> bool:
+    """Tell whether the system palette puts light text on a dark window."""
+    palette = QtWidgets.QApplication.palette()
+    window = palette.color(QtGui.QPalette.Window)
+    text = palette.color(QtGui.QPalette.WindowText)
+    return window.lightness() < text.lightness()
+
+
+def should_use_stylesheet() -> bool:
+    """The stylesheet is light only, so dark and high-contrast systems keep theirs."""
+    return not _is_high_contrast() and not _is_dark_palette()
 
 
 _GUI_STYLESHEET = """
