@@ -142,8 +142,8 @@ class Style:
         mark = ""
         if status is not None:
             mark = (
-                f'<span style="color: {self.colors[status]}; font-size: x-small;">'
-                "\u25cf</span> "
+                f'<span style="color: {self.colors[status]}; font-size: x-large;">'
+                "\u2022</span> "
             )
         html = (
             f'<a href="uag-fold:{block_id}" style="text-decoration: none;'

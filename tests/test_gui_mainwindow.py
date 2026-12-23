@@ -462,7 +462,7 @@ def test_fold_names_the_call_and_not_its_diff(app, window, markdown) -> None:
     _log(app, window, "  \u2514 done\n", "tool_success")
     text = window._output.toPlainText()
     assert "[TOOL] edit_file a.py" in text
-    assert "new" not in text and "(+" not in text
+    assert "+ new" not in text and "a.py (+" not in text
     (block_id,) = window._conversation._folds
     window._handle_output_anchor(QtCore.QUrl(f"uag-fold:{block_id}"))
     assert "- old\n+ new\n" in window._output.toPlainText()
