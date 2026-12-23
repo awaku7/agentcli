@@ -309,7 +309,7 @@ def test_linux_mxc_runs_everyday_commands(tmp_path):
             ((sys.executable, "-m", "venv", "env"), "."),
             (("env/bin/python", "-m", "pip", "install", "-q", "idna"), "."),
             (("env/bin/python", "-c", "import idna; print(idna.__version__)"), "."),
-            (("curl", "-sSfI", "https://example.com"), "."),
+            (("curl", "-sSfI", "https://pypi.org/simple/pip/"), "."),
             (("tar", "-czf", "hello.tgz", "hello"), "."),
             (("tar", "-tzf", "hello.tgz"), "."),
         ):
