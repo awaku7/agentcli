@@ -2161,24 +2161,28 @@ msgid "Select output files to generate in the current directory"
 msgstr "Selectați fișierele de ieșire pentru a le genera în directorul curent"
 
 #: src/uagent/setup_cli.py:729
-msgid "  1. .env only"
-msgstr "1. numai .env"
+msgid "  1. .env.sec only"
+msgstr "  1. Doar .env.sec"
 
 #: src/uagent/setup_cli.py:730
-msgid "  2. .env + env.sh"
-msgstr "  2. .env + env.sh"
+msgid "  2. .env.sec + env.sh"
+msgstr "  2. .env.sec + env.sh"
 
 #: src/uagent/setup_cli.py:731
-msgid "  3. .env + env.ps1"
-msgstr "  3. .env + env.ps1"
+msgid "  3. .env.sec + env.ps1"
+msgstr "  3. .env.sec + env.ps1"
 
 #: src/uagent/setup_cli.py:732
-msgid "  4. .env + env.bat"
-msgstr "  4. .env + env.bat"
+msgid "  4. .env.sec + env.bat"
+msgstr "  4. .env.sec + env.bat"
 
 #: src/uagent/setup_cli.py:733
-msgid "  5. .env + all (sh/ps1/bat)"
-msgstr "  5. .env + all (sh/ps1/bat)"
+msgid "  5. .env.sec + all (sh/ps1/bat)"
+msgstr "  5. .env.sec + toate (sh/ps1/bat)"
+
+#: src/uagent/setup_cli.py
+msgid "Note: env.sh, env.ps1, and env.bat store API keys as plain text."
+msgstr "Notă: env.sh, env.ps1 și env.bat conțin cheile API ca text simplu."
 
 #: src/uagent/setup_cli.py:735
 msgid "  b. back"
@@ -2406,14 +2410,10 @@ msgstr "Setări opționale pentru imagine / încorporare / audio"
 msgid "Optional specialized sub-agent settings"
 msgstr "Setări opționale pentru sub-agent specializat"
 
-#: src/uagent/setup_cli.py:1561
-msgid "Encrypt the generated .env file?"
-msgstr "Criptați fișierul .env generat?"
-
 #: src/uagent/setup_cli.py:1567
 #, python-format
-msgid "Encrypted file will be written as %(path)s"
-msgstr "Fișierul criptat va fi scris ca %(path)s"
+msgid "Encryption failed. No settings were saved: %(error)s"
+msgstr "Criptarea a eșuat. Nu s-a salvat nicio setare: %(error)s"
 
 #: src/uagent/setup_cli.py:1640
 msgid "Select provider"

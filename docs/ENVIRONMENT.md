@@ -257,7 +257,7 @@ python -m uagent.setup_cli
 
 ### Automatic Setup
 
-If required environment variables (such as provider settings) are missing when you start `uag`, the system will **automatically launch the setup wizard**. Once completed, your settings will be saved to `.env`, and the agent will be ready to use.
+If required environment variables (such as provider settings) are missing when you start `uag`, the system will **automatically launch the setup wizard**. Once completed, your settings are encrypted and saved to `.env.sec`, and the agent will be ready to use.
 
 ______________________________________________________________________
 

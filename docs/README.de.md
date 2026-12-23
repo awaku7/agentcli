@@ -47,7 +47,7 @@ Ist noch kein Anbieter eingerichtet, startet `uag` einen Einrichtungsassistenten
 | Befehl | Öffnet |
 | :--- | :--- |
 | `uag setup` | Ein Einrichtungsfenster. Es speichert Ihre Einstellungen standardmäßig in der verschlüsselten Datei `.env.sec`. |
-| `uag setup --cli` | Der Terminal-Assistent, den `uag` beim ersten Start öffnet. Ohne Verschlüsselung speichert er API-Schlüssel als Klartext in `.env`. |
+| `uag setup --cli` | Der Terminal-Assistent, den `uag` beim ersten Start öffnet. Auch er speichert die Einstellungen verschlüsselt in `.env.sec`. |
 
 Stellen Sie dann eine Aufgabe:
 

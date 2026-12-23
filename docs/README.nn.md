@@ -47,7 +47,7 @@ Dersom ingen leverandør er konfigurert enno, startar `uag` ein oppsettsvegvisar
 | Kommando | Opnar |
 | :--- | :--- |
 | `uag setup` | Eit oppsettsvindauge. Som standard blir innstillingane lagra i den krypterte fila `.env.sec`. |
-| `uag setup --cli` | Vegvisaren i terminalen, som `uag` opnar ved første oppstart. Dersom du ikkje vel kryptering, blir API-nøklar lagra som klartekst i `.env`. |
+| `uag setup --cli` | Vegvisaren i terminalen, som `uag` opnar ved første oppstart. Han lagrar også innstillingane krypterte i `.env.sec`. |
 
 Be deretter om noko:
 

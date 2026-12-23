@@ -73,13 +73,13 @@ setup in your working folder, because the settings are saved there:
 
 | Command | What you get |
 | :--- | :--- |
-| `uag setup` | A setup window with the required settings. It encrypts them in `.env.sec` by default. Its text is currently in Japanese only. |
+| `uag setup` | A setup window with the required settings. Its text is currently in Japanese only. |
 | `uag setup --cli` | A longer wizard in the terminal. This is also what `uag` starts when no provider is configured. |
 
-**The terminal wizard does not encrypt by default.** Near the end it asks
-`Encrypt the generated .env file?`. Choose **Yes** to save to `.env.sec`;
-otherwise your API key is stored as plain text in `.env`. Do not commit or share
-that file.
+Both save to `.env.sec`, which is encrypted. If a plain `.env` file is already in
+the folder, setup reads its settings, asks before replacing it, and then removes
+it. The terminal wizard can also create `env.sh`, `env.ps1`, or `env.bat`; these
+contain your API key as plain text, so do not commit or share them.
 
 You can also skip setup and pass the settings as environment variables. `uag`
 saves the `UAGENT_*` variables it finds at startup to an encrypted `.env.sec` in

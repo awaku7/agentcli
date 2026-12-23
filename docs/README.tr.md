@@ -47,7 +47,7 @@ Henüz bir sağlayıcı yapılandırılmadıysa `uag` bir kurulum sihirbazı aç
 | Komut | Açtığı ekran |
 | :--- | :--- |
 | `uag setup` | Bir kurulum penceresi. Ayarlarınızı varsayılan olarak şifreli `.env.sec` dosyasına kaydeder. |
-| `uag setup --cli` | `uag` ilk çalıştığında açılan terminal sihirbazı. Şifrelemeyi seçmezseniz API anahtarlarını `.env` içinde düz metin olarak saklar. |
+| `uag setup --cli` | `uag` ilk çalıştığında açılan terminal sihirbazı. Ayarları bu da şifreli olarak `.env.sec` dosyasına kaydeder. |
 
 Ardından bir istekte bulunun:
 

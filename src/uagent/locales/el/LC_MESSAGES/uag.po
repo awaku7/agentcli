@@ -2178,24 +2178,28 @@ msgid "Select output files to generate in the current directory"
 msgstr "Επιλέξτε αρχεία εξόδου για δημιουργία στον τρέχοντα κατάλογο"
 
 #: src/uagent/setup_cli.py:729
-msgid "  1. .env only"
-msgstr "1. .env μόνο"
+msgid "  1. .env.sec only"
+msgstr "  1. μόνο .env.sec"
 
 #: src/uagent/setup_cli.py:730
-msgid "  2. .env + env.sh"
-msgstr "  2. .env + env.sh"
+msgid "  2. .env.sec + env.sh"
+msgstr "  2. .env.sec + env.sh"
 
 #: src/uagent/setup_cli.py:731
-msgid "  3. .env + env.ps1"
-msgstr "  3. .env + env.ps1"
+msgid "  3. .env.sec + env.ps1"
+msgstr "  3. .env.sec + env.ps1"
 
 #: src/uagent/setup_cli.py:732
-msgid "  4. .env + env.bat"
-msgstr "  4. .env + env.bat"
+msgid "  4. .env.sec + env.bat"
+msgstr "  4. .env.sec + env.bat"
 
 #: src/uagent/setup_cli.py:733
-msgid "  5. .env + all (sh/ps1/bat)"
-msgstr "5. .env + όλα (sh/ps1/bat)"
+msgid "  5. .env.sec + all (sh/ps1/bat)"
+msgstr "  5. .env.sec + όλα (sh/ps1/bat)"
+
+#: src/uagent/setup_cli.py
+msgid "Note: env.sh, env.ps1, and env.bat store API keys as plain text."
+msgstr "Σημείωση: τα env.sh, env.ps1 και env.bat αποθηκεύουν τα κλειδιά API ως απλό κείμενο."
 
 #: src/uagent/setup_cli.py:735
 msgid "  b. back"
@@ -2422,14 +2426,10 @@ msgstr "Προαιρετικές ρυθμίσεις εικόνας / ενσωμ�
 msgid "Optional specialized sub-agent settings"
 msgstr "Προαιρετικές εξειδικευμένες ρυθμίσεις υπο-πράκτορα"
 
-#: src/uagent/setup_cli.py:1561
-msgid "Encrypt the generated .env file?"
-msgstr "Κρυπτογράφηση του αρχείου .env που δημιουργήθηκε;"
-
 #: src/uagent/setup_cli.py:1567
 #, python-format
-msgid "Encrypted file will be written as %(path)s"
-msgstr "Το κρυπτογραφημένο αρχείο θα γραφτεί ως %(path)s"
+msgid "Encryption failed. No settings were saved: %(error)s"
+msgstr "Η κρυπτογράφηση απέτυχε. Δεν αποθηκεύτηκαν ρυθμίσεις: %(error)s"
 
 #: src/uagent/setup_cli.py:1640
 msgid "Select provider"

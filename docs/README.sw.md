@@ -47,7 +47,7 @@ Ikiwa hakuna mtoa huduma aliyesanidiwa bado, `uag` hufungua msaidizi wa usanidi.
 | Amri | Hufungua |
 | :--- | :--- |
 | `uag setup` | Dirisha la usanidi. Kwa chaguo-msingi, huhifadhi mipangilio kwenye faili iliyosimbwa `.env.sec`. |
-| `uag setup --cli` | Msaidizi wa terminal ambaye `uag` humfungua mara ya kwanza. Usipochagua usimbaji fiche, funguo za API huhifadhiwa kama maandishi wazi kwenye `.env`. |
+| `uag setup --cli` | Msaidizi wa terminal ambaye `uag` humfungua mara ya kwanza. Pia huhifadhi mipangilio ikiwa imesimbwa kwenye `.env.sec`. |
 
 Kisha omba jambo:
 

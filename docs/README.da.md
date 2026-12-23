@@ -47,7 +47,7 @@ Hvis der endnu ikke er konfigureret en udbyder, starter `uag` en opsætningsguid
 | Kommando | Åbner |
 | :--- | :--- |
 | `uag setup` | Et opsætningsvindue. Som standard gemmes indstillingerne i den krypterede fil `.env.sec`. |
-| `uag setup --cli` | Guiden i terminalen, som `uag` åbner ved første start. Hvis du ikke vælger kryptering, gemmes API-nøgler som klartekst i `.env`. |
+| `uag setup --cli` | Guiden i terminalen, som `uag` åbner ved første start. Den gemmer også indstillingerne krypteret i `.env.sec`. |
 
 Bed derefter om noget:
 
