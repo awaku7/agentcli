@@ -7,7 +7,7 @@ import sys
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from ..i18n import detect_lang
-from .fonts import text_font_families
+from .fonts import EMOJI_FONT, text_font_families
 
 
 def _is_high_contrast() -> bool:
@@ -63,6 +63,19 @@ def _is_dark_palette() -> bool:
 def should_use_stylesheet() -> bool:
     """The stylesheet is light only, so dark and high-contrast systems keep theirs."""
     return not _is_high_contrast() and not _is_dark_palette()
+
+
+def use_noto_emoji() -> None:
+    """Draw emoji with Noto Color Emoji when it is installed (Qt 6.9+).
+
+    Set apart from the text families: emoji fonts also contain digits, which must
+    keep coming from the text font.
+    """
+    try:
+        if QtGui.QFontDatabase.hasFamily(EMOJI_FONT):
+            QtGui.QFontDatabase.setApplicationEmojiFontFamilies([EMOJI_FONT])
+    except AttributeError:
+        pass
 
 
 def text_font(point_size: int) -> QtGui.QFont:

@@ -25,7 +25,7 @@ from ..welcome import get_welcome_message
 from . import state
 from .config import GuiConfig, _load_font_size_config
 from .mainwindow import MainWindow
-from .theme import _GUI_STYLESHEET, should_use_stylesheet, text_font
+from .theme import _GUI_STYLESHEET, should_use_stylesheet, text_font, use_noto_emoji
 from .widgets import RedirectToLog
 
 
@@ -276,6 +276,7 @@ def main():
 
     # ---- Modern font (base; _apply_font_size will fine-tune) ----
     try:
+        use_noto_emoji()
         _is_mac = sys.platform == "darwin"
         ui_sizes = state._UI_FONT_SIZES_MAC if _is_mac else state._UI_FONT_SIZES
         app.setFont(text_font(ui_sizes[state._FONT_SIZE_LEVEL]))

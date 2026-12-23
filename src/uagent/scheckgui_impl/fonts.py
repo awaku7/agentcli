@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import sys
 
+EMOJI_FONT = "Noto Color Emoji"
+
 # Han characters are drawn differently per language, so the matching variant
 # comes first; the region suffixes are those of the Google and CJK releases.
 _HAN_VARIANTS = {"ko": "KR", "zh_CN": "SC", "zh_TW": "TC"}

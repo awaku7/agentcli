@@ -320,3 +320,19 @@ def test_prose_uses_the_text_font_and_logs_do_not(app, window) -> None:
         cursor = window._output.document().find(text)
         families = cursor.charFormat().fontFamilies()
         assert (list(families) == theme.text_font(10).families()) is prose
+
+
+def test_emoji_font_is_set_only_when_installed(app, monkeypatch) -> None:
+    database = QtGui.QFontDatabase
+    original = database.applicationEmojiFontFamilies()
+    try:
+        monkeypatch.setattr(theme, "EMOJI_FONT", "No Such Emoji Font")
+        theme.use_noto_emoji()
+        assert database.applicationEmojiFontFamilies() == original
+
+        installed = database.families()[0]
+        monkeypatch.setattr(theme, "EMOJI_FONT", installed)
+        theme.use_noto_emoji()
+        assert database.applicationEmojiFontFamilies() == [installed]
+    finally:
+        database.setApplicationEmojiFontFamilies(original)
