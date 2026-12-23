@@ -9,7 +9,7 @@ ______________________________________________________________________
 | コマンド | Python モジュール | インターフェース |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI (stdin ループ) |
-| `uagg` | `python -m uagent.gui` | GUI (tkinter) |
+| `uagg` | `python -m uagent.gui` | GUI (PySide6) |
 | `uagw` | `python -m uagent.web` | Web サーバー (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | A2A HTTP サーバー |
 

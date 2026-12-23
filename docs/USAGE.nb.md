@@ -9,7 +9,7 @@ ______________________________________________________________________
 | Kommando | Python-modul | Grensesnitt |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI (stdin-løkke) |
-| `uagg` | `python -m uagent.gui` | GUI (tkinter) |
+| `uagg` | `python -m uagent.gui` | GUI (PySide6) |
 | `uagw` | `python -m uagent.web` | Webserver (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | A2A HTTP-server |
 

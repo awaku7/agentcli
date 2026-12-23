@@ -11,200 +11,195 @@
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/awaku7/agentcli?style=flat-square" alt="License"></a>
   <a href="https://pepy.tech/projects/uag"><img src="https://static.pepy.tech/personalized-badge/uag?period=total&units=INTERNATIONAL_SYSTEM&left_color=grey&right_color=green&left_text=downloads" alt="Downloads"></a>
 </p>
-<p align="center"><a href="../README.md">English</a> · <a href="README.translations.md">Ngôn ngữ khác</a></p>
+
+<p align="center">
+  <a href="#bắt-đầu-nhanh">Bắt đầu nhanh</a> ·
+  <a href="#giao-diện">Giao diện</a> ·
+  <a href="#an-toàn-và-dữ-liệu-của-bạn">An toàn</a> ·
+  <a href="#uag-làm-được-gì">Tính năng</a> ·
+  <a href="#tài-liệu">Tài liệu</a> ·
+  <a href="../README.md">English</a> ·
+  <a href="README.translations.md">Ngôn ngữ khác</a>
+</p>
 
 ---
 
-**UAG là môi trường chạy tác nhân AI mã nguồn mở, ưu tiên hoạt động cục bộ.** UAG kết nối mô hình ngôn ngữ do bạn chọn với những công cụ và hệ thống bạn sử dụng. Bạn có thể làm việc với mã nguồn, tệp, trình duyệt, dịch vụ và thiết bị thông qua một giao diện nhất quán mà không bị ràng buộc vào một nhà cung cấp mô hình.
+**UAG là tác nhân AI mã nguồn mở chạy trên máy của chính bạn.** Bạn chọn mô hình ngôn ngữ; UAG cung cấp cho nó công cụ để làm việc với tệp, mã nguồn, trình duyệt, dịch vụ đã kết nối và thiết bị. Bạn có thể đổi mô hình mà không phải đổi công cụ hay cách làm việc.
 
-| **Chọn mô hình** | **Kết nối công cụ thực tế** | **Giữ quyền kiểm soát** |
-| :--- | :--- | :--- |
-| Mô hình đám mây và cục bộ như OpenAI, Claude, Gemini, Grok, Bedrock và Ollama | Tệp, mã nguồn, web, MCP, Agent Skills, plugin, dịch vụ đám mây và IoT | Thực thi cục bộ, xác nhận của con người, lưu thông tin xác thực và chính sách có thể cấu hình |
+- **Mô hình tùy chọn.** Hơn 30 nhà cung cấp, từ OpenAI, Claude và Gemini đến các mô hình cục bộ qua Ollama, llama.cpp hoặc LM Studio.
+- **Công cụ thực tế.** Hơn 200 công cụ có sẵn, cùng với máy chủ MCP, Agent Skills và plugin.
+- **Một tác nhân, nhiều giao diện.** Terminal, ứng dụng máy tính, trình duyệt hoặc một tác nhân khác.
 
-> UAG là **lớp thực thi tác nhân, không phải nhà cung cấp mô hình**. Việc gọi mô hình và dịch vụ bên ngoài phụ thuộc vào cấu hình. Ưu tiên cục bộ không có nghĩa là hoàn toàn ngoại tuyến hoặc mọi công cụ đều được cách ly theo mặc định.
+UAG không kèm theo mô hình. Bạn cần khóa API của một nhà cung cấp đám mây, hoặc một mô hình chạy cục bộ.
 
 ## Bắt đầu nhanh
 <!-- README-SYNC:quick-start -->
 
-Cần **Python 3.11 trở lên**. Cài UAG từ [PyPI](https://pypi.org/project/uag/) và khởi động CLI tương tác:
+Bạn cần **Python 3.11 trở lên**. Cài UAG từ [PyPI](https://pypi.org/project/uag/) rồi khởi động trong thư mục bạn muốn làm việc:
 
-~~~bash
+```bash
 python -m pip install --upgrade uag
 uag
-~~~
+```
 
-Ở lần khởi động đầu tiên, trình hướng dẫn giúp chọn nhà cung cấp mô hình và cấu hình thông tin xác thực. Bạn cũng có thể dùng biến môi trường hoặc kho thông tin xác thực. Để cài đặt trước nhiều phụ thuộc của mô hình và công cụ:
+Nếu chưa cấu hình nhà cung cấp, `uag` sẽ mở trình hướng dẫn thiết lập. Để tự mở phần thiết lập:
 
-~~~bash
+| Lệnh | Mở ra |
+| :--- | :--- |
+| `uag setup` | Cửa sổ thiết lập. Theo mặc định, cài đặt được lưu vào tệp mã hóa `.env.sec`. |
+| `uag setup --cli` | Cùng phần thiết lập đó trong terminal. |
+
+Sau đó hãy yêu cầu một việc:
+
+```text
+> Kho Git này có gì thay đổi? Tóm tắt các rủi ro.
+> Tìm hướng dẫn di chuyển của thư viện này và liệt kê các bước ảnh hưởng đến chúng ta.
+> Đọc các tệp trong thư mục này và viết báo cáo dài một trang.
+```
+
+Gõ `:help` để xem lệnh và `:exit` để thoát. Nhấn **F12** để dừng câu trả lời.
+
+**Các gói được cài khi dùng lần đầu.** Gói cơ bản khá nhỏ, nên UAG chạy `pip` để thêm gói tùy chọn khi một tính năng cần đến. Đặt `UAGENT_AUTO_INSTALL=prompt` để được hỏi trước, hoặc `off` để chặn việc này. Để cài sẵn các nhóm chính:
+
+```bash
 python -m pip install "uag[core,providers,tools]"
-~~~
+```
 
-Sau đó hãy thử các yêu cầu sau:
-
-~~~text
-> Kho Git này đã thay đổi những gì? Hãy tóm tắt rủi ro.
-> Tìm tài liệu mới nhất của thư viện này và giải thích các bước chuyển đổi.
-> Kiểm tra các tệp này và tạo báo cáo ngắn gọn.
-> :help
-~~~
-
-Người mới có thể tham khảo hướng dẫn cài đặt Windows, bao gồm Git và môi trường ảo, cùng tài liệu cấu hình: [Quickstart (Windows)](QUICKSTART.md) · [Environment](ENVIRONMENT.md).
+Với Windows, [hướng dẫn cài đặt](QUICKSTART.md) trình bày từng bước, kể cả môi trường ảo.
 
 ## Giao diện
 <!-- README-SYNC:interfaces -->
 
-Mọi giao diện đều dùng chung môi trường chạy tác nhân và danh mục công cụ.
+Tất cả đều dùng chung một tác nhân và cùng bộ công cụ.
 
-| Giao diện | Khởi động | Phù hợp với |
+| Giao diện | Khởi động | Ghi chú |
 | :--- | :--- | :--- |
-| **CLI** | `uag` | Công việc dòng lệnh và tự động hóa |
-| **Desktop** | `uagg` | Hội thoại trong ứng dụng máy tính |
-| **Web** | `uagw` | Hội thoại và phòng trong trình duyệt |
-| **A2A** | `uaga` | Kết nối giữa các tác nhân, với khả năng khám phá UPnP tùy chọn cho các tác nhân UAG trên mạng cục bộ |
-| **VS Code** | [Hướng dẫn tiện ích](VSCODE.md) | Làm việc cùng mã nguồn |
+| **CLI** | `uag` | Làm việc trong terminal, script và tự động hóa |
+| **Máy tính** | `uagg` | Cửa sổ riêng |
+| **Web** | `uagw` | Trò chuyện và phòng trong trình duyệt, mặc định chỉ dùng trên máy này |
+| **Máy chủ A2A** | `uaga` | Cho phép tác nhân khác gọi UAG; cần `UAGENT_A2A_TOKEN` |
+| **VS Code** | [Hướng dẫn tiện ích](VSCODE.md) (tiếng Nhật) | Được dựng từ kho mã này |
 
-Desktop và Web cần phụ thuộc bổ sung, không có trong bộ cài ban đầu `uag[core,providers,tools]`:
+Hãy cấu hình nhà cung cấp trước khi khởi động giao diện khác ngoài CLI. Giao diện máy tính và Web cần thêm gói:
 
-~~~bash
-# Desktop GUI (PySide6 and platform integrations)
+```bash
+# Máy tính
 python -m pip install "uag[platform]"
 
-# Web UI (authentication dependencies, FastAPI, and Uvicorn)
+# Web
 python -m pip install "uag[web]" fastapi uvicorn
-~~~
+```
 
-Máy chủ Web cũng có thể thử cài FastAPI và Uvicorn lúc khởi động. Cài trước giúp tránh phụ thuộc vào việc cài tự động. Chi tiết: [CLI usage](USAGE.md) · [Environment](ENVIRONMENT.md).
+Xem [tùy chọn khởi động](USAGE.vi.md) và [phím tắt](KEYBOARD.md).
 
-## Bạn có thể làm gì với UAG
+## An toàn và dữ liệu của bạn
+<!-- README-SYNC:safety -->
+
+UAG có thể thay đổi tệp, chạy lệnh và gọi dịch vụ bên ngoài. Hãy nắm các thiết lập mặc định sau trước khi giao việc:
+
+- **Công cụ chạy với quyền của bạn.** CLI, ứng dụng máy tính, giao diện Web trên máy này và máy chủ A2A **mặc định không chạy trong sandbox**.
+- **Dữ liệu được gửi đến mô hình bạn chọn.** Yêu cầu của bạn, cùng nội dung tệp và kết quả công cụ mà tác nhân đọc, được gửi đến nhà cung cấp đó. Với mô hình cục bộ, dữ liệu ở lại trên máy bạn, trừ khi công cụ gọi dịch vụ bên ngoài.
+- **Thao tác nhạy cảm có thể hỏi trước.** Công cụ dùng `human_ask` để xin xác nhận. Auto-pilot bỏ qua các câu hỏi này, trừ khi bạn đặt công cụ ở chế độ [luôn xác nhận](auto-pilot-absconfirm.md) (tiếng Nhật).
+- **Thông tin đăng nhập có thể được mã hóa**, trong `.env.sec` hoặc trình quản lý thông tin đăng nhập của hệ điều hành.
+- **OpenTelemetry đang tắt** cho đến khi bạn bật.
+
+Khi mở giao diện Web ra mạng, sandbox MXC sẽ được bật; nếu sandbox không khả dụng, công cụ sẽ không chạy. Máy chủ A2A mặc định lắng nghe trên mọi giao diện mạng và chỉ dùng sandbox khi bạn chọn. Trước khi mở một trong hai, hãy đọc:
+
+- [Thiết lập sandbox mặc định cho Web từ xa và A2A](REMOTE_MXC_DEFAULT.md)
+- [Hỗ trợ sandbox theo nền tảng](SANDBOX_MXC.md)
+- [Đăng nhập Web và phòng](WEB_IDENTITY_MEMORY.md)
+- [Chính sách cho tổ chức](ENTERPRISE_POLICY.md)
+
+## UAG làm được gì
 <!-- README-SYNC:capabilities -->
 
-| Khả năng | UAG cung cấp |
+| Lĩnh vực | Ví dụ |
 | :--- | :--- |
-| **Quy trình không phụ thuộc mô hình** | Đổi nhà cung cấp đám mây hoặc cục bộ bằng `UAGENT_PROVIDER` mà không viết lại công cụ |
-| **Mã nguồn và tệp** | Duyệt kho mã, kiểm tra Git, lint, chạy thử nghiệm, thao tác tệp và tự động hóa trình duyệt |
-| **Công cụ mở rộng** | Hơn 200 công cụ, khám phá động với `tool_catalog` / `tool_load`, công cụ Python và Rust tùy chỉnh |
-| **Tác nhân kết nối** | MCP, A2A, plugin tương thích Claude Code, Agent Skills và tác nhân con |
-| **Tác vụ kéo dài** | Tự động chạy, đọc độc lập song song, lịch tác vụ, khôi phục và phiên lưu bền vững |
-| **Ngoài dòng lệnh** | Đám mây, giao tiếp, tài liệu, đa phương tiện, giọng nói thời gian thực và giao thức IoT được hỗ trợ |
+| **Mã nguồn** | Tìm trong kho mã, xem lịch sử Git, sửa tệp, chạy linter và kiểm thử |
+| **Tài liệu và đa phương tiện** | Đọc và ghi tệp Office và PDF, phân tích và tạo hình ảnh, chép lời âm thanh |
+| **Web** | Tìm kiếm, tải trang và tự động hóa trình duyệt |
+| **Dịch vụ** | Nền tảng đám mây, nhắn tin và mọi máy chủ MCP |
+| **Thiết bị** | SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP, OPC UA |
+| **Giọng nói** | Trò chuyện thời gian thực (tùy chọn) |
 
-### Một môi trường chạy, nhiều tích hợp
-<!-- README-SYNC:integrations -->
+### Mô hình và nhà cung cấp
+<!-- README-SYNC:providers -->
 
-~~~mermaid
-flowchart LR
-    UI["CLI · Desktop · Web · VS Code · A2A"] --> UAG["UAG agent runtime"]
-    UAG --> MODELS["Hosted & local models"]
-    UAG --> TOOLS["Tools & extensions"]
-    UAG --> STATE["Sessions & context"]
-    TOOLS --> SYSTEMS["Files · Code · Web · MCP · Cloud · IoT"]
-    POLICY["Confirmation · Credentials · Policy"] -.-> UAG
-~~~
+Đặt `UAGENT_PROVIDER` để đổi nhà cung cấp; công cụ của bạn vẫn giữ nguyên.
 
-**Ví dụ các nhà cung cấp mô hình được hỗ trợ** ở bên dưới; xem tài liệu môi trường để biết cài đặt riêng.
+- **Đám mây:** OpenAI, Claude, Gemini, Vertex AI, Azure OpenAI, Amazon Bedrock, Grok, DeepSeek, Qwen, OpenRouter, và nhiều nhà cung cấp khác
+- **Cục bộ:** Ollama, llama.cpp, LM Studio, Microsoft Foundry Local, vLLM
 
-**OpenAI · Anthropic · Gemini · Vertex AI · Azure OpenAI · Amazon Bedrock · Grok · DeepSeek · OpenRouter · Ollama · llama.cpp · LM Studio**
+Xem [mọi thiết lập nhà cung cấp](ENVIRONMENT.md).
 
-[ENVIRONMENT.md](ENVIRONMENT.md)
-
-### Tùy chỉnh bằng kỹ năng và plugin
+### Công cụ, skill và plugin
 <!-- README-SYNC:extensions -->
 
-Mở rộng UAG mà không thay đổi lõi. Cài Agent Skills từ SkillsMP hoặc ClawHub, kết nối máy chủ MCP, hoặc tải plugin tương thích Claude Code chứa công cụ, kỹ năng, tác nhân và hook.
+Tác nhân tìm công cụ bằng `tool_catalog` và nạp bằng `tool_load`, nên danh mục lớn không chiếm hết ngữ cảnh của mô hình. Bạn có thể thêm công cụ mà không cần sửa UAG:
 
-~~~text
-:skills mp_search browser automation
-:skills <name> [request]
-:plugin list
-:plugin install <source>
-:plugin marketplace list
-~~~
+| Cần thêm | Bắt đầu với |
+| :--- | :--- |
+| Agent Skills từ SkillsMP hoặc ClawHub | `:skills mp_search <từ khóa>` |
+| Plugin tương thích với Claude Code | `:plugin install <nguồn>` |
+| Máy chủ MCP | [Hướng dẫn MCP và OAuth](MCP_OAUTH_PROXY_GUIDE.md) |
+| Công cụ của bạn bằng Python hoặc Rust | [Hướng dẫn tạo công cụ](TOOL_CREATOR_GUIDE.vi.md) |
 
-Công cụ tùy chỉnh có thể cung cấp `TOOL_SPEC` và `run_tool()`; cũng hỗ trợ công cụ xây dựng bằng Rust. Tham khảo hướng dẫn: [Tool Creator Guide](../TOOL_CREATOR_GUIDE.md) · [Plugin Development Guide](../src/uagent/docs/DEVELOP_PLUGIN.md) · [MCP OAuth / Proxy](MCP_OAUTH_PROXY_GUIDE.md).
+Plugin và công cụ tự tạo là mã chạy trên máy bạn. Chỉ cài những gì bạn tin tưởng.
 
-## Dành cho quy trình làm việc thực tế
-<!-- README-SYNC:workflows -->
-
-### Ngữ cảnh và bộ nhớ
-<!-- README-SYNC:context-memory -->
-
-Kết quả công cụ quá lớn có thể lưu dưới dạng **Artifacts** thay vì chiếm ngữ cảnh hoạt động của mô hình. Tác nhân truy xuất phần cần thiết về sau bằng `artifact_read`. Phiên mặc định được lưu trong SQLite, có tìm kiếm lịch sử và quy trình xem xét bộ nhớ rõ ràng.
-
-- [Context compression](CONTEXT_COMPRESSION.vi.md)
-- [Memory](MEMORY.md)
-- [Session portability](SESSION_PORTABILITY.md)
-
-### Tự động hóa và cộng tác
+### Việc dài và tự động hóa
 <!-- README-SYNC:automation -->
 
-UAG hỗ trợ thao tác đọc độc lập song song, phối hợp nhiều tác nhân, khôi phục phiên và chế độ tự động cho công việc nhiều lượt. Bắt đầu bằng `:auto`; nhấn **F12** để ngắt phản hồi hiện tại và yêu cầu dừng chế độ tự động.
+- **[Auto-pilot](README_AUTO.md):** `:auto <mục tiêu>` tiếp tục làm việc qua nhiều vòng cho đến khi đạt mục tiêu. **F12** sẽ dừng lại.
+- **[Tác nhân phụ](MULTI_AGENT_RUNTIME.md):** chia việc giữa các tác nhân, chạy song song khi có thể.
+- **[Tác vụ theo lịch](SET_TIMER.md):** chạy yêu cầu vào lúc khác, kể cả khi UAG không chạy.
 
-- [Auto-pilot](README_AUTO.md)
-- [Timers and scheduled tasks](SET_TIMER.md)
-- [Multi-agent runtime](MULTI_AGENT_RUNTIME.md)
+### Phiên và bộ nhớ
+<!-- README-SYNC:context-memory -->
 
-### Bảo mật và khả năng quan sát
-<!-- README-SYNC:security -->
+- **Phiên làm việc** được lưu trong SQLite, nên bạn có thể tìm và tiếp tục việc cũ.
+- **[Bộ nhớ](MEMORY.md)** giữ những điều bạn muốn UAG nhớ giữa các phiên.
+- **[Kết quả dài](CONTEXT_COMPRESSION.vi.md)** được lưu thành tệp. Tác nhân chỉ đọc phần cần thiết bằng `artifact_read`.
 
-Hành động nhạy cảm có thể yêu cầu xác nhận qua `human_ask`. Thông tin xác thực có thể lưu trong trình quản lý hệ điều hành hoặc tệp mã hóa. Giao diện Web hỗ trợ đăng nhập OIDC và kiểm soát truy cập khi được cấu hình. Theo dõi và số liệu OpenTelemetry là **tùy chọn**.
-
-- [Enterprise policies](ENTERPRISE_POLICY.md)
-- [MXC sandbox](SANDBOX_MXC.md)
-- [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
-- [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
-- [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
-
-Những biện pháp này có thể cấu hình nhưng **không bảo đảm** mọi công cụ đều chạy trong sandbox cách ly. Hãy đọc hướng dẫn triển khai và chính sách trước khi mở UAG cho người dùng hay mạng không đáng tin cậy.
-
-### Ngôn ngữ, thiết bị và giọng nói
+### Ngôn ngữ
 <!-- README-SYNC:languages -->
 
-UAG có tài nguyên cho **38 khu vực ngôn ngữ** (tiếng Anh và 37 bản dịch), tích hợp giọng nói hai chiều tùy chọn và công cụ cho SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP và OPC UA.
-
-**Ngôn ngữ mẹ đẻ, từ đầu đến cuối.** Bản địa hóa không chỉ dừng ở giao diện.
-Cả những gì mô hình nhìn thấy — prompt hệ thống, mô tả công cụ và từ khóa
-tìm kiếm trong danh mục — cũng được dịch.
-
-- [Translations](README.translations.md)
-- [IoT use cases](IOT_USECASE.md)
-- [Communication tools](COMMUNICATION.md)
+UAG có 38 ngôn ngữ. Bản dịch gồm cả giao diện lẫn những gì mô hình đọc: lời nhắc hệ thống, mô tả công cụ và từ khóa tìm công cụ.
 
 ## Tài liệu
 <!-- README-SYNC:documentation -->
 
-Bắt đầu từ các tài liệu sau rồi tìm hiểu sâu hơn:
-
-| Bắt đầu tại đây | Tìm hiểu sâu |
+| Thiết lập và sử dụng | Mở rộng và phát triển |
 | :--- | :--- |
-| [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
-| [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
-| [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
-| [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
-| [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
+| [Bắt đầu nhanh trên Windows](QUICKSTART.md) | [Hướng dẫn tạo công cụ](TOOL_CREATOR_GUIDE.vi.md) |
+| [Tùy chọn khởi động và lệnh](USAGE.vi.md) | [Phát triển plugin](../src/uagent/docs/DEVELOP_PLUGIN.md) (tiếng Nhật) |
+| [Cài đặt và nhà cung cấp](ENVIRONMENT.md) | [Kiến trúc](ARCHITECTURE.md) |
+| [Công cụ nhắn tin](COMMUNICATION.md) | [Hướng dẫn cho nhà phát triển](../src/uagent/docs/DEVELOP.md) |
+| [Thiết bị IoT](IOT_USECASE.md) | [Khả năng quan sát](../src/uagent/docs/DEVELOP_OBSERVABILITY.md) |
 
-Bạn cũng có thể duyệt toàn bộ tài liệu và các bản dịch: [Documentation](INDEX.md) · [Other languages](README.translations.md).
+[Mục lục tài liệu](INDEX.md) liệt kê tất cả. README này cũng có bằng [ngôn ngữ khác](README.translations.md).
 
-## Phát triển và đóng góp
+## Đóng góp
 <!-- README-SYNC:contributing -->
 
-~~~bash
+Chúng tôi hoan nghênh báo lỗi, sửa tài liệu, bản dịch, công cụ và các pull request có phạm vi rõ ràng. Để chuẩn bị bản phát triển:
+
+```bash
 git clone https://github.com/awaku7/agentcli.git
 cd agentcli
-python -m pip install -e ".[core,providers,test]"
-~~~
+python -m pip install -e ".[core,providers,test,quality]"
+```
 
-Trước khi gửi pull request có thay đổi **mã Python**, hãy chạy các bài kiểm thử và kiểm tra dự án liên quan:
+Trước khi gửi pull request thay đổi mã Python, hãy chạy các bước kiểm tra và kiểm thử liên quan:
 
-~~~bash
+```bash
 python -m ruff check src tests
 python -m black --check src tests
-python -m pytest -q .
-~~~
+python -m pytest -q tests/test_example.py
+```
 
-Quy tắc đóng góp và hướng dẫn nhà phát triển ở bên dưới. Chúng tôi hoan nghênh báo lỗi, cải thiện tài liệu, công cụ, bản dịch và pull request có phạm vi rõ ràng: [AGENTS.md](../AGENTS.md) · [Developer guide](../src/uagent/docs/DEVELOP.md).
+Xem chi tiết trong [AGENTS.md](../AGENTS.md) và [hướng dẫn cho nhà phát triển](../src/uagent/docs/DEVELOP.md).
 
 ## Giấy phép
 <!-- README-SYNC:license -->
 
-UAG được phân phối theo giấy phép: [Apache License 2.0](../LICENSE).
+UAG được phát hành theo [Apache License 2.0](../LICENSE). Giấy phép của các gói phụ thuộc và dữ liệu đi kèm được liệt kê trong [LICENSE-THIRD-PARTY.md](../LICENSE-THIRD-PARTY.md).

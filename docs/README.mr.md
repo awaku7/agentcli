@@ -11,200 +11,195 @@
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/awaku7/agentcli?style=flat-square" alt="License"></a>
   <a href="https://pepy.tech/projects/uag"><img src="https://static.pepy.tech/personalized-badge/uag?period=total&units=INTERNATIONAL_SYSTEM&left_color=grey&right_color=green&left_text=downloads" alt="Downloads"></a>
 </p>
-<p align="center"><a href="../README.md">English</a> · <a href="README.translations.md">इतर भाषा</a></p>
+
+<p align="center">
+  <a href="#झटपट-सुरुवात">झटपट सुरुवात</a> ·
+  <a href="#इंटरफेस">इंटरफेस</a> ·
+  <a href="#सुरक्षितता-आणि-तुमचा-डेटा">सुरक्षितता</a> ·
+  <a href="#uag-काय-करू-शकते">क्षमता</a> ·
+  <a href="#दस्तऐवज">दस्तऐवज</a> ·
+  <a href="../README.md">English</a> ·
+  <a href="README.translations.md">इतर भाषा</a>
+</p>
 
 ---
 
-**UAG हे मुक्त-स्रोत AI एजंट रनटाइम आहे, जे स्थानिक अंमलबजावणीला प्राधान्य देते.** ते तुमच्या पसंतीचे भाषा मॉडेल तुमच्या वापरातील साधने आणि प्रणालींशी जोडते. एका सुसंगत इंटरफेसमधून कोड, फाइल्स, ब्राउझर, सेवा आणि उपकरणांवर काम करा; एका मॉडेल पुरवठादारावर अवलंबून राहावे लागत नाही.
+**UAG हा तुमच्या स्वतःच्या संगणकावर चालणारा मुक्त-स्रोत AI एजंट आहे.** भाषा मॉडेल तुम्ही निवडता; UAG त्याला तुमच्या फायली, कोड, ब्राउझर, जोडलेल्या सेवा आणि उपकरणांसोबत काम करण्यासाठी साधने देते. साधने किंवा कामाची पद्धत न बदलता तुम्ही मॉडेल बदलू शकता.
 
-| **मॉडेल निवडा** | **प्रत्यक्ष साधने जोडा** | **नियंत्रण तुमच्याकडे ठेवा** |
-| :--- | :--- | :--- |
-| OpenAI, Claude, Gemini, Grok, Bedrock, Ollama यांसारखी क्लाउड आणि स्थानिक मॉडेल्स | फाइल्स, कोड, वेब, MCP, Agent Skills, प्लगइन्स, क्लाउड आणि IoT | स्थानिक अंमलबजावणी, मानवी पुष्टी, क्रेडेन्शियल संचयन आणि बदलता येणारी धोरणे |
+- **कोणतेही मॉडेल.** OpenAI, Claude आणि Gemini पासून Ollama, llama.cpp किंवा LM Studio द्वारे चालणाऱ्या स्थानिक मॉडेलपर्यंत 30 हून अधिक प्रदाते.
+- **खरी साधने.** 200 हून अधिक साधने अंतर्भूत आहेत; शिवाय MCP सर्व्हर, Agent Skills आणि प्लगइन.
+- **एक एजंट, अनेक इंटरफेस.** टर्मिनल, डेस्कटॉप ॲप, ब्राउझर किंवा दुसरा एजंट.
 
-> UAG हा **एजंट अंमलबजावणीचा स्तर आहे; मॉडेल पुरवठादार नाही**. बाह्य मॉडेल्स आणि सेवांना होणारे कॉल सेटिंग्जवर अवलंबून असतात. स्थानिक प्राधान्य म्हणजे पूर्णपणे ऑफलाइन कार्य किंवा सर्व साधनांचे आपोआप विलगीकरण नव्हे.
+UAG सोबत मॉडेल मिळत नाही. तुम्हाला क्लाउड प्रदात्याची API की किंवा स्थानिक पातळीवर चालणारे मॉडेल लागेल.
 
 ## झटपट सुरुवात
 <!-- README-SYNC:quick-start -->
 
-**Python 3.11 किंवा नवीन** आवृत्ती आवश्यक आहे. [PyPI](https://pypi.org/project/uag/) वरून UAG इन्स्टॉल करून परस्परसंवादी CLI सुरू करा:
+तुम्हाला **Python 3.11 किंवा नवीन आवृत्ती** लागेल. UAG [PyPI](https://pypi.org/project/uag/) वरून इन्स्टॉल करा आणि ज्या फोल्डरमध्ये काम करायचे आहे तेथे सुरू करा:
 
-~~~bash
+```bash
 python -m pip install --upgrade uag
 uag
-~~~
+```
 
-पहिल्यांदा सुरू करताना सेटअप विझार्ड मॉडेल पुरवठादार निवडण्यासाठी आणि क्रेडेन्शियल सेट करण्यासाठी मदत करतो. पर्यावरण चल किंवा सुरक्षित क्रेडेन्शियल स्टोअरही वापरता येते. पुरवठादार आणि साधनांच्या अधिक अवलंबनांसाठी आधी हे इन्स्टॉल करा:
+अद्याप प्रदाता सेट केलेला नसेल तर `uag` सेटअप विझार्ड उघडते. सेटअप स्वतः उघडण्यासाठी:
 
-~~~bash
+| कमांड | काय उघडते |
+| :--- | :--- |
+| `uag setup` | सेटअप विंडो. सेटिंग्ज डीफॉल्टनुसार एन्क्रिप्ट केलेल्या `.env.sec` फाइलमध्ये जतन होतात. |
+| `uag setup --cli` | तोच सेटअप टर्मिनलमध्ये. |
+
+मग काहीतरी करण्यास सांगा:
+
+```text
+> या Git रिपॉझिटरीमध्ये काय बदलले? धोक्यांचा सारांश दे.
+> या लायब्ररीचे स्थलांतर मार्गदर्शक शोध आणि आपल्यावर परिणाम करणाऱ्या पायऱ्या सांग.
+> या फोल्डरमधील फायली वाच आणि एका पानाचा अहवाल लिही.
+```
+
+कमांड पाहण्यासाठी `:help` आणि बाहेर पडण्यासाठी `:exit` टाइप करा. उत्तर थांबवण्यासाठी **F12** दाबा.
+
+**पॅकेज पहिल्या वापरावेळी इन्स्टॉल होतात.** मूळ पॅकेज लहान आहे, त्यामुळे एखाद्या वैशिष्ट्याला पर्यायी पॅकेज लागल्यास UAG ते जोडण्यासाठी `pip` चालवते. आधी विचारले जावे यासाठी `UAGENT_AUTO_INSTALL=prompt` आणि हे रोखण्यासाठी `off` सेट करा. मुख्य गट आधीच इन्स्टॉल करण्यासाठी:
+
+```bash
 python -m pip install "uag[core,providers,tools]"
-~~~
+```
 
-त्यानंतर हे प्रश्न विचारून पाहा:
-
-~~~text
-> या Git रिपॉझिटरीमध्ये काय बदल झाले? धोके थोडक्यात सांगा.
-> या लायब्ररीचे नवीनतम दस्तऐवज शोधा आणि स्थलांतराची पावले समजवा.
-> या फाइल्स तपासून थोडक्यात अहवाल तयार करा.
-> :help
-~~~
-
-नवीन वापरकर्त्यांनी Git आणि व्हर्च्युअल वातावरणांसह Windows स्थापना मार्गदर्शक आणि कॉन्फिगरेशन संदर्भ पाहावा: [Quickstart (Windows)](QUICKSTART.md) · [Environment](ENVIRONMENT.md).
+Windows साठी [इन्स्टॉलेशन मार्गदर्शक](QUICKSTART.md) आभासी वातावरणासह प्रत्येक पायरी समजावते.
 
 ## इंटरफेस
 <!-- README-SYNC:interfaces -->
 
-सर्व इंटरफेस एकच एजंट रनटाइम आणि साधनांची नोंदणी वापरतात.
+सर्व इंटरफेस तोच एजंट आणि तीच साधने वापरतात.
 
-| इंटरफेस | सुरू करण्याची पद्धत | उपयोग |
+| इंटरफेस | कसे सुरू करावे | टिपा |
 | :--- | :--- | :--- |
-| **CLI** | `uag` | टर्मिनल आणि स्वयंचलन |
-| **Desktop** | `uagg` | डेस्कटॉप अॅपमधील संवाद |
-| **Web** | `uagw` | ब्राउझरमधील संवाद आणि रूम |
-| **A2A** | `uaga` | एजंटमधील एकत्रीकरण, स्थानिक नेटवर्कवरील UAG एजंट्सच्या पर्यायी UPnP शोधासह |
-| **VS Code** | [एक्स्टेन्शन मार्गदर्शक](VSCODE.md) | कोडसोबत काम |
+| **CLI** | `uag` | टर्मिनलमधील काम, स्क्रिप्ट आणि ऑटोमेशन |
+| **डेस्कटॉप** | `uagg` | स्वतंत्र विंडो |
+| **Web** | `uagw` | ब्राउझरमधील चॅट आणि रूम, डीफॉल्टनुसार फक्त याच संगणकावर |
+| **A2A सर्व्हर** | `uaga` | इतर एजंटना UAG ला कॉल करू देतो; `UAGENT_A2A_TOKEN` आवश्यक |
+| **VS Code** | [एक्स्टेंशन मार्गदर्शक](VSCODE.md) (जपानीमध्ये) | याच रिपॉझिटरीमधून तयार करावे लागते |
 
-Desktop आणि Web साठी अतिरिक्त अवलंबने आवश्यक आहेत; ती `uag[core,providers,tools]` मध्ये समाविष्ट नाहीत:
+CLI व्यतिरिक्त कोणताही इंटरफेस सुरू करण्यापूर्वी प्रदाता सेट करा. डेस्कटॉप आणि Web इंटरफेसला अतिरिक्त पॅकेज लागतात:
 
-~~~bash
-# Desktop GUI (PySide6 and platform integrations)
+```bash
+# डेस्कटॉप
 python -m pip install "uag[platform]"
 
-# Web UI (authentication dependencies, FastAPI, and Uvicorn)
+# Web
 python -m pip install "uag[web]" fastapi uvicorn
-~~~
+```
 
-Web सर्व्हर सुरू होताना FastAPI व Uvicorn इन्स्टॉल करण्याचा प्रयत्न करू शकतो. आधीच इन्स्टॉल केल्यास स्वयंचलित स्थापनेवर अवलंबून राहावे लागत नाही. तपशील: [CLI usage](USAGE.md) · [Environment](ENVIRONMENT.md).
+[स्टार्टअप पर्याय](USAGE.mr.md) आणि [कीबोर्ड शॉर्टकट](KEYBOARD.md) पाहा.
 
-## UAG वापरून काय तयार करता येते
+## सुरक्षितता आणि तुमचा डेटा
+<!-- README-SYNC:safety -->
+
+UAG फायली बदलू शकते, कमांड चालवू शकते आणि बाह्य सेवांना कॉल करू शकते. काम सोपवण्यापूर्वी हे डीफॉल्ट जाणून घ्या:
+
+- **साधने तुमच्या परवानग्यांसह चालतात.** CLI, डेस्कटॉप ॲप, या संगणकावरील Web इंटरफेस आणि A2A सर्व्हर **डीफॉल्टनुसार सँडबॉक्समध्ये चालत नाहीत**.
+- **तुमचा डेटा तुम्ही निवडलेल्या मॉडेलकडे जातो.** तुमच्या विनंत्या, तसेच एजंट वाचतो त्या फायलींचा मजकूर आणि साधनांचे निकाल त्या प्रदात्याकडे पाठवले जातात. स्थानिक मॉडेल वापरल्यास, एखाद्या साधनाने बाह्य सेवेला कॉल केला नाही तर ते तुमच्या संगणकावरच राहतात.
+- **संवेदनशील कृतींपूर्वी विचारले जाऊ शकते.** साधने पुष्टीसाठी `human_ask` वापरतात. तुम्ही एखादे साधन [नेहमी पुष्टी करा](auto-pilot-absconfirm.md) (जपानीमध्ये) वर सेट केले नसेल तर Auto-pilot हे प्रश्न वगळते.
+- **क्रेडेन्शियल एन्क्रिप्ट करता येतात**, `.env.sec` मध्ये किंवा तुमच्या ऑपरेटिंग सिस्टमच्या क्रेडेन्शियल मॅनेजरमध्ये.
+- **OpenTelemetry बंद असते**, तुम्ही ते सुरू करेपर्यंत.
+
+Web इंटरफेस नेटवर्कसाठी खुला केल्यास MXC सँडबॉक्स सुरू होतो; तो उपलब्ध नसल्यास साधने चालत नाहीत. A2A सर्व्हर डीफॉल्टनुसार सर्व नेटवर्क इंटरफेसवर ऐकतो आणि तुम्ही निवडल्यासच सँडबॉक्स वापरतो. यांपैकी कोणताही खुला करण्यापूर्वी वाचा:
+
+- [दूरस्थ Web आणि A2A साठी सँडबॉक्स डीफॉल्ट](REMOTE_MXC_DEFAULT.md)
+- [प्लॅटफॉर्मनुसार सँडबॉक्स समर्थन](SANDBOX_MXC.md)
+- [Web साइन-इन आणि रूम](WEB_IDENTITY_MEMORY.md)
+- [संस्थांसाठी धोरणे](ENTERPRISE_POLICY.md)
+
+## UAG काय करू शकते
 <!-- README-SYNC:capabilities -->
 
-| क्षमता | UAG काय देते |
+| क्षेत्र | उदाहरणे |
 | :--- | :--- |
-| **मॉडेलनिरपेक्ष कार्यप्रवाह** | `UAGENT_PROVIDER` ने क्लाउड आणि स्थानिक पुरवठादार बदला; साधने पुन्हा लिहावी लागत नाहीत |
-| **कोड आणि फाइल्स** | रिपॉझिटरी पाहणे, Git तपासणी, लिंट, चाचण्या, फाइल ऑपरेशन्स आणि ब्राउझर स्वयंचलन |
-| **विस्तारक्षम साधने** | २०० पेक्षा अधिक साधने, `tool_catalog` / `tool_load` ने गतिशील शोध, स्वतःची Python आणि Rust साधने |
-| **जोडलेले एजंट** | MCP, A2A, Claude Code सुसंगत प्लगइन, Agent Skills आणि उपएजंट |
-| **दीर्घकालीन कामे** | ऑटोपायलट, समांतर स्वतंत्र वाचन, वेळापत्रक, पुनर्प्राप्ती आणि जतन केलेली सत्रे |
-| **टर्मिनलच्या पलीकडे** | क्लाउड, संवाद, दस्तऐवज, मीडिया, रिअल-टाइम आवाज आणि समर्थित IoT प्रोटोकॉल |
+| **कोड** | रिपॉझिटरीमध्ये शोध, Git इतिहास तपासणे, फायली संपादित करणे, लिंटर आणि चाचण्या चालवणे |
+| **दस्तऐवज आणि मीडिया** | Office फायली आणि PDF वाचणे व लिहिणे, प्रतिमांचे विश्लेषण आणि निर्मिती, ऑडिओचे मजकुरात रूपांतर |
+| **वेब** | शोध, पाने मिळवणे आणि ब्राउझर ऑटोमेशन |
+| **सेवा** | क्लाउड प्लॅटफॉर्म, मेसेजिंग आणि कोणताही MCP सर्व्हर |
+| **उपकरणे** | SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP, OPC UA |
+| **आवाज** | रिअल-टाइम संभाषण (पर्यायी) |
 
-### एक रनटाइम, अनेक एकत्रीकरणे
-<!-- README-SYNC:integrations -->
+### मॉडेल आणि प्रदाते
+<!-- README-SYNC:providers -->
 
-~~~mermaid
-flowchart LR
-    UI["CLI · Desktop · Web · VS Code · A2A"] --> UAG["UAG agent runtime"]
-    UAG --> MODELS["Hosted & local models"]
-    UAG --> TOOLS["Tools & extensions"]
-    UAG --> STATE["Sessions & context"]
-    TOOLS --> SYSTEMS["Files · Code · Web · MCP · Cloud · IoT"]
-    POLICY["Confirmation · Credentials · Policy"] -.-> UAG
-~~~
+प्रदाता बदलण्यासाठी `UAGENT_PROVIDER` सेट करा; तुमची साधने तीच राहतात.
 
-**समर्थित मॉडेल पुरवठादारांची उदाहरणे** खाली आहेत. प्रत्येक पुरवठादाराची सेटिंग्ज पर्यावरण दस्तऐवजात आहेत.
+- **क्लाउड:** OpenAI, Claude, Gemini, Vertex AI, Azure OpenAI, Amazon Bedrock, Grok, DeepSeek, Qwen, OpenRouter, आणि इतर
+- **स्थानिक:** Ollama, llama.cpp, LM Studio, Microsoft Foundry Local, vLLM
 
-**OpenAI · Anthropic · Gemini · Vertex AI · Azure OpenAI · Amazon Bedrock · Grok · DeepSeek · OpenRouter · Ollama · llama.cpp · LM Studio**
+[सर्व प्रदाता सेटिंग्ज](ENVIRONMENT.md) पाहा.
 
-[ENVIRONMENT.md](ENVIRONMENT.md)
-
-### स्किल्स आणि प्लगइनद्वारे सानुकूलन
+### साधने, स्किल आणि प्लगइन
 <!-- README-SYNC:extensions -->
 
-मूळ कोड न बदलता UAG विस्तारित करा. SkillsMP किंवा ClawHub वरून Agent Skills इन्स्टॉल करा, MCP सर्व्हर जोडा किंवा साधने, स्किल्स, एजंट व hooks असलेले Claude Code सुसंगत प्लगइन लोड करा.
+एजंट `tool_catalog` ने साधने शोधतो आणि `tool_load` ने ती लोड करतो, त्यामुळे मोठ्या कॅटलॉगने मॉडेलचा संदर्भ भरत नाही. UAG न बदलता तुम्ही आणखी साधने जोडू शकता:
 
-~~~text
-:skills mp_search browser automation
-:skills <name> [request]
-:plugin list
-:plugin install <source>
-:plugin marketplace list
-~~~
+| काय जोडायचे | कशाने सुरू करावे |
+| :--- | :--- |
+| SkillsMP किंवा ClawHub मधील Agent Skills | `:skills mp_search <शोधशब्द>` |
+| Claude Code शी सुसंगत प्लगइन | `:plugin install <स्रोत>` |
+| MCP सर्व्हर | [MCP आणि OAuth मार्गदर्शक](MCP_OAUTH_PROXY_GUIDE.md) |
+| Python किंवा Rust मधील तुमची स्वतःची साधने | [साधन निर्मिती मार्गदर्शक](TOOL_CREATOR_GUIDE.mr.md) |
 
-स्वतःची साधने `TOOL_SPEC` आणि `run_tool()` उपलब्ध करून देऊ शकतात; Rust आधारित साधनांनाही समर्थन आहे. मार्गदर्शक: [Tool Creator Guide](../TOOL_CREATOR_GUIDE.md) · [Plugin Development Guide](../src/uagent/docs/DEVELOP_PLUGIN.md) · [MCP OAuth / Proxy](MCP_OAUTH_PROXY_GUIDE.md).
+प्लगइन आणि सानुकूल साधने म्हणजे तुमच्या संगणकावर चालणारा कोड. ज्यांवर विश्वास आहे तीच इन्स्टॉल करा.
 
-## प्रत्यक्ष कार्यप्रवाहांसाठी
-<!-- README-SYNC:workflows -->
-
-### संदर्भ आणि स्मृती
-<!-- README-SYNC:context-memory -->
-
-मोठे साधन परिणाम मॉडेलचा सक्रिय संदर्भ भरून टाकण्याऐवजी **आर्टिफॅक्ट्स** म्हणून ठेवता येतात. एजंट नंतर `artifact_read` द्वारे आवश्यक भागच मिळवतो. सत्रे डिफॉल्टने SQLite मध्ये साठवली जातात; इतिहास शोध आणि स्पष्ट स्मृती पुनरावलोकनही उपलब्ध आहे.
-
-- [Context compression](CONTEXT_COMPRESSION.mr.md)
-- [Memory](MEMORY.md)
-- [Session portability](SESSION_PORTABILITY.md)
-
-### स्वयंचलन आणि सहकार्य
+### दीर्घ कामे आणि ऑटोमेशन
 <!-- README-SYNC:automation -->
 
-UAG स्वतंत्र वाचनाचे समांतर काम, अनेक एजंटांचे समन्वय, सत्र पुनर्प्राप्ती आणि अनेक फेऱ्यांच्या कामासाठी ऑटोपायलट समर्थित करते. `:auto` ने सुरू करा; **F12** सध्याचे उत्तर थांबवून ऑटोपायलट बंद करण्याची विनंती करते.
+- **[Auto-pilot](README_AUTO.md):** `:auto <ध्येय>` ध्येय पूर्ण होईपर्यंत अनेक फेऱ्यांमध्ये काम सुरू ठेवते. **F12** ते थांबवते.
+- **[उप-एजंट](MULTI_AGENT_RUNTIME.md):** काम एजंटमध्ये विभागतात आणि शक्य असेल तेथे समांतर करतात.
+- **[नियोजित कार्ये](SET_TIMER.md):** UAG चालू नसतानाही विनंती नंतर चालवतात.
 
-- [Auto-pilot](README_AUTO.md)
-- [Timers and scheduled tasks](SET_TIMER.md)
-- [Multi-agent runtime](MULTI_AGENT_RUNTIME.md)
+### सत्रे आणि मेमरी
+<!-- README-SYNC:context-memory -->
 
-### सुरक्षा आणि निरीक्षणक्षमता
-<!-- README-SYNC:security -->
+- **सत्रे** SQLite मध्ये जतन होतात, त्यामुळे तुम्ही पूर्वीचे काम शोधून पुढे सुरू ठेवू शकता.
+- **[मेमरी](MEMORY.md)** UAG ने सत्रांदरम्यान लक्षात ठेवाव्यात अशा गोष्टी जतन करते.
+- **[मोठे निकाल](CONTEXT_COMPRESSION.mr.md)** फायली म्हणून जतन होतात. एजंट `artifact_read` ने फक्त आवश्यक भाग वाचतो.
 
-संवेदनशील कामांपूर्वी `human_ask` पुष्टी मागता येते. क्रेडेन्शियल ऑपरेटिंग सिस्टिमच्या सुरक्षित स्टोअरमध्ये किंवा एन्क्रिप्टेड फाइलमध्ये ठेवता येतात. Web इंटरफेस सेट केलेले OIDC लॉगिन आणि प्रवेश नियंत्रण समर्थित करते. OpenTelemetry ट्रेसिंग आणि मेट्रिक्स **पर्यायी** आहेत.
-
-- [Enterprise policies](ENTERPRISE_POLICY.md)
-- [MXC sandbox](SANDBOX_MXC.md)
-- [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
-- [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
-- [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
-
-ही नियंत्रणे कॉन्फिगर करता येतात, पण **प्रत्येक साधन sandbox मध्ये वेगळेच चालेल याची हमी नाही**. UAG अविश्वसनीय वापरकर्त्यांना किंवा नेटवर्कला उपलब्ध करण्याआधी तैनाती आणि धोरण मार्गदर्शक वाचा.
-
-### भाषा, उपकरणे आणि आवाज
+### भाषा
 <!-- README-SYNC:languages -->
 
-UAG मध्ये **३८ भाषा-लोकेल्स** (इंग्रजी आणि ३७ भाषांतरे), पर्यायी द्विदिश ध्वनी एकत्रीकरण आणि SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP व OPC UA साठी साधने आहेत.
-
-**मातृभाषा, सुरुवातीपासून शेवटपर्यंत.** स्थानिकीकरण फक्त इंटरफेसपुरते
-मर्यादित नाही. मॉडेल जे पाहते — सिस्टम प्रॉम्प्ट, साधनांची वर्णने आणि कॅटलॉग
-शोध संज्ञा — तेही भाषांतरित आहे.
-
-- [Translations](README.translations.md)
-- [IoT use cases](IOT_USECASE.md)
-- [Communication tools](COMMUNICATION.md)
+UAG 38 भाषांमध्ये उपलब्ध आहे. भाषांतरात इंटरफेससोबत मॉडेल जे वाचते तेही येते: सिस्टम प्रॉम्प्ट, साधनांची वर्णने आणि साधने शोधण्याचे शब्द.
 
 ## दस्तऐवज
 <!-- README-SYNC:documentation -->
 
-या मार्गदर्शकांपासून सुरुवात करा आणि मग सविस्तर माहिती वाचा:
-
-| येथून सुरुवात | अधिक माहिती |
+| सेटअप आणि वापर | विस्तार आणि विकास |
 | :--- | :--- |
-| [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
-| [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
-| [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
-| [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
-| [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
+| [Windows वर झटपट सुरुवात](QUICKSTART.md) | [साधन निर्मिती मार्गदर्शक](TOOL_CREATOR_GUIDE.mr.md) |
+| [स्टार्टअप पर्याय आणि कमांड](USAGE.mr.md) | [प्लगइन विकास](../src/uagent/docs/DEVELOP_PLUGIN.md) (जपानीमध्ये) |
+| [सेटिंग्ज आणि प्रदाते](ENVIRONMENT.md) | [आर्किटेक्चर](ARCHITECTURE.md) |
+| [मेसेजिंग साधने](COMMUNICATION.md) | [विकसक मार्गदर्शक](../src/uagent/docs/DEVELOP.md) |
+| [IoT उपकरणे](IOT_USECASE.md) | [निरीक्षणक्षमता](../src/uagent/docs/DEVELOP_OBSERVABILITY.md) |
 
-सर्व दस्तऐवज आणि इतर भाषाही पाहता येतात: [Documentation](INDEX.md) · [Other languages](README.translations.md).
+[दस्तऐवज सूची](INDEX.md) मध्ये सर्व काही आहे. हे README [इतर भाषांमध्ये](README.translations.md) देखील उपलब्ध आहे.
 
-## विकास आणि योगदान
+## योगदान
 <!-- README-SYNC:contributing -->
 
-~~~bash
+समस्यांची नोंद, दस्तऐवज दुरुस्त्या, भाषांतरे, साधने आणि नेमके pull request यांचे स्वागत आहे. विकासासाठी प्रत तयार करण्यासाठी:
+
+```bash
 git clone https://github.com/awaku7/agentcli.git
 cd agentcli
-python -m pip install -e ".[core,providers,test]"
-~~~
+python -m pip install -e ".[core,providers,test,quality]"
+```
 
-**Python कोड** बदलणारी पुल रिक्वेस्ट करण्यापूर्वी संबंधित चाचण्या आणि प्रकल्प तपासण्या चालवा:
+Python कोड बदलणारा pull request पाठवण्यापूर्वी तपासण्या आणि तुमच्या बदलाशी संबंधित चाचण्या चालवा:
 
-~~~bash
+```bash
 python -m ruff check src tests
 python -m black --check src tests
-python -m pytest -q .
-~~~
+python -m pytest -q tests/test_example.py
+```
 
-योगदान नियम व विकासक मार्गदर्शक खाली आहेत. बग अहवाल, दस्तऐवज सुधारणा, साधने, भाषांतरे आणि नेमक्या व्याप्तीच्या पुल रिक्वेस्टचे स्वागत आहे: [AGENTS.md](../AGENTS.md) · [Developer guide](../src/uagent/docs/DEVELOP.md).
+तपशील [AGENTS.md](../AGENTS.md) आणि [विकसक मार्गदर्शक](../src/uagent/docs/DEVELOP.md) मध्ये आहेत.
 
 ## परवाना
 <!-- README-SYNC:license -->
 
-UAG खालील परवान्यांतर्गत वितरित केले जाते: [Apache License 2.0](../LICENSE).
+UAG [Apache License 2.0](../LICENSE) अंतर्गत प्रकाशित केले आहे. अवलंबित पॅकेज आणि समाविष्ट डेटाचे परवाने [LICENSE-THIRD-PARTY.md](../LICENSE-THIRD-PARTY.md) मध्ये दिले आहेत.

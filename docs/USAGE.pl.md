@@ -9,7 +9,7 @@ ______________________________________________________________________
 | Polecenie | Moduł Pythona | Interfejs |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI (pętla stdin) |
-| `uagg` | `python -m uagent.gui` | GUI (tkinter) |
+| `uagg` | `python -m uagent.gui` | GUI (PySide6) |
 | `uagw` | `python -m uagent.web` | Serwer WWW (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | serwer A2A HTTP |
 

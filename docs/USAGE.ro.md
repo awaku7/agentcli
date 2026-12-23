@@ -9,7 +9,7 @@ ______________________________________________________________________
 | Comandă | Modul Python | Interfață |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI (buclă stdin) |
-| `uagg` | `python -m uagent.gui` | GUI (tkinter) |
+| `uagg` | `python -m uagent.gui` | GUI (PySide6) |
 | `uagw` | `python -m uagent.web` | Server web (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | serverul A2A și HTTP |
 

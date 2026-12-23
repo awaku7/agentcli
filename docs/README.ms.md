@@ -11,200 +11,195 @@
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/awaku7/agentcli?style=flat-square" alt="License"></a>
   <a href="https://pepy.tech/projects/uag"><img src="https://static.pepy.tech/personalized-badge/uag?period=total&units=INTERNATIONAL_SYSTEM&left_color=grey&right_color=green&left_text=downloads" alt="Downloads"></a>
 </p>
-<p align="center"><a href="../README.md">English</a> · <a href="README.translations.md">Bahasa lain</a></p>
+
+<p align="center">
+  <a href="#mula-pantas">Mula pantas</a> ·
+  <a href="#antara-muka">Antara muka</a> ·
+  <a href="#keselamatan-dan-data-anda">Keselamatan</a> ·
+  <a href="#apa-yang-uag-boleh-lakukan">Keupayaan</a> ·
+  <a href="#dokumentasi">Dokumentasi</a> ·
+  <a href="../README.md">English</a> ·
+  <a href="README.translations.md">Bahasa lain</a>
+</p>
 
 ---
 
-**UAG ialah persekitaran pelaksanaan ejen AI sumber terbuka yang mengutamakan operasi setempat.** Ia menghubungkan model bahasa pilihan anda dengan alat dan sistem yang anda gunakan. Urus kod, fail, pelayar, perkhidmatan dan peranti melalui antara muka yang konsisten tanpa terikat kepada satu penyedia model.
+**UAG ialah ejen AI sumber terbuka yang berjalan pada komputer anda sendiri.** Anda memilih model bahasa; UAG memberinya alat untuk bekerja dengan fail, kod, pelayar, perkhidmatan yang disambungkan dan peranti anda. Anda boleh menukar model tanpa menukar alat atau cara bekerja.
 
-| **Pilih model anda** | **Sambungkan alat sebenar** | **Kekalkan kawalan** |
-| :--- | :--- | :--- |
-| Model awan dan setempat seperti OpenAI, Claude, Gemini, Grok, Bedrock dan Ollama | Fail, kod, web, MCP, Agent Skills, pemalam, awan dan IoT | Pelaksanaan setempat, pengesahan manusia, penyimpanan bukti kelayakan dan dasar yang boleh ditetapkan |
+- **Mana-mana model.** Lebih 30 penyedia, daripada OpenAI, Claude dan Gemini hingga model setempat melalui Ollama, llama.cpp atau LM Studio.
+- **Alat sebenar.** Lebih 200 alat terbina dalam, serta pelayan MCP, Agent Skills dan pemalam.
+- **Satu ejen, beberapa antara muka.** Terminal, aplikasi desktop, pelayar atau ejen lain.
 
-> UAG ialah **lapisan pelaksanaan ejen, bukan penyedia model**. Panggilan kepada model dan perkhidmatan luaran bergantung pada tetapan. Keutamaan setempat tidak bererti operasi luar talian sepenuhnya atau semua alat diasingkan secara lalai.
+UAG tidak menyediakan model. Anda memerlukan kunci API penyedia awan, atau model yang berjalan secara setempat.
 
 ## Mula pantas
 <!-- README-SYNC:quick-start -->
 
-Memerlukan **Python 3.11 atau lebih baharu**. Pasang UAG daripada [PyPI](https://pypi.org/project/uag/) dan jalankan CLI interaktif:
+Anda memerlukan **Python 3.11 atau lebih baharu**. Pasang UAG daripada [PyPI](https://pypi.org/project/uag/) dan mulakannya dalam folder tempat anda mahu bekerja:
 
-~~~bash
+```bash
 python -m pip install --upgrade uag
 uag
-~~~
+```
 
-Pada pelancaran pertama, panduan persediaan membantu memilih penyedia model dan menetapkan bukti kelayakan. Anda juga boleh menggunakan pemboleh ubah persekitaran atau stor kelayakan. Untuk memasang lebih banyak kebergantungan penyedia dan alat terlebih dahulu:
+Jika belum ada penyedia dikonfigurasikan, `uag` membuka wizard persediaan. Untuk membuka persediaan sendiri:
 
-~~~bash
+| Perintah | Membuka |
+| :--- | :--- |
+| `uag setup` | Tetingkap persediaan. Secara lalai, tetapan disimpan dalam fail yang disulitkan `.env.sec`. |
+| `uag setup --cli` | Persediaan yang sama dalam terminal. |
+
+Kemudian minta sesuatu:
+
+```text
+> Apakah yang berubah dalam repositori Git ini? Ringkaskan risikonya.
+> Cari panduan migrasi untuk pustaka ini dan senaraikan langkah yang melibatkan kita.
+> Baca fail dalam folder ini dan tulis laporan satu halaman.
+```
+
+Taip `:help` untuk melihat perintah dan `:exit` untuk keluar. Tekan **F12** untuk menghentikan jawapan.
+
+**Pakej dipasang pada penggunaan pertama.** Pakej asasnya kecil, jadi UAG menjalankan `pip` untuk menambah pakej pilihan apabila sesuatu ciri memerlukannya. Tetapkan `UAGENT_AUTO_INSTALL=prompt` supaya anda ditanya dahulu, atau `off` untuk menghalangnya. Untuk memasang kumpulan utama lebih awal:
+
+```bash
 python -m pip install "uag[core,providers,tools]"
-~~~
+```
 
-Kemudian cuba permintaan berikut:
-
-~~~text
-> Apakah perubahan dalam repositori Git ini? Ringkaskan risikonya.
-> Cari dokumentasi terkini untuk pustaka ini dan terangkan langkah migrasi.
-> Periksa fail-fail ini dan hasilkan laporan ringkas.
-> :help
-~~~
-
-Pengguna baharu boleh membaca panduan pemasangan Windows termasuk Git dan persekitaran maya, serta rujukan konfigurasi: [Quickstart (Windows)](QUICKSTART.md) · [Environment](ENVIRONMENT.md).
+Bagi Windows, [panduan pemasangan](QUICKSTART.md) menerangkan setiap langkah, termasuk persekitaran maya.
 
 ## Antara muka
 <!-- README-SYNC:interfaces -->
 
-Semua pintu masuk menggunakan masa jalan ejen dan daftar alat yang sama.
+Semuanya menggunakan ejen dan alat yang sama.
 
-| Antara muka | Mulakan | Sesuai untuk |
+| Antara muka | Cara bermula | Nota |
 | :--- | :--- | :--- |
-| **CLI** | `uag` | Terminal dan automasi |
-| **Desktop** | `uagg` | Perbualan dalam aplikasi desktop |
-| **Web** | `uagw` | Perbualan dan bilik dalam pelayar |
-| **A2A** | `uaga` | Integrasi antara ejen, dengan penemuan UPnP pilihan untuk ejen UAG pada rangkaian tempatan |
-| **VS Code** | [Panduan sambungan](VSCODE.md) | Bekerja bersama kod |
+| **CLI** | `uag` | Kerja terminal, skrip dan automasi |
+| **Desktop** | `uagg` | Tetingkap tersendiri |
+| **Web** | `uagw` | Sembang dan bilik dalam pelayar, secara lalai hanya pada komputer ini |
+| **Pelayan A2A** | `uaga` | Membolehkan ejen lain memanggil UAG; memerlukan `UAGENT_A2A_TOKEN` |
+| **VS Code** | [Panduan sambungan](VSCODE.md) (bahasa Jepun) | Dibina daripada repositori ini |
 
-Desktop dan Web memerlukan kebergantungan tambahan yang tidak disertakan dalam `uag[core,providers,tools]`:
+Konfigurasikan penyedia sebelum memulakan antara muka selain CLI. Antara muka desktop dan Web memerlukan pakej tambahan:
 
-~~~bash
-# Desktop GUI (PySide6 and platform integrations)
+```bash
+# Desktop
 python -m pip install "uag[platform]"
 
-# Web UI (authentication dependencies, FastAPI, and Uvicorn)
+# Web
 python -m pip install "uag[web]" fastapi uvicorn
-~~~
+```
 
-Pelayan Web boleh cuba memasang FastAPI dan Uvicorn ketika bermula. Pemasangan awal mengelakkan pergantungan pada pemasangan automatik. Butiran: [CLI usage](USAGE.md) · [Environment](ENVIRONMENT.md).
+Lihat [pilihan permulaan](USAGE.ms.md) dan [pintasan papan kekunci](KEYBOARD.md).
 
-## Perkara yang boleh dilakukan dengan UAG
+## Keselamatan dan data anda
+<!-- README-SYNC:safety -->
+
+UAG boleh mengubah fail, menjalankan perintah dan memanggil perkhidmatan luar. Ketahui tetapan lalai ini sebelum memberinya kerja:
+
+- **Alat berjalan dengan kebenaran anda.** CLI, aplikasi desktop, antara muka Web pada komputer ini dan pelayan A2A **secara lalai tidak berjalan dalam kotak pasir**.
+- **Data anda dihantar kepada model yang anda pilih.** Permintaan, serta kandungan fail dan hasil alat yang dibaca ejen, dihantar kepada penyedia itu. Dengan model setempat, data kekal pada komputer anda, melainkan sesuatu alat memanggil perkhidmatan luar.
+- **Operasi sensitif boleh bertanya dahulu.** Alat menggunakan `human_ask` untuk meminta pengesahan. Auto-pilot melangkau soalan ini, melainkan anda menetapkan sesuatu alat kepada [sentiasa sahkan](auto-pilot-absconfirm.md) (bahasa Jepun).
+- **Bukti kelayakan boleh disulitkan**, dalam `.env.sec` atau pengurus bukti kelayakan sistem pengendalian anda.
+- **OpenTelemetry dimatikan** sehingga anda menghidupkannya.
+
+Membuka antara muka Web kepada rangkaian akan menghidupkan kotak pasir MXC; jika ia tidak tersedia, alat tidak berjalan. Pelayan A2A secara lalai mendengar pada semua antara muka rangkaian dan hanya menggunakan kotak pasir jika anda memilihnya. Sebelum membuka mana-mana satu, baca:
+
+- [Tetapan lalai kotak pasir untuk Web jauh dan A2A](REMOTE_MXC_DEFAULT.md)
+- [Sokongan kotak pasir mengikut platform](SANDBOX_MXC.md)
+- [Log masuk Web dan bilik](WEB_IDENTITY_MEMORY.md)
+- [Dasar untuk organisasi](ENTERPRISE_POLICY.md)
+
+## Apa yang UAG boleh lakukan
 <!-- README-SYNC:capabilities -->
 
-| Keupayaan | Yang disediakan oleh UAG |
+| Bidang | Contoh |
 | :--- | :--- |
-| **Aliran kerja bebas model** | Tukar penyedia awan atau setempat melalui `UAGENT_PROVIDER` tanpa menulis semula alat |
-| **Kod dan fail** | Navigasi repositori, semakan Git, lint, ujian, operasi fail dan automasi pelayar |
-| **Alat boleh diperluas** | Lebih 200 alat, penemuan dinamik melalui `tool_catalog` / `tool_load`, alat Python dan Rust tersuai |
-| **Ejen bersambung** | MCP, A2A, pemalam serasi Claude Code, Agent Skills dan subejen |
-| **Tugas jangka panjang** | Autopilot, bacaan bebas secara selari, jadual, pemulihan dan sesi kekal |
-| **Melebihi terminal** | Awan, komunikasi, dokumen, media, suara masa nyata dan protokol IoT yang disokong |
+| **Kod** | Mencari dalam repositori, meneliti sejarah Git, menyunting fail, menjalankan linter dan ujian |
+| **Dokumen dan media** | Membaca dan menulis fail Office dan PDF, menganalisis dan menjana imej, mentranskripsi audio |
+| **Web** | Mencari, mendapatkan halaman dan mengautomasikan pelayar |
+| **Perkhidmatan** | Platform awan, pemesejan dan mana-mana pelayan MCP |
+| **Peranti** | SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP, OPC UA |
+| **Suara** | Perbualan masa nyata (pilihan) |
 
-### Satu masa jalan, pelbagai integrasi
-<!-- README-SYNC:integrations -->
+### Model dan penyedia
+<!-- README-SYNC:providers -->
 
-~~~mermaid
-flowchart LR
-    UI["CLI · Desktop · Web · VS Code · A2A"] --> UAG["UAG agent runtime"]
-    UAG --> MODELS["Hosted & local models"]
-    UAG --> TOOLS["Tools & extensions"]
-    UAG --> STATE["Sessions & context"]
-    TOOLS --> SYSTEMS["Files · Code · Web · MCP · Cloud · IoT"]
-    POLICY["Confirmation · Credentials · Policy"] -.-> UAG
-~~~
+Tetapkan `UAGENT_PROVIDER` untuk menukar penyedia; alat anda kekal sama.
 
-**Contoh penyedia model yang disokong** terdapat di bawah. Tetapan khusus dijelaskan dalam rujukan persekitaran.
+- **Awan:** OpenAI, Claude, Gemini, Vertex AI, Azure OpenAI, Amazon Bedrock, Grok, DeepSeek, Qwen, OpenRouter, dan lain-lain
+- **Setempat:** Ollama, llama.cpp, LM Studio, Microsoft Foundry Local, vLLM
 
-**OpenAI · Anthropic · Gemini · Vertex AI · Azure OpenAI · Amazon Bedrock · Grok · DeepSeek · OpenRouter · Ollama · llama.cpp · LM Studio**
+Lihat [semua tetapan penyedia](ENVIRONMENT.md).
 
-[ENVIRONMENT.md](ENVIRONMENT.md)
-
-### Sesuaikan dengan kemahiran dan pemalam
+### Alat, skill dan pemalam
 <!-- README-SYNC:extensions -->
 
-Luaskan UAG tanpa mengubah terasnya. Pasang Agent Skills daripada SkillsMP atau ClawHub, sambungkan pelayan MCP atau muatkan pemalam serasi Claude Code yang mengandungi alat, kemahiran, ejen dan hooks.
+Ejen mencari alat dengan `tool_catalog` dan memuatkannya dengan `tool_load`, jadi katalog yang besar tidak memenuhi konteks model. Anda boleh menambah alat tanpa mengubah UAG:
 
-~~~text
-:skills mp_search browser automation
-:skills <name> [request]
-:plugin list
-:plugin install <source>
-:plugin marketplace list
-~~~
+| Untuk ditambah | Mulakan dengan |
+| :--- | :--- |
+| Agent Skills daripada SkillsMP atau ClawHub | `:skills mp_search <kata kunci>` |
+| Pemalam yang serasi dengan Claude Code | `:plugin install <sumber>` |
+| Pelayan MCP | [Panduan MCP dan OAuth](MCP_OAUTH_PROXY_GUIDE.md) |
+| Alat anda sendiri dalam Python atau Rust | [Panduan mencipta alat](TOOL_CREATOR_GUIDE.ms.md) |
 
-Alat tersuai boleh menyediakan `TOOL_SPEC` dan `run_tool()`; alat berasaskan Rust turut disokong. Rujuk panduan: [Tool Creator Guide](../TOOL_CREATOR_GUIDE.md) · [Plugin Development Guide](../src/uagent/docs/DEVELOP_PLUGIN.md) · [MCP OAuth / Proxy](MCP_OAUTH_PROXY_GUIDE.md).
+Pemalam dan alat tersuai ialah kod yang berjalan pada komputer anda. Pasang hanya yang anda percayai.
 
-## Untuk aliran kerja sebenar
-<!-- README-SYNC:workflows -->
-
-### Konteks dan memori
-<!-- README-SYNC:context-memory -->
-
-Hasil alat yang besar boleh disimpan sebagai **artifak** agar tidak memenuhi konteks aktif model. Ejen boleh mendapatkan semula bahagian berkaitan melalui `artifact_read`. Sesi disimpan dalam SQLite secara lalai, termasuk carian sejarah dan semakan memori secara jelas.
-
-- [Context compression](CONTEXT_COMPRESSION.ms.md)
-- [Memory](MEMORY.md)
-- [Session portability](SESSION_PORTABILITY.md)
-
-### Automasi dan kerjasama
+### Tugas panjang dan automasi
 <!-- README-SYNC:automation -->
 
-UAG menyokong bacaan bebas selari, penyelarasan pelbagai ejen, pemulihan sesi dan autopilot untuk kerja beberapa pusingan. Mulakan dengan `:auto`; tekan **F12** untuk menghentikan jawapan semasa dan meminta autopilot berhenti.
+- **[Auto-pilot](README_AUTO.md):** `:auto <matlamat>` terus bekerja selama beberapa pusingan hingga matlamat tercapai. **F12** menghentikannya.
+- **[Subejen](MULTI_AGENT_RUNTIME.md):** membahagikan kerja antara ejen, secara selari jika boleh.
+- **[Tugas berjadual](SET_TIMER.md):** menjalankan permintaan kemudian, walaupun UAG tidak berjalan.
 
-- [Auto-pilot](README_AUTO.md)
-- [Timers and scheduled tasks](SET_TIMER.md)
-- [Multi-agent runtime](MULTI_AGENT_RUNTIME.md)
+### Sesi dan memori
+<!-- README-SYNC:context-memory -->
 
-### Keselamatan dan kebolehcerapan
-<!-- README-SYNC:security -->
+- **Sesi** disimpan dalam SQLite, jadi anda boleh mencari dan menyambung kerja lepas.
+- **[Memori](MEMORY.md)** menyimpan perkara yang anda mahu UAG ingat antara sesi.
+- **[Hasil yang panjang](CONTEXT_COMPRESSION.ms.md)** disimpan sebagai fail. Ejen hanya membaca bahagian yang diperlukan dengan `artifact_read`.
 
-Operasi sensitif boleh memerlukan pengesahan `human_ask`. Bukti kelayakan boleh disimpan dalam pengurus sistem pengendalian atau fail tersulit. Antara muka Web menyokong log masuk OIDC dan kawalan akses apabila dikonfigurasi. Jejak dan metrik OpenTelemetry adalah **pilihan**.
-
-- [Enterprise policies](ENTERPRISE_POLICY.md)
-- [MXC sandbox](SANDBOX_MXC.md)
-- [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
-- [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
-- [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
-
-Kawalan ini boleh ditetapkan tetapi **tidak menjamin** semua pelaksanaan alat diasingkan dalam sandbox. Baca panduan penggunaan dan dasar sebelum membuka UAG kepada pengguna atau rangkaian yang tidak dipercayai.
-
-### Bahasa, peranti dan suara
+### Bahasa
 <!-- README-SYNC:languages -->
 
-UAG menyediakan sumber untuk **38 lokal** (bahasa Inggeris dan 37 terjemahan), integrasi suara dua hala pilihan, serta alat untuk SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP dan OPC UA.
-
-**Bahasa ibunda, dari mula hingga akhir.** Penyetempatan bukan hanya pada
-antara muka. Apa yang dilihat oleh model — prompt sistem, penerangan alat
-dan istilah carian katalog — turut diterjemahkan.
-
-- [Translations](README.translations.md)
-- [IoT use cases](IOT_USECASE.md)
-- [Communication tools](COMMUNICATION.md)
+UAG tersedia dalam 38 bahasa. Terjemahan merangkumi antara muka dan juga perkara yang dibaca model: prom sistem, penerangan alat dan istilah carian alat.
 
 ## Dokumentasi
 <!-- README-SYNC:documentation -->
 
-Mulakan dengan panduan berikut sebelum meneroka butiran:
-
-| Mula di sini | Ketahui lanjut |
+| Sediakan dan gunakan | Perluas dan bangunkan |
 | :--- | :--- |
-| [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
-| [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
-| [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
-| [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
-| [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
+| [Mula pantas di Windows](QUICKSTART.md) | [Panduan mencipta alat](TOOL_CREATOR_GUIDE.ms.md) |
+| [Pilihan permulaan dan perintah](USAGE.ms.md) | [Pembangunan pemalam](../src/uagent/docs/DEVELOP_PLUGIN.md) (bahasa Jepun) |
+| [Tetapan dan penyedia](ENVIRONMENT.md) | [Seni bina](ARCHITECTURE.md) |
+| [Alat pemesejan](COMMUNICATION.md) | [Panduan pembangun](../src/uagent/docs/DEVELOP.md) |
+| [Peranti IoT](IOT_USECASE.md) | [Kebolehcerapan](../src/uagent/docs/DEVELOP_OBSERVABILITY.md) |
 
-Anda juga boleh melayari semua dokumen dan terjemahan: [Documentation](INDEX.md) · [Other languages](README.translations.md).
+[Indeks dokumentasi](INDEX.md) menyenaraikan semuanya. README ini juga tersedia dalam [bahasa lain](README.translations.md).
 
-## Pembangunan dan sumbangan
+## Menyumbang
 <!-- README-SYNC:contributing -->
 
-~~~bash
+Laporan isu, pembetulan dokumentasi, terjemahan, alat dan pull request yang berfokus dialu-alukan. Untuk menyediakan salinan pembangunan:
+
+```bash
 git clone https://github.com/awaku7/agentcli.git
 cd agentcli
-python -m pip install -e ".[core,providers,test]"
-~~~
+python -m pip install -e ".[core,providers,test,quality]"
+```
 
-Sebelum pull request yang mengubah **kod Python**, jalankan ujian dan semakan projek yang berkaitan:
+Sebelum pull request yang mengubah kod Python, jalankan semakan dan ujian yang berkaitan dengan perubahan anda:
 
-~~~bash
+```bash
 python -m ruff check src tests
 python -m black --check src tests
-python -m pytest -q .
-~~~
+python -m pytest -q tests/test_example.py
+```
 
-Peraturan sumbangan dan panduan pembangun tersedia di bawah. Laporan pepijat, penambahbaikan dokumentasi, alat, terjemahan dan pull request berfokus amat dialu-alukan: [AGENTS.md](../AGENTS.md) · [Developer guide](../src/uagent/docs/DEVELOP.md).
+Butirannya ada dalam [AGENTS.md](../AGENTS.md) dan [panduan pembangun](../src/uagent/docs/DEVELOP.md).
 
 ## Lesen
 <!-- README-SYNC:license -->
 
-UAG diedarkan di bawah lesen: [Apache License 2.0](../LICENSE).
+UAG dikeluarkan di bawah [Apache License 2.0](../LICENSE). Lesen kebergantungan dan data yang disertakan disenaraikan dalam [LICENSE-THIRD-PARTY.md](../LICENSE-THIRD-PARTY.md).

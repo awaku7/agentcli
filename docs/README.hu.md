@@ -11,200 +11,195 @@
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/awaku7/agentcli?style=flat-square" alt="License"></a>
   <a href="https://pepy.tech/projects/uag"><img src="https://static.pepy.tech/personalized-badge/uag?period=total&units=INTERNATIONAL_SYSTEM&left_color=grey&right_color=green&left_text=downloads" alt="Downloads"></a>
 </p>
-<p align="center"><a href="../README.md">English</a> · <a href="README.translations.md">További nyelvek</a></p>
+
+<p align="center">
+  <a href="#gyors-kezdés">Gyors kezdés</a> ·
+  <a href="#felületek">Felületek</a> ·
+  <a href="#biztonság-és-az-ön-adatai">Biztonság</a> ·
+  <a href="#mire-képes-az-uag">Képességek</a> ·
+  <a href="#dokumentáció">Dokumentáció</a> ·
+  <a href="../README.md">English</a> ·
+  <a href="README.translations.md">Más nyelvek</a>
+</p>
 
 ---
 
-**Az UAG nyílt forráskódú, helyi működést előnyben részesítő MI-ügynök futtatókörnyezet.** Összekapcsolja a választott nyelvi modellt a használt eszközökkel és rendszerekkel. Egyetlen felületen kezelhető a kód, a fájlok, a böngészők, a szolgáltatások és az eszközök, egyetlen modellszolgáltatóhoz való kötöttség nélkül.
+**Az UAG nyílt forráskódú MI-ügynök, amely az Ön saját gépén fut.** Ön választja ki a nyelvi modellt, az UAG pedig eszközöket ad hozzá a fájlok, a kód, a böngésző, a csatlakoztatott szolgáltatások és az eszközök kezeléséhez. A modell az eszközök és a munkamódszer módosítása nélkül lecserélhető.
 
-| **Válasszon modellt** | **Csatlakoztasson eszközöket** | **Maradjon kézben az irányítás** |
-| :--- | :--- | :--- |
-| Felhős és helyi modellek: OpenAI, Claude, Gemini, Grok, Bedrock, Ollama | Fájlok, kód, web, MCP, Agent Skills, bővítmények, felhőszolgáltatások és IoT | Helyi futtatás, emberi jóváhagyás, hitelesítőadat-tárolás és szabályozható házirendek |
+- **Bármilyen modell.** Több mint 30 szolgáltató az OpenAI, Claude és Gemini modelljeitől az Ollama, llama.cpp vagy LM Studio által futtatott helyi modellekig.
+- **Valódi eszközök.** Több mint 200 beépített eszköz, emellett MCP-kiszolgálók, Agent Skills és bővítmények.
+- **Egy ügynök, több felület.** Terminál, asztali alkalmazás, böngésző vagy másik ügynök.
 
-> Az UAG **ügynökfuttatási réteg, nem modellszolgáltató**. A külső modellek és kapcsolt szolgáltatások hívása a beállításoktól függ. A helyi működés előnyben részesítése nem jelent alapértelmezett teljes offline használatot vagy általános elkülönítést.
+Az UAG nem tartalmaz modellt. Szüksége van egy felhőszolgáltató API-kulcsára vagy egy helyben futó modellre.
 
 ## Gyors kezdés
 <!-- README-SYNC:quick-start -->
 
-**Python 3.11 vagy újabb** szükséges. Telepítse az UAG-t a [PyPI](https://pypi.org/project/uag/) oldalról, majd indítsa el a parancssort:
+**Python 3.11 vagy újabb** szükséges. Telepítse az UAG-ot a [PyPI](https://pypi.org/project/uag/) oldaláról, és indítsa el abban a mappában, amelyben dolgozni szeretne:
 
-~~~bash
+```bash
 python -m pip install --upgrade uag
 uag
-~~~
+```
 
-Az első indításkor a varázsló segít kiválasztani a modellszolgáltatót és beállítani a hitelesítő adatokat. Környezeti változók és biztonságos adattár is használható. További szolgáltatói és eszközfüggőségek előzetes telepítéséhez:
+Ha még nincs beállítva szolgáltató, az `uag` elindítja a beállítóvarázslót. A beállítás önállóan is megnyitható:
 
-~~~bash
-python -m pip install "uag[core,providers,tools]"
-~~~
+| Parancs | Megnyitja |
+| :--- | :--- |
+| `uag setup` | A beállítóablakot. A beállításokat alapértelmezés szerint a titkosított `.env.sec` fájlba menti. |
+| `uag setup --cli` | Ugyanazt a beállítást a terminálban. |
 
-Ezután próbálja ki például ezeket:
+Ezután kérjen valamit:
 
-~~~text
+```text
 > Mi változott ebben a Git-tárolóban? Foglald össze a kockázatokat.
-> Keresd meg a könyvtár legfrissebb dokumentációját, és magyarázd el az áttérés lépéseit.
-> Vizsgáld meg ezeket a fájlokat, és készíts rövid jelentést.
-> :help
-~~~
+> Keresd meg a könyvtár migrációs útmutatóját, és sorold fel a minket érintő lépéseket.
+> Olvasd el a mappa fájljait, és írj egyoldalas jelentést.
+```
 
-Kezdőknek a Windows telepítési útmutatót ajánljuk, amely a Gitet és a virtuális környezeteket is ismerteti, valamint a konfigurációs leírást: [Quickstart (Windows)](QUICKSTART.md) · [Environment](ENVIRONMENT.md).
+A parancsok listája: `:help`, kilépés: `:exit`. A válasz leállításához nyomja meg az **F12** billentyűt.
+
+**A csomagok az első használatkor települnek.** Az alapcsomag kicsi, ezért az UAG a `pip` futtatásával adja hozzá az opcionális csomagot, amikor egy funkciónak szüksége van rá. Az `UAGENT_AUTO_INSTALL=prompt` beállítással előbb engedélyt kér, az `off` értékkel letiltható. A fő csoportok előre is telepíthetők:
+
+```bash
+python -m pip install "uag[core,providers,tools]"
+```
+
+Windows rendszerhez a [telepítési útmutató](QUICKSTART.md) minden lépést bemutat, a virtuális környezetet is.
 
 ## Felületek
 <!-- README-SYNC:interfaces -->
 
-Minden belépési pont ugyanazt az ügynökfuttatót és eszközregisztert használja.
+Mindegyik ugyanazt az ügynököt és ugyanazokat az eszközöket használja.
 
-| Felület | Indítás | Felhasználás |
+| Felület | Indítás | Megjegyzések |
 | :--- | :--- | :--- |
-| **CLI** | `uag` | Terminál és automatizálás |
-| **Desktop** | `uagg` | Natív asztali beszélgetések |
-| **Web** | `uagw` | Böngészős beszélgetések és szobák |
-| **A2A** | `uaga` | Ügynökök közti együttműködés, opcionális UPnP-felderítéssel a helyi hálózaton lévő UAG-ügynökökhöz |
-| **VS Code** | [Bővítmény útmutató](VSCODE.md) | Munka a forráskód mellett |
+| **CLI** | `uag` | Munka a terminálban, szkriptek és automatizálás |
+| **Asztali** | `uagg` | Saját ablak |
+| **Web** | `uagw` | Csevegés és szobák a böngészőben, alapértelmezés szerint csak ezen a gépen |
+| **A2A-kiszolgáló** | `uaga` | Más ügynökök is hívhatják az UAG-ot; ehhez `UAGENT_A2A_TOKEN` szükséges |
+| **VS Code** | [Bővítményútmutató](VSCODE.md) (japánul) | Ebből a tárolóból fordítható le |
 
-Az asztali és webes felülethez további függőségek szükségesek, amelyeket a `uag[core,providers,tools]` nem tartalmaz:
+A CLI kivételével bármelyik felület indítása előtt állítson be egy szolgáltatót. Az asztali és a webes felülethez további csomagok kellenek:
 
-~~~bash
-# Desktop GUI (PySide6 and platform integrations)
+```bash
+# Asztali
 python -m pip install "uag[platform]"
 
-# Web UI (authentication dependencies, FastAPI, and Uvicorn)
+# Web
 python -m pip install "uag[web]" fastapi uvicorn
-~~~
+```
 
-A webszerver induláskor megpróbálhatja telepíteni a FastAPI-t és az Uvicornt. Előzetes telepítéssel ez elkerülhető. Részletek: [CLI usage](USAGE.md) · [Environment](ENVIRONMENT.md).
+Lásd: [indítási beállítások](USAGE.hu.md) és [billentyűparancsok](KEYBOARD.md).
 
-## Mire használható az UAG?
+## Biztonság és az Ön adatai
+<!-- README-SYNC:safety -->
+
+Az UAG módosíthat fájlokat, futtathat parancsokat, és hívhat külső szolgáltatásokat. Mielőtt munkát ad neki, ismerje meg ezeket az alapértelmezéseket:
+
+- **Az eszközök az Ön jogosultságaival futnak.** A CLI, az asztali alkalmazás, a webes felület ezen a gépen és az A2A-kiszolgáló **alapértelmezés szerint nem homokozóban fut**.
+- **Az adatai a kiválasztott modellhez kerülnek.** A kérések, valamint az ügynök által olvasott fájltartalmak és eszközeredmények eljutnak a szolgáltatóhoz. Helyi modell esetén a gépén maradnak, kivéve, ha egy eszköz külső szolgáltatást hív.
+- **Az érzékeny műveletek előbb rákérdezhetnek.** Az eszközök a `human_ask` segítségével kérnek megerősítést. Az Auto-pilot kihagyja ezeket a kérdéseket, kivéve, ha egy eszközt [mindig megerősítendő](auto-pilot-absconfirm.md) (japánul) értékre állít.
+- **A hitelesítő adatok titkosíthatók** az `.env.sec` fájlban vagy az operációs rendszer hitelesítőadat-kezelőjében.
+- **Az OpenTelemetry ki van kapcsolva**, amíg be nem kapcsolja.
+
+Ha a webes felületet megnyitja a hálózat felé, bekapcsol az MXC homokozó; ha ez nem érhető el, az eszközök nem futnak. Az A2A-kiszolgáló alapértelmezés szerint minden hálózati csatolón figyel, és csak akkor használ homokozót, ha Ön kiválaszt egyet. Mielőtt bármelyiket elérhetővé teszi, olvassa el:
+
+- [A homokozó alapértelmezései távoli webhez és az A2A-hoz](REMOTE_MXC_DEFAULT.md)
+- [A homokozó támogatása platformonként](SANDBOX_MXC.md)
+- [Webes bejelentkezés és szobák](WEB_IDENTITY_MEMORY.md)
+- [Szervezeti szabályzatok](ENTERPRISE_POLICY.md)
+
+## Mire képes az UAG
 <!-- README-SYNC:capabilities -->
 
-| Képesség | Amit az UAG nyújt |
+| Terület | Példák |
 | :--- | :--- |
-| **Modellfüggetlen folyamatok** | Felhős és helyi szolgáltatók váltása a `UAGENT_PROVIDER` használatával, az eszközök átírása nélkül |
-| **Kód és fájlok** | Tárolóbejárás, Git-ellenőrzés, lint, tesztek, fájlkezelés és böngészőautomatizálás |
-| **Bővíthető eszközök** | Több mint 200 eszköz, dinamikus felfedezés `tool_catalog` / `tool_load` útján, saját Python- és Rust-eszközök |
-| **Összekapcsolt ügynökök** | MCP, A2A, Claude Code-kompatibilis bővítmények, Agent Skills és alügynökök |
-| **Hosszú feladatok** | Autopilot, párhuzamos független olvasások, ütemezés, helyreállítás és megőrzött munkamenetek |
-| **Terminálon túl** | Felhő, kommunikáció, dokumentumok, média, valós idejű hang és támogatott IoT-protokollok |
+| **Kód** | Keresés a tárolóban, a Git-előzmények vizsgálata, fájlok szerkesztése, linterek és tesztek futtatása |
+| **Dokumentumok és média** | Office- és PDF-fájlok olvasása és írása, képek elemzése és készítése, hang átírása |
+| **Web** | Keresés, oldalak lekérése és böngésző automatizálása |
+| **Szolgáltatások** | Felhőplatformok, üzenetküldés és bármely MCP-kiszolgáló |
+| **Eszközök** | SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP, OPC UA |
+| **Hang** | Valós idejű beszélgetés (opcionális) |
 
-### Egy futtatókörnyezet, sok integráció
-<!-- README-SYNC:integrations -->
+### Modellek és szolgáltatók
+<!-- README-SYNC:providers -->
 
-~~~mermaid
-flowchart LR
-    UI["CLI · Desktop · Web · VS Code · A2A"] --> UAG["UAG agent runtime"]
-    UAG --> MODELS["Hosted & local models"]
-    UAG --> TOOLS["Tools & extensions"]
-    UAG --> STATE["Sessions & context"]
-    TOOLS --> SYSTEMS["Files · Code · Web · MCP · Cloud · IoT"]
-    POLICY["Confirmation · Credentials · Policy"] -.-> UAG
-~~~
+A szolgáltató az `UAGENT_PROVIDER` beállításával váltható; az eszközök ugyanazok maradnak.
 
-**Támogatott modellszolgáltatók példái** lent találhatók; az egyedi beállításokat a környezeti dokumentáció ismerteti.
+- **Felhő:** OpenAI, Claude, Gemini, Vertex AI, Azure OpenAI, Amazon Bedrock, Grok, DeepSeek, Qwen, OpenRouter, és mások
+- **Helyi:** Ollama, llama.cpp, LM Studio, Microsoft Foundry Local, vLLM
 
-**OpenAI · Anthropic · Gemini · Vertex AI · Azure OpenAI · Amazon Bedrock · Grok · DeepSeek · OpenRouter · Ollama · llama.cpp · LM Studio**
+Lásd: [az összes szolgáltatói beállítás](ENVIRONMENT.md).
 
-[ENVIRONMENT.md](ENVIRONMENT.md)
-
-### Bővítés skillekkel és bővítményekkel
+### Eszközök, skillek és bővítmények
 <!-- README-SYNC:extensions -->
 
-Az UAG a mag módosítása nélkül bővíthető. Telepítsen Agent Skills elemeket a SkillsMP vagy a ClawHub kínálatából, csatlakoztasson MCP-kiszolgálókat, vagy használjon eszközöket, skilleket, ügynököket és hookokat tartalmazó Claude Code-kompatibilis bővítményeket.
+Az ügynök a `tool_catalog` segítségével keres, és a `tool_load` segítségével tölt be eszközöket, így egy nagy katalógus sem tölti meg a modell kontextusát. Az UAG módosítása nélkül is hozzáadhat továbbiakat:
 
-~~~text
-:skills mp_search browser automation
-:skills <name> [request]
-:plugin list
-:plugin install <source>
-:plugin marketplace list
-~~~
+| Hozzáadás | Kezdés |
+| :--- | :--- |
+| Agent Skills a SkillsMP vagy a ClawHub kínálatából | `:skills mp_search <keresőszavak>` |
+| Claude Code-kompatibilis bővítmények | `:plugin install <forrás>` |
+| MCP-kiszolgálók | [MCP- és OAuth-útmutató](MCP_OAUTH_PROXY_GUIDE.md) |
+| Saját eszközök Python vagy Rust nyelven | [Eszközkészítési útmutató](TOOL_CREATOR_GUIDE.hu.md) |
 
-Saját eszközök a `TOOL_SPEC` és `run_tool()` felületet tehetik elérhetővé; a Rust-alapú eszközök is támogatottak. Útmutatók: [Tool Creator Guide](../TOOL_CREATOR_GUIDE.md) · [Plugin Development Guide](../src/uagent/docs/DEVELOP_PLUGIN.md) · [MCP OAuth / Proxy](MCP_OAUTH_PROXY_GUIDE.md).
+A bővítmények és a saját eszközök az Ön gépén futó kódok. Csak megbízhatókat telepítsen.
 
-## Valós munkafolyamatokhoz
-<!-- README-SYNC:workflows -->
-
-### Kontextus és memória
-<!-- README-SYNC:context-memory -->
-
-A nagy eszközeredmények **artefaktumként** tárolhatók, így nem terhelik a modell aktív kontextusát. Az ügynök később az `artifact_read` segítségével csak a szükséges részt tölti be. A munkamenetek alapértelmezés szerint SQLite-ban tárolódnak, előzménykereséssel és kifejezett memóriavizsgálattal.
-
-- [Context compression](CONTEXT_COMPRESSION.hu.md)
-- [Memory](MEMORY.md)
-- [Session portability](SESSION_PORTABILITY.md)
-
-### Automatizálás és együttműködés
+### Hosszú feladatok és automatizálás
 <!-- README-SYNC:automation -->
 
-Az UAG támogatja a független olvasási műveletek párhuzamos futtatását, a többügynökös koordinációt, a munkamenetek helyreállítását és a többfordulós autopilotot. Indítás: `:auto`. A **F12** megszakítja az aktuális választ, és az autopilot leállítását kéri.
+- **[Auto-pilot](README_AUTO.md):** `:auto <cél>` több körön át dolgozik, amíg el nem éri a célt. Az **F12** leállítja.
+- **[Alügynökök](MULTI_AGENT_RUNTIME.md):** felosztják a munkát az ügynökök között, ahol lehet, párhuzamosan.
+- **[Ütemezett feladatok](SET_TIMER.md):** később hajtanak végre egy kérést, akkor is, ha az UAG nem fut.
 
-- [Auto-pilot](README_AUTO.md)
-- [Timers and scheduled tasks](SET_TIMER.md)
-- [Multi-agent runtime](MULTI_AGENT_RUNTIME.md)
+### Munkamenetek és memória
+<!-- README-SYNC:context-memory -->
 
-### Biztonság és megfigyelhetőség
-<!-- README-SYNC:security -->
+- **A munkamenetek** SQLite-adatbázisba kerülnek, így a korábbi munka kereshető és folytatható.
+- **[A memória](MEMORY.md)** megőrzi, amire az UAG-nak a munkamenetek között emlékeznie kell.
+- **[A hosszú eredmények](CONTEXT_COMPRESSION.hu.md)** fájlba kerülnek. Az ügynök az `artifact_read` segítségével csak a szükséges részt olvassa el.
 
-Érzékeny műveletekhez `human_ask` jóváhagyás kérhető. A hitelesítő adatok az operációs rendszer titoktárában vagy titkosított fájlban tárolhatók. A Web felület konfigurált OIDC-bejelentkezést és hozzáférés-szabályozást támogat. Az OpenTelemetry nyomkövetés és metrikák **nem kötelezők**.
-
-- [Enterprise policies](ENTERPRISE_POLICY.md)
-- [MXC sandbox](SANDBOX_MXC.md)
-- [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
-- [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
-- [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
-
-A védelmek beállíthatók, de **nem garantálják** minden eszköz sandboxban való elkülönített futását. Nem megbízható felhasználók vagy hálózatok előtt olvassa el az üzembe helyezési és házirendi útmutatókat.
-
-### Nyelvek, eszközök és hang
+### Nyelvek
 <!-- README-SYNC:languages -->
 
-Az UAG **38 nyelvi környezethez** biztosít erőforrásokat (angol és 37 fordítás), választható teljes duplex hangfunkciókat és SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP, OPC UA eszközöket.
-
-**Anyanyelv, az elejétől a végéig.** A lokalizáció nem csak a felületre
-vonatkozik. Le van fordítva az is, amit a modell lát: a rendszerprompt, az
-eszközleírások és a katalógus keresőkifejezései.
-
-- [Translations](README.translations.md)
-- [IoT use cases](IOT_USECASE.md)
-- [Communication tools](COMMUNICATION.md)
+Az UAG 38 nyelven érhető el. A fordítás a felület mellett arra is kiterjed, amit a modell olvas: a rendszerpromptra, az eszközleírásokra és a keresőkifejezésekre.
 
 ## Dokumentáció
 <!-- README-SYNC:documentation -->
 
-Kezdje ezekkel a leírásokkal, majd tekintse át a részleteket:
-
-| Kezdés | Részletek |
+| Beállítás és használat | Bővítés és fejlesztés |
 | :--- | :--- |
-| [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
-| [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
-| [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
-| [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
-| [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
+| [Gyors kezdés Windowson](QUICKSTART.md) | [Eszközkészítési útmutató](TOOL_CREATOR_GUIDE.hu.md) |
+| [Indítási beállítások és parancsok](USAGE.hu.md) | [Bővítményfejlesztés](../src/uagent/docs/DEVELOP_PLUGIN.md) (japánul) |
+| [Beállítások és szolgáltatók](ENVIRONMENT.md) | [Architektúra](ARCHITECTURE.md) |
+| [Üzenetküldő eszközök](COMMUNICATION.md) | [Fejlesztői útmutató](../src/uagent/docs/DEVELOP.md) |
+| [IoT-eszközök](IOT_USECASE.md) | [Megfigyelhetőség](../src/uagent/docs/DEVELOP_OBSERVABILITY.md) |
 
-További dokumentumok és nyelvek is elérhetők: [Documentation](INDEX.md) · [Other languages](README.translations.md).
+A [dokumentáció tárgymutatója](INDEX.md) mindent felsorol. Ez a README [más nyelveken](README.translations.md) is elérhető.
 
-## Fejlesztés és közreműködés
+## Közreműködés
 <!-- README-SYNC:contributing -->
 
-~~~bash
+Szívesen fogadjuk a hibajegyeket, a dokumentáció javításait, a fordításokat, az eszközöket és a jól körülhatárolt pull requesteket. Fejlesztői példány előkészítése:
+
+```bash
 git clone https://github.com/awaku7/agentcli.git
 cd agentcli
-python -m pip install -e ".[core,providers,test]"
-~~~
+python -m pip install -e ".[core,providers,test,quality]"
+```
 
-**Python-kód** módosítását tartalmazó pull request előtt futtassa a megfelelő teszteket és ellenőrzéseket:
+Python-kódot módosító pull request előtt futtassa az ellenőrzéseket és a változtatáshoz kapcsolódó teszteket:
 
-~~~bash
+```bash
 python -m ruff check src tests
 python -m black --check src tests
-python -m pytest -q .
-~~~
+python -m pytest -q tests/test_example.py
+```
 
-A közreműködési szabályok és a fejlesztői útmutató alább találhatók. Várjuk a hibajelentéseket, dokumentációjavításokat, eszközöket, fordításokat és célzott pull requesteket: [AGENTS.md](../AGENTS.md) · [Developer guide](../src/uagent/docs/DEVELOP.md).
+A részletek az [AGENTS.md](../AGENTS.md) fájlban és a [fejlesztői útmutatóban](../src/uagent/docs/DEVELOP.md) találhatók.
 
 ## Licenc
 <!-- README-SYNC:license -->
 
-Az UAG az alábbi licenc alatt érhető el: [Apache License 2.0](../LICENSE).
+Az UAG az [Apache License 2.0](../LICENSE) licenc alatt érhető el. A függőségek és a mellékelt adatok licenceit a [LICENSE-THIRD-PARTY.md](../LICENSE-THIRD-PARTY.md) sorolja fel.

@@ -9,7 +9,7 @@ ______________________________________________________________________
 | الأمر | وحدة Python | الواجهة |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI (حلقة stdin) |
-| `uagg` | `python -m uagent.gui` | GUI (tkinter) |
+| `uagg` | `python -m uagent.gui` | GUI (PySide6) |
 | `uagw` | `python -m uagent.web` | خادم الويب (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | خادم A2A HTTP |
 

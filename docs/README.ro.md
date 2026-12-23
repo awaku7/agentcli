@@ -11,200 +11,195 @@
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/awaku7/agentcli?style=flat-square" alt="License"></a>
   <a href="https://pepy.tech/projects/uag"><img src="https://static.pepy.tech/personalized-badge/uag?period=total&units=INTERNATIONAL_SYSTEM&left_color=grey&right_color=green&left_text=downloads" alt="Downloads"></a>
 </p>
-<p align="center"><a href="../README.md">English</a> · <a href="README.translations.md">Alte limbi</a></p>
+
+<p align="center">
+  <a href="#pornire-rapidă">Pornire rapidă</a> ·
+  <a href="#interfețe">Interfețe</a> ·
+  <a href="#siguranța-și-datele-dumneavoastră">Siguranță</a> ·
+  <a href="#ce-poate-face-uag">Funcții</a> ·
+  <a href="#documentație">Documentație</a> ·
+  <a href="../README.md">English</a> ·
+  <a href="README.translations.md">Alte limbi</a>
+</p>
 
 ---
 
-**UAG este un mediu open-source de execuție pentru agenți AI, orientat spre rularea locală.** Conectează modelul lingvistic ales la instrumentele și sistemele pe care le folosiți. Puteți lucra cu cod, fișiere, browsere, servicii și dispozitive printr-o interfață unitară, fără să depindeți de un singur furnizor de modele.
+**UAG este un agent AI open source care rulează pe propriul calculator.** Dumneavoastră alegeți modelul de limbaj; UAG îi oferă instrumente pentru a lucra cu fișierele, codul, browserul, serviciile conectate și dispozitivele. Puteți schimba modelul fără să schimbați instrumentele sau modul de lucru.
 
-| **Alegeți modelul** | **Conectați instrumente reale** | **Păstrați controlul** |
-| :--- | :--- | :--- |
-| Modele găzduite sau locale: OpenAI, Claude, Gemini, Grok, Bedrock și Ollama | Fișiere, cod, web, MCP, Agent Skills, pluginuri, servicii cloud și IoT | Rulare locală, confirmare umană, stocarea acreditărilor și politici configurabile |
+- **Orice model.** Peste 30 de furnizori, de la OpenAI, Claude și Gemini până la modele locale prin Ollama, llama.cpp sau LM Studio.
+- **Instrumente reale.** Peste 200 integrate, plus servere MCP, Agent Skills și pluginuri.
+- **Un agent, mai multe interfețe.** Terminal, aplicație desktop, browser sau alt agent.
 
-> UAG este **stratul de execuție a agenților, nu un furnizor de modele**. Solicitările către modele și servicii externe depind de configurație. Prioritatea locală nu înseamnă funcționare complet offline sau izolarea implicită a tuturor instrumentelor.
+UAG nu oferă un model. Aveți nevoie de o cheie API de la un furnizor cloud sau de un model care rulează local.
 
 ## Pornire rapidă
 <!-- README-SYNC:quick-start -->
 
-Este necesar **Python 3.11 sau mai nou**. Instalați UAG din [PyPI](https://pypi.org/project/uag/) și porniți interfața interactivă în linie de comandă:
+Aveți nevoie de **Python 3.11 sau mai nou**. Instalați UAG din [PyPI](https://pypi.org/project/uag/) și porniți-l în folderul în care doriți să lucrați:
 
-~~~bash
+```bash
 python -m pip install --upgrade uag
 uag
-~~~
+```
 
-La prima pornire, asistentul vă ajută să alegeți furnizorul și să configurați acreditările. Sunt disponibile și variabile de mediu sau depozitul de acreditări. Pentru a instala din timp mai multe dependențe de furnizori și instrumente:
+Dacă nu este configurat încă niciun furnizor, `uag` pornește un asistent de configurare. Pentru a deschide configurarea manual:
 
-~~~bash
-python -m pip install "uag[core,providers,tools]"
-~~~
+| Comandă | Deschide |
+| :--- | :--- |
+| `uag setup` | O fereastră de configurare. În mod implicit, setările se salvează în fișierul criptat `.env.sec`. |
+| `uag setup --cli` | Aceeași configurare în terminal. |
 
-Apoi încercați următoarele cereri:
+Apoi cereți ceva:
 
-~~~text
+```text
 > Ce s-a schimbat în acest depozit Git? Rezumă riscurile.
-> Găsește cea mai recentă documentație a bibliotecii și explică migrarea.
-> Examinează aceste fișiere și pregătește un raport scurt.
-> :help
-~~~
+> Găsește ghidul de migrare pentru această bibliotecă și enumeră pașii care ne afectează.
+> Citește fișierele din acest folder și scrie un raport de o pagină.
+```
 
-Dacă sunteți la început, consultați ghidul pentru Windows, care include Git și mediile virtuale, și referința de configurare: [Quickstart (Windows)](QUICKSTART.md) · [Environment](ENVIRONMENT.md).
+Tastați `:help` pentru comenzi și `:exit` pentru a ieși. Apăsați **F12** pentru a opri un răspuns.
+
+**Pachetele se instalează la prima utilizare.** Pachetul de bază este mic, așa că UAG rulează `pip` pentru a adăuga un pachet opțional atunci când o funcție are nevoie de el. Setați `UAGENT_AUTO_INSTALL=prompt` pentru a fi întrebat înainte sau `off` pentru a împiedica instalarea. Pentru a instala din timp grupurile principale:
+
+```bash
+python -m pip install "uag[core,providers,tools]"
+```
+
+Pentru Windows, [ghidul de instalare](QUICKSTART.md) prezintă fiecare pas, inclusiv mediul virtual.
 
 ## Interfețe
 <!-- README-SYNC:interfaces -->
 
-Toate intrările folosesc același motor de agenți și același registru de instrumente.
+Toate folosesc același agent și aceleași instrumente.
 
-| Interfață | Pornire | Potrivită pentru |
+| Interfață | Pornire | Note |
 | :--- | :--- | :--- |
-| **CLI** | `uag` | Terminal și automatizare |
-| **Desktop** | `uagg` | Conversații în aplicația nativă |
-| **Web** | `uagw` | Conversații și camere în browser |
-| **A2A** | `uaga` | Colaborare între agenți, cu descoperire UPnP opțională a agenților UAG în rețeaua locală |
-| **VS Code** | [Ghidul extensiei](VSCODE.md) | Lucru alături de cod |
+| **CLI** | `uag` | Lucru în terminal, scripturi și automatizare |
+| **Desktop** | `uagg` | Fereastră proprie |
+| **Web** | `uagw` | Chat și camere în browser, implicit doar pe acest calculator |
+| **Server A2A** | `uaga` | Permite altor agenți să apeleze UAG; necesită `UAGENT_A2A_TOKEN` |
+| **VS Code** | [Ghidul extensiei](VSCODE.md) (în japoneză) | Se compilează din acest depozit |
 
-Interfețele Desktop și Web necesită dependențe suplimentare, care nu sunt incluse în `uag[core,providers,tools]`:
+Configurați un furnizor înainte de a porni altceva decât CLI. Interfețele desktop și Web au nevoie de pachete suplimentare:
 
-~~~bash
-# Desktop GUI (PySide6 and platform integrations)
+```bash
+# Desktop
 python -m pip install "uag[platform]"
 
-# Web UI (authentication dependencies, FastAPI, and Uvicorn)
+# Web
 python -m pip install "uag[web]" fastapi uvicorn
-~~~
+```
 
-Serverul Web poate încerca să instaleze FastAPI și Uvicorn la pornire. Instalarea lor în avans elimină această dependență. Detalii: [CLI usage](USAGE.md) · [Environment](ENVIRONMENT.md).
+Consultați [opțiunile de pornire](USAGE.ro.md) și [scurtăturile de tastatură](KEYBOARD.md).
 
-## Ce puteți realiza cu UAG
+## Siguranța și datele dumneavoastră
+<!-- README-SYNC:safety -->
+
+UAG poate modifica fișiere, executa comenzi și apela servicii externe. Înainte de a-i da de lucru, rețineți aceste setări implicite:
+
+- **Instrumentele rulează cu permisiunile dumneavoastră.** CLI, aplicația desktop, interfața Web de pe acest calculator și serverul A2A **nu rulează implicit într-un sandbox**.
+- **Datele ajung la modelul ales.** Cererile, precum și conținutul fișierelor și rezultatele instrumentelor citite de agent, sunt trimise acelui furnizor. Cu un model local, ele rămân pe calculator, dacă niciun instrument nu apelează un serviciu extern.
+- **Operațiile sensibile pot întreba mai întâi.** Instrumentele folosesc `human_ask` pentru a cere confirmarea. Auto-pilot omite aceste întrebări, cu excepția cazului în care setați un instrument la [confirmă întotdeauna](auto-pilot-absconfirm.md) (în japoneză).
+- **Datele de autentificare pot fi criptate**, în `.env.sec` sau în managerul de credențiale al sistemului de operare.
+- **OpenTelemetry este dezactivat** până când îl activați.
+
+Deschiderea interfeței Web către o rețea activează sandboxul MXC; dacă acesta nu este disponibil, instrumentele nu rulează. Serverul A2A ascultă implicit pe toate interfețele de rețea și folosește un sandbox doar dacă alegeți unul. Înainte de a expune oricare dintre ele, citiți:
+
+- [Setările implicite ale sandboxului pentru Web la distanță și A2A](REMOTE_MXC_DEFAULT.md)
+- [Suportul sandboxului pe platforme](SANDBOX_MXC.md)
+- [Autentificarea Web și camerele](WEB_IDENTITY_MEMORY.md)
+- [Politici pentru organizații](ENTERPRISE_POLICY.md)
+
+## Ce poate face UAG
 <!-- README-SYNC:capabilities -->
 
-| Funcționalitate | Ce oferă UAG |
+| Domeniu | Exemple |
 | :--- | :--- |
-| **Fluxuri independente de model** | Schimbați furnizorii locali sau cloud prin `UAGENT_PROVIDER`, fără rescrierea instrumentelor |
-| **Cod și fișiere** | Navigarea depozitelor, analiza Git, lint, teste, operațiuni cu fișiere și automatizarea browserului |
-| **Instrumente extensibile** | Peste 200 de instrumente, descoperire dinamică prin `tool_catalog` / `tool_load`, instrumente Python și Rust personalizate |
-| **Agenți conectați** | MCP, A2A, pluginuri compatibile Claude Code, Agent Skills și subagenți |
-| **Sarcini de durată** | Pilot automat, citiri independente paralele, programări, recuperare și sesiuni persistente |
-| **Dincolo de terminal** | Cloud, comunicații, documente, media, voce în timp real și protocoale IoT acceptate |
+| **Cod** | Căutare într-un depozit, examinarea istoricului Git, editarea fișierelor, rularea linterelor și a testelor |
+| **Documente și media** | Citirea și scrierea fișierelor Office și PDF, analiza și generarea imaginilor, transcrierea audio |
+| **Web** | Căutare, preluarea paginilor și automatizarea unui browser |
+| **Servicii** | Platforme cloud, mesagerie și orice server MCP |
+| **Dispozitive** | SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP, OPC UA |
+| **Voce** | Conversație în timp real (opțional) |
 
-### Un singur mediu de rulare, multe integrări
-<!-- README-SYNC:integrations -->
+### Modele și furnizori
+<!-- README-SYNC:providers -->
 
-~~~mermaid
-flowchart LR
-    UI["CLI · Desktop · Web · VS Code · A2A"] --> UAG["UAG agent runtime"]
-    UAG --> MODELS["Hosted & local models"]
-    UAG --> TOOLS["Tools & extensions"]
-    UAG --> STATE["Sessions & context"]
-    TOOLS --> SYSTEMS["Files · Code · Web · MCP · Cloud · IoT"]
-    POLICY["Confirmation · Credentials · Policy"] -.-> UAG
-~~~
+Setați `UAGENT_PROVIDER` pentru a schimba furnizorul; instrumentele rămân aceleași.
 
-**Exemple de furnizori de modele compatibili** sunt enumerate mai jos. Configurațiile specifice se găsesc în ghidul mediului.
+- **Cloud:** OpenAI, Claude, Gemini, Vertex AI, Azure OpenAI, Amazon Bedrock, Grok, DeepSeek, Qwen, OpenRouter, și altele
+- **Local:** Ollama, llama.cpp, LM Studio, Microsoft Foundry Local, vLLM
 
-**OpenAI · Anthropic · Gemini · Vertex AI · Azure OpenAI · Amazon Bedrock · Grok · DeepSeek · OpenRouter · Ollama · llama.cpp · LM Studio**
+Consultați [toate setările furnizorilor](ENVIRONMENT.md).
 
-[ENVIRONMENT.md](ENVIRONMENT.md)
-
-### Personalizare prin skills și pluginuri
+### Instrumente, skilluri și pluginuri
 <!-- README-SYNC:extensions -->
 
-Extindeți UAG fără modificarea nucleului. Instalați Agent Skills din SkillsMP sau ClawHub, conectați servere MCP ori încărcați pluginuri compatibile Claude Code cu instrumente, skills, agenți și hooks.
+Agentul găsește instrumente cu `tool_catalog` și le încarcă cu `tool_load`, astfel încât un catalog mare nu umple contextul modelului. Puteți adăuga altele fără să modificați UAG:
 
-~~~text
-:skills mp_search browser automation
-:skills <name> [request]
-:plugin list
-:plugin install <source>
-:plugin marketplace list
-~~~
+| De adăugat | Începeți cu |
+| :--- | :--- |
+| Agent Skills din SkillsMP sau ClawHub | `:skills mp_search <cuvinte>` |
+| Pluginuri compatibile cu Claude Code | `:plugin install <sursă>` |
+| Servere MCP | [Ghid MCP și OAuth](MCP_OAUTH_PROXY_GUIDE.md) |
+| Propriile instrumente în Python sau Rust | [Ghid de creare a instrumentelor](TOOL_CREATOR_GUIDE.ro.md) |
 
-Instrumentele proprii pot expune `TOOL_SPEC` și `run_tool()`; sunt acceptate și cele bazate pe Rust. Consultați ghidurile: [Tool Creator Guide](../TOOL_CREATOR_GUIDE.md) · [Plugin Development Guide](../src/uagent/docs/DEVELOP_PLUGIN.md) · [MCP OAuth / Proxy](MCP_OAUTH_PROXY_GUIDE.md).
+Pluginurile și instrumentele proprii sunt cod care rulează pe calculatorul dumneavoastră. Instalați-le doar pe cele în care aveți încredere.
 
-## Conceput pentru activități reale
-<!-- README-SYNC:workflows -->
-
-### Context și memorie
-<!-- README-SYNC:context-memory -->
-
-Rezultatele voluminoase pot fi păstrate ca **artefacte** în loc să ocupe contextul activ al modelului. Agentul recuperează ulterior doar partea necesară prin `artifact_read`. Sesiunile sunt salvate implicit în SQLite, cu căutare în istoric și revizuirea explicită a memoriei.
-
-- [Context compression](CONTEXT_COMPRESSION.ro.md)
-- [Memory](MEMORY.md)
-- [Session portability](SESSION_PORTABILITY.md)
-
-### Automatizare și colaborare
+### Sarcini lungi și automatizare
 <!-- README-SYNC:automation -->
 
-UAG suportă citiri independente în paralel, coordonare multi-agent, recuperarea sesiunilor și pilot automat pentru activități în mai multe runde. Porniți-l cu `:auto`; tasta **F12** întrerupe răspunsul curent și solicită oprirea pilotului automat.
+- **[Auto-pilot](README_AUTO.md):** `:auto <obiectiv>` continuă lucrul în mai multe runde până la atingerea obiectivului. **F12** îl oprește.
+- **[Subagenți](MULTI_AGENT_RUNTIME.md):** împart munca între agenți, în paralel când este posibil.
+- **[Sarcini programate](SET_TIMER.md):** execută o cerere mai târziu, chiar dacă UAG nu rulează.
 
-- [Auto-pilot](README_AUTO.md)
-- [Timers and scheduled tasks](SET_TIMER.md)
-- [Multi-agent runtime](MULTI_AGENT_RUNTIME.md)
+### Sesiuni și memorie
+<!-- README-SYNC:context-memory -->
 
-### Securitate și observabilitate
-<!-- README-SYNC:security -->
+- **Sesiunile** sunt salvate în SQLite, astfel încât să puteți căuta și relua lucrul anterior.
+- **[Memoria](MEMORY.md)** păstrează ceea ce doriți ca UAG să țină minte între sesiuni.
+- **[Rezultatele lungi](CONTEXT_COMPRESSION.ro.md)** sunt salvate ca fișiere. Agentul citește doar partea necesară cu `artifact_read`.
 
-Acțiunile sensibile pot necesita confirmare `human_ask`. Acreditările se pot stoca în managerul sistemului de operare sau într-un fișier criptat. Interfața Web permite autentificare OIDC și controlul accesului, dacă sunt configurate. Urmărirea și metricile OpenTelemetry sunt **opționale**.
-
-- [Enterprise policies](ENTERPRISE_POLICY.md)
-- [MXC sandbox](SANDBOX_MXC.md)
-- [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
-- [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
-- [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
-
-Aceste măsuri sunt configurabile și **nu garantează** izolarea în sandbox a oricărei execuții de instrument. Citiți ghidurile de implementare și politici înainte de a expune UAG unor utilizatori sau rețele de neîncredere.
-
-### Limbi, dispozitive și voce
+### Limbi
 <!-- README-SYNC:languages -->
 
-UAG include resurse pentru **38 de variante lingvistice** (engleza și 37 de traduceri), integrare vocală full-duplex opțională și instrumente pentru SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP și OPC UA.
-
-**Limba maternă, de la un capăt la altul.** Localizarea nu se limitează la
-interfață. Este tradus și ceea ce vede modelul: promptul de sistem,
-descrierile instrumentelor și termenii de căutare din catalog.
-
-- [Translations](README.translations.md)
-- [IoT use cases](IOT_USECASE.md)
-- [Communication tools](COMMUNICATION.md)
+UAG este disponibil în 38 de limbi. Traducerea acoperă interfața și ceea ce citește modelul: promptul de sistem, descrierile instrumentelor și termenii de căutare.
 
 ## Documentație
 <!-- README-SYNC:documentation -->
 
-Începeți cu aceste ghiduri și continuați cu subiectele detaliate:
-
-| Pentru început | Aprofundare |
+| Configurare și utilizare | Extindere și dezvoltare |
 | :--- | :--- |
-| [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
-| [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
-| [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
-| [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
-| [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
+| [Pornire rapidă pe Windows](QUICKSTART.md) | [Ghid de creare a instrumentelor](TOOL_CREATOR_GUIDE.ro.md) |
+| [Opțiuni de pornire și comenzi](USAGE.ro.md) | [Dezvoltarea pluginurilor](../src/uagent/docs/DEVELOP_PLUGIN.md) (în japoneză) |
+| [Setări și furnizori](ENVIRONMENT.md) | [Arhitectură](ARCHITECTURE.md) |
+| [Instrumente de mesagerie](COMMUNICATION.md) | [Ghidul dezvoltatorului](../src/uagent/docs/DEVELOP.md) |
+| [Dispozitive IoT](IOT_USECASE.md) | [Observabilitate](../src/uagent/docs/DEVELOP_OBSERVABILITY.md) |
 
-Puteți parcurge și directorul complet de documentație și traducerile: [Documentation](INDEX.md) · [Other languages](README.translations.md).
+[Indexul documentației](INDEX.md) cuprinde totul. Acest README este disponibil și în [alte limbi](README.translations.md).
 
-## Dezvoltare și contribuții
+## Contribuții
 <!-- README-SYNC:contributing -->
 
-~~~bash
+Sunt binevenite semnalările de probleme, corecturile documentației, traducerile, instrumentele și pull requesturile bine delimitate. Pentru a pregăti o copie de dezvoltare:
+
+```bash
 git clone https://github.com/awaku7/agentcli.git
 cd agentcli
-python -m pip install -e ".[core,providers,test]"
-~~~
+python -m pip install -e ".[core,providers,test,quality]"
+```
 
-Înainte de un pull request care modifică **cod Python**, rulați testele relevante și verificările proiectului:
+Înainte de un pull request care modifică cod Python, rulați verificările și testele legate de modificare:
 
-~~~bash
+```bash
 python -m ruff check src tests
 python -m black --check src tests
-python -m pytest -q .
-~~~
+python -m pytest -q tests/test_example.py
+```
 
-Regulile de contribuție și ghidul dezvoltatorului sunt mai jos. Sunt binevenite raportări de erori, îmbunătățiri ale documentației, instrumente, traduceri și pull requesturi focalizate: [AGENTS.md](../AGENTS.md) · [Developer guide](../src/uagent/docs/DEVELOP.md).
+[AGENTS.md](../AGENTS.md) și [ghidul dezvoltatorului](../src/uagent/docs/DEVELOP.md) conțin detaliile.
 
 ## Licență
 <!-- README-SYNC:license -->
 
-UAG este distribuit sub licența: [Apache License 2.0](../LICENSE).
+UAG este publicat sub [Apache License 2.0](../LICENSE). Licențele dependențelor și ale datelor incluse sunt enumerate în [LICENSE-THIRD-PARTY.md](../LICENSE-THIRD-PARTY.md).

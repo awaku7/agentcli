@@ -9,7 +9,7 @@ ______________________________________________________________________
 | 指令 | Python 模組 | 介面 |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI（標準輸入循環） |
-| `uagg` | `python -m uagent.gui` | 圖形介面 (tkinter) |
+| `uagg` | `python -m uagent.gui` | 圖形介面 (PySide6) |
 | `uagw` | `python -m uagent.web` | 網頁伺服器 (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | A2A HTTP 伺服器 |
 

@@ -11,200 +11,195 @@
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/awaku7/agentcli?style=flat-square" alt="License"></a>
   <a href="https://pepy.tech/projects/uag"><img src="https://static.pepy.tech/personalized-badge/uag?period=total&units=INTERNATIONAL_SYSTEM&left_color=grey&right_color=green&left_text=downloads" alt="Downloads"></a>
 </p>
-<p align="center"><a href="../README.md">English</a> · <a href="README.translations.md">Bahasa lainnya</a></p>
+
+<p align="center">
+  <a href="#mulai-cepat">Mulai cepat</a> ·
+  <a href="#antarmuka">Antarmuka</a> ·
+  <a href="#keamanan-dan-data-anda">Keamanan</a> ·
+  <a href="#yang-dapat-dilakukan-uag">Kemampuan</a> ·
+  <a href="#dokumentasi">Dokumentasi</a> ·
+  <a href="../README.md">English</a> ·
+  <a href="README.translations.md">Bahasa lain</a>
+</p>
 
 ---
 
-**UAG adalah runtime agen AI sumber terbuka yang mengutamakan eksekusi lokal.** UAG menghubungkan model bahasa pilihan Anda dengan alat dan sistem yang digunakan. Kerjakan kode, berkas, browser, layanan, serta perangkat melalui antarmuka yang konsisten tanpa terikat pada satu penyedia model.
+**UAG adalah agen AI sumber terbuka yang berjalan di komputer Anda sendiri.** Anda memilih model bahasanya; UAG memberinya alat untuk bekerja dengan berkas, kode, peramban, layanan yang terhubung, dan perangkat Anda. Anda dapat mengganti model tanpa mengubah alat atau cara kerja.
 
-| **Pilih model** | **Hubungkan alat nyata** | **Tetap memegang kendali** |
-| :--- | :--- | :--- |
-| Model cloud dan lokal seperti OpenAI, Claude, Gemini, Grok, Bedrock, dan Ollama | Berkas, kode, web, MCP, Agent Skills, plugin, layanan cloud, dan IoT | Eksekusi lokal, konfirmasi manusia, penyimpanan kredensial, dan kebijakan yang dapat diatur |
+- **Model apa pun.** Lebih dari 30 penyedia, dari OpenAI, Claude, dan Gemini hingga model lokal melalui Ollama, llama.cpp, atau LM Studio.
+- **Alat nyata.** Lebih dari 200 alat bawaan, ditambah server MCP, Agent Skills, dan plugin.
+- **Satu agen, beberapa antarmuka.** Terminal, aplikasi desktop, peramban, atau agen lain.
 
-> UAG adalah **lapisan eksekusi agen, bukan penyedia model**. Panggilan ke model serta layanan eksternal bergantung pada konfigurasi. Local-first bukan berarti sepenuhnya offline atau seluruh alat terisolasi secara bawaan.
+UAG tidak menyediakan model. Anda memerlukan kunci API dari penyedia cloud, atau model yang berjalan secara lokal.
 
 ## Mulai cepat
 <!-- README-SYNC:quick-start -->
 
-Diperlukan **Python 3.11 atau lebih baru**. Instal UAG dari [PyPI](https://pypi.org/project/uag/) dan jalankan CLI interaktif:
+Anda memerlukan **Python 3.11 atau yang lebih baru**. Pasang UAG dari [PyPI](https://pypi.org/project/uag/) dan jalankan di folder tempat Anda ingin bekerja:
 
-~~~bash
+```bash
 python -m pip install --upgrade uag
 uag
-~~~
+```
 
-Saat pertama dijalankan, panduan penyiapan membantu memilih penyedia model dan mengatur kredensial. Anda juga bisa memakai variabel lingkungan atau penyimpanan kredensial. Untuk memasang lebih banyak dependensi penyedia dan alat sejak awal:
+Jika belum ada penyedia yang dikonfigurasi, `uag` akan membuka panduan penyiapan. Untuk membuka penyiapan sendiri:
 
-~~~bash
-python -m pip install "uag[core,providers,tools]"
-~~~
+| Perintah | Membuka |
+| :--- | :--- |
+| `uag setup` | Jendela penyiapan. Secara bawaan, pengaturan disimpan di berkas terenkripsi `.env.sec`. |
+| `uag setup --cli` | Penyiapan yang sama di terminal. |
 
-Lalu coba permintaan berikut:
+Lalu mintalah sesuatu:
 
-~~~text
+```text
 > Apa yang berubah di repositori Git ini? Ringkas risikonya.
-> Cari dokumentasi terbaru pustaka ini dan jelaskan langkah migrasinya.
-> Periksa berkas-berkas ini dan buat laporan singkat.
-> :help
-~~~
+> Cari panduan migrasi pustaka ini dan sebutkan langkah yang berdampak pada kita.
+> Baca berkas di folder ini dan tulis laporan satu halaman.
+```
 
-Pengguna baru dapat membaca panduan instalasi Windows, termasuk Git dan lingkungan virtual, serta referensi konfigurasi: [Quickstart (Windows)](QUICKSTART.md) · [Environment](ENVIRONMENT.md).
+Ketik `:help` untuk melihat perintah dan `:exit` untuk keluar. Tekan **F12** untuk menghentikan jawaban.
+
+**Paket dipasang saat pertama kali digunakan.** Paket dasarnya kecil, jadi UAG menjalankan `pip` untuk menambahkan paket opsional ketika suatu fitur memerlukannya. Atur `UAGENT_AUTO_INSTALL=prompt` agar ditanya dahulu, atau `off` untuk mencegahnya. Untuk memasang kelompok utama di awal:
+
+```bash
+python -m pip install "uag[core,providers,tools]"
+```
+
+Untuk Windows, [panduan pemasangan](QUICKSTART.md) menjelaskan setiap langkah, termasuk lingkungan virtual.
 
 ## Antarmuka
 <!-- README-SYNC:interfaces -->
 
-Semua cara masuk memakai runtime agen dan registri alat yang sama.
+Semuanya memakai agen dan alat yang sama.
 
-| Antarmuka | Jalankan | Cocok untuk |
+| Antarmuka | Cara memulai | Catatan |
 | :--- | :--- | :--- |
-| **CLI** | `uag` | Terminal dan otomatisasi |
-| **Desktop** | `uagg` | Percakapan dalam aplikasi desktop |
-| **Web** | `uagw` | Percakapan dan ruang di browser |
-| **A2A** | `uaga` | Integrasi antaragen, dengan penemuan UPnP opsional untuk agen UAG di jaringan lokal |
-| **VS Code** | [Panduan ekstensi](VSCODE.md) | Bekerja bersama kode |
+| **CLI** | `uag` | Pekerjaan terminal, skrip, dan otomatisasi |
+| **Desktop** | `uagg` | Jendela tersendiri |
+| **Web** | `uagw` | Obrolan dan ruang di peramban, secara bawaan hanya di komputer ini |
+| **Server A2A** | `uaga` | Memungkinkan agen lain memanggil UAG; memerlukan `UAGENT_A2A_TOKEN` |
+| **VS Code** | [Panduan ekstensi](VSCODE.md) (bahasa Jepang) | Dibangun dari repositori ini |
 
-Antarmuka Desktop dan Web memerlukan dependensi tambahan yang tidak termasuk `uag[core,providers,tools]`:
+Konfigurasikan penyedia sebelum menjalankan antarmuka selain CLI. Antarmuka desktop dan Web memerlukan paket tambahan:
 
-~~~bash
-# Desktop GUI (PySide6 and platform integrations)
+```bash
+# Desktop
 python -m pip install "uag[platform]"
 
-# Web UI (authentication dependencies, FastAPI, and Uvicorn)
+# Web
 python -m pip install "uag[web]" fastapi uvicorn
-~~~
+```
 
-Server Web dapat mencoba memasang FastAPI dan Uvicorn saat mulai. Pemasangan lebih dulu menghindari ketergantungan pada instalasi otomatis. Rincian: [CLI usage](USAGE.md) · [Environment](ENVIRONMENT.md).
+Lihat [opsi awal](USAGE.id.md) dan [pintasan papan ketik](KEYBOARD.md).
 
-## Apa yang bisa dibuat dengan UAG
+## Keamanan dan data Anda
+<!-- README-SYNC:safety -->
+
+UAG dapat mengubah berkas, menjalankan perintah, dan memanggil layanan luar. Ketahui pengaturan bawaan ini sebelum memberinya pekerjaan:
+
+- **Alat berjalan dengan izin Anda.** CLI, aplikasi desktop, antarmuka Web di komputer ini, dan server A2A **secara bawaan tidak berjalan di sandbox**.
+- **Data Anda dikirim ke model yang Anda pilih.** Permintaan, serta isi berkas dan hasil alat yang dibaca agen, dikirim ke penyedia tersebut. Dengan model lokal, data tetap di komputer Anda, kecuali ada alat yang memanggil layanan luar.
+- **Operasi sensitif dapat bertanya dahulu.** Alat memakai `human_ask` untuk meminta konfirmasi. Auto-pilot melewati pertanyaan ini, kecuali Anda mengatur alat ke [selalu konfirmasi](auto-pilot-absconfirm.md) (bahasa Jepang).
+- **Kredensial dapat dienkripsi**, di `.env.sec` atau pengelola kredensial sistem operasi Anda.
+- **OpenTelemetry nonaktif** sampai Anda mengaktifkannya.
+
+Membuka antarmuka Web ke jaringan akan mengaktifkan sandbox MXC; jika sandbox tidak tersedia, alat tidak berjalan. Server A2A secara bawaan mendengarkan di semua antarmuka jaringan dan hanya memakai sandbox jika Anda memilihnya. Sebelum membuka salah satunya, baca:
+
+- [Pengaturan bawaan sandbox untuk Web jarak jauh dan A2A](REMOTE_MXC_DEFAULT.md)
+- [Dukungan sandbox per platform](SANDBOX_MXC.md)
+- [Proses masuk Web dan ruang](WEB_IDENTITY_MEMORY.md)
+- [Kebijakan untuk organisasi](ENTERPRISE_POLICY.md)
+
+## Yang dapat dilakukan UAG
 <!-- README-SYNC:capabilities -->
 
-| Kemampuan | Yang disediakan UAG |
+| Bidang | Contoh |
 | :--- | :--- |
-| **Alur kerja bebas model** | Ganti penyedia lokal dan cloud melalui `UAGENT_PROVIDER` tanpa menulis ulang alat |
-| **Kode dan berkas** | Menjelajahi repositori, memeriksa Git, lint, pengujian, operasi berkas, dan otomatisasi browser |
-| **Alat yang dapat diperluas** | Lebih dari 200 alat, penemuan dinamis lewat `tool_catalog` / `tool_load`, alat Python dan Rust khusus |
-| **Agen terhubung** | MCP, A2A, plugin kompatibel Claude Code, Agent Skills, dan subagen |
-| **Tugas berjalan lama** | Autopilot, pembacaan independen paralel, penjadwalan, pemulihan, dan sesi tersimpan |
-| **Melampaui terminal** | Cloud, komunikasi, dokumen, media, suara real-time, dan protokol IoT yang didukung |
+| **Kode** | Mencari di repositori, memeriksa riwayat Git, menyunting berkas, menjalankan linter dan pengujian |
+| **Dokumen dan media** | Membaca dan menulis berkas Office dan PDF, menganalisis dan membuat gambar, mentranskripsi audio |
+| **Web** | Mencari, mengambil halaman, dan mengotomatiskan peramban |
+| **Layanan** | Platform cloud, perpesanan, dan server MCP apa pun |
+| **Perangkat** | SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP, OPC UA |
+| **Suara** | Percakapan waktu nyata (opsional) |
 
-### Satu runtime, banyak integrasi
-<!-- README-SYNC:integrations -->
+### Model dan penyedia
+<!-- README-SYNC:providers -->
 
-~~~mermaid
-flowchart LR
-    UI["CLI · Desktop · Web · VS Code · A2A"] --> UAG["UAG agent runtime"]
-    UAG --> MODELS["Hosted & local models"]
-    UAG --> TOOLS["Tools & extensions"]
-    UAG --> STATE["Sessions & context"]
-    TOOLS --> SYSTEMS["Files · Code · Web · MCP · Cloud · IoT"]
-    POLICY["Confirmation · Credentials · Policy"] -.-> UAG
-~~~
+Atur `UAGENT_PROVIDER` untuk mengganti penyedia; alat Anda tetap sama.
 
-**Contoh penyedia model yang didukung** tercantum di bawah; pengaturan khusus tersedia dalam panduan lingkungan.
+- **Cloud:** OpenAI, Claude, Gemini, Vertex AI, Azure OpenAI, Amazon Bedrock, Grok, DeepSeek, Qwen, OpenRouter, dan lainnya
+- **Lokal:** Ollama, llama.cpp, LM Studio, Microsoft Foundry Local, vLLM
 
-**OpenAI · Anthropic · Gemini · Vertex AI · Azure OpenAI · Amazon Bedrock · Grok · DeepSeek · OpenRouter · Ollama · llama.cpp · LM Studio**
+Lihat [semua pengaturan penyedia](ENVIRONMENT.md).
 
-[ENVIRONMENT.md](ENVIRONMENT.md)
-
-### Sesuaikan dengan skills dan plugin
+### Alat, skill, dan plugin
 <!-- README-SYNC:extensions -->
 
-Perluas UAG tanpa mengubah inti. Instal Agent Skills melalui SkillsMP atau ClawHub, sambungkan server MCP, atau muat plugin kompatibel Claude Code yang berisi alat, skills, agen, dan hooks.
+Agen mencari alat dengan `tool_catalog` dan memuatnya dengan `tool_load`, sehingga katalog besar tidak memenuhi konteks model. Anda dapat menambah alat tanpa mengubah UAG:
 
-~~~text
-:skills mp_search browser automation
-:skills <name> [request]
-:plugin list
-:plugin install <source>
-:plugin marketplace list
-~~~
+| Yang ditambahkan | Mulai dengan |
+| :--- | :--- |
+| Agent Skills dari SkillsMP atau ClawHub | `:skills mp_search <kata kunci>` |
+| Plugin yang kompatibel dengan Claude Code | `:plugin install <sumber>` |
+| Server MCP | [Panduan MCP dan OAuth](MCP_OAUTH_PROXY_GUIDE.md) |
+| Alat buatan sendiri dengan Python atau Rust | [Panduan membuat alat](TOOL_CREATOR_GUIDE.id.md) |
 
-Alat khusus dapat menyediakan `TOOL_SPEC` dan `run_tool()`; alat berbasis Rust juga didukung. Lihat panduan: [Tool Creator Guide](../TOOL_CREATOR_GUIDE.md) · [Plugin Development Guide](../src/uagent/docs/DEVELOP_PLUGIN.md) · [MCP OAuth / Proxy](MCP_OAUTH_PROXY_GUIDE.md).
+Plugin dan alat buatan sendiri adalah kode yang berjalan di komputer Anda. Pasang hanya yang Anda percayai.
 
-## Untuk alur kerja nyata
-<!-- README-SYNC:workflows -->
-
-### Konteks dan memori
-<!-- README-SYNC:context-memory -->
-
-Hasil alat yang besar dapat disimpan sebagai **artefak** agar tidak memenuhi konteks aktif model. Agen mengambil bagian yang diperlukan nanti melalui `artifact_read`. Sesi disimpan dalam SQLite secara bawaan, dengan pencarian riwayat dan pemeriksaan memori secara eksplisit.
-
-- [Context compression](CONTEXT_COMPRESSION.id.md)
-- [Memory](MEMORY.md)
-- [Session portability](SESSION_PORTABILITY.md)
-
-### Otomatisasi dan kolaborasi
+### Tugas panjang dan otomatisasi
 <!-- README-SYNC:automation -->
 
-UAG mendukung pembacaan independen secara paralel, koordinasi multiagen, pemulihan sesi, dan autopilot untuk pekerjaan beberapa putaran. Mulai dengan `:auto`; tekan **F12** untuk menghentikan jawaban saat ini dan meminta autopilot berhenti.
+- **[Auto-pilot](README_AUTO.md):** `:auto <tujuan>` terus bekerja selama beberapa putaran hingga tujuan tercapai. **F12** menghentikannya.
+- **[Subagen](MULTI_AGENT_RUNTIME.md):** membagi pekerjaan antaragen, secara paralel jika memungkinkan.
+- **[Tugas terjadwal](SET_TIMER.md):** menjalankan permintaan nanti, bahkan saat UAG tidak berjalan.
 
-- [Auto-pilot](README_AUTO.md)
-- [Timers and scheduled tasks](SET_TIMER.md)
-- [Multi-agent runtime](MULTI_AGENT_RUNTIME.md)
+### Sesi dan memori
+<!-- README-SYNC:context-memory -->
 
-### Keamanan dan observabilitas
-<!-- README-SYNC:security -->
+- **Sesi** disimpan di SQLite, sehingga Anda dapat mencari dan melanjutkan pekerjaan sebelumnya.
+- **[Memori](MEMORY.md)** menyimpan hal yang perlu diingat UAG antarsesi.
+- **[Hasil panjang](CONTEXT_COMPRESSION.id.md)** disimpan sebagai berkas. Agen hanya membaca bagian yang diperlukan dengan `artifact_read`.
 
-Operasi sensitif dapat memerlukan persetujuan `human_ask`. Kredensial dapat disimpan dalam pengelola sistem operasi atau berkas terenkripsi. Antarmuka Web mendukung login OIDC dan kontrol akses setelah dikonfigurasi. Pelacakan serta metrik OpenTelemetry bersifat **opsional**.
-
-- [Enterprise policies](ENTERPRISE_POLICY.md)
-- [MXC sandbox](SANDBOX_MXC.md)
-- [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
-- [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
-- [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
-
-Kontrol tersebut dapat dikonfigurasi dan **tidak menjamin** setiap alat dijalankan terisolasi dalam sandbox. Baca panduan penerapan dan kebijakan sebelum membuka UAG untuk pengguna atau jaringan yang tidak tepercaya.
-
-### Bahasa, perangkat, dan suara
+### Bahasa
 <!-- README-SYNC:languages -->
 
-UAG menyediakan sumber daya untuk **38 lokal** (bahasa Inggris dan 37 terjemahan), integrasi suara dua arah opsional, serta alat untuk SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP, dan OPC UA.
-
-**Bahasa ibu, dari awal sampai akhir.** Lokalisasi tidak hanya mencakup
-antarmuka. Apa yang dilihat model — prompt sistem, deskripsi alat, dan
-istilah pencarian katalog — juga diterjemahkan.
-
-- [Translations](README.translations.md)
-- [IoT use cases](IOT_USECASE.md)
-- [Communication tools](COMMUNICATION.md)
+UAG tersedia dalam 38 bahasa. Terjemahannya mencakup antarmuka serta yang dibaca model: prompt sistem, deskripsi alat, dan istilah pencarian alat.
 
 ## Dokumentasi
 <!-- README-SYNC:documentation -->
 
-Mulailah dari panduan berikut dan pelajari topik secara mendalam:
-
-| Mulai di sini | Pelajari lebih lanjut |
+| Menyiapkan dan menggunakan | Memperluas dan mengembangkan |
 | :--- | :--- |
-| [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
-| [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
-| [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
-| [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
-| [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
+| [Mulai cepat di Windows](QUICKSTART.md) | [Panduan membuat alat](TOOL_CREATOR_GUIDE.id.md) |
+| [Opsi awal dan perintah](USAGE.id.md) | [Pengembangan plugin](../src/uagent/docs/DEVELOP_PLUGIN.md) (bahasa Jepang) |
+| [Pengaturan dan penyedia](ENVIRONMENT.md) | [Arsitektur](ARCHITECTURE.md) |
+| [Alat perpesanan](COMMUNICATION.md) | [Panduan pengembang](../src/uagent/docs/DEVELOP.md) |
+| [Perangkat IoT](IOT_USECASE.md) | [Observabilitas](../src/uagent/docs/DEVELOP_OBSERVABILITY.md) |
 
-Anda juga dapat menjelajahi semua dokumentasi dan terjemahan: [Documentation](INDEX.md) · [Other languages](README.translations.md).
+[Indeks dokumentasi](INDEX.md) memuat semuanya. README ini juga tersedia dalam [bahasa lain](README.translations.md).
 
-## Pengembangan dan kontribusi
+## Berkontribusi
 <!-- README-SYNC:contributing -->
 
-~~~bash
+Laporan masalah, perbaikan dokumentasi, terjemahan, alat, dan pull request yang terfokus sangat diterima. Untuk menyiapkan salinan pengembangan:
+
+```bash
 git clone https://github.com/awaku7/agentcli.git
 cd agentcli
-python -m pip install -e ".[core,providers,test]"
-~~~
+python -m pip install -e ".[core,providers,test,quality]"
+```
 
-Sebelum pull request yang mengubah **kode Python**, jalankan pengujian terkait dan pemeriksaan proyek:
+Sebelum pull request yang mengubah kode Python, jalankan pemeriksaan dan pengujian yang terkait dengan perubahan Anda:
 
-~~~bash
+```bash
 python -m ruff check src tests
 python -m black --check src tests
-python -m pytest -q .
-~~~
+python -m pytest -q tests/test_example.py
+```
 
-Aturan kontribusi dan panduan pengembang tersedia di bawah. Laporan bug, perbaikan dokumentasi, alat, terjemahan, dan pull request terfokus disambut baik: [AGENTS.md](../AGENTS.md) · [Developer guide](../src/uagent/docs/DEVELOP.md).
+Rinciannya ada di [AGENTS.md](../AGENTS.md) dan [panduan pengembang](../src/uagent/docs/DEVELOP.md).
 
 ## Lisensi
 <!-- README-SYNC:license -->
 
-UAG tersedia berdasarkan lisensi: [Apache License 2.0](../LICENSE).
+UAG dirilis dengan [Apache License 2.0](../LICENSE). Lisensi dependensi dan data yang disertakan tercantum di [LICENSE-THIRD-PARTY.md](../LICENSE-THIRD-PARTY.md).

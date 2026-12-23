@@ -11,199 +11,195 @@
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/awaku7/agentcli?style=flat-square" alt="License"></a>
   <a href="https://pepy.tech/projects/uag"><img src="https://static.pepy.tech/personalized-badge/uag?period=total&units=INTERNATIONAL_SYSTEM&left_color=grey&right_color=green&left_text=downloads" alt="Downloads"></a>
 </p>
-<p align="center"><a href="../README.md">English</a> · <a href="README.translations.md">其他語言</a></p>
+
+<p align="center">
+  <a href="#快速開始">快速開始</a> ·
+  <a href="#使用介面">使用介面</a> ·
+  <a href="#安全性與資料">安全性</a> ·
+  <a href="#uag-能做什麼">功能</a> ·
+  <a href="#文件">文件</a> ·
+  <a href="../README.md">English</a> ·
+  <a href="README.translations.md">其他語言</a>
+</p>
 
 ---
 
-**UAG 是開放原始碼、以本機執行為優先的 AI 代理執行環境。** 它能將你選擇的語言模型與實際使用的工具及系統連接，透過一致的介面處理程式碼、檔案、瀏覽器、服務與裝置，而不必將工作流程綁定單一模型供應商。
+**UAG 是在您自己的電腦上執行的開源 AI 代理。** 您選擇語言模型，UAG 為它提供工具，用來處理檔案、程式碼、瀏覽器、已連接的服務和裝置。更換模型時，工具和工作方式都不必改變。
 
-| **自行選擇模型** | **連接實際工具** | **保有掌控權** |
-| :--- | :--- | :--- |
-| OpenAI、Claude、Gemini、Grok、Bedrock、Ollama 等雲端及本機模型 | 檔案、程式碼、Web、MCP、Agent Skills、外掛、雲端服務及 IoT | 本機執行、人工確認、認證資料儲存與可設定的政策 |
+- **模型任選。** 支援 30 多家供應商，從 OpenAI、Claude、Gemini 到透過 Ollama、llama.cpp 或 LM Studio 執行的本機模型。
+- **工具實用。** 內建 200 多個工具，還可接上 MCP 伺服器、Agent Skills 和外掛程式。
+- **一個代理，多種介面。** 終端機、桌面應用程式、瀏覽器，或另一個代理。
 
-> UAG 是**代理執行層，而非模型供應商**。是否呼叫外部模型或已連接的服務取決於你的設定。「本機優先」不表示預設完全離線，也不保證所有工具都在隔離環境中執行。
+UAG 不附帶模型。您需要雲端供應商的 API 金鑰，或在本機執行的模型。
 
 ## 快速開始
 <!-- README-SYNC:quick-start -->
 
-需要 **Python 3.11 或更新版本**。從 [PyPI](https://pypi.org/project/uag/) 安裝 UAG，接著啟動互動式命令列：
+需要 **Python 3.11 或更新版本**。從 [PyPI](https://pypi.org/project/uag/) 安裝 UAG，然後在要工作的資料夾中啟動：
 
-~~~bash
+```bash
 python -m pip install --upgrade uag
 uag
-~~~
+```
 
-首次啟動時，設定精靈會協助選擇模型供應商及設定認證資料。你也可以使用環境變數或認證資料儲存區。若要預先安裝更多模型及工具相依套件，請執行：
+如果尚未設定供應商，`uag` 會啟動設定精靈。您也可以自行開啟設定：
 
-~~~bash
+| 指令 | 開啟的內容 |
+| :--- | :--- |
+| `uag setup` | 設定視窗。預設會將設定儲存到加密檔案 `.env.sec`。 |
+| `uag setup --cli` | 在終端機中進行同樣的設定。 |
+
+接著提出要求：
+
+```text
+> 這個 Git 儲存庫有哪些變更？總結一下風險。
+> 找出這個函式庫的遷移指南，列出對我們有影響的步驟。
+> 閱讀這個資料夾裡的檔案，寫一份一頁的報告。
+```
+
+輸入 `:help` 查看指令，輸入 `:exit` 離開。按 **F12** 可停止回應。
+
+**套件會在首次使用時安裝。** 基本套件很小，某項功能需要選用套件時，UAG 會執行 `pip` 來安裝。設定 `UAGENT_AUTO_INSTALL=prompt` 可在安裝前詢問，設為 `off` 則禁止安裝。若要事先安裝主要的套件群組：
+
+```bash
 python -m pip install "uag[core,providers,tools]"
-~~~
+```
 
-接著可以試試以下要求：
-
-~~~text
-> 這個 Git 儲存庫有哪些變更？請摘要風險。
-> 搜尋此程式庫的最新文件，並說明遷移步驟。
-> 檢查這些檔案並產生精簡報告。
-> :help
-~~~
-
-初次使用可閱讀 Windows 安裝指南（包含 Git 與虛擬環境的準備）以及環境設定參考： [Quickstart (Windows)](QUICKSTART.md) · [Environment](ENVIRONMENT.md).
+Windows 使用者可參閱[安裝指南](QUICKSTART.md)，其中說明了包括虛擬環境在內的每個步驟。
 
 ## 使用介面
 <!-- README-SYNC:interfaces -->
 
-多種操作介面共用同一個代理執行環境及工具登錄表。
+所有介面都使用同一個代理和同一套工具。
 
-| 介面 | 啟動方式 | 適用用途 |
+| 介面 | 啟動方式 | 說明 |
 | :--- | :--- | :--- |
-| **CLI** | `uag` | 終端機工作與自動化 |
-| **桌面** | `uagg` | 原生桌面對話 |
-| **Web** | `uagw` | 瀏覽器中的對話及房間 |
-| **A2A** | `uaga` | 代理之間的整合，支援透過 UPnP 在區域網路內選擇性探索 UAG 智慧代理 |
-| **VS Code** | [擴充功能指南](VSCODE.md) | 與程式碼編輯並行工作 |
+| **CLI** | `uag` | 終端機工作、指令碼和自動化 |
+| **桌面** | `uagg` | 獨立視窗 |
+| **Web** | `uagw` | 在瀏覽器中聊天和使用聊天室，預設僅限本機存取 |
+| **A2A 伺服器** | `uaga` | 供其他代理呼叫 UAG；需要 `UAGENT_A2A_TOKEN` |
+| **VS Code** | [擴充功能指南](VSCODE.md)（日文） | 從本儲存庫建置 |
 
-桌面與 Web 介面需要額外的相依套件，快速入門的 `uag[core,providers,tools]` 安裝並未包含這些套件：
+啟動 CLI 以外的介面之前，請先設定供應商。桌面和 Web 介面需要額外的套件：
 
-~~~bash
-# Desktop GUI (PySide6 and platform integrations)
+```bash
+# 桌面
 python -m pip install "uag[platform]"
 
-# Web UI (authentication dependencies, FastAPI, and Uvicorn)
+# Web
 python -m pip install "uag[web]" fastapi uvicorn
-~~~
+```
 
-Web 伺服器也可能在啟動時嘗試安裝 FastAPI 和 Uvicorn。預先安裝即可避免依賴執行時自動安裝。詳細資訊請參閱： [CLI usage](USAGE.md) · [Environment](ENVIRONMENT.md).
+請參閱[啟動選項](USAGE.zh_TW.md)和[鍵盤快速鍵](KEYBOARD.md)。
 
-## UAG 可以完成什麼
+## 安全性與資料
+<!-- README-SYNC:safety -->
+
+UAG 可以修改檔案、執行指令並呼叫外部服務。交付工作之前，請先了解以下預設行為：
+
+- **工具以您的權限執行。** CLI、桌面應用程式、本機 Web 介面和 A2A 伺服器**預設不在沙箱中執行**。
+- **資料會傳送給您選擇的模型。** 您的提示，以及代理讀取的檔案內容和工具結果，都會傳送給該供應商。使用本機模型時，除非工具呼叫外部服務，否則資料會留在您的電腦上。
+- **敏感操作可以先詢問。** 工具透過 `human_ask` 要求確認。Auto-pilot 會略過這些詢問，除非您將某個工具設為[一律確認](auto-pilot-absconfirm.md)（日文）。
+- **認證資訊可以加密儲存**，存放在 `.env.sec` 或作業系統的認證管理員中。
+- **OpenTelemetry 預設關閉**，需要您自行啟用。
+
+將 Web 介面開放到網路時會啟用 MXC 沙箱；沙箱無法使用時，工具不會執行。A2A 伺服器預設監聽所有網路介面，只有在您選擇沙箱時才會使用。開放其中任何一個之前，請先閱讀：
+
+- [遠端 Web 和 A2A 的沙箱預設值](REMOTE_MXC_DEFAULT.md)
+- [各平台的沙箱支援情況](SANDBOX_MXC.md)
+- [Web 登入與聊天室](WEB_IDENTITY_MEMORY.md)
+- [適用於組織的原則](ENTERPRISE_POLICY.md)
+
+## UAG 能做什麼
 <!-- README-SYNC:capabilities -->
 
-| 能力 | UAG 提供的功能 |
+| 領域 | 範例 |
 | :--- | :--- |
-| **與模型無關的工作流程** | 透過 `UAGENT_PROVIDER` 切換雲端或本機模型供應商，不必重新撰寫工具 |
-| **程式碼與檔案操作** | 儲存庫導覽、Git 檢查、程式碼分析、測試、檔案操作與瀏覽器自動化 |
-| **可擴充的工具** | 200 多種工具；以 `tool_catalog` 和 `tool_load` 動態探索與載入；支援 Python 與 Rust 自訂工具 |
-| **互連代理** | MCP 伺服器、A2A、相容 Claude Code 的外掛、Agent Skills 及子代理 |
-| **長時間任務** | 自動駕駛模式、獨立唯讀操作並行執行、排程工作、重新啟動後復原及持久化工作階段 |
-| **不僅限於終端機** | 雲端、通訊、文件、媒體、即時語音與支援的 IoT 通訊協定 |
+| **程式碼** | 搜尋儲存庫、查看 Git 歷史、編輯檔案、執行程式碼檢查和測試 |
+| **文件與媒體** | 讀寫 Office 檔案和 PDF、分析和產生影像、轉錄音訊 |
+| **Web** | 搜尋、擷取網頁、自動操作瀏覽器 |
+| **服務** | 雲端平台、訊息服務和任何 MCP 伺服器 |
+| **裝置** | SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP, OPC UA |
+| **語音** | 即時對話（選用） |
 
-### 一個執行環境連結多種系統
-<!-- README-SYNC:integrations -->
+### 模型與供應商
+<!-- README-SYNC:providers -->
 
-~~~mermaid
-flowchart LR
-    UI["CLI · Desktop · Web · VS Code · A2A"] --> UAG["UAG agent runtime"]
-    UAG --> MODELS["Hosted & local models"]
-    UAG --> TOOLS["Tools & extensions"]
-    UAG --> STATE["Sessions & context"]
-    TOOLS --> SYSTEMS["Files · Code · Web · MCP · Cloud · IoT"]
-    POLICY["Confirmation · Credentials · Policy"] -.-> UAG
-~~~
+設定 `UAGENT_PROVIDER` 即可切換供應商，工具維持不變。
 
-**支援的模型供應商範例**列於下方；個別設定請參閱環境設定說明。
+- **雲端:** OpenAI, Claude, Gemini, Vertex AI, Azure OpenAI, Amazon Bedrock, Grok, DeepSeek, Qwen, OpenRouter, 等
+- **本機:** Ollama, llama.cpp, LM Studio, Microsoft Foundry Local, vLLM
 
-**OpenAI · Anthropic · Gemini · Vertex AI · Azure OpenAI · Amazon Bedrock · Grok · DeepSeek · OpenRouter · Ollama · llama.cpp · LM Studio**
+請參閱[所有供應商設定](ENVIRONMENT.md)。
 
-[ENVIRONMENT.md](ENVIRONMENT.md)
-
-### 使用技能與外掛擴充
+### 工具、技能和外掛程式
 <!-- README-SYNC:extensions -->
 
-不修改核心程式碼也能擴充 UAG。可從 SkillsMP 或 ClawHub 安裝 Agent Skills、連接 MCP 伺服器，或載入包含工具、技能、代理與 hooks 的 Claude Code 相容外掛。
+代理用 `tool_catalog` 尋找工具，用 `tool_load` 載入工具，因此工具再多也不會占滿模型的上下文。您不必修改 UAG 本身即可加入更多工具：
 
-~~~text
-:skills mp_search browser automation
-:skills <name> [request]
-:plugin list
-:plugin install <source>
-:plugin marketplace list
-~~~
+| 要加入的項目 | 入口 |
+| :--- | :--- |
+| 來自 SkillsMP 或 ClawHub 的 Agent Skills | `:skills mp_search <關鍵字>` |
+| 相容於 Claude Code 的外掛程式 | `:plugin install <來源>` |
+| MCP 伺服器 | [MCP 與 OAuth 指南](MCP_OAUTH_PROXY_GUIDE.md) |
+| 用 Python 或 Rust 撰寫的自訂工具 | [工具建立指南](TOOL_CREATOR_GUIDE.zh_TW.md) |
 
-自訂工具可提供 `TOOL_SPEC` 與 `run_tool()`；也支援以 Rust 為基礎的工具。請參閱下列開發指南： [Tool Creator Guide](../TOOL_CREATOR_GUIDE.md) · [Plugin Development Guide](../src/uagent/docs/DEVELOP_PLUGIN.md) · [MCP OAuth / Proxy](MCP_OAUTH_PROXY_GUIDE.md).
+外掛程式和自訂工具是在您的電腦上執行的程式碼。請只安裝您信任的項目。
 
-## 支援實際工作流程
-<!-- README-SYNC:workflows -->
-
-### 情境與記憶
-<!-- README-SYNC:context-memory -->
-
-大量工具結果可儲存為**成品資料（Artifacts）**，不必占用模型的活動情境。稍後可使用 `artifact_read` 只取回所需部分。工作階段預設儲存於 SQLite，並支援歷史搜尋與明確的記憶檢視流程。
-
-- [Context compression](CONTEXT_COMPRESSION.zh_TW.md)
-- [Memory](MEMORY.md)
-- [Session portability](SESSION_PORTABILITY.md)
-
-### 自動化與協作
+### 長時間工作與自動化
 <!-- README-SYNC:automation -->
 
-UAG 支援獨立唯讀操作並行執行、多代理協調、工作階段復原及多回合任務的自動駕駛模式。使用 `:auto` 啟動；按 **F12** 可中斷目前的回答並要求停止自動駕駛。
+- **[Auto-pilot](README_AUTO.md):** `:auto <目標>` 會連續工作多輪，直到達成目標。按 **F12** 可停止。
+- **[子代理](MULTI_AGENT_RUNTIME.md):** 在多個代理之間分配工作，並盡可能平行處理。
+- **[排程工作](SET_TIMER.md):** 稍後執行指示，即使 UAG 沒有執行也可以。
 
-- [Auto-pilot](README_AUTO.md)
-- [Timers and scheduled tasks](SET_TIMER.md)
-- [Multi-agent runtime](MULTI_AGENT_RUNTIME.md)
+### 工作階段與記憶
+<!-- README-SYNC:context-memory -->
 
-### 安全性與可觀測性
-<!-- README-SYNC:security -->
+- **工作階段**儲存在 SQLite 中，因此可以搜尋並繼續先前的工作。
+- **[記憶](MEMORY.md)** 保存您希望 UAG 跨工作階段記住的內容。
+- **[較長的結果](CONTEXT_COMPRESSION.zh_TW.md)** 會儲存為檔案，代理用 `artifact_read` 只讀取需要的部分。
 
-敏感操作可以要求透過 `human_ask` 進行人工確認。認證資料可存於作業系統的認證管理員或加密檔案。經設定後，Web 介面支援 OIDC 登入及存取控制。OpenTelemetry 追蹤和指標屬於**選擇性啟用**功能。
-
-- [Enterprise policies](ENTERPRISE_POLICY.md)
-- [MXC sandbox](SANDBOX_MXC.md)
-- [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
-- [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
-- [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
-
-這些控制措施皆可設定，**並不保證任意工具執行都受沙箱隔離**。向不受信任的使用者或網路公開 UAG 前，請先閱讀部署與政策指南。
-
-### 語言、裝置與語音
+### 語言
 <!-- README-SYNC:languages -->
 
-UAG 提供 **38 個地區語言版本**（英文及 37 種翻譯）、可選用的全雙工語音整合，以及 SwitchBot、Matter、ECHONET Lite、BACnet、Modbus TCP、OPC UA 等系統的工具。
-
-**母語，從頭到尾。**
-本地化不只是介面文字。模型所看到的系統提示、工具說明和目錄搜尋詞也都已翻譯。
-
-- [Translations](README.translations.md)
-- [IoT use cases](IOT_USECASE.md)
-- [Communication tools](COMMUNICATION.md)
+UAG 支援 38 種語言。翻譯不只涵蓋介面，也包括模型讀取的內容：系統提示、工具說明和工具搜尋詞。
 
 ## 文件
 <!-- README-SYNC:documentation -->
 
-可從以下文件開始閱讀，再深入各項主題：
-
-| 開始閱讀 | 深入了解 |
+| 設定與使用 | 擴充與開發 |
 | :--- | :--- |
-| [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
-| [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
-| [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
-| [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
-| [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
+| [Windows 快速入門](QUICKSTART.md) | [工具建立指南](TOOL_CREATOR_GUIDE.zh_TW.md) |
+| [啟動選項與指令](USAGE.zh_TW.md) | [外掛程式開發](../src/uagent/docs/DEVELOP_PLUGIN.md) （日文） |
+| [設定與供應商](ENVIRONMENT.md) | [架構](ARCHITECTURE.md) |
+| [訊息工具](COMMUNICATION.md) | [開發者指南](../src/uagent/docs/DEVELOP.md) |
+| [物聯網裝置](IOT_USECASE.md) | [可觀測性](../src/uagent/docs/DEVELOP_OBSERVABILITY.md) |
 
-也歡迎瀏覽完整文件目錄及其他語言版本： [Documentation](INDEX.md) · [Other languages](README.translations.md).
+[文件索引](INDEX.md)列出了全部內容。本 README 也提供[其他語言](README.translations.md)版本。
 
-## 開發與貢獻
+## 參與貢獻
 <!-- README-SYNC:contributing -->
 
-~~~bash
+歡迎提交 Issue、文件修正、翻譯、工具以及目標明確的 Pull Request。準備開發環境：
+
+```bash
 git clone https://github.com/awaku7/agentcli.git
 cd agentcli
-python -m pip install -e ".[core,providers,test]"
-~~~
+python -m pip install -e ".[core,providers,test,quality]"
+```
 
-提交涉及 **Python 程式碼**變更的拉取請求之前，請執行相關測試及專案檢查：
+提交修改 Python 程式碼的 Pull Request 之前，請執行檢查以及與變更相關的測試：
 
-~~~bash
+```bash
 python -m ruff check src tests
 python -m black --check src tests
-python -m pytest -q .
-~~~
+python -m pytest -q tests/test_example.py
+```
 
-貢獻規範與開發指南如下。歡迎問題回報、文件改善、工具、翻譯及聚焦的拉取請求： [AGENTS.md](../AGENTS.md) · [Developer guide](../src/uagent/docs/DEVELOP.md).
+詳情請參閱 [AGENTS.md](../AGENTS.md) 和[開發者指南](../src/uagent/docs/DEVELOP.md)。
 
-## 授權條款
+## 授權
 <!-- README-SYNC:license -->
 
-UAG 依下列授權條款發行： [Apache License 2.0](../LICENSE).
+UAG 依據 [Apache License 2.0](../LICENSE) 發布。相依套件和隨附資料的授權見 [LICENSE-THIRD-PARTY.md](../LICENSE-THIRD-PARTY.md)。

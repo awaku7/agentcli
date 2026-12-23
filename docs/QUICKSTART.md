@@ -14,9 +14,10 @@ ______________________________________________________________________
 
 ______________________________________________________________________
 
-## 2. Install Git (required)
+## 2. Install Git (recommended)
 
-`uag` checks that Git is installed at startup. Install Git beforehand.
+`uag` starts without Git, but the Git tools and installing Agent Skills from a Git
+URL need it.
 
 ### 2.1 Git for Windows
 
@@ -83,7 +84,7 @@ python -m pip install -r requirements.txt
 If you want to pin a version:
 
 ```bat
-python -m pip install "uag==0.4.6"
+python -m pip install "uag==0.8.35"
 ```
 
 ______________________________________________________________________

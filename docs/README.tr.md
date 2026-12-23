@@ -11,200 +11,195 @@
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/awaku7/agentcli?style=flat-square" alt="License"></a>
   <a href="https://pepy.tech/projects/uag"><img src="https://static.pepy.tech/personalized-badge/uag?period=total&units=INTERNATIONAL_SYSTEM&left_color=grey&right_color=green&left_text=downloads" alt="Downloads"></a>
 </p>
-<p align="center"><a href="../README.md">English</a> · <a href="README.translations.md">Diğer diller</a></p>
+
+<p align="center">
+  <a href="#hızlı-başlangıç">Hızlı başlangıç</a> ·
+  <a href="#arayüzler">Arayüzler</a> ·
+  <a href="#güvenlik-ve-verileriniz">Güvenlik</a> ·
+  <a href="#uag-neler-yapabilir">Özellikler</a> ·
+  <a href="#belgeler">Belgeler</a> ·
+  <a href="../README.md">English</a> ·
+  <a href="README.translations.md">Diğer diller</a>
+</p>
 
 ---
 
-**UAG, yerel çalışmayı önceliklendiren açık kaynaklı bir yapay zekâ ajanı çalışma ortamıdır.** Seçtiğiniz dil modelini kullandığınız araçlara ve sistemlere bağlar. Kod, dosya, tarayıcı, hizmet ve cihazlarla tek bir arayüzden çalışabilir; iş akışlarınızı tek bir model sağlayıcısına bağlamak zorunda kalmazsınız.
+**UAG, kendi bilgisayarınızda çalışan açık kaynaklı bir yapay zekâ ajanıdır.** Dil modelini siz seçersiniz; UAG ona dosyalarınız, kodunuz, tarayıcınız, bağlı hizmetleriniz ve cihazlarınızla çalışması için araçlar verir. Araçlarınızı veya çalışma biçiminizi değiştirmeden modeli değiştirebilirsiniz.
 
-| **Modelinizi seçin** | **Gerçek araçlara bağlanın** | **Kontrol sizde kalsın** |
-| :--- | :--- | :--- |
-| OpenAI, Claude, Gemini, Grok, Bedrock ve Ollama gibi bulut ve yerel modeller | Dosyalar, kod, web, MCP, Agent Skills, eklentiler, bulut ve IoT | Yerel çalıştırma, insan onayı, kimlik bilgisi saklama ve yapılandırılabilir politikalar |
+- **İstediğiniz model.** OpenAI, Claude ve Gemini'den Ollama, llama.cpp veya LM Studio ile çalışan yerel modellere kadar 30'dan fazla sağlayıcı.
+- **Gerçek araçlar.** 200'den fazla yerleşik araç; ayrıca MCP sunucuları, Agent Skills ve eklentiler.
+- **Tek ajan, birden çok arayüz.** Terminal, masaüstü uygulaması, tarayıcı veya başka bir ajan.
 
-> UAG **model sağlayıcısı değil, ajan yürütme katmanıdır**. Harici modellere ve bağlı hizmetlere yapılan çağrılar yapılandırmaya bağlıdır. Yerel öncelikli çalışma, tümüyle çevrimdışı kullanım veya bütün araçların varsayılan olarak yalıtılması anlamına gelmez.
+UAG bir model sunmaz. Bir bulut sağlayıcısının API anahtarına veya yerel olarak çalışan bir modele ihtiyacınız vardır.
 
 ## Hızlı başlangıç
 <!-- README-SYNC:quick-start -->
 
-**Python 3.11 veya üzeri** gerekir. UAG'yi [PyPI](https://pypi.org/project/uag/) üzerinden yükleyin ve etkileşimli CLI'yi açın:
+**Python 3.11 veya üzeri** gerekir. UAG'yi [PyPI](https://pypi.org/project/uag/) üzerinden kurun ve çalışmak istediğiniz klasörde başlatın:
 
-~~~bash
+```bash
 python -m pip install --upgrade uag
 uag
-~~~
+```
 
-İlk çalıştırmada kurulum sihirbazı model sağlayıcısını seçmenize ve kimlik bilgilerini ayarlamanıza yardımcı olur. Ortam değişkenleri veya kimlik bilgisi deposu da kullanılabilir. Daha fazla sağlayıcı ve araç bağımlılığını önceden kurmak için:
+Henüz bir sağlayıcı yapılandırılmadıysa `uag` bir kurulum sihirbazı açar. Kurulumu kendiniz açmak için:
 
-~~~bash
+| Komut | Açtığı ekran |
+| :--- | :--- |
+| `uag setup` | Bir kurulum penceresi. Ayarlarınızı varsayılan olarak şifreli `.env.sec` dosyasına kaydeder. |
+| `uag setup --cli` | Aynı kurulum, terminalde. |
+
+Ardından bir istekte bulunun:
+
+```text
+> Bu Git deposunda ne değişti? Riskleri özetle.
+> Bu kütüphanenin geçiş kılavuzunu bul ve bizi etkileyen adımları listele.
+> Bu klasördeki dosyaları oku ve bir sayfalık bir rapor yaz.
+```
+
+Komutlar için `:help`, çıkmak için `:exit` yazın. Bir yanıtı durdurmak için **F12** tuşuna basın.
+
+**Paketler ilk kullanımda kurulur.** Temel paket küçüktür; bir özellik isteğe bağlı bir pakete ihtiyaç duyduğunda UAG bunu `pip` ile ekler. Önce size sorulması için `UAGENT_AUTO_INSTALL=prompt`, bunu engellemek için `off` ayarlayın. Ana grupları önceden kurmak için:
+
+```bash
 python -m pip install "uag[core,providers,tools]"
-~~~
+```
 
-Ardından şu istekleri deneyin:
-
-~~~text
-> Bu Git deposunda neler değişti? Riskleri özetle.
-> Bu kitaplığın en güncel belgelerini bul ve geçiş adımlarını açıkla.
-> Bu dosyaları incele ve kısa bir rapor hazırla.
-> :help
-~~~
-
-Yeni kullanıcılar Git ve sanal ortamları da açıklayan Windows kurulum kılavuzuna ve yapılandırma başvurusuna bakabilir: [Quickstart (Windows)](QUICKSTART.md) · [Environment](ENVIRONMENT.md).
+Windows için [kurulum kılavuzu](QUICKSTART.md), sanal ortam dahil her adımı anlatır.
 
 ## Arayüzler
 <!-- README-SYNC:interfaces -->
 
-Tüm giriş noktaları aynı ajan çalışma ortamını ve araç kaydını kullanır.
+Hepsi aynı ajanı ve aynı araçları kullanır.
 
-| Arayüz | Başlatma | Kullanım amacı |
+| Arayüz | Başlatma | Notlar |
 | :--- | :--- | :--- |
-| **CLI** | `uag` | Terminal ve otomasyon |
-| **Desktop** | `uagg` | Yerel masaüstü görüşmeleri |
-| **Web** | `uagw` | Tarayıcıdaki görüşmeler ve odalar |
-| **A2A** | `uaga` | Ajanlar arası entegrasyon, yerel ağdaki UAG aracılarının isteğe bağlı UPnP keşfi ile |
-| **VS Code** | [Eklenti kılavuzu](VSCODE.md) | Kodla birlikte çalışma |
+| **CLI** | `uag` | Terminal işleri, betikler ve otomasyon |
+| **Masaüstü** | `uagg` | Kendi penceresi |
+| **Web** | `uagw` | Tarayıcıda sohbet ve odalar; varsayılan olarak yalnızca bu bilgisayarda |
+| **A2A sunucusu** | `uaga` | Diğer ajanların UAG'yi çağırmasını sağlar; `UAGENT_A2A_TOKEN` gerektirir |
+| **VS Code** | [Uzantı kılavuzu](VSCODE.md) (Japonca) | Bu depodan derlenir |
 
-Desktop ve Web, ilk `uag[core,providers,tools]` kurulumuna dahil olmayan ek bağımlılıklar gerektirir:
+CLI dışındaki arayüzleri başlatmadan önce bir sağlayıcı yapılandırın. Masaüstü ve Web arayüzleri ek paketler gerektirir:
 
-~~~bash
-# Desktop GUI (PySide6 and platform integrations)
+```bash
+# Masaüstü
 python -m pip install "uag[platform]"
 
-# Web UI (authentication dependencies, FastAPI, and Uvicorn)
+# Web
 python -m pip install "uag[web]" fastapi uvicorn
-~~~
+```
 
-Web sunucusu başlangıçta FastAPI ve Uvicorn kurmayı deneyebilir. Önceden yüklemek otomatik kurulum bağımlılığını önler. Ayrıntılar: [CLI usage](USAGE.md) · [Environment](ENVIRONMENT.md).
+[Başlatma seçenekleri](USAGE.tr.md) ve [klavye kısayolları](KEYBOARD.md) sayfalarına bakın.
 
-## UAG ile neler yapabilirsiniz?
+## Güvenlik ve verileriniz
+<!-- README-SYNC:safety -->
+
+UAG dosyaları değiştirebilir, komut çalıştırabilir ve dış hizmetleri çağırabilir. İş vermeden önce şu varsayılanları bilin:
+
+- **Araçlar sizin izinlerinizle çalışır.** CLI, masaüstü uygulaması, bu bilgisayardaki Web arayüzü ve A2A sunucusu **varsayılan olarak korumalı alanda çalışmaz**.
+- **Verileriniz seçtiğiniz modele gider.** İstekleriniz ile ajanın okuduğu dosya içerikleri ve araç sonuçları o sağlayıcıya gönderilir. Yerel bir modelde, bir araç dış hizmet çağırmadıkça bilgisayarınızda kalır.
+- **Hassas işlemler önce sorabilir.** Araçlar onay istemek için `human_ask` kullanır. Auto-pilot, bir aracı [her zaman onayla](auto-pilot-absconfirm.md) (Japonca) olarak ayarlamadığınız sürece bu soruları atlar.
+- **Kimlik bilgileri şifrelenebilir**; `.env.sec` içinde veya işletim sisteminizin kimlik bilgisi yöneticisinde saklanır.
+- **OpenTelemetry**, siz etkinleştirene kadar kapalıdır.
+
+Web arayüzünü bir ağa açmak MXC korumalı alanını etkinleştirir; bu alan kullanılamıyorsa araçlar çalışmaz. A2A sunucusu varsayılan olarak tüm ağ arayüzlerini dinler ve yalnızca siz seçerseniz korumalı alan kullanır. İkisinden birini erişime açmadan önce şunları okuyun:
+
+- [Uzak Web ve A2A için korumalı alan varsayılanları](REMOTE_MXC_DEFAULT.md)
+- [Platformlara göre korumalı alan desteği](SANDBOX_MXC.md)
+- [Web oturumu açma ve odalar](WEB_IDENTITY_MEMORY.md)
+- [Kuruluşlar için ilkeler](ENTERPRISE_POLICY.md)
+
+## UAG neler yapabilir
 <!-- README-SYNC:capabilities -->
 
-| Yetenek | UAG'nin sağladıkları |
+| Alan | Örnekler |
 | :--- | :--- |
-| **Modelden bağımsız iş akışları** | `UAGENT_PROVIDER` ile bulut ve yerel sağlayıcılar arasında geçiş; araçları yeniden yazmaya gerek yok |
-| **Kod ve dosyalar** | Depo gezinme, Git inceleme, lint, testler, dosya işlemleri ve tarayıcı otomasyonu |
-| **Genişletilebilir araçlar** | 200'den fazla araç, `tool_catalog` / `tool_load` ile dinamik keşif, özel Python ve Rust araçları |
-| **Bağlı ajanlar** | MCP, A2A, Claude Code uyumlu eklentiler, Agent Skills ve alt ajanlar |
-| **Uzun süren işler** | Otomatik pilot, bağımsız okuma işlemlerinin paralel yürütülmesi, zamanlama, kurtarma ve kalıcı oturumlar |
-| **Terminalin ötesinde** | Bulut, iletişim, belgeler, medya, gerçek zamanlı ses ve desteklenen IoT protokolleri |
+| **Kod** | Depoda arama, Git geçmişini inceleme, dosya düzenleme, linter ve test çalıştırma |
+| **Belgeler ve medya** | Office ve PDF dosyalarını okuma ve yazma, görselleri çözümleme ve oluşturma, sesi yazıya dökme |
+| **Web** | Arama, sayfa getirme ve tarayıcı otomasyonu |
+| **Hizmetler** | Bulut platformları, mesajlaşma ve herhangi bir MCP sunucusu |
+| **Cihazlar** | SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP, OPC UA |
+| **Ses** | Gerçek zamanlı konuşma (isteğe bağlı) |
 
-### Tek çalışma ortamı, birçok entegrasyon
-<!-- README-SYNC:integrations -->
+### Modeller ve sağlayıcılar
+<!-- README-SYNC:providers -->
 
-~~~mermaid
-flowchart LR
-    UI["CLI · Desktop · Web · VS Code · A2A"] --> UAG["UAG agent runtime"]
-    UAG --> MODELS["Hosted & local models"]
-    UAG --> TOOLS["Tools & extensions"]
-    UAG --> STATE["Sessions & context"]
-    TOOLS --> SYSTEMS["Files · Code · Web · MCP · Cloud · IoT"]
-    POLICY["Confirmation · Credentials · Policy"] -.-> UAG
-~~~
+Sağlayıcı değiştirmek için `UAGENT_PROVIDER` ayarlayın; araçlarınız aynı kalır.
 
-**Desteklenen model sağlayıcılarına örnekler** aşağıdadır. Sağlayıcıya özel ayarlar ortam kılavuzundadır.
+- **Bulut:** OpenAI, Claude, Gemini, Vertex AI, Azure OpenAI, Amazon Bedrock, Grok, DeepSeek, Qwen, OpenRouter, ve diğerleri
+- **Yerel:** Ollama, llama.cpp, LM Studio, Microsoft Foundry Local, vLLM
 
-**OpenAI · Anthropic · Gemini · Vertex AI · Azure OpenAI · Amazon Bedrock · Grok · DeepSeek · OpenRouter · Ollama · llama.cpp · LM Studio**
+[Tüm sağlayıcı ayarları](ENVIRONMENT.md) sayfasına bakın.
 
-[ENVIRONMENT.md](ENVIRONMENT.md)
-
-### Beceriler ve eklentilerle özelleştirme
+### Araçlar, skill'ler ve eklentiler
 <!-- README-SYNC:extensions -->
 
-Çekirdeği değiştirmeden UAG'yi genişletin. SkillsMP veya ClawHub'dan Agent Skills kurun, MCP sunucularına bağlanın ya da araçlar, beceriler, ajanlar ve kancalar içeren Claude Code uyumlu eklentiler yükleyin.
+Ajan, araçları `tool_catalog` ile bulur ve `tool_load` ile yükler; böylece büyük bir katalog modelin bağlamını doldurmaz. UAG'yi değiştirmeden yenilerini ekleyebilirsiniz:
 
-~~~text
-:skills mp_search browser automation
-:skills <name> [request]
-:plugin list
-:plugin install <source>
-:plugin marketplace list
-~~~
+| Eklenecek | Başlangıç |
+| :--- | :--- |
+| SkillsMP veya ClawHub'dan Agent Skills | `:skills mp_search <sözcükler>` |
+| Claude Code uyumlu eklentiler | `:plugin install <kaynak>` |
+| MCP sunucuları | [MCP ve OAuth kılavuzu](MCP_OAUTH_PROXY_GUIDE.md) |
+| Python veya Rust ile kendi araçlarınız | [Araç oluşturma kılavuzu](TOOL_CREATOR_GUIDE.tr.md) |
 
-Özel araçlar `TOOL_SPEC` ve `run_tool()` sağlayabilir; Rust tabanlı araçlar da desteklenir. Kılavuzlar: [Tool Creator Guide](../TOOL_CREATOR_GUIDE.md) · [Plugin Development Guide](../src/uagent/docs/DEVELOP_PLUGIN.md) · [MCP OAuth / Proxy](MCP_OAUTH_PROXY_GUIDE.md).
+Eklentiler ve özel araçlar, bilgisayarınızda çalışan kodlardır. Yalnızca güvendiklerinizi kurun.
 
-## Gerçek iş akışları için
-<!-- README-SYNC:workflows -->
-
-### Bağlam ve bellek
-<!-- README-SYNC:context-memory -->
-
-Büyük araç çıktıları modelin etkin bağlamını doldurmak yerine **artifact** olarak saklanabilir. Ajan daha sonra `artifact_read` ile yalnızca ilgili bölümü alır. Oturumlar varsayılan olarak SQLite'da tutulur; geçmiş arama ve açık bellek incelemesi de vardır.
-
-- [Context compression](CONTEXT_COMPRESSION.tr.md)
-- [Memory](MEMORY.md)
-- [Session portability](SESSION_PORTABILITY.md)
-
-### Otomasyon ve iş birliği
+### Uzun görevler ve otomasyon
 <!-- README-SYNC:automation -->
 
-UAG, paralel bağımsız okuma işlemleri, çoklu ajan koordinasyonu, oturum kurtarma ve çok turlu işler için otomatik pilotu destekler. `:auto` ile başlatın; **F12** mevcut yanıtı keser ve otomatik pilotun durmasını ister.
+- **[Auto-pilot](README_AUTO.md):** `:auto <hedef>` hedefe ulaşılana kadar birkaç tur boyunca çalışmayı sürdürür. **F12** durdurur.
+- **[Alt ajanlar](MULTI_AGENT_RUNTIME.md):** işi ajanlar arasında böler, mümkünse paralel yürütür.
+- **[Zamanlanmış görevler](SET_TIMER.md):** UAG çalışmıyorken bile bir isteği daha sonra yürütür.
 
-- [Auto-pilot](README_AUTO.md)
-- [Timers and scheduled tasks](SET_TIMER.md)
-- [Multi-agent runtime](MULTI_AGENT_RUNTIME.md)
+### Oturumlar ve bellek
+<!-- README-SYNC:context-memory -->
 
-### Güvenlik ve gözlemlenebilirlik
-<!-- README-SYNC:security -->
+- **Oturumlar** SQLite'ta saklanır; böylece geçmiş işleri arayıp sürdürebilirsiniz.
+- **[Bellek](MEMORY.md)**, UAG'nin oturumlar arasında hatırlamasını istediğiniz bilgileri saklar.
+- **[Uzun sonuçlar](CONTEXT_COMPRESSION.tr.md)** dosya olarak kaydedilir. Ajan, `artifact_read` ile yalnızca gereken bölümü okur.
 
-Hassas işlemler `human_ask` onayı gerektirebilir. Kimlik bilgileri işletim sisteminin güvenli deposunda veya şifreli dosyalarda saklanabilir. Web arayüzü yapılandırıldığında OIDC ile oturum açma ve erişim denetimini destekler. OpenTelemetry izleme ve ölçümleri **isteğe bağlıdır**.
-
-- [Enterprise policies](ENTERPRISE_POLICY.md)
-- [MXC sandbox](SANDBOX_MXC.md)
-- [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
-- [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
-- [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
-
-Bu denetimler yapılandırılabilir; **her aracın bir sandbox içinde yalıtıldığına dair genel garanti vermez**. UAG'yi güvenilmeyen kullanıcılara veya ağlara açmadan önce dağıtım ve politika kılavuzlarını okuyun.
-
-### Diller, cihazlar ve ses
+### Diller
 <!-- README-SYNC:languages -->
 
-UAG **38 yerel ayar** için kaynaklar (İngilizce ve 37 çeviri), isteğe bağlı tam çift yönlü ses ve SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP ve OPC UA araçları sunar.
-
-**Ana dil, baştan sona.** Yerelleştirme yalnızca arayüzle sınırlı değildir.
-Modelin gördükleri — sistem istemi, araç açıklamaları ve katalog arama
-terimleri — de çevrilmiştir.
-
-- [Translations](README.translations.md)
-- [IoT use cases](IOT_USECASE.md)
-- [Communication tools](COMMUNICATION.md)
+UAG 38 dilde kullanılabilir. Çeviri, arayüzün yanı sıra modelin okuduklarını da kapsar: sistem istemi, araç açıklamaları ve araç arama terimleri.
 
 ## Belgeler
 <!-- README-SYNC:documentation -->
 
-Bu belgelerle başlayın, sonra ayrıntılara geçin:
-
-| Buradan başlayın | Daha ayrıntılı |
+| Kurulum ve kullanım | Genişletme ve geliştirme |
 | :--- | :--- |
-| [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
-| [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
-| [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
-| [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
-| [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
+| [Windows'ta hızlı başlangıç](QUICKSTART.md) | [Araç oluşturma kılavuzu](TOOL_CREATOR_GUIDE.tr.md) |
+| [Başlatma seçenekleri ve komutlar](USAGE.tr.md) | [Eklenti geliştirme](../src/uagent/docs/DEVELOP_PLUGIN.md) (Japonca) |
+| [Ayarlar ve sağlayıcılar](ENVIRONMENT.md) | [Mimari](ARCHITECTURE.md) |
+| [Mesajlaşma araçları](COMMUNICATION.md) | [Geliştirici kılavuzu](../src/uagent/docs/DEVELOP.md) |
+| [IoT cihazları](IOT_USECASE.md) | [Gözlemlenebilirlik](../src/uagent/docs/DEVELOP_OBSERVABILITY.md) |
 
-Tam belge dizinine ve diğer dillere de göz atabilirsiniz: [Documentation](INDEX.md) · [Other languages](README.translations.md).
+[Belge dizini](INDEX.md) her şeyi listeler. Bu README [diğer dillerde](README.translations.md) de okunabilir.
 
-## Geliştirme ve katkı
+## Katkıda bulunma
 <!-- README-SYNC:contributing -->
 
-~~~bash
+Sorun bildirimleri, belge düzeltmeleri, çeviriler, araçlar ve kapsamı belli pull request'ler memnuniyetle karşılanır. Geliştirme kopyası hazırlamak için:
+
+```bash
 git clone https://github.com/awaku7/agentcli.git
 cd agentcli
-python -m pip install -e ".[core,providers,test]"
-~~~
+python -m pip install -e ".[core,providers,test,quality]"
+```
 
-**Python kodu** değiştiren bir pull request öncesinde ilgili testleri ve proje denetimlerini çalıştırın:
+Python kodunu değiştiren bir pull request'ten önce denetimleri ve değişikliğinizle ilgili testleri çalıştırın:
 
-~~~bash
+```bash
 python -m ruff check src tests
 python -m black --check src tests
-python -m pytest -q .
-~~~
+python -m pytest -q tests/test_example.py
+```
 
-Katkı kuralları ve geliştirici kılavuzu aşağıdadır. Hata bildirimleri, belge geliştirmeleri, araçlar, çeviriler ve odaklı pull requestler memnuniyetle karşılanır: [AGENTS.md](../AGENTS.md) · [Developer guide](../src/uagent/docs/DEVELOP.md).
+Ayrıntılar [AGENTS.md](../AGENTS.md) ve [geliştirici kılavuzu](../src/uagent/docs/DEVELOP.md) içindedir.
 
 ## Lisans
 <!-- README-SYNC:license -->
 
-UAG şu lisans kapsamında dağıtılır: [Apache License 2.0](../LICENSE).
+UAG, [Apache License 2.0](../LICENSE) ile yayımlanır. Bağımlılıkların ve birlikte gelen verilerin lisansları [LICENSE-THIRD-PARTY.md](../LICENSE-THIRD-PARTY.md) dosyasında listelenir.

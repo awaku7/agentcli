@@ -11,200 +11,195 @@
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/awaku7/agentcli?style=flat-square" alt="License"></a>
   <a href="https://pepy.tech/projects/uag"><img src="https://static.pepy.tech/personalized-badge/uag?period=total&units=INTERNATIONAL_SYSTEM&left_color=grey&right_color=green&left_text=downloads" alt="Downloads"></a>
 </p>
-<p align="center"><a href="../README.md">English</a> · <a href="README.translations.md">Weitere Sprachen</a></p>
+
+<p align="center">
+  <a href="#schnellstart">Schnellstart</a> ·
+  <a href="#oberflächen">Oberflächen</a> ·
+  <a href="#sicherheit-und-ihre-daten">Sicherheit</a> ·
+  <a href="#was-uag-kann">Funktionen</a> ·
+  <a href="#dokumentation">Dokumentation</a> ·
+  <a href="../README.md">English</a> ·
+  <a href="README.translations.md">Weitere Sprachen</a>
+</p>
 
 ---
 
-**UAG ist eine quelloffene, lokal ausgerichtete Laufzeitumgebung für KI-Agenten.** Sie verbindet das Sprachmodell Ihrer Wahl mit den Werkzeugen und Systemen, die Sie verwenden. Code, Dateien, Browser, Dienste und Geräte lassen sich über eine einheitliche Oberfläche bedienen, ohne einen bestimmten Modellanbieter vorauszusetzen.
+**UAG ist ein quelloffener KI-Agent, der auf Ihrem eigenen Rechner läuft.** Sie wählen das Sprachmodell; UAG gibt ihm Werkzeuge für Ihre Dateien, Ihren Code, den Browser, verbundene Dienste und Geräte. Sie können das Modell wechseln, ohne Ihre Werkzeuge oder Ihre Arbeitsweise zu ändern.
 
-| **Eigenes Modell wählen** | **Werkzeuge verbinden** | **Kontrolle behalten** |
-| :--- | :--- | :--- |
-| Cloud- und lokale Modelle wie OpenAI, Claude, Gemini, Grok, Bedrock und Ollama | Dateien, Code, Web, MCP, Agent Skills, Plugins, Cloud-Dienste und IoT | Lokale Ausführung, menschliche Bestätigung, sichere Zugangsdatenablage und konfigurierbare Richtlinien |
+- **Freie Modellwahl.** Über 30 Anbieter, von OpenAI, Claude und Gemini bis zu lokalen Modellen mit Ollama, llama.cpp oder LM Studio.
+- **Echte Werkzeuge.** Über 200 sind eingebaut, dazu kommen MCP-Server, Agent Skills und Plugins.
+- **Ein Agent, mehrere Oberflächen.** Terminal, Desktop-App, Browser oder ein anderer Agent.
 
-> UAG ist **die Ausführungsschicht für Agenten, kein Modellanbieter**. Aufrufe externer Modelle und verbundener Dienste hängen von Ihrer Konfiguration ab. „Local-first“ bedeutet nicht, dass UAG standardmäßig vollständig offline oder isoliert arbeitet.
+UAG liefert kein Modell mit. Sie brauchen einen API-Schlüssel für einen Cloud-Anbieter oder ein lokal laufendes Modell.
 
 ## Schnellstart
 <!-- README-SYNC:quick-start -->
 
-Sie benötigen **Python 3.11 oder neuer**. Installieren Sie UAG über [PyPI](https://pypi.org/project/uag/) und starten Sie die interaktive Kommandozeile:
+Sie brauchen **Python 3.11 oder neuer**. Installieren Sie UAG von [PyPI](https://pypi.org/project/uag/) und starten Sie es in dem Ordner, in dem Sie arbeiten möchten:
 
-~~~bash
+```bash
 python -m pip install --upgrade uag
 uag
-~~~
+```
 
-Beim ersten Start hilft der Einrichtungsassistent bei der Auswahl des Modellanbieters und der Einrichtung der Zugangsdaten. Alternativ können Sie Umgebungsvariablen oder den Zugangsdaten-Speicher nutzen. Für einen größeren Satz von Provider- und Werkzeug-Abhängigkeiten installieren Sie das folgende Extra:
+Ist noch kein Anbieter eingerichtet, startet `uag` einen Einrichtungsassistenten. So starten Sie die Einrichtung selbst:
 
-~~~bash
+| Befehl | Öffnet |
+| :--- | :--- |
+| `uag setup` | Ein Einrichtungsfenster. Es speichert Ihre Einstellungen standardmäßig in der verschlüsselten Datei `.env.sec`. |
+| `uag setup --cli` | Dieselbe Einrichtung im Terminal. |
+
+Stellen Sie dann eine Aufgabe:
+
+```text
+> Was hat sich in diesem Git-Repository geändert? Fasse die Risiken zusammen.
+> Suche die Migrationsanleitung für diese Bibliothek und nenne die Schritte, die uns betreffen.
+> Lies die Dateien in diesem Ordner und schreibe einen einseitigen Bericht.
+```
+
+`:help` zeigt die Befehle, `:exit` beendet das Programm. Mit **F12** stoppen Sie eine Antwort.
+
+**Pakete werden bei der ersten Nutzung installiert.** Das Basispaket ist klein. Braucht eine Funktion ein optionales Paket, installiert UAG es mit `pip`. Mit `UAGENT_AUTO_INSTALL=prompt` werden Sie vorher gefragt, mit `off` unterbinden Sie es. So installieren Sie die wichtigsten Gruppen vorab:
+
+```bash
 python -m pip install "uag[core,providers,tools]"
-~~~
+```
 
-Anschließend können Sie beispielsweise fragen:
-
-~~~text
-> Welche Änderungen gibt es in diesem Git-Repository? Fasse die Risiken zusammen.
-> Suche die aktuelle Dokumentation dieser Bibliothek und erläutere die Migrationsschritte.
-> Untersuche diese Dateien und erstelle einen knappen Bericht.
-> :help
-~~~
-
-Für den Einstieg finden Sie eine Windows-Installationsanleitung samt Git- und virtueller Umgebung sowie die Konfigurationsreferenz unter [Quickstart (Windows)](QUICKSTART.md) · [Environment](ENVIRONMENT.md).
+Für Windows erklärt die [Installationsanleitung](QUICKSTART.md) jeden Schritt, auch die virtuelle Umgebung.
 
 ## Oberflächen
 <!-- README-SYNC:interfaces -->
 
-Alle Einstiegspunkte verwenden dieselbe Agentenlaufzeit und dasselbe Werkzeugregister.
+Alle nutzen denselben Agenten und dieselben Werkzeuge.
 
-| Oberfläche | Start | Geeignet für |
+| Oberfläche | Start | Hinweise |
 | :--- | :--- | :--- |
-| **CLI** | `uag` | Terminal-Arbeit und Automatisierung |
-| **Desktop** | `uagg` | Native Desktop-Unterhaltungen |
-| **Web** | `uagw` | Unterhaltungen und Räume im Browser |
-| **A2A** | `uaga` | Kommunikation zwischen Agenten, mit optionaler UPnP-Erkennung von UAG-Agenten im lokalen Netzwerk |
-| **VS Code** | [Erweiterungsleitfaden](VSCODE.md) | Arbeit direkt neben dem Quellcode |
+| **CLI** | `uag` | Arbeit im Terminal, Skripte und Automatisierung |
+| **Desktop** | `uagg` | Eigenes Fenster |
+| **Web** | `uagw` | Chat und Räume im Browser, standardmäßig nur auf diesem Rechner |
+| **A2A-Server** | `uaga` | Andere Agenten können UAG aufrufen; erfordert `UAGENT_A2A_TOKEN` |
+| **VS Code** | [Anleitung zur Erweiterung](VSCODE.md) (Japanisch) | Wird aus diesem Repository gebaut |
 
-Desktop- und Web-Oberfläche benötigen zusätzliche Abhängigkeiten, die nicht im Schnellstart-Extra `uag[core,providers,tools]` enthalten sind:
+Richten Sie einen Anbieter ein, bevor Sie etwas anderes als die CLI starten. Desktop und Web brauchen zusätzliche Pakete:
 
-~~~bash
-# Desktop GUI (PySide6 and platform integrations)
+```bash
+# Desktop
 python -m pip install "uag[platform]"
 
-# Web UI (authentication dependencies, FastAPI, and Uvicorn)
+# Web
 python -m pip install "uag[web]" fastapi uvicorn
-~~~
+```
 
-Der Webserver kann FastAPI und Uvicorn auch beim Start nachinstallieren. Mit einer vorherigen Installation entfällt die Abhängigkeit von der automatischen Nachinstallation. Weitere Hinweise: [CLI usage](USAGE.md) · [Environment](ENVIRONMENT.md).
+Siehe [Startoptionen](USAGE.de.md) und [Tastenkürzel](KEYBOARD.md).
 
-## Was Sie mit UAG umsetzen können
+## Sicherheit und Ihre Daten
+<!-- README-SYNC:safety -->
+
+UAG kann Dateien ändern, Befehle ausführen und externe Dienste aufrufen. Diese Voreinstellungen sollten Sie vorher kennen:
+
+- **Werkzeuge laufen mit Ihren Rechten.** CLI, Desktop-App, die Weboberfläche auf diesem Rechner und der A2A-Server laufen **standardmäßig ohne Sandbox**.
+- **Ihre Daten gehen an das gewählte Modell.** Eingaben sowie Dateiinhalte und Werkzeugergebnisse, die der Agent liest, werden an diesen Anbieter gesendet. Bei einem lokalen Modell bleiben sie auf Ihrem Rechner, sofern kein Werkzeug einen externen Dienst aufruft.
+- **Heikle Vorgänge können vorher nachfragen.** Werkzeuge bitten mit `human_ask` um Bestätigung. Der Auto-Pilot überspringt diese Fragen, außer Sie stellen ein Werkzeug auf [immer bestätigen](auto-pilot-absconfirm.md) (Japanisch).
+- **Zugangsdaten lassen sich verschlüsseln**, in `.env.sec` oder in der Anmeldeinformationsverwaltung Ihres Betriebssystems.
+- **OpenTelemetry ist aus**, bis Sie es einschalten.
+
+Wenn Sie die Weboberfläche im Netzwerk freigeben, wird die MXC-Sandbox aktiviert; ist sie nicht verfügbar, laufen keine Werkzeuge. Der A2A-Server lauscht standardmäßig auf allen Netzwerkschnittstellen und nutzt eine Sandbox nur, wenn Sie eine auswählen. Lesen Sie vor der Freigabe:
+
+- [Sandbox-Voreinstellungen für Remote-Web und A2A](REMOTE_MXC_DEFAULT.md)
+- [Sandbox-Unterstützung je Plattform](SANDBOX_MXC.md)
+- [Web-Anmeldung und Räume](WEB_IDENTITY_MEMORY.md)
+- [Richtlinien für Organisationen](ENTERPRISE_POLICY.md)
+
+## Was UAG kann
 <!-- README-SYNC:capabilities -->
 
-| Fähigkeit | Was UAG bereitstellt |
+| Bereich | Beispiele |
 | :--- | :--- |
-| **Modellunabhängige Abläufe** | Anbieter für lokale und gehostete Modelle mit `UAGENT_PROVIDER` wechseln, ohne Werkzeuge neu zu schreiben |
-| **Code- und Dateiverarbeitung** | Repository-Navigation, Git-Prüfung, Linting, Tests, Dateizugriff und Browser-Automatisierung |
-| **Erweiterbare Werkzeuge** | Über 200 Werkzeuge, dynamische Suche mit `tool_catalog` und `tool_load`, eigene Python- und Rust-Werkzeuge |
-| **Vernetzte Agenten** | MCP, A2A, Claude-Code-kompatible Plugins, Agent Skills und Sub-Agenten |
-| **Lang laufende Aufgaben** | Auto-Pilot, parallele unabhängige Leseoperationen, Zeitpläne, Wiederherstellung und gespeicherte Sitzungen |
-| **Mehr als Terminal** | Cloud- und Kommunikationsdienste, Dokumente, Medien, Echtzeit-Sprache und unterstützte IoT-Protokolle |
+| **Code** | Repository durchsuchen, Git-Verlauf prüfen, Dateien bearbeiten, Linter und Tests ausführen |
+| **Dokumente und Medien** | Office-Dateien und PDFs lesen und schreiben, Bilder analysieren und erzeugen, Audio transkribieren |
+| **Web** | Suchen, Seiten abrufen und einen Browser steuern |
+| **Dienste** | Cloud-Plattformen, Nachrichtendienste und beliebige MCP-Server |
+| **Geräte** | SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP, OPC UA |
+| **Sprache** | Gespräche in Echtzeit (optional) |
 
-### Eine Laufzeit, viele Integrationen
-<!-- README-SYNC:integrations -->
+### Modelle und Anbieter
+<!-- README-SYNC:providers -->
 
-~~~mermaid
-flowchart LR
-    UI["CLI · Desktop · Web · VS Code · A2A"] --> UAG["UAG agent runtime"]
-    UAG --> MODELS["Hosted & local models"]
-    UAG --> TOOLS["Tools & extensions"]
-    UAG --> STATE["Sessions & context"]
-    TOOLS --> SYSTEMS["Files · Code · Web · MCP · Cloud · IoT"]
-    POLICY["Confirmation · Credentials · Policy"] -.-> UAG
-~~~
+Mit `UAGENT_PROVIDER` wechseln Sie den Anbieter; Ihre Werkzeuge bleiben gleich.
 
-**Beispiele unterstützter Anbieter** sind nachstehend aufgeführt; spezifische Einstellungen erläutert die Konfigurationsreferenz.
+- **Cloud:** OpenAI, Claude, Gemini, Vertex AI, Azure OpenAI, Amazon Bedrock, Grok, DeepSeek, Qwen, OpenRouter, und weitere
+- **Lokal:** Ollama, llama.cpp, LM Studio, Microsoft Foundry Local, vLLM
 
-**OpenAI · Anthropic · Gemini · Vertex AI · Azure OpenAI · Amazon Bedrock · Grok · DeepSeek · OpenRouter · Ollama · llama.cpp · LM Studio**
+Siehe [alle Anbietereinstellungen](ENVIRONMENT.md).
 
-[ENVIRONMENT.md](ENVIRONMENT.md)
-
-### Mit Skills und Plugins anpassen
+### Werkzeuge, Skills und Plugins
 <!-- README-SYNC:extensions -->
 
-Erweitern Sie UAG, ohne den Kern zu verändern: Installieren Sie Agent Skills über SkillsMP oder ClawHub, verbinden Sie MCP-Server oder laden Sie Claude-Code-kompatible Plugins mit Werkzeugen, Skills, Agenten und Hooks.
+Der Agent sucht Werkzeuge mit `tool_catalog` und lädt sie mit `tool_load`. So füllt auch ein großer Katalog nicht den Kontext des Modells. Sie können weitere hinzufügen, ohne UAG selbst zu ändern:
 
-~~~text
-:skills mp_search browser automation
-:skills <name> [request]
-:plugin list
-:plugin install <source>
-:plugin marketplace list
-~~~
+| Hinzufügen | Einstieg |
+| :--- | :--- |
+| Agent Skills von SkillsMP oder ClawHub | `:skills mp_search <Suchwörter>` |
+| Mit Claude Code kompatible Plugins | `:plugin install <Quelle>` |
+| MCP-Server | [Anleitung zu MCP und OAuth](MCP_OAUTH_PROXY_GUIDE.md) |
+| Eigene Werkzeuge in Python oder Rust | [Anleitung zum Erstellen von Werkzeugen](TOOL_CREATOR_GUIDE.de.md) |
 
-Eigene Werkzeuge können `TOOL_SPEC` und `run_tool()` bereitstellen; auch Rust-basierte Werkzeuge werden unterstützt. Einstiegspunkte: [Tool Creator Guide](../TOOL_CREATOR_GUIDE.md) · [Plugin Development Guide](../src/uagent/docs/DEVELOP_PLUGIN.md) · [MCP OAuth / Proxy](MCP_OAUTH_PROXY_GUIDE.md).
+Plugins und eigene Werkzeuge sind Code, der auf Ihrem Rechner läuft. Installieren Sie nur, was Sie für vertrauenswürdig halten.
 
-## Für echte Arbeitsabläufe entwickelt
-<!-- README-SYNC:workflows -->
-
-### Kontext und Gedächtnis
-<!-- README-SYNC:context-memory -->
-
-Um den aktiven Modellkontext nicht mit großen Werkzeugergebnissen zu überfrachten, kann UAG sie als **Artefakte** speichern. Mit `artifact_read` lassen sich später relevante Ausschnitte abrufen. Sitzungen werden standardmäßig in SQLite gespeichert; außerdem gibt es Verlaufssuche und explizite Prüfungen des Gedächtnisses.
-
-- [Context compression](CONTEXT_COMPRESSION.de.md)
-- [Memory](MEMORY.md)
-- [Session portability](SESSION_PORTABILITY.md)
-
-### Automatisierung und Zusammenarbeit
+### Lange Aufgaben und Automatisierung
 <!-- README-SYNC:automation -->
 
-UAG unterstützt parallele unabhängige Leseoperationen, die Koordination mehrerer Agenten, Wiederaufnahme nach einem Neustart und den mehrstufigen Auto-Pilot. Starten Sie ihn mit `:auto`. Mit **F12** unterbrechen Sie die aktuelle Antwort und fordern das Beenden des Auto-Piloten an.
+- **[Auto-Pilot](README_AUTO.md):** `:auto <Ziel>` arbeitet über mehrere Runden, bis das Ziel erreicht ist. **F12** stoppt ihn.
+- **[Unteragenten](MULTI_AGENT_RUNTIME.md):** teilen Arbeit zwischen Agenten auf, wo möglich parallel.
+- **[Geplante Aufgaben](SET_TIMER.md):** führen eine Anweisung später aus, auch wenn UAG nicht läuft.
 
-- [Auto-pilot](README_AUTO.md)
-- [Timers and scheduled tasks](SET_TIMER.md)
-- [Multi-agent runtime](MULTI_AGENT_RUNTIME.md)
+### Sitzungen und Gedächtnis
+<!-- README-SYNC:context-memory -->
 
-### Sicherheit und Beobachtbarkeit
-<!-- README-SYNC:security -->
+- **Sitzungen** werden in SQLite gespeichert, sodass Sie frühere Arbeit suchen und fortsetzen können.
+- **[Gedächtnis](MEMORY.md)** bewahrt Informationen, die UAG sich über Sitzungen hinweg merken soll.
+- **[Lange Ergebnisse](CONTEXT_COMPRESSION.de.md)** werden als Dateien gespeichert. Der Agent liest mit `artifact_read` nur den nötigen Teil.
 
-Sensible Aktionen können eine Bestätigung mit `human_ask` erfordern. Zugangsdaten lassen sich im Anmeldedatenspeicher des Betriebssystems oder in verschlüsselten Dateien ablegen. Die Weboberfläche unterstützt bei entsprechender Konfiguration OIDC-Anmeldung und Zugriffskontrollen. OpenTelemetry-Traces und -Metriken sind **optional und standardmäßig deaktiviert**.
-
-- [Enterprise policies](ENTERPRISE_POLICY.md)
-- [MXC sandbox](SANDBOX_MXC.md)
-- [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
-- [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
-- [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
-
-Diese Kontrollen sind konfigurierbar und **keine pauschale Garantie**, dass beliebige Werkzeuge in einer Sandbox isoliert sind. Lesen Sie die Bereitstellungs- und Richtlinienanleitungen, bevor Sie UAG nicht vertrauenswürdigen Benutzern oder Netzwerken zugänglich machen.
-
-### Sprachen, Geräte und Spracheingabe
+### Sprachen
 <!-- README-SYNC:languages -->
 
-UAG bietet Ressourcen für **38 Sprachvarianten** (Englisch und 37 Übersetzungen), optionale Vollduplex-Sprachintegration sowie Werkzeuge für SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP und OPC UA.
-
-**Muttersprache, von Anfang bis Ende.** Die Lokalisierung umfasst nicht nur
-die Oberfläche. Auch was das Modell sieht — Systemprompt,
-Werkzeugbeschreibungen und Suchbegriffe des Katalogs — ist übersetzt.
-
-- [Translations](README.translations.md)
-- [IoT use cases](IOT_USECASE.md)
-- [Communication tools](COMMUNICATION.md)
+UAG gibt es in 38 Sprachen. Übersetzt ist nicht nur die Oberfläche, sondern auch, was das Modell liest: Systemprompt, Werkzeugbeschreibungen und Suchbegriffe für Werkzeuge.
 
 ## Dokumentation
 <!-- README-SYNC:documentation -->
 
-Beginnen Sie mit den folgenden Anleitungen und vertiefen Sie anschließend die jeweiligen Themen.
-
-| Erste Schritte | Vertiefung |
+| Einrichten und nutzen | Erweitern und entwickeln |
 | :--- | :--- |
-| [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
-| [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
-| [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
-| [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
-| [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
+| [Schnellstart für Windows](QUICKSTART.md) | [Anleitung zum Erstellen von Werkzeugen](TOOL_CREATOR_GUIDE.de.md) |
+| [Startoptionen und Befehle](USAGE.de.md) | [Plugin-Entwicklung](../src/uagent/docs/DEVELOP_PLUGIN.md) (Japanisch) |
+| [Einstellungen und Anbieter](ENVIRONMENT.md) | [Architektur](ARCHITECTURE.md) |
+| [Nachrichtenwerkzeuge](COMMUNICATION.md) | [Entwicklerhandbuch](../src/uagent/docs/DEVELOP.md) |
+| [IoT-Geräte](IOT_USECASE.md) | [Observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md) |
 
-Weitere Anleitungen finden Sie im Dokumentationsverzeichnis und in den Übersetzungen: [Documentation](INDEX.md) · [Other languages](README.translations.md).
+Der [Dokumentationsindex](INDEX.md) führt alles auf. Diese README gibt es auch in [weiteren Sprachen](README.translations.md).
 
-## Entwicklung und Beiträge
+## Mitwirken
 <!-- README-SYNC:contributing -->
 
-~~~bash
+Issues, Korrekturen an der Dokumentation, Übersetzungen, Werkzeuge und gezielte Pull Requests sind willkommen. So richten Sie eine Entwicklungskopie ein:
+
+```bash
 git clone https://github.com/awaku7/agentcli.git
 cd agentcli
-python -m pip install -e ".[core,providers,test]"
-~~~
+python -m pip install -e ".[core,providers,test,quality]"
+```
 
-Führen Sie vor einem Pull Request mit **Python-Codeänderungen** die relevanten Tests und Projektprüfungen aus:
+Führen Sie vor einem Pull Request mit Änderungen am Python-Code die Prüfungen und die zugehörigen Tests aus:
 
-~~~bash
+```bash
 python -m ruff check src tests
 python -m black --check src tests
-python -m pytest -q .
-~~~
+python -m pytest -q tests/test_example.py
+```
 
-Die Beitragsregeln und den Entwicklungsleitfaden finden Sie hier; Issues, Dokumentationsverbesserungen, Tools, Übersetzungen und fokussierte Pull Requests sind willkommen: [AGENTS.md](../AGENTS.md) · [Developer guide](../src/uagent/docs/DEVELOP.md).
+Einzelheiten stehen in [AGENTS.md](../AGENTS.md) und im [Entwicklerhandbuch](../src/uagent/docs/DEVELOP.md).
 
 ## Lizenz
 <!-- README-SYNC:license -->
 
-UAG wird unter der folgenden Lizenz veröffentlicht: [Apache License 2.0](../LICENSE).
+UAG steht unter der [Apache License 2.0](../LICENSE). Die Lizenzen von Abhängigkeiten und mitgelieferten Daten stehen in [LICENSE-THIRD-PARTY.md](../LICENSE-THIRD-PARTY.md).
