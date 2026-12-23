@@ -6778,3 +6778,15 @@ msgstr "এই সেশনটি এখনও খালি।"
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "ওয়েব UI-তে নতুন সেশন বোতামটি ব্যবহার করুন।"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "থিম: সিস্টেম অনুযায়ী"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "থিম: হালকা"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "থিম: গাঢ়"

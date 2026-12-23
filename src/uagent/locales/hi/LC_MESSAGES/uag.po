@@ -6777,3 +6777,15 @@ msgstr "यह सत्र अभी खाली है।"
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "वेब UI में नया सत्र बटन का उपयोग करें।"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "थीम: सिस्टम के अनुसार"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "थीम: हल्की"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "थीम: गहरी"

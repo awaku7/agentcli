@@ -12,6 +12,7 @@ import sys
 import threading
 import uuid
 from pathlib import Path
+from collections.abc import Callable
 from typing import Any, Optional
 from urllib.parse import unquote
 from urllib.request import Request, urlopen
@@ -44,6 +45,7 @@ from .config import (
     GuiConfig,
     HistoryEntry,
     _save_font_size_config,
+    _save_theme_config,
 )
 from .conversation_view import ConversationView
 from .fonts import text_font_families
@@ -60,7 +62,8 @@ from .log_buffer import read_segments
 from .output_scroll import ScrollFollower
 from .session_data import pdf_file_name, recent_conversation
 from .sidebar import AutoPilotDialog, CommandDialog, PdfOptionsDialog, Sidebar
-from .theme import text_font
+from .theme import apply_theme, system_is_dark, text_font
+from .theme import current as current_theme
 from .widgets import DropInput, DropOutput, DropThumbs, _gui_norm_path
 from .worker import ScheckWorker
 
@@ -256,6 +259,7 @@ class MainWindow(QtWidgets.QMainWindow):
         """Append ANSI-colored text without using HTML. SGR underline is ignored."""
         text = text or ""
         cursor = self._output_end_cursor()
+        colors = current_theme()
 
         state: dict[str, Any] = {"fg": None, "bg": None, "bold": False, "italic": False}
 
@@ -285,17 +289,17 @@ class MainWindow(QtWidgets.QMainWindow):
             fmt.setFontWeight(QtGui.QFont.Normal)
             s = (line or "").lstrip()
             if s.startswith(("[ERROR]", "[FATAL]")):
-                fmt.setForeground(QtGui.QBrush(QtGui.QColor("#dc2626")))
+                fmt.setForeground(QtGui.QColor(colors.log("#dc2626")))
                 fmt.setFontWeight(QtGui.QFont.Bold)
             elif s.startswith(("[WARN]", "[TOOL]")):
-                fmt.setForeground(QtGui.QBrush(QtGui.QColor("#ca8a04")))
+                fmt.setForeground(QtGui.QColor(colors.log("#ca8a04")))
                 fmt.setFontWeight(QtGui.QFont.Bold)
             elif s.startswith("[url]"):
-                fmt.setForeground(QtGui.QBrush(QtGui.QColor("#0891b2")))
+                fmt.setForeground(QtGui.QColor(colors.log("#0891b2")))
             elif s.startswith(("[INFO]", "[plugins]")):
-                fmt.setForeground(QtGui.QBrush(QtGui.QColor("#2f6f73")))
+                fmt.setForeground(QtGui.QColor(colors.log("#2f6f73")))
             elif s.startswith(("[OK]", "[SUCCESS]")):
-                fmt.setForeground(QtGui.QBrush(QtGui.QColor("#16a34a")))
+                fmt.setForeground(QtGui.QColor(colors.log("#16a34a")))
             return fmt
 
         fixed_fonts = self._output.font().families()
@@ -324,7 +328,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 link_fmt = QtGui.QTextCharFormat()
                 link_fmt.setAnchor(True)
                 link_fmt.setAnchorHref(href)
-                link_fmt.setForeground(QtGui.QBrush(QtGui.QColor("#2f6f73")))
+                link_fmt.setForeground(QtGui.QColor(colors.log("#2f6f73")))
                 link_fmt.setFontUnderline(True)
                 link_fmt.setFontWeight(base_fmt.fontWeight())
                 link_fmt.setFontItalic(base_fmt.fontItalic())
@@ -358,7 +362,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 elif p == 23:
                     state["italic"] = False
                 elif 30 <= p <= 37 or 90 <= p <= 97:
-                    state["fg"] = self._ansi_color(p)
+                    state["fg"] = colors.log(self._ansi_color(p) or "")
                 elif p == 39:
                     state["fg"] = None
                 elif 40 <= p <= 47 or 100 <= p <= 107:
@@ -618,6 +622,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._output.setOpenExternalLinks(False)
         self._output.setOpenLinks(False)
         self._output.anchorClicked.connect(self._handle_output_anchor)
+        self._icons: list[tuple[Any, Callable[..., QtGui.QIcon], tuple[int, ...]]] = []
         self._scroll_follower = ScrollFollower()
         self._line_styler = LineStyler()
         self._conversation = ConversationView(
@@ -677,9 +682,7 @@ class MainWindow(QtWidgets.QMainWindow):
         input_layout.setSpacing(4)
 
         self._drop_label = QtWidgets.QLabel(_("↑ You can attach files by drag & drop"))
-        self._drop_label.setStyleSheet(
-            "font-size: 11px; color: #6b7280; font-weight: 600; padding: 2px 4px;"
-        )
+        self._drop_label.setObjectName("dropHint")
         input_layout.addWidget(self._drop_label)
 
         input_row = QtWidgets.QHBoxLayout()
@@ -828,9 +831,9 @@ class MainWindow(QtWidgets.QMainWindow):
 
         try:
             help_menu = self.menuBar().addMenu(_("Help"))
-            help_menu.menuAction().setIcon(_make_help_icon(22))
+            self._set_icon(help_menu.menuAction(), _make_help_icon, 22)
             act = help_menu.addAction(_("Welcome / Quick Guide"))
-            act.setIcon(_make_help_icon(18))
+            self._set_icon(act, _make_help_icon, 18)
             act.triggered.connect(self._show_welcome_dialog)
         except Exception:
             pass
@@ -854,13 +857,13 @@ class MainWindow(QtWidgets.QMainWindow):
         # View menu (font size)
         try:
             view_menu = self.menuBar().addMenu(_("View"))
-            view_menu.menuAction().setIcon(_make_font_icon(22, 15))
+            self._set_icon(view_menu.menuAction(), _make_font_icon, 22, 15)
             font_group = QtGui.QActionGroup(self)
             font_group.setExclusive(True)
             for lv in (0, 1, 2):
                 name = state._FONT_SIZE_NAMES[lv]
                 act = view_menu.addAction(_("Font: %(name)s") % {"name": name})
-                act.setIcon(_make_font_icon(18, 9 + lv * 3))
+                self._set_icon(act, _make_font_icon, 18, 9 + lv * 3)
                 act.setCheckable(True)
                 act.setChecked(lv == state._FONT_SIZE_LEVEL)
                 act.triggered.connect(
@@ -870,55 +873,72 @@ class MainWindow(QtWidgets.QMainWindow):
                 )
                 font_group.addAction(act)
                 self._FONT_SIZE_ACTIONS[lv] = act
+            view_menu.addSeparator()
+            theme_group = QtGui.QActionGroup(self)
+            for mode, label in (
+                ("system", _("Theme: system")),
+                ("light", _("Theme: light")),
+                ("dark", _("Theme: dark")),
+            ):
+                act = view_menu.addAction(label)
+                act.setCheckable(True)
+                act.setChecked(mode == state._THEME_MODE)
+                act.triggered.connect(
+                    lambda _checked, _mode=mode: self._choose_theme(_mode)
+                )
+                theme_group.addAction(act)
+            # Kept, as dropping the wrapper can end the connection.
+            self._style_hints = QtGui.QGuiApplication.styleHints()
+            self._style_hints.colorSchemeChanged.connect(self._on_system_theme_changed)
         except Exception:
             pass
 
         # Mode menu
         try:
             mode_menu = self.menuBar().addMenu(_("Mode"))
-            mode_menu.menuAction().setIcon(_make_reasoning_icon(22))
+            self._set_icon(mode_menu.menuAction(), _make_reasoning_icon, 22)
             self._mode_btn.setMenu(mode_menu)
 
             act_r_off = mode_menu.addAction(_("Reasoning: off"))
-            act_r_off.setIcon(_make_reasoning_icon())
+            self._set_icon(act_r_off, _make_reasoning_icon)
             act_r_off.triggered.connect(lambda: self._set_reasoning("0"))
 
             act_r_auto = mode_menu.addAction(_("Reasoning: auto"))
-            act_r_auto.setIcon(_make_reasoning_icon())
+            self._set_icon(act_r_auto, _make_reasoning_icon)
             act_r_auto.triggered.connect(lambda: self._set_reasoning("auto"))
             act_r_min = mode_menu.addAction(_("Reasoning: minimal"))
-            act_r_min.setIcon(_make_reasoning_icon())
+            self._set_icon(act_r_min, _make_reasoning_icon)
             act_r_min.triggered.connect(lambda: self._set_reasoning("minimal"))
             act_r_low = mode_menu.addAction(_("Reasoning: low"))
-            act_r_low.setIcon(_make_reasoning_icon())
+            self._set_icon(act_r_low, _make_reasoning_icon)
             act_r_low.triggered.connect(lambda: self._set_reasoning("1"))
             act_r_mid = mode_menu.addAction(_("Reasoning: medium"))
-            act_r_mid.setIcon(_make_reasoning_icon())
+            self._set_icon(act_r_mid, _make_reasoning_icon)
             act_r_mid.triggered.connect(lambda: self._set_reasoning("2"))
             act_r_high = mode_menu.addAction(_("Reasoning: high"))
-            act_r_high.setIcon(_make_reasoning_icon())
+            self._set_icon(act_r_high, _make_reasoning_icon)
             act_r_high.triggered.connect(lambda: self._set_reasoning("3"))
 
             act_r_xhigh = mode_menu.addAction(_("Reasoning: xhigh"))
-            act_r_xhigh.setIcon(_make_reasoning_icon())
+            self._set_icon(act_r_xhigh, _make_reasoning_icon)
             act_r_xhigh.triggered.connect(lambda: self._set_reasoning("xhigh"))
             act_r_max = mode_menu.addAction(_("Reasoning: max"))
-            act_r_max.setIcon(_make_reasoning_icon())
+            self._set_icon(act_r_max, _make_reasoning_icon)
             act_r_max.triggered.connect(lambda: self._set_reasoning("max"))
 
             mode_menu.addSeparator()
 
             act_v_off = mode_menu.addAction(_("Verbosity: off"))
-            act_v_off.setIcon(_make_detail_icon())
+            self._set_icon(act_v_off, _make_detail_icon)
             act_v_off.triggered.connect(lambda: self._set_verbosity("0"))
             act_v_low = mode_menu.addAction(_("Verbosity: low"))
-            act_v_low.setIcon(_make_detail_icon())
+            self._set_icon(act_v_low, _make_detail_icon)
             act_v_low.triggered.connect(lambda: self._set_verbosity("1"))
             act_v_mid = mode_menu.addAction(_("Verbosity: medium"))
-            act_v_mid.setIcon(_make_detail_icon())
+            self._set_icon(act_v_mid, _make_detail_icon)
             act_v_mid.triggered.connect(lambda: self._set_verbosity("2"))
             act_v_high = mode_menu.addAction(_("Verbosity: high"))
-            act_v_high.setIcon(_make_detail_icon())
+            self._set_icon(act_v_high, _make_detail_icon)
             act_v_high.triggered.connect(lambda: self._set_verbosity("3"))
 
             QtGui.QShortcut(QtGui.QKeySequence("Ctrl+R"), self).activated.connect(
@@ -1220,6 +1240,33 @@ class MainWindow(QtWidgets.QMainWindow):
             self._thumbs.setVisible(self._thumbs.count() > 0)
         except RuntimeError:
             pass  # the strip empties while the window is being destroyed
+
+    def _set_icon(
+        self, target: Any, make: Callable[..., QtGui.QIcon], *args: int
+    ) -> None:
+        """Set an icon that is drawn again when the theme changes."""
+        self._icons.append((target, make, args))
+        target.setIcon(make(*args))
+
+    def _choose_theme(self, mode: str) -> None:
+        state._THEME_MODE = mode
+        _save_theme_config(mode)
+        self._apply_theme()
+
+    def _on_system_theme_changed(self, *_args: Any) -> None:
+        follows = state._THEME_MODE == "system"
+        if follows and system_is_dark() != current_theme().dark:
+            self._apply_theme()
+
+    def _apply_theme(self) -> None:
+        app = QtWidgets.QApplication.instance()
+        before = current_theme()
+        colors = apply_theme(app, state._THEME_MODE)
+        if colors.dark == before.dark:
+            return
+        for target, make, args in self._icons:
+            target.setIcon(make(*args))
+        self._conversation.recolor(colors.recolored)
 
     def _set_status(self, label: str, busy: bool) -> None:
         self._status_label.setText(label)
@@ -1597,13 +1644,14 @@ class MainWindow(QtWidgets.QMainWindow):
                     if remote_url
                     else Path(path).resolve().as_uri() + "#download"
                 )
+                link = current_theme().accent
                 html_block = (
                     f'<a href="{html.escape(Path(path).resolve().as_uri(), quote=True)}">'
                     f'<img src="{html.escape(src, quote=True)}" '
                     'style="max-width:360px; max-height:280px; border:0; margin:0; padding:0; display:block;"/>'
                     "</a>"
                     f'<div style="font-size:11px; margin-top:2px;">'
-                    f'<a href="{html.escape(download_href, quote=True)}" style="color:#2f6f73; text-decoration:underline;">Download</a>'
+                    f'<a href="{html.escape(download_href, quote=True)}" style="color:{link}; text-decoration:underline;">Download</a>'
                     "</div>"
                 )
                 self._conversation.finish()
@@ -1731,15 +1779,16 @@ class MainWindow(QtWidgets.QMainWindow):
                     return
                 title = html.escape(os.path.basename(path), quote=True)
                 file_uri = Path(path).resolve().as_uri()
+                link = current_theme().accent
                 html_block = (
                     '<div style="max-width:360px; border:1px solid #ddd; border-radius:6px; padding:6px; margin-top:4px;">'
                     f'<div style="font-size:12px; margin-bottom:4px;">{title}</div>'
                     '<div style="font-size:11px; line-height:1.6;">'
-                    f'<a href="audio-play:{html.escape(path, quote=True)}" style="color:#2f6f73; text-decoration:underline;">Play</a>'
+                    f'<a href="audio-play:{html.escape(path, quote=True)}" style="color:{link}; text-decoration:underline;">Play</a>'
                     " &nbsp;"
-                    f'<a href="audio-stop:" style="color:#2f6f73; text-decoration:underline;">Stop</a>'
+                    f'<a href="audio-stop:" style="color:{link}; text-decoration:underline;">Stop</a>'
                     " &nbsp;"
-                    f'<a href="{html.escape(file_uri, quote=True)}#download" style="color:#2f6f73; text-decoration:underline;">Download</a>'
+                    f'<a href="{html.escape(file_uri, quote=True)}#download" style="color:{link}; text-decoration:underline;">Download</a>'
                     "</div>"
                     "</div>"
                 )

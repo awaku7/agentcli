@@ -20,6 +20,7 @@ from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
 from uagent import core  # noqa: E402
 from uagent.scheckgui_impl import font_loader, mainwindow, state, theme  # noqa: E402
 from uagent.runtime.session_store import SessionStore  # noqa: E402
+from uagent.scheckgui_impl.colors import DARK, LIGHT  # noqa: E402
 from uagent.scheckgui_impl.config import GuiConfig  # noqa: E402
 from uagent.scheckgui_impl.log_buffer import LogBuffer  # noqa: E402
 from uagent.tools.pdf_export_html import markdown_renderer  # noqa: E402
@@ -66,6 +67,13 @@ def window(app, monkeypatch, tmp_path):
     app.processEvents()
     yield win
     win.close()
+
+
+@pytest.fixture
+def markdown(window):
+    renderer = markdown_renderer()
+    assert renderer is not None
+    window._conversation._render = renderer
 
 
 def _log(app, window, text: str, kind: str = "output") -> None:
@@ -165,28 +173,79 @@ def test_paste_shortcut_is_not_taken(app, window) -> None:
     assert QtGui.QKeySequence("Ctrl+V") not in keys
 
 
-def test_stylesheet_is_used_for_ordinary_light_palettes(app, monkeypatch) -> None:
+@pytest.fixture
+def themed(app, monkeypatch, tmp_path):
+    """Allow theme changes, and undo them afterwards."""
+    monkeypatch.setattr(theme, "_is_high_contrast", lambda: False)
+    monkeypatch.setattr(theme, "_current", LIGHT)
+    monkeypatch.setattr(state, "_THEME_MODE", "light")
+    config_file = tmp_path / "gui.json"
+    monkeypatch.setattr(state, "_FONT_SIZE_CONFIG_FILE", str(config_file))
+    yield config_file
+    QtGui.QGuiApplication.styleHints().unsetColorScheme()
+    app.setPalette(QtGui.QPalette())
+    app.setStyleSheet("")
+
+
+def test_theme_modes(app, themed, monkeypatch) -> None:
     # Fails if this Qt lacks the API that _is_high_contrast() relies on.
     style_hints = QtGui.QGuiApplication.styleHints()
     preference = style_hints.accessibility().contrastPreference()
     assert isinstance(preference, QtCore.Qt.ContrastPreference)
 
-    original = app.palette()
-    monkeypatch.setattr(theme, "_is_high_contrast", lambda: False)
-    try:
-        for window_color, text_color, expected in (
-            ("#f0f0f0", "#000000", True),
-            ("#202020", "#ffffff", False),
-        ):
-            palette = QtGui.QPalette(QtGui.QColor(window_color))
-            palette.setColor(QtGui.QPalette.WindowText, QtGui.QColor(text_color))
-            app.setPalette(palette)
-            assert theme.should_use_stylesheet() is expected
-    finally:
-        app.setPalette(original)
+    for mode, dark in (("dark", True), ("light", False)):
+        assert theme.apply_theme(app, mode).dark is dark
+        base = app.palette().color(QtGui.QPalette.Base)
+        assert base.name() == theme.current().surface
+        assert theme.current().window in app.styleSheet()
+    for system in (True, False):
+        monkeypatch.setattr(theme, "system_is_dark", lambda: system)
+        assert theme.apply_theme(app, "system").dark is system
 
     monkeypatch.setattr(theme, "_is_high_contrast", lambda: True)
-    assert not theme.should_use_stylesheet()
+    theme.apply_theme(app, "dark")
+    assert app.styleSheet() == ""
+
+
+def _colour_of(window, text: str) -> str:
+    cursor = window._output.document().find(text)
+    assert not cursor.isNull()
+    return cursor.charFormat().foreground().color().name()
+
+
+def test_theme_change_recolours_what_is_shown(app, themed, window, markdown) -> None:
+    _log(app, window, "[INFO] ready\n")
+    _log(app, window, "a question\n", "user")
+    _log(app, window, "[TOOL] read_file a\n", "tool")
+    _log(app, window, "## Heading\n\nsome words\n", "answer")
+    window._conversation.finish()
+    before = window._output.toPlainText()
+
+    window._choose_theme("dark")
+    assert json.loads(themed.read_text(encoding="utf-8"))["theme"] == "dark"
+    assert window._output.toPlainText() == before
+    assert _colour_of(window, "[INFO] ready") == DARK.log("#2f6f73")
+    assert _colour_of(window, "some words") == DARK.text
+    assert _colour_of(window, "a question") == DARK.text
+
+    (block_id,) = window._conversation._folds
+    window._handle_output_anchor(QtCore.QUrl(f"uag-fold:{block_id}"))
+    window._handle_output_anchor(QtCore.QUrl(f"uag-fold:{block_id}"))
+    window._choose_theme("light")
+    assert window._output.toPlainText() == before
+    assert _colour_of(window, "[INFO] ready") == "#2f6f73"
+    assert _colour_of(window, "some words") == LIGHT.text
+
+
+def test_system_theme_changes_only_matter_when_followed(
+    app, themed, window, monkeypatch
+) -> None:
+    for name in (theme, mainwindow):
+        monkeypatch.setattr(name, "system_is_dark", lambda: True)
+    window._on_system_theme_changed()
+    assert not theme.current().dark
+    window._choose_theme("system")
+    assert theme.current().dark
 
 
 @pytest.fixture
@@ -384,13 +443,6 @@ def test_new_session_button(app, sessions, window, monkeypatch) -> None:
 def test_new_session_shortcut(app, window) -> None:
     shortcut = window._sidebar.new_button.shortcut()
     assert shortcut == QtGui.QKeySequence(QtGui.QKeySequence.New)
-
-
-@pytest.fixture
-def markdown(window):
-    renderer = markdown_renderer()
-    assert renderer is not None
-    window._conversation._render = renderer
 
 
 def _has_table(window) -> bool:

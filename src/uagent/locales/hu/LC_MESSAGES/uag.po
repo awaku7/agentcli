@@ -6851,3 +6851,15 @@ msgstr "Ez a munkamenet még üres."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "A webes felületen használja az Új munkamenet gombot."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "Téma: rendszer szerint"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "Téma: világos"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "Téma: sötét"

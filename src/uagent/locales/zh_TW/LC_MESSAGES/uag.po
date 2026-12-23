@@ -6571,3 +6571,15 @@ msgstr "此工作階段仍是空的。"
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "在 Web 介面中，請使用「新工作階段」按鈕。"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "主題：跟隨系統"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "主題：淺色"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "主題：深色"

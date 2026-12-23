@@ -6814,3 +6814,15 @@ msgstr "Tato relace je zatím prázdná."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "Ve webovém rozhraní použijte tlačítko Nová relace."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "Motiv: podle systému"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "Motiv: světlý"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "Motiv: tmavý"

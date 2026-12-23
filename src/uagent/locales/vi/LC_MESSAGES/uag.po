@@ -6627,3 +6627,15 @@ msgstr "Phiên này vẫn còn trống."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "Trong giao diện Web, hãy dùng nút Phiên mới."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "Giao diện: theo hệ thống"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "Giao diện: sáng"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "Giao diện: tối"

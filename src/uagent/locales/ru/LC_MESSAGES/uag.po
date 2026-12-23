@@ -6866,3 +6866,15 @@ msgstr "Этот сеанс пока пуст."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "В веб-интерфейсе используйте кнопку «Новый сеанс»."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "Тема: как в системе"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "Тема: светлая"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "Тема: тёмная"

@@ -7124,3 +7124,15 @@ msgstr "このセッションはまだ空です。"
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "Web版では「新しいセッション」ボタンを使ってください。"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "配色: システムに合わせる"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "配色: 明るい"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "配色: 暗い"
