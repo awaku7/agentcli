@@ -13,256 +13,239 @@
   <a href="https://github.com/awaku7/agentcli/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/awaku7/agentcli/ci.yml?style=flat-square&label=CI" alt="CI"></a>
   <a href="https://pypi.org/project/uag/"><img src="https://img.shields.io/pypi/v/uag?style=flat-square" alt="PyPI"></a>
   <a href="https://pypi.org/project/uag/"><img src="https://img.shields.io/pypi/pyversions/uag?style=flat-square" alt="Python versions"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/awaku7/agentcli?style=flat-square" alt="License"></a>
+  <a href="https://github.com/awaku7/agentcli/blob/main/LICENSE"><img src="https://img.shields.io/github/license/awaku7/agentcli?style=flat-square" alt="License"></a>
   <a href="https://pepy.tech/projects/uag"><img src="https://static.pepy.tech/personalized-badge/uag?period=total&units=INTERNATIONAL_SYSTEM&left_color=grey&right_color=green&left_text=downloads" alt="Downloads"></a>
 </p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#interfaces">Interfaces</a> ·
-  <a href="#what-you-can-build">Capabilities</a> ·
+  <a href="#safety-and-your-data">Safety</a> ·
+  <a href="#what-uag-can-do">Capabilities</a> ·
   <a href="#documentation">Docs</a> ·
-  <a href="docs/README.ja.md">日本語</a> ·
-  <a href="docs/README.translations.md">Other languages</a>
+  <a href="https://github.com/awaku7/agentcli/blob/main/docs/README.ja.md">日本語</a> ·
+  <a href="https://github.com/awaku7/agentcli/blob/main/docs/README.translations.md">Other languages</a>
 </p>
 
 ---
 
-**UAG is an open-source, local-first AI agent runtime** that connects the language model
-you choose to the tools and systems you use. Work with code, files, browsers,
-services, and devices from a consistent interface—without tying your workflows
-to a single model provider.
+**UAG is an open-source AI agent that runs on your own machine.** You choose the
+language model; UAG gives it tools to work with your files, code, browser,
+connected services, and devices. Switch models without changing your tools or
+the way you work.
 
-| **Bring your model** | **Connect real tools** | **Stay in control** |
-| :--- | :--- | :--- |
-| Hosted and local models, including OpenAI, Claude, Gemini, Grok, Bedrock, and Ollama. | Files, code, web, MCP, Agent Skills, plugins, cloud services, and IoT. | Local execution, human confirmation, credential storage, and configurable policies. |
+- **Any model.** 30+ providers, from OpenAI, Claude, and Gemini to local models
+  through Ollama, llama.cpp, or LM Studio.
+- **Real tools.** 200+ built in, plus MCP servers, Agent Skills, and plugins.
+- **One agent, several interfaces.** Terminal, desktop app, browser, or another
+  agent.
 
-> UAG is the agent execution layer, **not** a model provider. External model
-> requests and connected-service calls depend on your configuration; local-first
-> does not mean entirely offline or isolated by default.
+UAG does not provide a model. You need an API key for a hosted provider, or a
+model running locally.
 
 ## Quick start
 <!-- README-SYNC:quick-start -->
 
-Requires **Python 3.11+**. Install from [PyPI](https://pypi.org/project/uag/)
-and launch the interactive CLI:
+You need **Python 3.11 or later**. Install UAG from
+[PyPI](https://pypi.org/project/uag/) and start it in the folder you want to
+work in:
 
-~~~bash
+```bash
 python -m pip install --upgrade uag
 uag
-~~~
+```
 
-On first launch, the setup wizard helps you choose a provider and configure its
-credentials. You can also configure providers through environment variables or
-the credential store.
+If no provider is configured yet, `uag` starts a setup wizard. To run setup
+yourself:
 
-Run `uag setup` to open the graphical, minimal provider setup. It asks for the
-selected provider's required values and saves them to encrypted `.env.sec` by
-default; PySide6 is installed on demand if the graphical setup is used for the
-first time. Use `uag setup --cli` (or `uag_setup`) for the terminal wizard.
+| Command | Opens |
+| :--- | :--- |
+| `uag setup` | A setup window. It saves your settings to the encrypted file `.env.sec` by default. |
+| `uag setup --cli` | The same setup in the terminal. |
 
-For a larger set of provider and tool dependencies up front:
+Then ask for something:
 
-~~~bash
-python -m pip install "uag[core,providers,tools]"
-~~~
-
-Then try asking:
-
-~~~text
+```text
 > What changed in this Git repository? Summarize the risks.
-> Find the latest documentation for this library and explain the migration steps.
-> Inspect these files and produce a concise report.
-> :help
-~~~
+> Find the migration guide for this library and list the steps that affect us.
+> Read the files in this folder and write a one-page report.
+```
 
-**New to UAG?** See the [Windows installation walkthrough](docs/QUICKSTART.md)
-(including Git and virtual-environment prerequisites) or the
-[configuration reference](docs/ENVIRONMENT.md). Platform-specific integrations
-are optional.
+Type `:help` for commands and `:exit` to quit. Press **F12** to stop a response.
+
+**Packages install on first use.** The base package is small, so UAG runs `pip`
+to add an optional package when a feature first needs it. Set
+`UAGENT_AUTO_INSTALL=prompt` to be asked first, or `off` to prevent it. To
+install the main groups up front:
+
+```bash
+python -m pip install "uag[core,providers,tools]"
+```
+
+On Windows, the [installation walkthrough](https://github.com/awaku7/agentcli/blob/main/docs/QUICKSTART.md) covers each step,
+including the virtual environment.
 
 ## Interfaces
 <!-- README-SYNC:interfaces -->
 
-Use the same agent runtime and tool registry from multiple entry points.
+All of them use the same agent and the same tools.
 
-| Interface | Start with | Ideal for |
+| Interface | Start with | Notes |
 | :--- | :--- | :--- |
-| **CLI** | `uag` | Terminal-first work and automation |
-| **Desktop** | `uagg` | Native desktop conversations |
-| **Web** | `uagw` | Browser-based conversations and rooms |
-| **A2A** | `uaga` | Agent-to-agent integration, with optional UPnP discovery of UAG agents on the local network |
-| **VS Code** | [Extension guide](docs/VSCODE.md) | Working alongside code |
+| **CLI** | `uag` | Terminal work, scripts, and automation |
+| **Desktop** | `uagg` | Native window |
+| **Web** | `uagw` | Browser chat and rooms, on this computer only by default |
+| **A2A server** | `uaga` | Lets other agents call UAG; requires `UAGENT_A2A_TOKEN` |
+| **VS Code** | [Extension guide](https://github.com/awaku7/agentcli/blob/main/docs/VSCODE.md) (Japanese) | Built from this repository |
 
-Desktop and Web interfaces use additional dependencies that are not included
-in the quick-start `uag[core,providers,tools]` installation:
+Configure a provider before starting anything other than the CLI. The desktop
+and Web interfaces need extra packages:
 
-~~~bash
-# Desktop GUI (PySide6 and platform integrations)
+```bash
+# Desktop
 python -m pip install "uag[platform]"
 
-# Web UI (web authentication dependencies, FastAPI, and Uvicorn)
+# Web
 python -m pip install "uag[web]" fastapi uvicorn
-~~~
+```
 
-The Web server can also attempt to install FastAPI and Uvicorn at launch;
-installing them up front does not depend on runtime auto-installation.
-See [interface options](docs/USAGE.md) and
-[environment configuration](docs/ENVIRONMENT.md) for further setup.
-For the keys available at the prompt, see the
-[keyboard reference](docs/KEYBOARD.md).
+See [startup options](https://github.com/awaku7/agentcli/blob/main/docs/USAGE.md) and [keyboard shortcuts](https://github.com/awaku7/agentcli/blob/main/docs/KEYBOARD.md).
 
-## What you can build
+## Safety and your data
+<!-- README-SYNC:safety -->
+
+UAG can change files, run commands, and call outside services. Know these
+defaults before you give it work:
+
+- **Tools run with your permissions.** The CLI, the desktop app, the Web
+  interface on this computer, and the A2A server are **not sandboxed by
+  default**.
+- **Your data goes to the model you choose.** Prompts, and the file contents and
+  tool results the agent reads, are sent to that provider. With a local model
+  they stay on your machine, unless a tool calls an outside service.
+- **Sensitive operations can ask first.** Tools use `human_ask` to request
+  confirmation. Auto-pilot skips these questions unless you mark a tool as
+  [always confirm](https://github.com/awaku7/agentcli/blob/main/docs/auto-pilot-absconfirm.md) (Japanese).
+- **Credentials can be encrypted**, in `.env.sec` or your operating system's
+  credential manager.
+- **OpenTelemetry is off** until you enable it.
+
+Opening the Web interface to a network turns on the MXC sandbox, and tools do
+not run if it is unavailable. The A2A server listens on all network interfaces by
+default and uses a sandbox only if you select one. Before exposing either, read:
+
+- [Sandbox defaults for remote Web and A2A](https://github.com/awaku7/agentcli/blob/main/docs/REMOTE_MXC_DEFAULT.md)
+- [Sandbox support by platform](https://github.com/awaku7/agentcli/blob/main/docs/SANDBOX_MXC.md)
+- [Web sign-in and rooms](https://github.com/awaku7/agentcli/blob/main/docs/WEB_IDENTITY_MEMORY.md)
+- [Policies for organizations](https://github.com/awaku7/agentcli/blob/main/docs/ENTERPRISE_POLICY.md)
+
+## What UAG can do
 <!-- README-SYNC:capabilities -->
 
-| Capability | What UAG provides |
+| Area | Examples |
 | :--- | :--- |
-| **Model-agnostic workflows** | Switch among hosted and local providers using `UAGENT_PROVIDER` without rewriting tools. |
-| **Code and file operations** | Repository navigation, Git inspection, linting, tests, file operations, and browser automation. |
-| **Extensible tooling** | A catalog of 200+ tools, dynamic `tool_catalog` / `tool_load` discovery, custom Python and Rust-backed tools. |
-| **Connected agents** | MCP servers, A2A, Claude Code-compatible plugins, Agent Skills, and sub-agents. |
-| **Long-running work** | Auto-pilot, parallel independent read operations, scheduled tasks, restart recovery, and persisted sessions. |
-| **Beyond the terminal** | Cloud and communication integrations, documents, media, realtime voice, and supported IoT protocols. |
+| **Code** | Search a repository, inspect Git history, edit files, run linters and tests |
+| **Documents and media** | Read and write Office files and PDFs, analyze and generate images, transcribe audio |
+| **Web** | Search, fetch pages, and automate a browser |
+| **Services** | Cloud platforms, messaging, and any MCP server |
+| **Devices** | SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP, and OPC UA |
+| **Voice** | Optional realtime conversation |
 
-### One runtime, many integrations
-<!-- README-SYNC:integrations -->
+### Models and providers
+<!-- README-SYNC:providers -->
 
-~~~mermaid
-flowchart LR
-    UI["CLI · Desktop · Web · VS Code · A2A"] --> UAG["UAG agent runtime"]
-    UAG --> MODELS["Hosted & local models"]
-    UAG --> TOOLS["Tools & extensions"]
-    UAG --> STATE["Sessions & context"]
-    TOOLS --> SYSTEMS["Files · Code · Web · MCP · Cloud · IoT"]
-    POLICY["Confirmation · Credentials · Policy"] -.-> UAG
-~~~
+Set `UAGENT_PROVIDER` to switch providers; your tools stay the same.
 
-**Provider examples:** OpenAI, Anthropic, Gemini, Vertex AI, Azure OpenAI,
-Amazon Bedrock, Grok, DeepSeek, OpenRouter, Ollama, llama.cpp, and LM Studio.
-For provider-specific settings, see [Environment variables](docs/ENVIRONMENT.md).
+- **Hosted:** OpenAI, Claude, Gemini, Vertex AI, Azure OpenAI, Amazon Bedrock,
+  Grok, DeepSeek, Qwen, OpenRouter, and more
+- **Local:** Ollama, llama.cpp, LM Studio, Microsoft Foundry Local, and vLLM
 
-### Customize it with skills and plugins
+See [all provider settings](https://github.com/awaku7/agentcli/blob/main/docs/ENVIRONMENT.md).
+
+### Tools, skills, and plugins
 <!-- README-SYNC:extensions -->
 
-Extend UAG without modifying the core. Install Agent Skills from SkillsMP or
-ClawHub, connect MCP servers, or load Claude Code-compatible plugins with tools,
-skills, agents, and hooks.
+The agent finds tools with `tool_catalog` and loads them with `tool_load`, so a
+large catalog does not fill the model's context. You can add more without
+changing UAG itself:
 
-~~~text
-:skills mp_search browser automation
-:skills <name> [request]
-:plugin list
-:plugin install <source>
-:plugin marketplace list
-~~~
+| To add | Start with |
+| :--- | :--- |
+| Agent Skills from SkillsMP or ClawHub | `:skills mp_search <words>` |
+| Claude Code-compatible plugins | `:plugin install <source>` |
+| MCP servers | [MCP and OAuth guide](https://github.com/awaku7/agentcli/blob/main/docs/MCP_OAUTH_PROXY_GUIDE.md) |
+| Your own tools in Python or Rust | [Tool Creator Guide](https://github.com/awaku7/agentcli/blob/main/TOOL_CREATOR_GUIDE.md) |
 
-Custom tools can expose `TOOL_SPEC` and `run_tool()`; Rust-backed tools are also
-supported. Start with the [Tool Creator Guide](TOOL_CREATOR_GUIDE.md),
-[Plugin Development Guide](src/uagent/docs/DEVELOP_PLUGIN.md), and
-[MCP OAuth / Proxy Guide](docs/MCP_OAUTH_PROXY_GUIDE.md).
+Plugins and custom tools are code that runs on your machine. Install only those
+you trust.
 
-## Built for real workflows
-<!-- README-SYNC:workflows -->
-
-### Context and memory
-<!-- README-SYNC:context-memory -->
-
-Large tool results can be saved as **Artifacts** instead of crowding the active
-model context. An agent can retrieve the relevant portion later using
-`artifact_read`. Sessions are stored in SQLite by default, with history search
-and explicit memory review workflows.
-
-- [Context compression](docs/CONTEXT_COMPRESSION.md)
-- [Memory](docs/MEMORY.md)
-- [Session portability](docs/SESSION_PORTABILITY.md)
-
-### Automation and collaboration
+### Long tasks and automation
 <!-- README-SYNC:automation -->
 
-UAG supports parallel independent read operations, multi-agent coordination,
-session recovery, and Auto-pilot for multi-round work. Use `:auto` to start
-Auto-pilot; press **F12** to interrupt the current response and request that
-Auto-pilot stop.
+- **[Auto-pilot](https://github.com/awaku7/agentcli/blob/main/docs/README_AUTO.md):** `:auto <goal>` keeps working over several
+  rounds until the goal is met. **F12** stops it.
+- **[Sub-agents](https://github.com/awaku7/agentcli/blob/main/docs/MULTI_AGENT_RUNTIME.md):** split work between agents, in
+  parallel where possible.
+- **[Scheduled tasks](https://github.com/awaku7/agentcli/blob/main/docs/SET_TIMER.md):** run a prompt later, even when UAG is
+  not running.
 
-- [Auto-pilot](docs/README_AUTO.md)
-- [Timers and scheduled tasks](docs/SET_TIMER.md)
-- [Multi-agent runtime](docs/MULTI_AGENT_RUNTIME.md)
+### Sessions and memory
+<!-- README-SYNC:context-memory -->
 
-### Security and observability
-<!-- README-SYNC:security -->
+- **Sessions** are saved in SQLite, so you can search and resume past work.
+- **[Memory](https://github.com/awaku7/agentcli/blob/main/docs/MEMORY.md)** keeps facts you want UAG to remember between
+  sessions.
+- **[Long results](https://github.com/awaku7/agentcli/blob/main/docs/CONTEXT_COMPRESSION.md)** are saved as files. The agent
+  reads only the part it needs with `artifact_read`.
 
-Sensitive operations can require `human_ask` confirmation. Credentials can be
-stored in the operating system's credential manager or an encrypted file
-backend. The Web UI supports configured OIDC sign-in and access controls.
-OpenTelemetry tracing and metrics are **opt-in**.
-
-- [Enterprise policies](docs/ENTERPRISE_POLICY.md)
-- [MXC sandbox platform notes](docs/SANDBOX_MXC.md)
-- [Remote Web / A2A MXC defaults](docs/REMOTE_MXC_DEFAULT.md)
-- [Web identity and rooms](docs/WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](docs/design/UAG_OPENTELEMETRY_DESIGN.md)
-- [Developer observability guide](src/uagent/docs/DEVELOP_OBSERVABILITY.md)
-
-These are configurable controls, not a blanket guarantee that arbitrary tool
-execution is sandboxed. See the deployment and policy guides before exposing
-UAG to untrusted users or networks.
-
-### Languages, devices, and voice
+### Languages
 <!-- README-SYNC:languages -->
 
-UAG includes resources for **38 locales** (English plus 37 translations),
-optional full-duplex voice integrations, and tools for systems such as SwitchBot,
-Matter, ECHONET Lite, BACnet, Modbus TCP, and OPC UA.
-
-**Native language, end to end.** The localization also covers what the model
-sees — the system prompt, tool descriptions, and catalog search terms — not
-just the interface.
-
-- [Translations](docs/README.translations.md)
-- [IoT use cases](docs/IOT_USECASE.md)
-- [Communication tools](docs/COMMUNICATION.md)
+UAG is available in 38 languages. The translation covers what the model reads as
+well as the interface: the system prompt, tool descriptions, and tool search
+terms.
 
 ## Documentation
 <!-- README-SYNC:documentation -->
 
-| Start here | Go deeper |
+| Set up and use | Extend and develop |
 | :--- | :--- |
-| [Quickstart (Windows)](docs/QUICKSTART.md) | [Architecture](docs/ARCHITECTURE.md) |
-| [CLI usage](docs/USAGE.md) | [Context management](docs/design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
-| [Environment and providers](docs/ENVIRONMENT.md) | [Enterprise policy](docs/ENTERPRISE_POLICY.md) |
-| [Agent Skills and plugins](src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](src/uagent/docs/TOOL_FLOW.md) |
-| [MCP and OAuth](docs/MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](docs/COMPUTER_USE_IMPLEMENTATION.md) |
-| [VS Code extension](docs/VSCODE.md) | [Developer guide](src/uagent/docs/DEVELOP.md) |
+| [Windows quick start](https://github.com/awaku7/agentcli/blob/main/docs/QUICKSTART.md) | [Tool Creator Guide](https://github.com/awaku7/agentcli/blob/main/TOOL_CREATOR_GUIDE.md) |
+| [Startup options and commands](https://github.com/awaku7/agentcli/blob/main/docs/USAGE.md) | [Plugin development](https://github.com/awaku7/agentcli/blob/main/src/uagent/docs/DEVELOP_PLUGIN.md) (Japanese) |
+| [Settings and providers](https://github.com/awaku7/agentcli/blob/main/docs/ENVIRONMENT.md) | [Architecture](https://github.com/awaku7/agentcli/blob/main/docs/ARCHITECTURE.md) |
+| [Messaging tools](https://github.com/awaku7/agentcli/blob/main/docs/COMMUNICATION.md) | [Developer guide](https://github.com/awaku7/agentcli/blob/main/src/uagent/docs/DEVELOP.md) |
+| [IoT devices](https://github.com/awaku7/agentcli/blob/main/docs/IOT_USECASE.md) | [Observability](https://github.com/awaku7/agentcli/blob/main/src/uagent/docs/DEVELOP_OBSERVABILITY.md) |
 
-Browse the [documentation index](docs/INDEX.md) or read the
-[Japanese README](docs/README.ja.md) and
-[other translations](docs/README.translations.md).
+The [documentation index](https://github.com/awaku7/agentcli/blob/main/docs/INDEX.md) lists everything. This README is also
+available in [37 other languages](https://github.com/awaku7/agentcli/blob/main/docs/README.translations.md).
 
-## Development and contributing
+## Contributing
 <!-- README-SYNC:contributing -->
 
-~~~bash
+Issues, documentation fixes, translations, tools, and focused pull requests are
+welcome. To set up a development copy:
+
+```bash
 git clone https://github.com/awaku7/agentcli.git
 cd agentcli
-python -m pip install -e ".[core,providers,test]"
-~~~
+python -m pip install -e ".[core,providers,test,quality]"
+```
 
-Before a **Python code** pull request, run the relevant tests and project checks:
+Before a pull request that changes Python code, run the checks and the tests
+related to your change:
 
-~~~bash
+```bash
 python -m ruff check src tests
 python -m black --check src tests
-python -m pytest -q .
-~~~
+python -m pytest -q tests/test_example.py
+```
 
-Read [AGENTS.md](AGENTS.md) and the
-[developer guide](src/uagent/docs/DEVELOP.md) for detailed contribution
-guidelines. Issues, documentation improvements, tools, translations,
-and focused pull requests are welcome.
+[AGENTS.md](https://github.com/awaku7/agentcli/blob/main/AGENTS.md) and the [developer guide](https://github.com/awaku7/agentcli/blob/main/src/uagent/docs/DEVELOP.md)
+have the details.
 
 ## License
 <!-- README-SYNC:license -->
 
-UAG is released under the [Apache License 2.0](LICENSE).
-Third-party dependency and data licensing notes are in
-[LICENSE-THIRD-PARTY.md](LICENSE-THIRD-PARTY.md).
+UAG is released under the [Apache License 2.0](https://github.com/awaku7/agentcli/blob/main/LICENSE). Licenses for
+dependencies and bundled data are listed in
+[LICENSE-THIRD-PARTY.md](https://github.com/awaku7/agentcli/blob/main/LICENSE-THIRD-PARTY.md).
