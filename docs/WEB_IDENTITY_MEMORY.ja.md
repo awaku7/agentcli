@@ -2,7 +2,7 @@
 
 このガイドでは、既定のブラウザーごとの匿名guest sessionと、認証付きmulti-user Webのidentity modeを説明します。対象はユーザー識別、Project / Roomのアクセス制御、Personal Memory、共有Memory、Profileの分離です。
 
-内部設計とsecurity invariantは [UAG Memory Architecture V3](UAG_MEMORY_ARCHITECTURE_V3.md)、オンプレミスActive Directory / IIS Windows認証を使う場合は [Active Directory / Windows認証 導入ガイド](ACTIVE_DIRECTORY.ja.md)、現行の実装・セキュリティ境界は [Memory V3 security hardening](UAG_MEMORY_V3_SECURITY_HARDENING.md) を参照してください。
+内部設計とsecurity invariantは [UAG Memory Architecture V3](design/UAG_MEMORY_ARCHITECTURE_V3.md)、オンプレミスActive Directory / IIS Windows認証を使う場合は [Active Directory / Windows認証 導入ガイド](ACTIVE_DIRECTORY.ja.md)、現行の実装・セキュリティ境界は [Memory V3 security hardening](design/UAG_MEMORY_V3_SECURITY_HARDENING.md) を参照してください。
 
 ## 1. 利用形態を選ぶ
 

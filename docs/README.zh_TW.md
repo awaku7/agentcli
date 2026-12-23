@@ -151,7 +151,7 @@ UAG 支援獨立唯讀操作並行執行、多代理協調、工作階段復原�
 - [MXC sandbox](SANDBOX_MXC.md)
 - [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
 - [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](UAG_OPENTELEMETRY_DESIGN.md)
+- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
 - [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
 
 這些控制措施皆可設定，**並不保證任意工具執行都受沙箱隔離**。向不受信任的使用者或網路公開 UAG 前，請先閱讀部署與政策指南。
@@ -176,7 +176,7 @@ UAG 提供 **38 個地區語言版本**（英文及 37 種翻譯）、可選用�
 | 開始閱讀 | 深入了解 |
 | :--- | :--- |
 | [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
+| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
 | [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
 | [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |

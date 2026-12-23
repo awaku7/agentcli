@@ -200,7 +200,7 @@ OpenTelemetry tracing and metrics are **opt-in**.
 - [MXC sandbox platform notes](docs/SANDBOX_MXC.md)
 - [Remote Web / A2A MXC defaults](docs/REMOTE_MXC_DEFAULT.md)
 - [Web identity and rooms](docs/WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](docs/UAG_OPENTELEMETRY_DESIGN.md)
+- [OpenTelemetry design](docs/design/UAG_OPENTELEMETRY_DESIGN.md)
 - [Developer observability guide](src/uagent/docs/DEVELOP_OBSERVABILITY.md)
 
 These are configurable controls, not a blanket guarantee that arbitrary tool
@@ -228,7 +228,7 @@ just the interface.
 | Start here | Go deeper |
 | :--- | :--- |
 | [Quickstart (Windows)](docs/QUICKSTART.md) | [Architecture](docs/ARCHITECTURE.md) |
-| [CLI usage](docs/USAGE.md) | [Context management](docs/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
+| [CLI usage](docs/USAGE.md) | [Context management](docs/design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
 | [Environment and providers](docs/ENVIRONMENT.md) | [Enterprise policy](docs/ENTERPRISE_POLICY.md) |
 | [Agent Skills and plugins](src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](src/uagent/docs/TOOL_FLOW.md) |
 | [MCP and OAuth](docs/MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](docs/COMPUTER_USE_IMPLEMENTATION.md) |

@@ -151,7 +151,7 @@ Hassas işlemler `human_ask` onayı gerektirebilir. Kimlik bilgileri işletim si
 - [MXC sandbox](SANDBOX_MXC.md)
 - [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
 - [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](UAG_OPENTELEMETRY_DESIGN.md)
+- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
 - [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
 
 Bu denetimler yapılandırılabilir; **her aracın bir sandbox içinde yalıtıldığına dair genel garanti vermez**. UAG'yi güvenilmeyen kullanıcılara veya ağlara açmadan önce dağıtım ve politika kılavuzlarını okuyun.
@@ -177,7 +177,7 @@ Bu belgelerle başlayın, sonra ayrıntılara geçin:
 | Buradan başlayın | Daha ayrıntılı |
 | :--- | :--- |
 | [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
+| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
 | [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
 | [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |

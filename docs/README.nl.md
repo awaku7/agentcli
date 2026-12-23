@@ -151,7 +151,7 @@ Gevoelige acties kunnen met `human_ask` om toestemming vragen. Aanmeldgegevens k
 - [MXC sandbox](SANDBOX_MXC.md)
 - [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
 - [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](UAG_OPENTELEMETRY_DESIGN.md)
+- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
 - [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
 
 Deze beveiligingsmaatregelen zijn instelbaar en **garanderen niet** dat willekeurige tooluitvoering in een sandbox wordt geïsoleerd. Lees de inzet- en beleidsrichtlijnen voordat u UAG toegankelijk maakt voor niet-vertrouwde gebruikers of netwerken.
@@ -177,7 +177,7 @@ Gebruik deze handleidingen als startpunt of voor meer verdieping:
 | Begin hier | Meer informatie |
 | :--- | :--- |
 | [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
+| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
 | [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
 | [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |

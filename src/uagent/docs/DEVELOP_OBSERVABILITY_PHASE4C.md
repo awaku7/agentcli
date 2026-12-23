@@ -56,5 +56,5 @@ best-effort. They never change the model request, response, retry behavior, tool
 execution, or Agent result.
 
 The normative source of truth remains
-`docs/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md`. Regression coverage lives in
+`docs/design/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md`. Regression coverage lives in
 `tests/test_observability_phase4_provider_sdk.py`.

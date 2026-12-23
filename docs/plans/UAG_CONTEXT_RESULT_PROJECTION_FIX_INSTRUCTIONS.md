@@ -4,7 +4,7 @@
 - **作業対象:** `main` の最新コミットを取得したうえで実施
 - **検証基準点:** `9be785b6787e1016c54af259ca9f57612f69758d`（2026-10-12、PR #246 マージ時）
 - **根拠資料:** `UAG_CONTEXT_RESULT_PROJECTION_VERIFICATION.md`（別途提供された検証レポート）
-- **関連設計:** `docs/UAG_CONTEXT_MANAGEMENT_DESIGN.md` §32、§33.2–33.5、`docs/plans/IMPLEMENTATION_ROADMAP.md`
+- **関連設計:** `docs/design/UAG_CONTEXT_MANAGEMENT_DESIGN.md` §32、§33.2–33.5、`docs/plans/IMPLEMENTATION_ROADMAP.md`
 - **作業方針:** **2件の独立PR**。先に永続化の保護を修正し、マージ後にLLM向けProjectionを統合する。
 - **禁止事項:** 大規模リファクタ、無関係な機能追加、根拠のない「全Provider検証済み」宣言、CI未確認のマージ、作業者による無断マージ
 
@@ -179,7 +179,7 @@ tests/test_agent_state_integration.py
 
 1. Black失敗はCIログで**差分を正確に確認して修正**。整形修正を口実に無関係な変更を広げない。
 
-1. 設計書`docs/UAG_CONTEXT_MANAGEMENT_DESIGN.md` §32.3/§32.4、および `docs/plans/IMPLEMENTATION_ROADMAP.md`を、**実装・検証できた範囲だけ**更新する。PR #246で実装済みの`failed_steps`を未実装のまま残さない。ただし`important_facts`、process restart中のAgent Loop復旧などを一括完了扱いにしない。
+1. 設計書`docs/design/UAG_CONTEXT_MANAGEMENT_DESIGN.md` §32.3/§32.4、および `docs/plans/IMPLEMENTATION_ROADMAP.md`を、**実装・検証できた範囲だけ**更新する。PR #246で実装済みの`failed_steps`を未実装のまま残さない。ただし`important_facts`、process restart中のAgent Loop復旧などを一括完了扱いにしない。
 
 1. **ユーザーは自分でマージする。** 作業エージェントはPRをマージせず、URL・最新コミット・CI状況・Codexレビュー状況・未解決事項を報告する。無限のレビュー反復にならないよう、新規指摘ごとに原因が共通するか先に判断する。
 
@@ -215,7 +215,7 @@ Codexレビュー:
 - 検証レポート: `UAG_CONTEXT_RESULT_PROJECTION_VERIFICATION.md`（本指示書と併せて渡す）
 - [PR #246 — Tool実行状態とAgent State修正](https://github.com/awaku7/agentcli/pull/246)
 - [実装ロードマップ](https://github.com/awaku7/agentcli/blob/main/docs/plans/IMPLEMENTATION_ROADMAP.md)
-- [Context Management設計](https://github.com/awaku7/agentcli/blob/main/docs/UAG_CONTEXT_MANAGEMENT_DESIGN.md)
+- [Context Management設計](https://github.com/awaku7/agentcli/blob/main/docs/design/UAG_CONTEXT_MANAGEMENT_DESIGN.md)
 - [Tool Result Manager](https://github.com/awaku7/agentcli/blob/main/src/uagent/runtime/tool_result_manager.py)
 - [LLM Tool実行共通経路](https://github.com/awaku7/agentcli/blob/main/src/uagent/llm_flow_helpers.py)
 - [SessionStore](https://github.com/awaku7/agentcli/blob/main/src/uagent/runtime/session_store.py)

@@ -151,7 +151,7 @@ UAG स्वतंत्र पढ़ने के कार्यों का
 - [MXC sandbox](SANDBOX_MXC.md)
 - [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
 - [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](UAG_OPENTELEMETRY_DESIGN.md)
+- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
 - [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
 
 ये नियंत्रण कॉन्फ़िगर किए जा सकते हैं, लेकिन **इस बात की गारंटी नहीं** देते कि हर टूल पृथक sandbox में चलेगा। UAG को अविश्वसनीय उपयोगकर्ताओं या नेटवर्क के लिए खोलने से पहले तैनाती और नीति मार्गदर्शिकाएँ पढ़ें।
@@ -177,7 +177,7 @@ UAG में **38 भाषा-क्षेत्रों** (अंग्र�
 | यहाँ से शुरू करें | विस्तार से जानें |
 | :--- | :--- |
 | [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
+| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
 | [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
 | [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |

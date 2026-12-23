@@ -19,8 +19,8 @@
 - Status: in-progress（Remote Web/A2AのMXC ProcessContainer baseline routingを実装中。Enterprise E0の全ツール隔離・受け入れ検証は未完了）
 - Priority: P0（認証付きmulti-user Web / 外部公開A2Aに対する隔離境界とE0受け入れ）
 - Note: ProcessContainer既定の有効化はVM級隔離やE0完了を意味しない。Baseline policy: [Remote Web / A2A MXC default](../REMOTE_MXC_DEFAULT.md)。
-- Source: [Enterprise Platform Design — Phase E0](../UAG_ENTERPRISE_PLATFORM_DESIGN.md)
-- Session-scoped, cross-platform sandbox detail: [UAG Sandbox Session Design](../UAG_SANDBOX_SESSION_DESIGN.md)
+- Source: [Enterprise Platform Design — Phase E0](../design/UAG_ENTERPRISE_PLATFORM_DESIGN.md)
+- Session-scoped, cross-platform sandbox detail: [UAG Sandbox Session Design](../design/UAG_SANDBOX_SESSION_DESIGN.md)
 
 ### 必須の実装境界
 
@@ -40,7 +40,7 @@
 
 - Status: in-progress
 - Priority: P0
-- Source: [`docs/UAG_MEMORY_V3_SECURITY_HARDENING.md`](../UAG_MEMORY_V3_SECURITY_HARDENING.md)、[`docs/UAG_MEMORY_ARCHITECTURE_V3.md`](../UAG_MEMORY_ARCHITECTURE_V3.md)
+- Source: [`docs/design/UAG_MEMORY_V3_SECURITY_HARDENING.md`](../design/UAG_MEMORY_V3_SECURITY_HARDENING.md)、[`docs/design/UAG_MEMORY_ARCHITECTURE_V3.md`](../design/UAG_MEMORY_ARCHITECTURE_V3.md)
 
 ### 実装済み
 
@@ -128,7 +128,7 @@ Web Memory API request-store cleanup、Entra overageのlogin-time Graph解決と
 
 - Status: in-progress
 - Priority: P1
-- Source: [`docs/SCHEDULER_INSTANCE_ISOLATION_DESIGN.ja.md`](../SCHEDULER_INSTANCE_ISOLATION_DESIGN.ja.md)
+- Source: [`docs/design/SCHEDULER_INSTANCE_ISOLATION_DESIGN.ja.md`](../design/SCHEDULER_INSTANCE_ISOLATION_DESIGN.ja.md)
 
 ### 背景
 
@@ -249,7 +249,7 @@ v0.7.14でSQLite-backed claim / lease、expired lease reclaim、WAL、scheduler 
 
 - Status: planned
 - Priority: P1
-- Source: [`docs/UCP_INTEGRATION.md`](../UCP_INTEGRATION.md)
+- Source: [`docs/design/UCP_INTEGRATION.md`](../design/UCP_INTEGRATION.md)
 
 ### 対象候補
 
@@ -291,11 +291,11 @@ v0.7.14でSQLite-backed claim / lease、expired lease reclaim、WAL、scheduler 
 
 - Status: in-progress（旧TODOの基盤項目は実装済み。現行設計の拡張要件は未照合。Vertex AI実環境回帰はユーザー確認済み）
 - Priority: P2（現行設計の実装差分の再評価）
-- Source: [Context Management Design §32](../UAG_CONTEXT_MANAGEMENT_DESIGN.md)、[旧Context Runtime実装計画](../archive/UAG_CONTEXT_RUNTIME_TODO.md)
+- Source: [Context Management Design §32](../design/UAG_CONTEXT_MANAGEMENT_DESIGN.md)、[旧Context Runtime実装計画](../archive/UAG_CONTEXT_RUNTIME_TODO.md)
 
 ### 現行設計の残存課題を再照合する
 
-旧TODOの9つの基盤項目（ActiveContextBuilder、Budget、Retrieval、Token-aware推定、Decision Log、Debug Snapshot、Benchmark等）は実装済みの履歴記録として保管する。ただし、**これはContext Management Designの最終要件がすべて完了したことを意味しない**。2026-10-12にコード・既存テストを読み取り照合した結果、以下は**項目2の基盤実装済み、他9領域の部分実装**と判定した。各領域の根拠・未確認の境界は[現行設計§32.3](../UAG_CONTEXT_MANAGEMENT_DESIGN.md)に記載。全入口・Providerの実行確認や新規テスト実行は行っていない。
+旧TODOの9つの基盤項目（ActiveContextBuilder、Budget、Retrieval、Token-aware推定、Decision Log、Debug Snapshot、Benchmark等）は実装済みの履歴記録として保管する。ただし、**これはContext Management Designの最終要件がすべて完了したことを意味しない**。2026-10-12にコード・既存テストを読み取り照合した結果、以下は**項目2の基盤実装済み、他9領域の部分実装**と判定した。各領域の根拠・未確認の境界は[現行設計§32.3](../design/UAG_CONTEXT_MANAGEMENT_DESIGN.md)に記載。全入口・Providerの実行確認や新規テスト実行は行っていない。
 
 1. ContextManagerの統合層（`context_manager.py`にfacadeは存在するため、実際の全実行経路への接続を確認）。**加えてProvider Native Tool Searchおよびnative compactionが`ContextPolicy`から一貫して制御されるか**、OpenAI/Azure/Gemini等のProvider固有設定・フォールバックを含めて検証する。facade接続確認だけでは完了としない。 **§7.3/§24/Phase 5のProvider `supports_context_editing` / Anthropic `context_edit`もTool Search/native compactionとは別に、capability検出・Policy制御・未対応時fallbackを検証する。**
 1. ToolResultRecordの統一管理（`tool_result_manager.py`にrecordは存在するため、永続化・全呼出元での利用を確認）。
@@ -341,7 +341,7 @@ v0.7.14でSQLite-backed claim / lease、expired lease reclaim、WAL、scheduler 
 
 - Status: planned（必要性と現行実装の再照合待ち）
 - Priority: P2（旧文書の優先順位をそのまま引き継がない）
-- Source: [2026-08-19時点の改善計画・完了判定](../archive/IMPROVEMENT_PRIORITY.md)、[Enterprise Platform Design](../UAG_ENTERPRISE_PLATFORM_DESIGN.md)、[Distributed Coordination](../DISTRIBUTED_COORDINATION.md)
+- Source: [2026-08-19時点の改善計画・完了判定](../archive/IMPROVEMENT_PRIORITY.md)、[Enterprise Platform Design](../design/UAG_ENTERPRISE_PLATFORM_DESIGN.md)、[Distributed Coordination](../DISTRIBUTED_COORDINATION.md)
 
 2026-08-19時点の改善計画は20/20の主要項目を完了と判定した履歴記録です。次の項目はその計画で **主要実装の完了とは別スコープ** とされた候補であり、現行コードとの再照合なしに未実装と断定しません。
 
@@ -349,7 +349,7 @@ v0.7.14でSQLite-backed claim / lease、expired lease reclaim、WAL、scheduler 
 - 分散実行: A2Aのlease競合、再接続、二重実行、ネットワーク分断時の安全性を評価する。etcd / ZooKeeper相当のconsensusは具体的な必要性が出た場合だけ検討する。
 - Provider metadata: llama.cppの`/props`、Ollamaの`/api/show`に由来する情報をCLI/Web/GUIでどう表示するか再評価する。
 
-OpenTelemetryのtrace/span/exporter実装は [現行OpenTelemetry設計](../UAG_OPENTELEMETRY_DESIGN.md) においてPhase 4Dまで実装済みです。旧計画の「未導入」という記述から実装タスクを再起票しません。Credential CLIおよびイベントの共通envelope/カテゴリ別payloadも旧計画上は実装済みのため、ここでは再実装対象にしません。
+OpenTelemetryのtrace/span/exporter実装は [現行OpenTelemetry設計](../design/UAG_OPENTELEMETRY_DESIGN.md) においてPhase 4Dまで実装済みです。旧計画の「未導入」という記述から実装タスクを再起票しません。Credential CLIおよびイベントの共通envelope/カテゴリ別payloadも旧計画上は実装済みのため、ここでは再実装対象にしません。
 
 ### 着手の条件
 

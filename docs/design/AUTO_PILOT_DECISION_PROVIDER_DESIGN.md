@@ -12,7 +12,7 @@ when a Decision Provider is explicitly enabled, auto-pilot uses a typed
 reviewer on provider failure or invalid output.
 
 The general Decision Provider architecture is documented separately in
-`docs/DECISION_PROVIDER_DESIGN.md` (introduced by PR #120 and updated as the
+`docs/design/DECISION_PROVIDER_DESIGN.md` (introduced by PR #120 and updated as the
 implementation evolved).
 
 ## Why auto-pilot is the first decision site
@@ -641,8 +641,8 @@ all future weather goals complete correctly. The round limit remains host-side
 and does not enter decision state. The logged confidence is diagnostic, not a
 threshold; the observed latency is not a benchmark.
 
-See the user-facing example in [the Auto Pilot guide](README_AUTO.md#observed-first-review-completion-2026-10-03)
-and [its Japanese version](README_AUTO.ja.md#初回判定で完了した動作確認例2026-10-03).
+See the user-facing example in [the Auto Pilot guide](../README_AUTO.md#observed-first-review-completion-2026-10-03)
+and [its Japanese version](../README_AUTO.ja.md#初回判定で完了した動作確認例2026-10-03).
 
 Structured events include, where available:
 

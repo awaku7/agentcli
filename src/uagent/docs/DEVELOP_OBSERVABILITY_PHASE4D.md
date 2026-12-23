@@ -1,7 +1,7 @@
 # OpenTelemetry Phase 4D ordinary-user trace query
 
 Phase 4D adds an authorization-aware ordinary-user trace-query path. The normative
-contract is `docs/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md`; this file records the
+contract is `docs/design/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md`; this file records the
 implementation slices and developer-facing boundaries only.
 
 ## Slice 4D-1: bounded local ownership index

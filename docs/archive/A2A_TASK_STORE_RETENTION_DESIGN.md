@@ -1,7 +1,7 @@
 # A2A task store retention and cleanup — design memo (#648)
 
 Design-first, like the AG-UI session management memo
-(`docs/AGUI_SESSION_MANAGEMENT_DESIGN.md`).
+(`docs/design/AGUI_SESSION_MANAGEMENT_DESIGN.md`).
 
 ## Decision record (2026-12-10)
 

@@ -127,4 +127,4 @@ Mevcut uygulama, aşağıdakilerin tümünü tek bir sağlayıcıdan bağımsız
 - her ikili dosya üreten araç için `Artifact` dönüşümünü garanti eden merkezi bir Sonuç Yöneticisi; veya
 - tüm sistem, geçmiş, araç şeması ve sonuç kategorileri genelinde önceliği dikkate alan kaldırma.
 
-Kısacası, uag şu anda deterministik kesme, Artifact referansları, ikili izolasyon, dinamik araç seçimi, geçmiş özetleri, sağlayıcı devamlılığı ve taşma kurtarmayı bir araya getirmektedir. Birleşik bir bağlam katmanı için tasarım yol haritası [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md) belgesinde yer almaktadır.
+Kısacası, uag şu anda deterministik kesme, Artifact referansları, ikili izolasyon, dinamik araç seçimi, geçmiş özetleri, sağlayıcı devamlılığı ve taşma kurtarmayı bir araya getirmektedir. Birleşik bir bağlam katmanı için tasarım yol haritası [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) belgesinde yer almaktadır.

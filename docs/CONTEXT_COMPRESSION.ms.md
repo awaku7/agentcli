@@ -125,4 +125,4 @@ Pelaksanaan semasa belum menyediakan semua perkara berikut sebagai satu pengurus
 - Pengurus Keputusan pusat yang menjamin penukaran Artifact untuk setiap alat penghasil binari; atau
 - pengusiran yang sedar keutamaan merentasi semua kategori sistem, sejarah, skema alat, dan keputusan.
 
-Ringkasnya, uag pada masa ini menggabungkan pemotongan deterministik, rujukan Artifact, pengasingan binari, pemilihan alat dinamik, ringkasan sejarah, sambungan penyedia, dan pemulihan limpahan. Peta jalan reka bentuk untuk lapisan konteks bersatu didokumenkan dalam [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md).
+Ringkasnya, uag pada masa ini menggabungkan pemotongan deterministik, rujukan Artifact, pengasingan binari, pemilihan alat dinamik, ringkasan sejarah, sambungan penyedia, dan pemulihan limpahan. Peta jalan reka bentuk untuk lapisan konteks bersatu didokumenkan dalam [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md).

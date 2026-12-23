@@ -2,7 +2,7 @@
 
 This guide explains Web identity modes, including default anonymous per-browser guest sessions and authenticated multi-user deployments. It focuses on identity, project/room access, Personal Memory, shared Memory, and Profile isolation.
 
-For the internal design and security invariants, see [UAG Memory Architecture V3](UAG_MEMORY_ARCHITECTURE_V3.md). For current implementation and security boundaries, see [Memory V3 security hardening](UAG_MEMORY_V3_SECURITY_HARDENING.md).
+For the internal design and security invariants, see [UAG Memory Architecture V3](design/UAG_MEMORY_ARCHITECTURE_V3.md). For current implementation and security boundaries, see [Memory V3 security hardening](design/UAG_MEMORY_V3_SECURITY_HARDENING.md).
 
 ## 1. Choose the deployment mode
 

@@ -10,11 +10,11 @@
 > 起動済みMXCをtaskごとのscopeで使う。Web Identityの既定は`browser`の署名付き
 > anonymous guest cookieで、ブラウザーごとに履歴とprivate Projectを分ける（本人認証ではない）。
 > 厳密な`127.0.0.1` bindでは既定`browser`または明示Identity=`local`をtrusted local WebとしてSandbox offで利用できる。browser cookieは履歴分離用であり、同一local server上の敵対ユーザーに対する認可境界ではない。その他のbindはRemote/MXC扱い。下記の古い初期方針・計画記述と衝突する箇所はこの更新を優先。
-> 詳細は[Remote Web / A2A MXC default policy](REMOTE_MXC_DEFAULT.md)。
+> 詳細は[Remote Web / A2A MXC default policy](../REMOTE_MXC_DEFAULT.md)。
 
 - Scope: CLI / GUI / Web / A2A、最終対応候補は Windows / Linux / macOS の **64-bit OS のみ**（x86-64 / ARM64）。**実装は Windows を先行し、Linux・macOS は後続 PR で有効化**
 - Priority: Enterprise E0 の一部。ローカル実行の任意 Sandbox は追加要件
-- Related: [Enterprise E0 設計](UAG_ENTERPRISE_PLATFORM_DESIGN.md)、[実装ロードマップ](plans/IMPLEMENTATION_ROADMAP.md)、[Web Room 並列処理](WEB_ROOM_CONCURRENCY.md)
+- Related: [Enterprise E0 設計](UAG_ENTERPRISE_PLATFORM_DESIGN.md)、[実装ロードマップ](../plans/IMPLEMENTATION_ROADMAP.md)、[Web Room 並列処理](../WEB_ROOM_CONCURRENCY.md)
 
 ## 1. 決定事項
 

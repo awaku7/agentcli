@@ -122,13 +122,13 @@ Advanced Phase 4 diagnostics are independently opt-in: controlled content captur
 pseudonymous correlation, provider SDK diagnostics, and authorization-aware trace query.
 The launcher offers no further OTel flags. Advanced operator environment and programmatic
 settings, accepted values, defaults, limits, precedence, and failure behavior are defined in the
-[OpenTelemetry Phase 4 Normative Contract](UAG_OPENTELEMETRY_PHASE4_CONTRACT.md#2-configuration-contract).
+[OpenTelemetry Phase 4 Normative Contract](design/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md#2-configuration-contract).
 Keep that contract as the single source of truth rather than duplicating its settings matrix here.
 
 Phase 3 trusted Web reverse-proxy trace ingress remains separately configured with
 `UAGENT_OTEL_TRUSTED_PROXY_CIDRS`; see the OpenTelemetry design for the trust model.
 
-See [UAG OpenTelemetry Integration Design](UAG_OPENTELEMETRY_DESIGN.md) for the architecture
+See [UAG OpenTelemetry Integration Design](design/UAG_OPENTELEMETRY_DESIGN.md) for the architecture
 and rollout/status details.
 
 ## Image generation diagnostics

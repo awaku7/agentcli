@@ -127,4 +127,4 @@ Việc triển khai hiện tại vẫn chưa cung cấp tất cả các yếu t�
 - một Trình quản lý Kết quả trung tâm đảm bảo chuyển đổi `Artifact` cho mọi công cụ tạo mã nhị phân; hoặc
 - việc loại bỏ dựa trên mức độ ưu tiên trên tất cả các danh mục hệ thống, lịch sử, lược đồ công cụ và kết quả.
 
-Tóm lại, uag hiện kết hợp các yếu tố: cắt bớt xác định, tham chiếu Artifact, cách ly mã nhị phân, lựa chọn công cụ động, tóm tắt lịch sử, tiếp tục từ nhà cung cấp và phục hồi tràn. Lộ trình thiết kế cho một lớp bối cảnh thống nhất được ghi chép trong [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md).
+Tóm lại, uag hiện kết hợp các yếu tố: cắt bớt xác định, tham chiếu Artifact, cách ly mã nhị phân, lựa chọn công cụ động, tóm tắt lịch sử, tiếp tục từ nhà cung cấp và phục hồi tràn. Lộ trình thiết kế cho một lớp bối cảnh thống nhất được ghi chép trong [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md).

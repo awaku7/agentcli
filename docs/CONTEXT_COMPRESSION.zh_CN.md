@@ -127,4 +127,4 @@ Claude 和 Grok（xAI）则改用提供商的按需压缩。当会话在空闲�
 - 一个中央结果管理器，确保对每个生成二进制文件的工具都进行 `Artifact` 转换；或
 - 跨越所有系统、历史、工具模式和结果类别的优先级感知驱逐机制。
 
-简而言之，uag 目前结合了确定性截断、Artifact 引用、二进制隔离、动态工具选择、历史摘要、提供者延续以及溢出恢复。 统一上下文层的设计路线图详见 [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md)。
+简而言之，uag 目前结合了确定性截断、Artifact 引用、二进制隔离、动态工具选择、历史摘要、提供者延续以及溢出恢复。 统一上下文层的设计路线图详见 [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md)。

@@ -1,7 +1,7 @@
 # OpenTelemetry Phase 4 Normative Contract
 
 Status: Normative design contract\
-Parent scope: `docs/UAG_OPENTELEMETRY_PHASE4_SCOPE.md`\
+Parent scope: `docs/design/UAG_OPENTELEMETRY_PHASE4_SCOPE.md`\
 Prerequisite: OpenTelemetry Phase 3 complete
 
 This is the **single normative source of truth** for OpenTelemetry Phase 4. Other Phase 4 documents may summarize intent but MUST NOT restate exact grammars, limits, processing orders, field schemas, or failure behavior. If a summary conflicts with this file, this file wins and the summary is a documentation defect.

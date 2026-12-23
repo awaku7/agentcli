@@ -110,7 +110,7 @@ Project isolation and active-revocation fixtures exist, but production rollout m
 
 ## Remaining hardening / rollout work
 
-Private Web room idle expiry/cleanup (including active work and pending `human_ask` safeguards) and streamed Entra Graph response-byte enforcement were completed after the historical `6f848f20` baseline. They are not remaining work; see [Memory](MEMORY.md) and the [implementation roadmap](plans/IMPLEMENTATION_ROADMAP.md) for the current status.
+Private Web room idle expiry/cleanup (including active work and pending `human_ask` safeguards) and streamed Entra Graph response-byte enforcement were completed after the historical `6f848f20` baseline. They are not remaining work; see [Memory](../MEMORY.md) and the [implementation roadmap](../plans/IMPLEMENTATION_ROADMAP.md) for the current status.
 
 1. Define session-time directory membership freshness/revocation and generalized non-Entra Directory API adapters.
 1. Decide and implement durable OIDC sessions before multi-instance/HA Web rollout.

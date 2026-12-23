@@ -1,6 +1,6 @@
 """Explicit skill invocation as a user message (#665).
 
-Design: docs/SKILL_INVOCATION_MESSAGE_DESIGN.md (S1-S7, all option A).
+Design: docs/archive/SKILL_INVOCATION_MESSAGE_DESIGN.md (S1-S7, all option A).
 """
 
 from __future__ import annotations

@@ -1,11 +1,11 @@
 # OpenTelemetry Phase 4 Scope
 
-Status: Design overview  
-Parent design: `docs/UAG_OPENTELEMETRY_DESIGN.md`  
-Normative contract: `docs/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md`  
+Status: Design overview\
+Parent design: `docs/design/UAG_OPENTELEMETRY_DESIGN.md`\
+Normative contract: `docs/design/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md`\
 Prerequisite: Phase 3 complete on `main`
 
-This file is intentionally **non-normative**. It explains Phase 4 goals, rollout, and boundaries only. Exact grammars, limits, schemas, processing orders, field types, privacy rules, pseudonym rules, provider diagnostics, trace-query behavior, and failure semantics are defined **only** in `docs/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md`.
+This file is intentionally **non-normative**. It explains Phase 4 goals, rollout, and boundaries only. Exact grammars, limits, schemas, processing orders, field types, privacy rules, pseudonym rules, provider diagnostics, trace-query behavior, and failure semantics are defined **only** in `docs/design/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md`.
 
 If this overview and the normative contract appear to conflict, the contract is authoritative and this overview must be corrected.
 
@@ -122,4 +122,4 @@ Requires later design review:
 
 All exact implementation behavior is defined in:
 
-`docs/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md`
+`docs/design/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md`

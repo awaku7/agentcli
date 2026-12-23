@@ -127,4 +127,4 @@ A jelenlegi megvalósítás még nem biztosítja az alábbiak mindegyikét egyet
 - egy központi Result Manager, amely minden bináris fájlt előállító eszköz esetében garantálja a `Artifact` konverziót; vagy
 - prioritásérzékeny eltávolítás az összes rendszer-, előzmény-, eszköz-séma- és eredménykategóriában.
 
-Röviden: a uag jelenleg ötvözi a determinisztikus csonkítást, a Artifact hivatkozásokat, a bináris elszigetelést, a dinamikus eszközválasztást, a történeti összefoglalókat, a szolgáltató folytonosságát és a túlcsordulás utáni helyreállítást. Az egységes kontextusréteg tervezési ütemtervét a [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md) dokumentum tartalmazza.
+Röviden: a uag jelenleg ötvözi a determinisztikus csonkítást, a Artifact hivatkozásokat, a bináris elszigetelést, a dinamikus eszközválasztást, a történeti összefoglalókat, a szolgáltató folytonosságát és a túlcsordulás utáni helyreállítást. Az egységes kontextusréteg tervezési ütemtervét a [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) dokumentum tartalmazza.

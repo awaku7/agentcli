@@ -114,7 +114,7 @@ decoy入り同一合成fixtureで、prefilter有効時と無効時（query prefi
 
 ### MR-07 [別計画] Structured Compactionとの統合
 
-元メッセージ / Artifact / Tool Resultの再取得、複数クライアントのrevision競合、再起動後の実LLM検証は `docs/UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md` に継続記録する。本書から重複開発を指示しない。
+元メッセージ / Artifact / Tool Resultの再取得、複数クライアントのrevision競合、再起動後の実LLM検証は `docs/design/UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md` に継続記録する。本書から重複開発を指示しない。
 
 ## 4. 実装PRの分割
 
@@ -170,8 +170,8 @@ python -m pytest -q . --durations=30
 
 - [MemoryとProfile](../MEMORY.ja.md)
 - [Memory V2の検索とFTS5の判断履歴](../archive/UAG_MEMORY_ARCHITECTURE_V2.md)
-- [Memory V3設計](../UAG_MEMORY_ARCHITECTURE_V3.md)
-- [Memory V3 security hardening](../UAG_MEMORY_V3_SECURITY_HARDENING.md)
-- [Structured Compaction実装記録](../UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md)
+- [Memory V3設計](../design/UAG_MEMORY_ARCHITECTURE_V3.md)
+- [Memory V3 security hardening](../design/UAG_MEMORY_V3_SECURITY_HARDENING.md)
+- [Structured Compaction実装記録](../design/UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md)
 - [Memory V2 acceptance](../MEMORY_V2_ACCEPTANCE.md)
 - [実装ロードマップ](./IMPLEMENTATION_ROADMAP.md)

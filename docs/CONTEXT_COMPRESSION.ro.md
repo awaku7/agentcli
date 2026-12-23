@@ -127,4 +127,4 @@ Implementarea actuală nu oferă încă toate elementele următoare sub forma un
 - un manager central de rezultate care să garanteze conversia `Artifact` pentru fiecare instrument care generează fișiere binare; sau
 - eliminarea ținând cont de prioritate în toate categoriile de sistem, istoric, schemă de instrumente și rezultate.
 
-Pe scurt, uag combină în prezent trunchierea deterministă, referințele Artifact, izolarea binară, selecția dinamică a instrumentelor, rezumatele istorice, continuarea furnizorului și recuperarea în caz de depășire a capacității. Foaia de parcurs de proiectare pentru un strat de context unificat este documentată în [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md).
+Pe scurt, uag combină în prezent trunchierea deterministă, referințele Artifact, izolarea binară, selecția dinamică a instrumentelor, rezumatele istorice, continuarea furnizorului și recuperarea în caz de depășire a capacității. Foaia de parcurs de proiectare pentru un strat de context unificat este documentată în [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md).

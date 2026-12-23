@@ -127,4 +127,4 @@ De huidige implementatie biedt nog niet al het volgende als één provider-neutr
 - een centrale resultaatmanager die de Artifact-conversie garandeert voor elke tool die binaire bestanden produceert; of
 - prioriteitsbewuste verwijdering over alle systeem-, geschiedenis-, tool-schema- en resultaatcategorieën heen.
 
-Kortom, uag combineert momenteel deterministische afkapping, Artifact-referenties, binaire isolatie, dynamische toolselectie, geschiedenisoverzichten, voortzetting door de provider en herstel na overloop. De ontwerplijst voor een uniforme contextlaag is gedocumenteerd in [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md).
+Kortom, uag combineert momenteel deterministische afkapping, Artifact-referenties, binaire isolatie, dynamische toolselectie, geschiedenisoverzichten, voortzetting door de provider en herstel na overloop. De ontwerplijst voor een uniforme contextlaag is gedocumenteerd in [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md).

@@ -83,7 +83,7 @@ ______________________________________________________________________
 
 参加を止めるには `UAGENT_LOCAL_MESSAGING=off` を設定してプロセスを再起動します。Webはprincipal・private room・project単位で分離され、公開roomは参加しません。A2Aはさらに管理者が `UAGENT_LOCAL_MESSAGING_A2A=on` を設定した場合だけ参加します。A2Aの受信は自動ではなく、認証済みタスクが `local_messaging(action=inbox)` を明示的に呼び出した場合に限ります。
 
-機能の詳細と信頼境界は[設計書](LOCAL_UAG_MESSAGING_DESIGN.ja.md)を参照してください。
+機能の詳細と信頼境界は[設計書](design/LOCAL_UAG_MESSAGING_DESIGN.ja.md)を参照してください。
 
 ## CLI 専用のオプション
 

@@ -127,4 +127,4 @@ L’attuale implementazione non fornisce ancora tutti i seguenti elementi come u
 - un Gestore dei Risultati centrale che garantisca la conversione di `Artifact` per ogni strumento che produce file binari; oppure
 - un’eliminazione che tenga conto delle priorità in tutte le categorie relative a sistema, cronologia, schema dello strumento e risultati.
 
-In breve, uag attualmente combina troncamento deterministico, riferimenti a Artifact, isolamento binario, selezione dinamica degli strumenti, sintesi della cronologia, continuazione del provider e recupero in caso di overflow. La roadmap di progettazione per un livello di contesto unificato è documentata in [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md).
+In breve, uag attualmente combina troncamento deterministico, riferimenti a Artifact, isolamento binario, selezione dinamica degli strumenti, sintesi della cronologia, continuazione del provider e recupero in caso di overflow. La roadmap di progettazione per un livello di contesto unificato è documentata in [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md).

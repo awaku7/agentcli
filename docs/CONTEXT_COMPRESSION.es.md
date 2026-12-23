@@ -127,4 +127,4 @@ La implementación actual aún no proporciona todo lo siguiente como un único g
 - un gestor de resultados central que garantice la conversión a `Artifact` para todas las herramientas que generen binarios; o
 - una expulsión que tenga en cuenta las prioridades en todas las categorías de sistema, historial, esquema de herramientas y resultados.
 
-En resumen, uag combina actualmente el truncamiento determinista, las referencias a Artifact, el aislamiento de binarios, la selección dinámica de herramientas, los resúmenes del historial, la continuidad del proveedor y la recuperación ante desbordamiento. La hoja de ruta de diseño para una capa de contexto unificada se documenta en [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md).
+En resumen, uag combina actualmente el truncamiento determinista, las referencias a Artifact, el aislamiento de binarios, la selección dinámica de herramientas, los resúmenes del historial, la continuidad del proveedor y la recuperación ante desbordamiento. La hoja de ruta de diseño para una capa de contexto unificada se documenta en [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md).

@@ -538,7 +538,7 @@ test_composition_rejects_cycle_and_permission_escalation
 - UAG既存ツール保持: https://github.com/awaku7/agentcli/blob/main/src/uagent/tools/skill_history.py
 - UAG既存ツール管理: https://github.com/awaku7/agentcli/blob/main/src/uagent/tools/_tool_load_util.py
 - UAG Skill Lifecycle: https://github.com/awaku7/agentcli/blob/main/src/uagent/runtime/skill_lifecycle.py
-- UAG新アーキテクチャ: https://github.com/awaku7/agentcli/blob/main/docs/NEW_ARCHITECTURE.md
+- UAG新アーキテクチャ: https://github.com/awaku7/agentcli/blob/main/docs/design/NEW_ARCHITECTURE.md
 - AgentFile関連提案（正式標準ではない）: https://github.com/agentskills/agentskills/issues/178
 
 ---

@@ -807,11 +807,11 @@ These may be added only when there is a concrete deployment need and a reviewed 
 This design is an umbrella roadmap. Existing documents remain authoritative for their current areas:
 
 - `docs/ENTERPRISE_POLICY.md`: current Unified Policy behavior;
-- `docs/UAG_MEMORY_ARCHITECTURE_V3.md`: principal / Project / Room / Memory isolation;
-- `docs/UAG_MEMORY_V3_SECURITY_HARDENING.md`: current Memory/Web security hardening and remaining identity rollout concerns;
+- `docs/design/UAG_MEMORY_ARCHITECTURE_V3.md`: principal / Project / Room / Memory isolation;
+- `docs/design/UAG_MEMORY_V3_SECURITY_HARDENING.md`: current Memory/Web security hardening and remaining identity rollout concerns;
 - `docs/WEB_IDENTITY_MEMORY.md`: current Web identity and session behavior;
-- `docs/UAG_OPENTELEMETRY_DESIGN.md`: observability architecture;
-- `docs/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md`: normative Phase 4 observability contract.
+- `docs/design/UAG_OPENTELEMETRY_DESIGN.md`: observability architecture;
+- `docs/design/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md`: normative Phase 4 observability contract.
 
 When implementation starts, each feature should update its authoritative subsystem document rather than turning this roadmap into a second normative source for low-level grammars, exact numeric limits, or protocol schemas.
 

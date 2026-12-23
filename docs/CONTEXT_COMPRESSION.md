@@ -138,4 +138,4 @@ The current implementation does not yet provide all of the following as one prov
 - a central Result Manager guaranteeing Artifact conversion for every binary-producing tool; or
 - priority-aware eviction across all system, history, tool-schema, and result categories.
 
-In short, uag currently combines deterministic truncation, Artifact references, binary isolation, dynamic tool selection, history summaries, provider continuation, and overflow recovery. The design roadmap for a unified context layer is documented in [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md).
+In short, uag currently combines deterministic truncation, Artifact references, binary isolation, dynamic tool selection, history summaries, provider continuation, and overflow recovery. The design roadmap for a unified context layer is documented in [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md).

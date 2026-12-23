@@ -189,7 +189,7 @@ OpenTelemetryのトレースとメトリクスは**オプトイン**です。
 - [MXCサンドボックスのプラットフォーム情報](SANDBOX_MXC.md)
 - [リモートWeb / A2AのMXCデフォルト設定](REMOTE_MXC_DEFAULT.md)
 - [WebのID管理とルーム](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry設計](UAG_OPENTELEMETRY_DESIGN.md)
+- [OpenTelemetry設計](design/UAG_OPENTELEMETRY_DESIGN.md)
 - [開発者向け可観測性ガイド](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
 
 これらは**設定可能な制御機能**であり、任意のツール実行が必ずサンドボックスに隔離されるという保証ではありません。
@@ -215,7 +215,7 @@ ECHONET Lite、BACnet、Modbus TCP、OPC UAなどのIoTシステム向けツー�
 | 最初に読む資料 | 詳細資料 |
 | :--- | :--- |
 | [クイックスタート（Windows）](QUICKSTART.md) | [アーキテクチャ](ARCHITECTURE.md) |
-| [CLIの使い方](USAGE.md) | [コンテキスト管理](UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
+| [CLIの使い方](USAGE.md) | [コンテキスト管理](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
 | [環境変数とプロバイダー](ENVIRONMENT.md) | [エンタープライズポリシー](ENTERPRISE_POLICY.md) |
 | [Agent Skills・プラグイン](../src/uagent/docs/DEVELOP_PLUGIN.md) | [ツールの流れ](../src/uagent/docs/TOOL_FLOW.md) |
 | [MCPとOAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |

@@ -127,4 +127,4 @@ Claude와 Grok(xAI)은 대신 공급자의 온디맨드 압축을 사용합니�
 - 모든 바이너리 생성 도구에 대해 `Artifact` 변환을 보장하는 중앙 결과 관리자; 또는
 - 모든 시스템, 이력, 도구 스키마 및 결과 범주에 걸친 우선순위 기반 제거.
 
-요약하자면, uag은 현재 결정론적 절단, Artifact 참조, 바이너리 격리, 동적 도구 선택, 기록 요약, 제공자 연속성 및 오버플로 복구 기능을 결합하고 있습니다. 통합 컨텍스트 계층에 대한 설계 로드맵은 [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md)에 문서화되어 있습니다.
+요약하자면, uag은 현재 결정론적 절단, Artifact 참조, 바이너리 격리, 동적 도구 선택, 기록 요약, 제공자 연속성 및 오버플로 복구 기능을 결합하고 있습니다. 통합 컨텍스트 계층에 대한 설계 로드맵은 [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md)에 문서화되어 있습니다.

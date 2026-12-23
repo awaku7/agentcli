@@ -3,7 +3,7 @@
 - Status: implemented (V1)
 - Priority: P1
 - Progress: PR 1 Runtime core, PR 2 CLI lifecycle/control, PR 3 CLI Main Agent tools, PR 4 Web/GUI integration, and PR 5 A2A task lifecycle/result retrieval are implemented; targeted regressions pass.
-- Source: `docs/subagent.md`, merged PR #144（parallel groups）, Auto-pilot / Sub-Agent autonomy 実装
+- Source: `docs/design/subagent.md`, merged PR #144（parallel groups）, Auto-pilot / Sub-Agent autonomy 実装
 - Updated: 2026-10-04
 
 ## 目的

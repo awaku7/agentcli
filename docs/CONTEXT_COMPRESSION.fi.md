@@ -127,4 +127,4 @@ Nykyinen toteutus ei vielä tarjoa kaikkia seuraavia ominaisuuksia yhtenä palve
 - keskitetty tuloshallintaohjelma, joka takaa `Artifact`-muunnoksen jokaiselle binääritiedostoja tuottavalle työkalulle; tai
 - prioriteettia huomioiva poisto kaikissa järjestelmä-, historia-, työkaluskeema- ja tulosluokissa.
 
-Lyhyesti sanottuna uag yhdistää tällä hetkellä deterministisen katkaisun, Artifact-viittaukset, binäärien eristämisen, dynaamisen työkalunvalinnan, historiayhteenvedot, palveluntarjoajan jatkumisen ja ylivuodon palautuksen. Yhtenäistetyn kontekstikerroksen suunnittelusuunnitelma on dokumentoitu viitteessä [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md).
+Lyhyesti sanottuna uag yhdistää tällä hetkellä deterministisen katkaisun, Artifact-viittaukset, binäärien eristämisen, dynaamisen työkalunvalinnan, historiayhteenvedot, palveluntarjoajan jatkumisen ja ylivuodon palautuksen. Yhtenäistetyn kontekstikerroksen suunnittelusuunnitelma on dokumentoitu viitteessä [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md).

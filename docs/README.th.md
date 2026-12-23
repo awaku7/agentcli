@@ -151,7 +151,7 @@ UAG รองรับการอ่านอิสระแบบขนาน 
 - [MXC sandbox](SANDBOX_MXC.md)
 - [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
 - [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](UAG_OPENTELEMETRY_DESIGN.md)
+- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
 - [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
 
 มาตรการเหล่านี้กำหนดค่าได้ แต่**ไม่รับประกัน**ว่าเครื่องมือใด ๆ จะถูกแยกไว้ใน sandbox โปรดอ่านคู่มือการปรับใช้และนโยบายก่อนเปิด UAG ให้ผู้ใช้หรือเครือข่ายที่ไม่เชื่อถือ
@@ -175,7 +175,7 @@ UAG มีทรัพยากรสำหรับ **38 ภาษาและ�
 | เริ่มต้นที่นี่ | เรียนรู้เพิ่มเติม |
 | :--- | :--- |
 | [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
+| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
 | [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
 | [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |

@@ -4,8 +4,8 @@
 - 状態（2026-10-24更新）: Remote WebはMXC ProcessContainerを既定`auto`、tool-enabled A2Aは起動時MXC必須とする実装が完了。Web Identityの既定は署名付きbrowser guest cookieでブラウザーごとに履歴を分離する（本人認証ではない）。全pytest、Ruff、Black、変更Python compile、対象mdformat、`git diff --check`を確認済み。Windows 11 Home x64で実ProcessContainerを通したA2A Remote `python_exec` dispatchとA2A MXC startup/cleanupも成功。実認証付きRemote Webのend-to-end入口試験は未実施。ProcessContainer既定はVM隔離やEnterprise E0完了を意味しない。VM級は`UAGENT_REMOTE_SANDBOX_MIN_ISOLATION=vm`で後日要求可能とするが、現在のWindows Sandbox VM Backendは未接続・未受け入れ。以下の2026-10-18以前の記録は、その時点の設計・実装状態を示す履歴。PR 5は未着手、Linux PR 6・macOS PR 7は後続。
 - 対象: awaku7/agentcli
 - 基点: main（設計 PR #252 マージ済み）
-- 仕様の正本: [UAG_SANDBOX_SESSION_DESIGN.md](../UAG_SANDBOX_SESSION_DESIGN.md)
-- セキュリティ要件: [UAG_ENTERPRISE_PLATFORM_DESIGN.md](../UAG_ENTERPRISE_PLATFORM_DESIGN.md) §3.1 / E0
+- 仕様の正本: [UAG_SANDBOX_SESSION_DESIGN.md](../design/UAG_SANDBOX_SESSION_DESIGN.md)
+- セキュリティ要件: [UAG_ENTERPRISE_PLATFORM_DESIGN.md](../design/UAG_ENTERPRISE_PLATFORM_DESIGN.md) §3.1 / E0
 - 開発規約: [AGENTS.md](../../AGENTS.md)
 
 > 本書は設計書 §15 の **Windows先行PR 1〜5と、後日実施するLinux PR 6・macOS PR 7**を、別エージェントが実装・検証するための手順にしたもの。**今回すぐ実装するのはWindows向けPR 1〜5のみ**。Linux/macOSは省略せず後続PRに担当を割り当てるが、前倒ししない。矛盾時は最新版の正本設計書とEnterprise E0を優先する。
@@ -75,7 +75,7 @@
 | A2A | src/uagent/a2a/server.py、engine.py、auth.py、task_store.py |
 | Agent内部 | Auto-pilot、Sub-Agent、Background Job、Skills、MCP、Plugin のRunner呼出経路 |
 | 結果・監査 | Tool Result / Artifact / SessionStore / OpenTelemetry の既存経路 |
-| 標準 | AGENTS.md、docs/UAG_SANDBOX_SESSION_DESIGN.md、docs/UAG_ENTERPRISE_PLATFORM_DESIGN.md |
+| 標準 | AGENTS.md、docs/design/UAG_SANDBOX_SESSION_DESIGN.md、docs/design/UAG_ENTERPRISE_PLATFORM_DESIGN.md |
 
 最初に共通 run_tool() 以外の Runner 直呼出し、ダイナミック登録時の import、副作用を伴う Helper を検索し、**リモートでBrokerを迂回できないか**を確認する。全機能を一度に作り替えず、該当PRで必要な通路だけを封じる。
 

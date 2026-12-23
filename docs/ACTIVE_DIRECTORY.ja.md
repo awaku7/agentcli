@@ -6,7 +6,7 @@ Status: **現行main向け deployment guide**
 
 uagはADのユーザー名・パスワードを直接受け取る独自ログインを持ちません。オンプレミスADでは、**IISまたは社内の認証済みreverse proxyでWindows Integrated Authentication（Kerberos / Negotiate）を終端し、検証済みのstable subjectをuagの `trusted_proxy` identity modeへ渡す構成**を推奨します。
 
-設計上の背景とsecurity invariantは [UAG Memory Architecture V3](UAG_MEMORY_ARCHITECTURE_V3.md)、authenticated Web全般は [Web認証とMemory](WEB_IDENTITY_MEMORY.ja.md) を参照してください。
+設計上の背景とsecurity invariantは [UAG Memory Architecture V3](design/UAG_MEMORY_ARCHITECTURE_V3.md)、authenticated Web全般は [Web認証とMemory](WEB_IDENTITY_MEMORY.ja.md) を参照してください。
 
 ---
 
