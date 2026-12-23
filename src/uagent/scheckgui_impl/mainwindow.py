@@ -33,6 +33,7 @@ from ..util_tools import (
 from ..tools.pybitchat_shared import forward_to_mesh
 from ..attachment_utils import materialize_attachment
 from ..scheduler import stop_background_scheduler
+from ..runtime.output_kind import output_kind
 from ..runtime.round_outcome import project_round_outcome, round_outcome_key
 from ..runtime.sandbox_config import sandbox_startup_label
 from ..runtime.state_labels import state_label
@@ -44,6 +45,7 @@ from .config import (
     HistoryEntry,
     _save_font_size_config,
 )
+from .conversation_view import ConversationView
 from .fonts import text_font_families
 from .icons import (
     _make_close_icon,
@@ -54,6 +56,7 @@ from .icons import (
     _make_stop_icon,
 )
 from .line_style import LineStyler
+from .log_buffer import read_segments
 from .output_scroll import ScrollFollower
 from .session_data import pdf_file_name, recent_conversation
 from .sidebar import AutoPilotDialog, CommandDialog, PdfOptionsDialog, Sidebar
@@ -230,6 +233,24 @@ class MainWindow(QtWidgets.QMainWindow):
         self._scroll_follower.following = True
         bar = self._output.verticalScrollBar()
         bar.setValue(bar.maximum())
+
+    def _reset_line_style(self) -> None:
+        self._line_styler = LineStyler()
+
+    def _visible_output(self, text: str) -> str:
+        """Drop status lines, which the header shows, from captured output."""
+        lines = []
+        for line in text.splitlines(keepends=True):
+            plain = self._ansi_re.sub("", line)
+            if plain.strip().startswith("[STATE]"):
+                continue
+            # Status updates can also land in the middle of streamed text.
+            if "[STATE]" in plain:
+                line = re.sub(r"\[STATE\]\s+\w+(?:\s+\[[^\]]*\])?", "", plain)
+                if not line.strip():
+                    continue
+            lines.append(line)
+        return "".join(lines)
 
     def _append_ansi_text(self, text: str) -> None:
         """Append ANSI-colored text without using HTML. SGR underline is ignored."""
@@ -599,6 +620,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self._output.anchorClicked.connect(self._handle_output_anchor)
         self._scroll_follower = ScrollFollower()
         self._line_styler = LineStyler()
+        self._conversation = ConversationView(
+            self._output, self._append_ansi_text, self._reset_line_style
+        )
+        threading.Thread(
+            target=self._conversation.prepare, name="gui-markdown", daemon=True
+        ).start()
         _bar = self._output.verticalScrollBar()
         _bar.valueChanged.connect(self._on_output_scrolled)
         _bar.rangeChanged.connect(self._on_output_range_changed)
@@ -641,9 +668,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self._thumbs.model().rowsRemoved,
             self._thumbs.model().modelReset,
         ):
-            changed.connect(
-                lambda *_args: self._thumbs.setVisible(self._thumbs.count() > 0)
-            )
+            changed.connect(self._update_thumbs_visibility)
         layout.addWidget(self._thumbs)
 
         input_panel = QtWidgets.QWidget()
@@ -999,13 +1024,13 @@ class MainWindow(QtWidgets.QMainWindow):
                 session_start = state.take_session_log_start()
                 if session_start is not None:
                     self._log_pos = session_start
-                state._log_buffer.seek(self._log_pos)
-                new_data = state._log_buffer.read()
-                self._log_pos = state._log_buffer.tell()
+                segments, self._log_pos = read_segments(
+                    state._log_buffer, self._log_pos
+                )
+            new_data = "".join(text for _kind, text in segments)
 
             if session_start is not None:
-                self._output.clear()
-                self._line_styler = LineStyler()
+                self._conversation.clear()
                 self._append_ansi_text(f"--- {_('New session')} ---\n\n")
                 self._scroll_output_to_end()
 
@@ -1094,30 +1119,14 @@ class MainWindow(QtWidgets.QMainWindow):
                     if p and os.path.exists(p):
                         self._append_audio_preview(p, "GENA")
 
-                display_lines = []
-                for line in new_data.splitlines(keepends=True):
-                    s = self._ansi_re.sub("", line).strip()
-                    if s.startswith("[STATE]"):
+                for kind, text in segments:
+                    visible = self._visible_output(text)
+                    if not visible:
                         continue
-                    # Strip mid-line [STATE] injections that can appear when
-                    # status updates race with streaming assistant text.
-                    plain = self._ansi_re.sub("", line)
-                    if "[STATE]" in plain:
-                        line = re.sub(
-                            r"\[STATE\]\s+\w+(?:\s+\[[^\]]*\])?",
-                            "",
-                            plain,
-                        )
-                        if not line.strip():
-                            continue
-                    display_lines.append(line)
-                display_text = "".join(display_lines)
-
-                if display_text:
                     try:
-                        self._append_ansi_text(display_text)
+                        self._conversation.feed(kind, visible)
                     except Exception:
-                        self._output_end_cursor().insertText(display_text)
+                        self._output_end_cursor().insertText(visible)
 
             # The GUI must not use the redirected [STATE] log as its source of
             # truth. In GUI mode status lines can be coalesced with streamed
@@ -1130,6 +1139,9 @@ class MainWindow(QtWidgets.QMainWindow):
                     busy = bool(core.status_busy)
                     label = str(core.status_label or ("BUSY" if busy else "IDLE"))
                 self._set_status(label, busy)
+                # Only after a quiet pass: the last words may still be on their way.
+                if not busy and not new_data:
+                    self._conversation.finish()
                 self._sync_sidebar(busy)
                 if busy:
                     self._stop_btn.show()
@@ -1203,6 +1215,12 @@ class MainWindow(QtWidgets.QMainWindow):
         except Exception:
             pass
 
+    def _update_thumbs_visibility(self, *_args: Any) -> None:
+        try:
+            self._thumbs.setVisible(self._thumbs.count() > 0)
+        except RuntimeError:
+            pass  # the strip empties while the window is being destroyed
+
     def _set_status(self, label: str, busy: bool) -> None:
         self._status_label.setText(label)
         if self._status_label.property("busy") != busy:
@@ -1265,11 +1283,12 @@ class MainWindow(QtWidgets.QMainWindow):
         heading = _("Last %(count)s messages of this session") % {
             "count": len(messages)
         }
-        parts = [f"\n--- {heading} ---\n"]
+        self._conversation.feed("output", f"\n--- {heading} ---\n")
         for role, text in messages:
-            shown = _("[USER] %(text)s") % {"text": text} if role == "user" else text
-            parts.append(f"\n{shown}\n")
-        self._append_ansi_text("".join(parts) + "\n")
+            if role == "user":
+                self._conversation.feed("user", text)
+            else:
+                self._conversation.add_answer(text)
         self._scroll_output_to_end()
 
     def _delete_session(self, session_id: str) -> None:
@@ -1587,6 +1606,7 @@ class MainWindow(QtWidgets.QMainWindow):
                     f'<a href="{html.escape(download_href, quote=True)}" style="color:#2f6f73; text-decoration:underline;">Download</a>'
                     "</div>"
                 )
+                self._conversation.finish()
                 cursor = self._output_end_cursor()
                 cursor.insertHtml(html_block)
                 cursor.insertHtml("<br/>")
@@ -1723,6 +1743,7 @@ class MainWindow(QtWidgets.QMainWindow):
                     "</div>"
                     "</div>"
                 )
+                self._conversation.finish()
                 cursor = self._output_end_cursor()
                 cursor.insertHtml(html_block)
                 cursor.insertHtml("<br/>")
@@ -1734,6 +1755,9 @@ class MainWindow(QtWidgets.QMainWindow):
     def _handle_output_anchor(self, url):
         try:
             scheme = (url.scheme() or "").lower()
+            if scheme == "uag-fold":
+                self._conversation.toggle(int(url.path()))
+                return
             if scheme == "file" and url.fragment() == "download":
                 src = Path(url.toLocalFile())
                 if not src.exists():
@@ -2025,6 +2049,12 @@ class MainWindow(QtWidgets.QMainWindow):
         refresh()
         dialog.exec()
 
+    @staticmethod
+    def _echo_user(text: str) -> None:
+        if text.strip():
+            with output_kind("user"):
+                sys.stdout.write(text.strip() + "\n")
+
     def _on_send(self):
         with core.human_ask_lock:
             active, q, is_password = (
@@ -2067,7 +2097,7 @@ class MainWindow(QtWidgets.QMainWindow):
             is_pw = bool(is_password)
             try:
                 display_log = "[SECRET]" if is_pw else text
-                print(_("[REPLY] > %(text)s") % {"text": display_log})
+                self._echo_user(display_log)
             except Exception:
                 pass
 
@@ -2076,7 +2106,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         else:
             try:
-                print(_("[USER] %(text)s") % {"text": text.strip()})
+                self._echo_user(text)
             except Exception:
                 pass
 

@@ -6,8 +6,10 @@ import io
 import threading
 from typing import Optional
 
+from .log_buffer import LogBuffer
+
 # In-memory log buffer (thread-safe via _log_lock)
-_log_buffer: "io.StringIO" = io.StringIO()
+_log_buffer: "io.StringIO" = LogBuffer()
 _log_lock = threading.Lock()
 # Where in the buffer a new session's output begins; the window clears the output
 # pane there. Marked by the worker, so later output is never cleared with it.

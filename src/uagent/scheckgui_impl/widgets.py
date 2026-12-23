@@ -8,6 +8,8 @@ from typing import Any
 
 from PySide6 import QtCore, QtGui, QtWidgets
 from ..i18n import _
+from ..runtime.output_kind import current_output_kind
+from .log_buffer import LogBuffer
 from .state import _log_lock
 
 
@@ -31,7 +33,10 @@ class RedirectToLog:
     def write(self, data: str):
         try:
             with _log_lock:
-                self.buffer.write(data)
+                if isinstance(self.buffer, LogBuffer):
+                    self.buffer.write_kind(data, current_output_kind())
+                else:
+                    self.buffer.write(data)
         except Exception:
             pass
 
