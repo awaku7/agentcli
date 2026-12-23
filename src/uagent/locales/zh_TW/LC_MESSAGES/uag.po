@@ -6441,3 +6441,115 @@ msgstr "[WARN] 由於工作處理程序已結束，此房間的背景命令已�
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "在 Windows 上，此 MXC SDK 會將沙箱執行的診斷資料（開始與結束、時長、結束代碼、錯誤類型）傳送給 Microsoft。沒有可關閉此功能的設定。"
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "工作階段記錄"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "搜尋工作階段"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "尚無工作階段"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "無法載入工作階段記錄"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "最大回合數"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "指令"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "選擇指令"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "搜尋指令"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "自動執行"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "記憶"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "個人資料"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "目標"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "所有資料夾"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "繼續"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "匯出為 PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "刪除工作階段"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "要刪除此工作階段嗎?此操作無法復原。"
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "目前的回覆結束後會開啟該工作階段。"
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "正在建立 PDF..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "所有訊息"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "最新訊息"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "包含系統提示詞和完整的工具結果"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "開啟 PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "此工作階段的最近 %(count)s 則訊息"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "顯示或隱藏側邊欄"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "正在下載字型..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "無法下載字型: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "要下載用於介面的 Noto 字型嗎(%(size)s MB)?"

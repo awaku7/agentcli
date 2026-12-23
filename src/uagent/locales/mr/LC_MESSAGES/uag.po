@@ -6618,3 +6618,115 @@ msgstr "[WARN] वर्कर प्रोसेस संपल्यामु
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Windows वर हा MXC SDK सँडबॉक्स रनचा निदान डेटा (सुरुवात आणि शेवट, कालावधी, एक्झिट कोड, त्रुटीचा प्रकार) Microsoft ला पाठवतो. तो बंद करण्यासाठी कोणतीही सेटिंग नाही."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "सत्र इतिहास"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "सत्रे शोधा"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "अद्याप सत्रे नाहीत"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "सत्र इतिहास लोड करता आला नाही"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "कमाल फेऱ्या"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "आदेश"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "आदेश निवडा"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "आदेश शोधा"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "ऑटोपायलट"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "स्मृती"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "प्रोफाइल"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "उद्दिष्ट"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "सर्व फोल्डर"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "पुन्हा सुरू करा"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "PDF म्हणून निर्यात करा"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "सत्र हटवा"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "हे सत्र हटवायचे? हे पूर्ववत करता येणार नाही."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "सध्याचे उत्तर पूर्ण झाल्यावर सत्र उघडेल."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "PDF तयार होत आहे..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "सर्व संदेश"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "नवीनतम संदेश"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "सिस्टम प्रॉम्प्ट आणि साधनांचे पूर्ण निकाल समाविष्ट करा"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "PDF उघडा"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "या सत्राचे शेवटचे %(count)s संदेश"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "साइडबार दाखवा किंवा लपवा"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "फॉन्ट डाउनलोड होत आहेत..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "फॉन्ट डाउनलोड करता आले नाहीत: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "इंटरफेससाठी Noto फॉन्ट डाउनलोड करायचे (%(size)s MB)?"

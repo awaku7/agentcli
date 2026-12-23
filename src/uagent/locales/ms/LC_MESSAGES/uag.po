@@ -6381,3 +6381,115 @@ msgstr "[WARN] Arahan latar belakang dalam bilik ini dihentikan kerana proses pe
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Pada Windows, MXC SDK ini menghantar data diagnostik tentang larian kotak pasir (mula dan tamat, tempoh, kod keluar, jenis ralat) kepada Microsoft. Tiada tetapan untuk mematikannya."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "Sejarah sesi"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "Cari sesi"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "Belum ada sesi"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "Tidak dapat memuatkan sejarah sesi"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "Pusingan maks"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "Arahan"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "Pilih arahan"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "Cari arahan"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "Autopilot"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "Memori"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "Profil"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "Matlamat"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "Semua folder"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "Sambung semula"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "Eksport sebagai PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "Padam sesi"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "Padam sesi ini? Tindakan ini tidak boleh dibuat asal."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "Sesi akan dibuka apabila respons semasa selesai."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "Mencipta PDF..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "Semua mesej"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "Mesej terbaharu"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "Sertakan gesaan sistem dan hasil alat penuh"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "Buka PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "%(count)s mesej terakhir sesi ini"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "Tunjukkan atau sembunyikan bar sisi"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "Memuat turun fon..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "Fon tidak dapat dimuat turun: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "Muat turun fon Noto untuk antara muka (%(size)s MB)?"

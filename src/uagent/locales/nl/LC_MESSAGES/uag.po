@@ -6698,3 +6698,115 @@ msgstr "[WARN] Achtergrondopdrachten in deze ruimte zijn gestopt omdat het werkp
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Op Windows stuurt deze MXC SDK diagnostische gegevens over sandboxuitvoeringen (begin en einde, duur, afsluitcode, fouttype) naar Microsoft. Er is geen instelling om dit uit te schakelen."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "Sessiegeschiedenis"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "Sessies zoeken"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "Nog geen sessies"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "Sessiegeschiedenis kon niet worden geladen"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "Maximale rondes"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "Opdracht"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "Selecteer een opdracht"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "Opdrachten zoeken"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "Automatische piloot"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "Geheugen"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "Profiel"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "Doel"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "Alle mappen"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "Hervatten"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "Exporteren als PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "Sessie verwijderen"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "Deze sessie verwijderen? Dit kan niet ongedaan worden gemaakt."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "De sessie wordt geopend zodra het huidige antwoord klaar is."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "PDF wordt gemaakt..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "Alle berichten"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "Nieuwste berichten"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "Systeemprompts en volledige toolresultaten opnemen"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "PDF openen"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "Laatste %(count)s berichten van deze sessie"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "Zijbalk tonen of verbergen"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "Lettertypen worden gedownload..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "De lettertypen konden niet worden gedownload: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "De Noto-lettertypen voor de interface downloaden (%(size)s MB)?"

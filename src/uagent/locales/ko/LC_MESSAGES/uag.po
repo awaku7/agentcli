@@ -6461,3 +6461,115 @@ msgstr "[WARN] 워커 프로세스가 종료되어 이 방의 백그라운드 �
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Windows에서 이 MXC SDK는 샌드박스 실행의 진단 데이터(시작과 종료, 소요 시간, 종료 코드, 오류 유형)를 Microsoft로 보냅니다. 이를 끄는 설정은 없습니다."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "세션 기록"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "세션 검색"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "아직 세션이 없습니다"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "세션 기록을 불러올 수 없습니다"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "최대 라운드"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "명령"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "명령 선택"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "명령 검색"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "자동 실행"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "메모리"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "프로필"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "목표"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "모든 폴더"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "이어서 하기"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "PDF로 내보내기"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "세션 삭제"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "이 세션을 삭제할까요? 되돌릴 수 없습니다."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "현재 응답이 끝나면 세션이 열립니다."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "PDF를 만드는 중..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "모든 메시지"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "최신 메시지"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "시스템 프롬프트와 전체 도구 결과 포함"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "PDF 열기"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "이 세션의 최근 메시지 %(count)s개"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "사이드바 표시 또는 숨기기"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "글꼴을 다운로드하는 중..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "글꼴을 다운로드하지 못했습니다: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "화면 표시용 Noto 글꼴을 다운로드할까요(%(size)s MB)?"

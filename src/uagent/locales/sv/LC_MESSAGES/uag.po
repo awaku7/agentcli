@@ -6649,3 +6649,115 @@ msgstr "[WARN] Bakgrundskommandon i det här rummet stoppades eftersom dess arbe
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "I Windows skickar denna MXC SDK diagnostikdata om sandlådekörningar (start och slut, varaktighet, avslutningskod, feltyp) till Microsoft. Det finns ingen inställning för att stänga av detta."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "Sessionshistorik"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "Sök sessioner"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "Inga sessioner ännu"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "Det gick inte att läsa in sessionshistoriken"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "Max rundor"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "Kommando"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "Välj ett kommando"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "Sök kommandon"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "Autopilot"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "Minne"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "Profil"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "Mål"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "Alla mappar"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "Återuppta"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "Exportera som PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "Ta bort session"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "Ta bort den här sessionen? Det går inte att ångra."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "Sessionen öppnas när det aktuella svaret är klart."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "Skapar PDF..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "Alla meddelanden"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "Senaste meddelandena"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "Ta med systemprompter och fullständiga verktygsresultat"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "Öppna PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "Sessionens senaste %(count)s meddelanden"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "Visa eller dölj sidofältet"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "Hämtar teckensnitt..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "Teckensnitten kunde inte hämtas: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "Hämta Noto-teckensnitten för gränssnittet (%(size)s MB)?"

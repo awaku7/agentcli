@@ -42,3 +42,26 @@ def result_message(result: str) -> str:
         return str(json.loads(result)["msg"])
     except (ValueError, KeyError, TypeError):
         return result
+
+
+def export_session_pdf(
+    store: Any, session_id: str, output_path: str, **options: Any
+) -> str:
+    """Export a stored session; ``options`` as from ``parse_pdf_options``."""
+    from .tools.pdf_export_tool import export_messages
+
+    messages = store.list_messages(session_id)
+    times = store.list_message_times(session_id)
+    if len(times) == len(messages):
+        messages = [
+            {**message, "created_at": created_at}
+            for message, created_at in zip(messages, times)
+        ]
+    project = str(store.get_session(session_id).get("project") or "")
+    return export_messages(
+        messages,
+        output_path,
+        source=session_id,
+        details=[item for item in (project, session_id) if item],
+        **options,
+    )

@@ -6387,3 +6387,115 @@ msgstr ""
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr ""

@@ -123,7 +123,7 @@ def _as_text(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, default=str)
 
 
-def _split_content(content: Any) -> tuple[str, list[tuple[str, Any]]]:
+def split_content(content: Any) -> tuple[str, list[tuple[str, Any]]]:
     """Return the readable text and the inline tool calls of ``content``."""
     if content is None:
         return "", []
@@ -143,7 +143,7 @@ def _split_content(content: Any) -> tuple[str, list[tuple[str, Any]]]:
         elif kind == "tool_use":
             calls.append((str(block.get("name") or "?"), block.get("input")))
         elif kind == "tool_result":
-            texts.append(_split_content(block.get("content"))[0])
+            texts.append(split_content(block.get("content"))[0])
         elif "image" in kind:
             texts.append("[Image]")
         elif kind:
@@ -224,7 +224,7 @@ def _guess_title(messages: list[dict[str, Any]]) -> str:
     for message in messages:
         if message.get("role") != "user":
             continue
-        text = " ".join(_split_content(message.get("content"))[0].split())
+        text = " ".join(split_content(message.get("content"))[0].split())
         if text:
             return text[:TITLE_CHARS] + (ELLIPSIS if len(text) > TITLE_CHARS else "")
     return _("page.title", default="Conversation Log")
@@ -233,7 +233,7 @@ def _guess_title(messages: list[dict[str, Any]]) -> str:
 def _is_readable(message: dict[str, Any]) -> bool:
     if message.get("role") not in {"user", "assistant", "tool"}:
         return False
-    text, calls = _split_content(message.get("content"))
+    text, calls = split_content(message.get("content"))
     return bool(text.strip() or calls or _tool_calls(message))
 
 
@@ -267,7 +267,7 @@ def render_conversation(
     rows = []
     for number, message in enumerate(shown, first + 1):
         role = str(message.get("role") or "unknown")
-        text, calls = _split_content(message.get("content"))
+        text, calls = split_content(message.get("content"))
         calls = _tool_calls(message) + calls
         label = _role_label(role)
         if role == "tool":

@@ -2415,7 +2415,11 @@ def _handle_cmd_sessions(
         if store is None:
             print(_("[sessions] Session store is not enabled."))
             return True
-        from .util_pdf_export import parse_pdf_options, result_message
+        from .util_pdf_export import (
+            export_session_pdf,
+            parse_pdf_options,
+            result_message,
+        )
 
         parsed = parse_pdf_options(parts[1:])
         if parsed is None or not parsed[0]:
@@ -2429,23 +2433,7 @@ def _handle_cmd_sessions(
         target = operands[0]
         output_path = operands[1] if len(operands) > 1 else f"session-{target}.pdf"
         try:
-            messages = store.list_messages(target)
-            times = store.list_message_times(target)
-            if len(times) == len(messages):
-                messages = [
-                    {**message, "created_at": created_at}
-                    for message, created_at in zip(messages, times)
-                ]
-            project = str(store.get_session(target).get("project") or "")
-            from uagent.tools.pdf_export_tool import export_messages
-
-            result = export_messages(
-                messages,
-                output_path,
-                source=target,
-                details=[item for item in (project, target) if item],
-                **options,
-            )
+            result = export_session_pdf(store, target, output_path, **options)
             print(result_message(result))
         except Exception as exc:
             print(_("[sessions] PDF export failed: " + str(exc)))

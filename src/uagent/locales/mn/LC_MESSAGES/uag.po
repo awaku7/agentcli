@@ -6704,3 +6704,115 @@ msgstr "[WARN] Ажилчин процесс дууссан тул энэ өрө
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Windows дээр энэ MXC SDK нь sandbox ажиллагааны оношилгооны өгөгдлийг (эхлэл ба төгсгөл, үргэлжлэх хугацаа, гаралтын код, алдааны төрөл) Microsoft руу илгээдэг. Үүнийг унтраах тохиргоо байхгүй."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "Сессийн түүх"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "Сесс хайх"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "Одоогоор сесс байхгүй байна"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "Сессийн түүхийг ачаалж чадсангүй"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "Хамгийн их тойрог"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "Команд"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "Команд сонгох"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "Команд хайх"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "Автомат горим"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "Санах ой"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "Профайл"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "Зорилго"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "Бүх хавтас"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "Үргэлжлүүлэх"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "PDF болгож гаргах"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "Сессийг устгах"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "Энэ сессийг устгах уу? Буцаах боломжгүй."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "Одоогийн хариулт дуусахад сесс нээгдэнэ."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "PDF үүсгэж байна..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "Бүх мессеж"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "Хамгийн сүүлийн мессеж"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "Системийн промпт болон хэрэгслийн бүрэн үр дүнг оруулах"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "PDF нээх"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "Энэ сессийн сүүлийн %(count)s мессеж"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "Хажуугийн самбарыг харуулах эсвэл нуух"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "Фонт татаж байна..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "Фонт татаж чадсангүй: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "Интерфэйсийн Noto фонтыг татах уу (%(size)s MB)?"

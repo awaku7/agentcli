@@ -6,6 +6,7 @@ Skipped without PySide6; the macOS platform job installs it and runs this file.
 from __future__ import annotations
 
 import io
+import json
 import os
 import queue
 import time
@@ -18,7 +19,8 @@ pytest.importorskip("PySide6")
 from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
 from uagent import core  # noqa: E402
-from uagent.scheckgui_impl import mainwindow, state, theme  # noqa: E402
+from uagent.scheckgui_impl import font_loader, mainwindow, state, theme  # noqa: E402
+from uagent.runtime.session_store import SessionStore  # noqa: E402
 from uagent.scheckgui_impl.config import GuiConfig  # noqa: E402
 from uagent.utils.input_history import load_input_history  # noqa: E402
 
@@ -185,3 +187,171 @@ def test_stylesheet_is_used_for_ordinary_light_palettes(app, monkeypatch) -> Non
 
     monkeypatch.setattr(theme, "_is_high_contrast", lambda: True)
     assert not theme.should_use_stylesheet()
+
+
+@pytest.fixture
+def sessions(monkeypatch, tmp_path):
+    """Two stored sessions in the current folder; the first one is active."""
+    monkeypatch.chdir(tmp_path)
+    store = SessionStore(tmp_path / "sessions.sqlite3")
+    ids = []
+    for name in ("current", "older"):
+        session = store.create_session(
+            project="demo", entry_point="gui", project_path=str(tmp_path)
+        )
+        store.append_message(session.session_id, "user", f"{name} question")
+        store.append_message(session.session_id, "assistant", f"{name} answer")
+        ids.append(session.session_id)
+    monkeypatch.setattr(core, "session_store", store, raising=False)
+    monkeypatch.setattr(core, "session_id", ids[0], raising=False)
+    monkeypatch.setattr(core, "status_busy", False)
+    yield store, ids
+    store.close()
+
+
+def _select(window, session_id: str) -> None:
+    rows = window._sidebar.list
+    for index in range(rows.count()):
+        if rows.item(index).data(QtCore.Qt.UserRole) == session_id:
+            rows.setCurrentRow(index)
+            return
+    raise AssertionError("session is not listed")
+
+
+def test_sidebar_resumes_another_session(app, sessions, window, monkeypatch) -> None:
+    _store, (current, older) = sessions
+    window._update_ui_from_log()
+    sidebar = window._sidebar
+
+    _select(window, current)
+    assert not sidebar.resume_action.isEnabled()
+    assert not sidebar.delete_action.isEnabled()
+    assert sidebar.export_action.isEnabled()
+
+    _select(window, older)
+    sidebar.resume_action.trigger()
+    event = core.event_queue.get_nowait()
+    assert event == {"kind": "command", "text": f":sessions load {older}"}
+    assert "older answer" not in window._output.toPlainText()
+
+    monkeypatch.setattr(core, "session_id", older)  # as the worker does
+    window._update_ui_from_log()
+    assert "older answer" in window._output.toPlainText()
+    _select(window, older)
+    assert not sidebar.resume_action.isEnabled()
+
+
+def test_sidebar_search_and_delete(app, sessions, window, monkeypatch) -> None:
+    store, (_current, older) = sessions
+    window._update_ui_from_log()
+    window._sidebar.search.setText("older")
+    window._sidebar.refresh()
+    assert window._sidebar.list.count() == 1
+
+    answers = iter([QtWidgets.QMessageBox.No, QtWidgets.QMessageBox.Yes])
+    monkeypatch.setattr(QtWidgets.QMessageBox, "question", lambda *_args: next(answers))
+    for remaining in (2, 1):
+        _select(window, older)
+        window._sidebar.delete_action.trigger()
+        assert len(store.list_sessions()) == remaining
+    assert window._sidebar.list.count() == 0
+
+
+def test_pdf_export_runs_off_the_ui_thread(
+    app, sessions, window, monkeypatch, tmp_path
+) -> None:
+    import threading
+
+    _store, (current, _older) = sessions
+    calls = []
+
+    def export(_store, session_id, path, **options):
+        calls.append((session_id, path, options, threading.current_thread()))
+        return json.dumps({"ok": True, "msg": "done", "d": {"saved_files": [path]}})
+
+    monkeypatch.setattr(mainwindow, "export_session_pdf", export)
+    options = mainwindow.PdfOptionsDialog(window)
+    assert options.options() == {"max_messages": 500, "full": False}
+    options.all.setChecked(True)
+    options.full.setChecked(True)
+
+    window._start_pdf_export(current, str(tmp_path / "a.pdf"), options.options())
+    deadline = time.monotonic() + 10
+    while window._pdf_running and time.monotonic() < deadline:
+        app.processEvents()
+        time.sleep(0.01)
+    assert not window._pdf_running
+    session_id, _path, used, thread = calls[0]
+    assert (session_id, used) == (current, {"max_messages": 0, "full": True})
+    assert thread is not threading.main_thread()
+    for box in window.findChildren(QtWidgets.QMessageBox):
+        assert box.text() == "done"
+        box.close()
+
+
+def test_command_and_auto_pilot_dialogs(app, window) -> None:
+    commands = mainwindow.CommandDialog(window)
+    commands.search.setText(":tokens")
+    assert commands.command() == ":tokens "
+
+    auto = mainwindow.AutoPilotDialog(window)
+    assert auto.command() == ""
+    auto.goal.setPlainText("tidy\nup")
+    assert auto.command() == ":auto tidy up --max-rounds 10"
+
+
+def test_status_and_attachment_strip(app, window, monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(core, "status_busy", True)
+    monkeypatch.setattr(core, "status_label", "LLM")
+    window._update_ui_from_log()
+    assert window._status_label.text() == "LLM"
+    assert window._status_label.property("busy") is True
+
+    assert not window._thumbs.isVisible()
+    window._thumbs.addItem("note.txt")
+    assert window._thumbs.isVisible()
+    window._thumbs.clear()
+    assert not window._thumbs.isVisible()
+
+
+def test_prose_uses_the_text_font_and_logs_do_not(app, window) -> None:
+    _log(app, window, "Hello\n[INFO] log\n")
+    for text, prose in (("Hello", True), ("[INFO] log", False)):
+        cursor = window._output.document().find(text)
+        families = cursor.charFormat().fontFamilies()
+        assert ((families[0] == "Noto Sans")) is prose
+
+
+@pytest.mark.parametrize("policy", ["off", "prompt", "allow"])
+def test_font_download_follows_the_install_policy(
+    app, window, monkeypatch, tmp_path, policy
+) -> None:
+    monkeypatch.setenv("UAGENT_AUTO_INSTALL", policy)
+    monkeypatch.setenv("UAGENT_STATE_DIR", str(tmp_path / "state"))
+    fonts = font_loader.missing_fonts("ja", set())
+    requested = []
+    applied = []
+
+    def download(font):
+        requested.append(font.family)
+        if font.family == "Noto Color Emoji":
+            raise OSError("offline")
+        return tmp_path / "missing.ttf"
+
+    questions = []
+    monkeypatch.setattr(font_loader, "download_font", download)
+    monkeypatch.setattr(
+        QtWidgets.QMessageBox,
+        "question",
+        lambda *args: questions.append(args) or QtWidgets.QMessageBox.No,
+    )
+    downloader = font_loader.FontDownloader(window, lambda: applied.append(True))
+    downloader.start(fonts)
+    deadline = time.monotonic() + (10 if policy == "allow" else 0.3)
+    while not applied and time.monotonic() < deadline:
+        app.processEvents()
+        time.sleep(0.01)
+
+    assert bool(questions) is (policy == "prompt")
+    assert bool(requested) is (policy == "allow")
+    assert bool(applied) is (policy == "allow")

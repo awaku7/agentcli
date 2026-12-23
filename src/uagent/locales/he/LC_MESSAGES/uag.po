@@ -6555,3 +6555,115 @@ msgstr "[WARN] פקודות הרקע בחדר זה נעצרו מכיוון שת�
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "ב-Windows, ה-MXC SDK הזה שולח ל-Microsoft נתוני אבחון על הרצות בארגז החול (התחלה וסיום, משך, קוד יציאה, סוג שגיאה). אין הגדרה לכיבוי השליחה."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "היסטוריית הפעלות"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "חיפוש הפעלות"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "אין עדיין הפעלות"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "לא ניתן היה לטעון את היסטוריית ההפעלות"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "מקסימום סיבובים"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "פקודה"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "בחר פקודה"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "חיפוש פקודות"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "טייס אוטומטי"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "זיכרון"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "פרופיל"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "יעד"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "כל התיקיות"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "המשך"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "ייצוא כ-PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "מחיקת שיחה"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "למחוק את השיחה הזו? לא ניתן לבטל את הפעולה."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "השיחה תיפתח בסיום התשובה הנוכחית."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "יוצר PDF..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "כל ההודעות"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "ההודעות האחרונות"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "לכלול הנחיות מערכת ותוצאות כלים מלאות"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "פתיחת ה-PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "%(count)s ההודעות האחרונות בשיחה זו"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "הצגה או הסתרה של סרגל הצד"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "מוריד גופנים..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "לא ניתן להוריד את הגופנים: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "להוריד את גופני Noto עבור הממשק (%(size)s MB)?"

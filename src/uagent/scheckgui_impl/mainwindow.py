@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import sys
+import threading
 import uuid
 from pathlib import Path
 from typing import Any, Optional
@@ -17,7 +18,7 @@ from urllib.request import Request, urlopen
 
 from PySide6 import QtCore, QtGui, QtMultimedia, QtWidgets
 
-from ..i18n import _
+from ..i18n import _, detect_lang
 from .. import core
 from ..utils.input_history import append_input_history, load_input_history
 from ..utils.paths import get_state_dir
@@ -35,6 +36,7 @@ from ..scheduler import stop_background_scheduler
 from ..runtime.round_outcome import project_round_outcome, round_outcome_key
 from ..runtime.sandbox_config import sandbox_startup_label
 from ..runtime.state_labels import state_label
+from ..util_pdf_export import export_session_pdf
 from ..welcome import get_welcome_message
 from . import state
 from .config import (
@@ -42,17 +44,20 @@ from .config import (
     HistoryEntry,
     _save_font_size_config,
 )
+from .fonts import text_font_families
 from .icons import (
-    _make_attach_icon,
     _make_close_icon,
     _make_detail_icon,
     _make_font_icon,
     _make_help_icon,
     _make_reasoning_icon,
-    _make_send_icon,
     _make_stop_icon,
 )
+from .line_style import LineStyler
 from .output_scroll import ScrollFollower
+from .session_data import pdf_file_name, recent_conversation
+from .sidebar import AutoPilotDialog, CommandDialog, PdfOptionsDialog, Sidebar
+from .theme import text_font
 from .widgets import DropInput, DropOutput, DropThumbs, _gui_norm_path
 from .worker import ScheckWorker
 
@@ -73,6 +78,8 @@ AUDIO_EXTS = {
 
 
 class MainWindow(QtWidgets.QMainWindow):
+    _sig_pdf_finished = QtCore.Signal(str)
+
     _output: QtWidgets.QTextBrowser
     _input: QtWidgets.QPlainTextEdit
     _pw_input: QtWidgets.QLineEdit
@@ -104,7 +111,7 @@ class MainWindow(QtWidgets.QMainWindow):
             href = raw
             if raw.lower().startswith("www."):
                 href = "https://" + raw
-            return f'<a href="{href}" style="color:#2563eb; text-decoration: underline;">{raw}</a>'
+            return f'<a href="{href}" style="color:#2f6f73; text-decoration: underline;">{raw}</a>'
 
         linked = cls._URL_RE.sub(_repl, escaped)
         return linked.replace("\n", "<br>")
@@ -116,7 +123,7 @@ class MainWindow(QtWidgets.QMainWindow):
             31: "#dc2626",
             32: "#16a34a",
             33: "#ca8a04",
-            34: "#2563eb",
+            34: "#2f6f73",
             35: "#a855f7",
             36: "#0891b2",
             37: "#d1d5db",
@@ -134,7 +141,7 @@ class MainWindow(QtWidgets.QMainWindow):
             41: "#dc2626",
             42: "#16a34a",
             43: "#ca8a04",
-            44: "#2563eb",
+            44: "#2f6f73",
             45: "#a855f7",
             46: "#0891b2",
             47: "#d1d5db",
@@ -265,12 +272,26 @@ class MainWindow(QtWidgets.QMainWindow):
             elif s.startswith("[url]"):
                 fmt.setForeground(QtGui.QBrush(QtGui.QColor("#0891b2")))
             elif s.startswith(("[INFO]", "[plugins]")):
-                fmt.setForeground(QtGui.QBrush(QtGui.QColor("#2563eb")))
+                fmt.setForeground(QtGui.QBrush(QtGui.QColor("#2f6f73")))
             elif s.startswith(("[OK]", "[SUCCESS]")):
                 fmt.setForeground(QtGui.QBrush(QtGui.QColor("#16a34a")))
             return fmt
 
-        def _insert_with_links(s: str, base_fmt: QtGui.QTextCharFormat) -> None:
+        fixed_fonts = self._output.font().families()
+        prose_fonts = text_font_families(detect_lang())
+        size_step = QtGui.QTextFormat.FontSizeAdjustment
+
+        def _insert_text(s: str, base_fmt: QtGui.QTextCharFormat) -> None:
+            for part, fixed in self._line_styler.feed(s):
+                fonts = fixed_fonts if fixed else prose_fonts
+                base_fmt.setFontFamilies(fonts)
+                # Relative to the pane's font, so changing the font size still works.
+                base_fmt.setProperty(size_step, 0 if fixed else 1)
+                _insert_with_links(part, base_fmt, fonts)
+
+        def _insert_with_links(
+            s: str, base_fmt: QtGui.QTextCharFormat, fonts: list[str]
+        ) -> None:
             cur = 0
             for mm in self._URL_RE.finditer(s or ""):
                 if mm.start() > cur:
@@ -282,10 +303,12 @@ class MainWindow(QtWidgets.QMainWindow):
                 link_fmt = QtGui.QTextCharFormat()
                 link_fmt.setAnchor(True)
                 link_fmt.setAnchorHref(href)
-                link_fmt.setForeground(QtGui.QBrush(QtGui.QColor("#2563eb")))
+                link_fmt.setForeground(QtGui.QBrush(QtGui.QColor("#2f6f73")))
                 link_fmt.setFontUnderline(True)
                 link_fmt.setFontWeight(base_fmt.fontWeight())
                 link_fmt.setFontItalic(base_fmt.fontItalic())
+                link_fmt.setFontFamilies(fonts)
+                link_fmt.setProperty(size_step, base_fmt.intProperty(size_step))
                 cursor.insertText(raw, link_fmt)
                 cur = mm.end()
             if cur < len(s or ""):
@@ -293,7 +316,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         def _insert_plain_semantic(s: str) -> None:
             for line in (s or "").splitlines(keepends=True):
-                _insert_with_links(line, _plain_line_format(line))
+                _insert_text(line, _plain_line_format(line))
 
         def _apply(params: list[int]) -> None:
             if not params:
@@ -338,7 +361,7 @@ class MainWindow(QtWidgets.QMainWindow):
         for m in self._ansi_re.finditer(text):
             chunk = text[pos : m.start()]
             if chunk:
-                cursor.insertText(chunk, _format())
+                _insert_text(chunk, _format())
             raw = m.group(0)
             params: list[int] = []
             try:
@@ -354,7 +377,7 @@ class MainWindow(QtWidgets.QMainWindow):
             pos = m.end()
         tail = text[pos:]
         if tail:
-            cursor.insertText(tail, _format())
+            _insert_text(tail, _format())
 
     def _set_welcome_text(self) -> None:
         try:
@@ -416,19 +439,12 @@ class MainWindow(QtWidgets.QMainWindow):
         app = QtWidgets.QApplication.instance()
         if app:
             try:
-                _fd = QtGui.QFontDatabase()
-                if sys.platform == "win32":
-                    _fn = "Segoe UI Variable"
-                    if not _fd.hasFamily(_fn):
-                        _fn = "Segoe UI"
-                    _f = QtGui.QFont(_fn, ui_size)
-                elif _is_mac:
-                    _fn = "SF Pro" if _fd.hasFamily("SF Pro") else "Helvetica Neue"
-                    _f = QtGui.QFont(_fn, ui_size)
-                else:
-                    _fn = "Noto Sans" if _fd.hasFamily("Noto Sans") else "sans-serif"
-                    _f = QtGui.QFont(_fn, ui_size)
-                app.setFont(_f)
+                font = text_font(ui_size)
+                app.setFont(font)
+                # Styled widgets and platforms with per-widget fonts ignore the
+                # application font; they do inherit the window's.
+                self.setFont(font)
+                app.setStyleSheet(app.styleSheet())
             except Exception:
                 pass
 
@@ -540,15 +556,40 @@ class MainWindow(QtWidgets.QMainWindow):
         self._audio_current_path = ""
         self._fs_stamp = ""
 
-        # Pre-create painter-drawn icons for buttons
-        self._attach_icon = _make_attach_icon(22)
-        self._send_icon = _make_send_icon(22)
+        self._sidebar = Sidebar(lambda: getattr(core, "session_store", None))
+        self._sidebar.sig_resume.connect(self._resume_session)
+        self._sidebar.sig_export.connect(self._export_session)
+        self._sidebar.sig_delete.connect(self._delete_session)
+        self._shown_session_id: str | None = None
+        self._resuming_id = ""
+        self._was_busy = False
+        self._pdf_running = False
+        self._sig_pdf_finished.connect(self._on_pdf_finished)
 
         central = QtWidgets.QWidget()
-        self.setCentralWidget(central)
+        splitter = QtWidgets.QSplitter(QtCore.Qt.Horizontal)
+        splitter.addWidget(self._sidebar)
+        splitter.addWidget(central)
+        splitter.setChildrenCollapsible(False)
+        splitter.setStretchFactor(1, 1)
+        splitter.setSizes([280, 820])
+        self.setCentralWidget(splitter)
         layout = QtWidgets.QVBoxLayout(central)
-        layout.setContentsMargins(8, 8, 8, 8)
-        layout.setSpacing(6)
+        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setSpacing(8)
+
+        header = QtWidgets.QFrame()
+        header.setObjectName("headerBar")
+        self._header_layout = QtWidgets.QHBoxLayout(header)
+        self._header_layout.setContentsMargins(10, 6, 10, 6)
+        self._sidebar_btn = QtWidgets.QToolButton()
+        self._sidebar_btn.setText("☰")
+        self._sidebar_btn.setCheckable(True)
+        self._sidebar_btn.setChecked(True)
+        self._sidebar_btn.setToolTip(_("Show or hide the sidebar"))
+        self._sidebar_btn.toggled.connect(self._sidebar.setVisible)
+        self._header_layout.addWidget(self._sidebar_btn)
+        layout.addWidget(header)
 
         self._output = DropOutput()
         self._output.setReadOnly(True)
@@ -556,6 +597,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._output.setOpenLinks(False)
         self._output.anchorClicked.connect(self._handle_output_anchor)
         self._scroll_follower = ScrollFollower()
+        self._line_styler = LineStyler()
         _bar = self._output.verticalScrollBar()
         _bar.valueChanged.connect(self._on_output_scrolled)
         _bar.rangeChanged.connect(self._on_output_range_changed)
@@ -590,7 +632,17 @@ class MainWindow(QtWidgets.QMainWindow):
         self._thumbs.itemDoubleClicked.connect(
             lambda it: self._open_image(it.toolTip())
         )
-        self._thumbs.setVisible(True)
+        # The input and output areas accept drops too, so an empty strip only
+        # takes space away from the conversation.
+        self._thumbs.setVisible(False)
+        for changed in (
+            self._thumbs.model().rowsInserted,
+            self._thumbs.model().rowsRemoved,
+            self._thumbs.model().modelReset,
+        ):
+            changed.connect(
+                lambda *_args: self._thumbs.setVisible(self._thumbs.count() > 0)
+            )
         layout.addWidget(self._thumbs)
 
         input_panel = QtWidgets.QWidget()
@@ -604,36 +656,37 @@ class MainWindow(QtWidgets.QMainWindow):
         )
         input_layout.addWidget(self._drop_label)
 
+        input_row = QtWidgets.QHBoxLayout()
+        input_row.setSpacing(8)
         self._input = DropInput()
         self._input.setFixedHeight(120)
         self._input.installEventFilter(self)
         self._input.sig_files_dropped.connect(self._on_files_dropped)
         self._output.sig_files_dropped.connect(self._on_files_dropped)
-        input_layout.addWidget(self._input)
-
-        pw_row = QtWidgets.QHBoxLayout()
-        pw_row.setContentsMargins(0, 0, 0, 0)
+        input_row.addWidget(self._input, 1)
         self._pw_input = QtWidgets.QLineEdit()
         self._pw_input.setEchoMode(QtWidgets.QLineEdit.Password)
         self._pw_input.setFixedHeight(36)
         self._pw_input.setVisible(False)
         self._pw_input.returnPressed.connect(self._on_send)
-        pw_row.addWidget(self._pw_input, 1)
-        pw_row.addStretch(1)
+        input_row.addWidget(self._pw_input, 1)
+        button_column = QtWidgets.QVBoxLayout()
+        button_column.setSpacing(6)
+        button_column.addStretch(1)
 
-        self._attach_btn = QtWidgets.QPushButton()
-        self._attach_btn.setIcon(self._attach_icon)
-        self._attach_btn.setIconSize(QtCore.QSize(22, 22))
-        self._attach_btn.setFixedWidth(40)
+        self._attach_btn = QtWidgets.QPushButton("+")
+        self._attach_btn.setObjectName("attachButton")
+        self._attach_btn.setAccessibleName(_("Attach files"))
+        self._attach_btn.setMinimumWidth(96)
         self._attach_btn.setFixedHeight(36)
         self._attach_btn.setToolTip(_("Attach files"))
         self._attach_btn.clicked.connect(self._on_choose_files)
-        pw_row.addWidget(self._attach_btn)
+        button_column.addWidget(self._attach_btn)
 
         self._stop_btn = QtWidgets.QPushButton()
         self._stop_btn.setIcon(_make_stop_icon(20))
         self._stop_btn.setIconSize(QtCore.QSize(20, 20))
-        self._stop_btn.setFixedWidth(40)
+        self._stop_btn.setMinimumWidth(96)
         self._stop_btn.setFixedHeight(36)
         self._stop_btn.setToolTip(_("Stop generation"))
         self._stop_btn.setStyleSheet(
@@ -643,22 +696,21 @@ class MainWindow(QtWidgets.QMainWindow):
         )
         self._stop_btn.hide()
         self._stop_btn.clicked.connect(self._on_stop)
-        pw_row.addWidget(self._stop_btn)
+        button_column.addWidget(self._stop_btn)
 
-        self._btn = QtWidgets.QPushButton()
-        self._btn.setIcon(self._send_icon)
-        self._btn.setIconSize(QtCore.QSize(22, 22))
-        self._btn.setFixedWidth(40)
+        self._btn = QtWidgets.QPushButton(_("Send"))
+        self._btn.setMinimumWidth(96)
         self._btn.setFixedHeight(36)
         self._btn.setToolTip(_("Send"))
         self._btn.clicked.connect(self._on_send)
-        pw_row.addWidget(self._btn)
-        input_layout.addLayout(pw_row)
+        button_column.addWidget(self._btn)
+        input_row.addLayout(button_column)
+        input_layout.addLayout(input_row)
 
         layout.addWidget(input_panel)
 
-        self._status_label = QtWidgets.QLabel(" [STATE] IDLE")
-        self.statusBar().addPermanentWidget(self._status_label)
+        self._status_label = QtWidgets.QLabel("IDLE")
+        self._status_label.setObjectName("statusPill")
 
         self._sandbox_label = QtWidgets.QLabel(
             " " + sandbox_startup_label(bool(getattr(core, "_sandbox_enabled", False)))
@@ -666,7 +718,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self.statusBar().addPermanentWidget(self._sandbox_label)
 
         self._workdir_label = QtWidgets.QLabel("")
-        self.statusBar().addPermanentWidget(self._workdir_label)
+        self._workdir_label.setObjectName("workdirLabel")
+        # A long path must not force the window wider.
+        self._workdir_label.setSizePolicy(
+            QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Preferred
+        )
+        self._header_layout.addWidget(self._workdir_label, 1)
+        self._header_layout.addWidget(self._status_label)
         self._last_workdir = ""
 
         self._provider_model_label = QtWidgets.QLabel("")
@@ -683,7 +741,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._display_reasoning_btn.setFixedHeight(22)
         self._display_reasoning_btn.setToolTip(_("Toggle reasoning display"))
         self._display_reasoning_btn.clicked.connect(self._toggle_display_reasoning)
-        self.statusBar().addPermanentWidget(self._display_reasoning_btn)
+        self._header_layout.addWidget(self._display_reasoning_btn)
         self._update_display_reasoning_btn()
 
         # Auto-pilot stop button
@@ -694,18 +752,26 @@ class MainWindow(QtWidgets.QMainWindow):
         self._auto_stop_btn.setFixedHeight(22)
         self._auto_stop_btn.setToolTip(_("Stop auto-pilot"))
         self._auto_stop_btn.setStyleSheet(
-            "QPushButton { color: white; background-color: #f97316; border-radius: 4px; font-weight: bold; font-size: 11px; }"
+            "QPushButton { color: white; background-color: #f97316; border-radius: 4px; font-weight: bold; font-size: 11px; padding: 0; min-height: 0; }"
             "QPushButton:hover { background-color: #ea580c; }"
         )
         self._auto_stop_btn.hide()
         self._auto_stop_btn.clicked.connect(self._on_auto_stop)
-        self.statusBar().addPermanentWidget(self._auto_stop_btn)
+        self._header_layout.addWidget(self._auto_stop_btn)
 
-        self._jobs_btn = QtWidgets.QPushButton(_("Jobs"))
-        self._jobs_btn.setFixedHeight(22)
+        self._sidebar.add_command_button(_("Command"), self._choose_command)
+        self._mode_btn = self._sidebar.add_command_button(_("Mode"))
+        self._sidebar.add_command_button(_("Auto-pilot"), self._start_auto_pilot)
+        self._jobs_btn = self._sidebar.add_command_button(
+            _("Jobs"), self._show_sub_agent_jobs
+        )
         self._jobs_btn.setToolTip(_("View and manage background Sub-Agent Jobs"))
-        self._jobs_btn.clicked.connect(self._show_sub_agent_jobs)
-        self.statusBar().addPermanentWidget(self._jobs_btn)
+        self._sidebar.add_command_button(
+            _("Memory"), lambda: self._run_command(":mem-list")
+        )
+        self._sidebar.add_command_button(
+            _("Profile"), lambda: self._run_command(":profile")
+        )
         self._job_confirmation_dialogs: dict[str, tuple[Any, Any]] = {}
 
         self._monitor_timer = QtCore.QTimer(self)
@@ -785,6 +851,7 @@ class MainWindow(QtWidgets.QMainWindow):
         try:
             mode_menu = self.menuBar().addMenu(_("Mode"))
             mode_menu.menuAction().setIcon(_make_reasoning_icon(22))
+            self._mode_btn.setMenu(mode_menu)
 
             act_r_off = mode_menu.addAction(_("Reasoning: off"))
             act_r_off.setIcon(_make_reasoning_icon())
@@ -895,13 +962,13 @@ class MainWindow(QtWidgets.QMainWindow):
         if enabled:
             self._display_reasoning_btn.setText("🧠")
             self._display_reasoning_btn.setStyleSheet(
-                "QPushButton { color: white; background-color: #2563eb; border-radius: 4px; font-weight: bold; font-size: 11px; }"
-                "QPushButton:hover { background-color: #1d4ed8; }"
+                "QPushButton { color: white; background-color: #2f6f73; border-radius: 4px; font-weight: bold; font-size: 11px; padding: 0; min-height: 0; }"
+                "QPushButton:hover { background-color: #285f63; }"
             )
         else:
             self._display_reasoning_btn.setText("🧠")
             self._display_reasoning_btn.setStyleSheet(
-                "QPushButton { color: #9ca3af; background-color: #374151; border-radius: 4px; font-weight: bold; font-size: 11px; }"
+                "QPushButton { color: #9ca3af; background-color: #374151; border-radius: 4px; font-weight: bold; font-size: 11px; padding: 0; min-height: 0; }"
                 "QPushButton:hover { background-color: #4b5563; }"
             )
 
@@ -963,11 +1030,9 @@ class MainWindow(QtWidgets.QMainWindow):
                 states = re.findall(r"\[STATE\]\s+(\w+)(?:\s+\[(.*?)\])?", clean_text)
                 if states:
                     last_st, last_lb = states[-1]
-                    self._status_label.setText(
-                        f" [STATE] {last_st}" + (f" [{last_lb}]" if last_lb else "")
-                    )
                     # Show/hide stop button based on busy state
                     is_busy = last_st.upper() == "BUSY"
+                    self._set_status(last_lb or last_st, is_busy)
                     if is_busy:
                         self._stop_btn.show()
                     else:
@@ -1054,7 +1119,8 @@ class MainWindow(QtWidgets.QMainWindow):
                 with core.status_lock:
                     busy = bool(core.status_busy)
                     label = str(core.status_label or ("BUSY" if busy else "IDLE"))
-                self._status_label.setText(f" [STATE] {label}")
+                self._set_status(label, busy)
+                self._sync_sidebar(busy)
                 if busy:
                     self._stop_btn.show()
                 else:
@@ -1109,7 +1175,9 @@ class MainWindow(QtWidgets.QMainWindow):
                 cwd = os.getcwd()
                 if cwd != self._last_workdir:
                     self._last_workdir = cwd
-                    self._workdir_label.setText(f" workdir: {cwd}")
+                    self._workdir_label.setText(cwd)
+                    self._workdir_label.setToolTip(cwd)
+                    self._sidebar.refresh()
             except Exception:
                 pass
 
@@ -1124,6 +1192,148 @@ class MainWindow(QtWidgets.QMainWindow):
 
         except Exception:
             pass
+
+    def _set_status(self, label: str, busy: bool) -> None:
+        self._status_label.setText(label)
+        if self._status_label.property("busy") != busy:
+            self._status_label.setProperty("busy", busy)
+            # Stylesheet rules on a property apply only after re-polishing.
+            self._status_label.style().unpolish(self._status_label)
+            self._status_label.style().polish(self._status_label)
+
+    def _sync_sidebar(self, busy: bool) -> None:
+        """Refresh the list when the session changes or a response finishes."""
+        session_id = str(getattr(core, "session_id", "") or "")
+        changed = session_id != self._shown_session_id
+        if changed or (self._was_busy and not busy):
+            self._shown_session_id = session_id
+            self._sidebar.refresh(session_id)
+        self._was_busy = busy
+        if session_id and session_id == self._resuming_id:
+            self._resuming_id = ""
+            self._show_resumed_conversation(session_id)
+
+    def _run_command(self, command: str) -> None:
+        self._scroll_output_to_end()
+        core.event_queue.put({"kind": "command", "text": command})
+
+    def _choose_command(self) -> None:
+        dialog = CommandDialog(self)
+        if dialog.exec() and dialog.command():
+            self._input.setPlainText(dialog.command())
+            self._input.moveCursor(QtGui.QTextCursor.End)
+            self._input.setFocus()
+
+    def _start_auto_pilot(self) -> None:
+        dialog = AutoPilotDialog(self)
+        if dialog.exec() and dialog.command():
+            self._run_command(dialog.command())
+
+    def _resume_session(self, session_id: str) -> None:
+        self._resuming_id = session_id
+        self._run_command(f":sessions load {session_id}")
+        if getattr(core, "status_busy", False):
+            self.statusBar().showMessage(
+                _("The session will open when the current response finishes."), 5000
+            )
+
+    def _show_resumed_conversation(self, session_id: str) -> None:
+        try:
+            messages = recent_conversation(core.session_store, session_id)
+        except Exception as exc:
+            messages = []
+            print(f"[WARN] {exc}")
+        if not messages:
+            return
+        heading = _("Last %(count)s messages of this session") % {
+            "count": len(messages)
+        }
+        parts = [f"\n--- {heading} ---\n"]
+        for role, text in messages:
+            shown = _("[USER] %(text)s") % {"text": text} if role == "user" else text
+            parts.append(f"\n{shown}\n")
+        self._append_ansi_text("".join(parts) + "\n")
+        self._scroll_output_to_end()
+
+    def _delete_session(self, session_id: str) -> None:
+        title = _("Delete session")
+        question = _("Delete this session? This cannot be undone.")
+        if (
+            QtWidgets.QMessageBox.question(self, title, question)
+            != QtWidgets.QMessageBox.Yes
+        ):
+            return
+        # A queued resume may have made it the active session meanwhile.
+        if session_id in {
+            str(getattr(core, "session_id", "") or ""),
+            self._resuming_id,
+        }:
+            return
+        try:
+            core.session_store.delete_session(session_id)
+        except Exception as exc:
+            QtWidgets.QMessageBox.warning(self, title, str(exc))
+        self._sidebar.refresh()
+
+    def _export_session(self, session_id: str, title: str) -> None:
+        if self._pdf_running:
+            self.statusBar().showMessage(_("Creating the PDF..."), 5000)
+            return
+        dialog = PdfOptionsDialog(self)
+        if not dialog.exec():
+            return
+        path, _filter = QtWidgets.QFileDialog.getSaveFileName(
+            self,
+            _("Export as PDF"),
+            os.path.join(os.getcwd(), pdf_file_name(title)),
+            "PDF (*.pdf)",
+        )
+        if path:
+            self._start_pdf_export(session_id, path, dialog.options())
+
+    def _start_pdf_export(
+        self, session_id: str, path: str, options: dict[str, Any]
+    ) -> None:
+        """Export on another thread: rendering a long session takes seconds."""
+        store = core.session_store
+
+        def work() -> None:
+            try:
+                result = export_session_pdf(store, session_id, path, **options)
+            except Exception as exc:
+                result = json.dumps({"ok": False, "msg": str(exc)})
+            try:
+                self._sig_pdf_finished.emit(result)
+            except RuntimeError:
+                pass  # the window was closed meanwhile
+
+        self._pdf_running = True
+        self.statusBar().showMessage(_("Creating the PDF..."))
+        threading.Thread(target=work, name="gui-pdf-export", daemon=True).start()
+
+    @QtCore.Slot(str)
+    def _on_pdf_finished(self, result: str) -> None:
+        self._pdf_running = False
+        self.statusBar().clearMessage()
+        payload = json.loads(result)
+        box = QtWidgets.QMessageBox(self)
+        box.setWindowTitle(_("Export as PDF"))
+        box.setText(str(payload.get("msg") or ""))
+        files = (payload.get("d") or {}).get("saved_files") or []
+        box.setIcon(
+            QtWidgets.QMessageBox.Information
+            if payload.get("ok")
+            else QtWidgets.QMessageBox.Warning
+        )
+        box.addButton(QtWidgets.QMessageBox.Close)
+        if payload.get("ok") and files:
+            open_button = box.addButton(
+                _("Open the PDF"), QtWidgets.QMessageBox.AcceptRole
+            )
+            url = QtCore.QUrl.fromLocalFile(os.path.abspath(files[0]))
+            open_button.clicked.connect(lambda: QtGui.QDesktopServices.openUrl(url))
+        box.setAttribute(QtCore.Qt.WA_DeleteOnClose)
+        box.open()
 
     def _on_choose_files(self):
         try:
@@ -1357,7 +1567,7 @@ class MainWindow(QtWidgets.QMainWindow):
                     'style="max-width:360px; max-height:280px; border:0; margin:0; padding:0; display:block;"/>'
                     "</a>"
                     f'<div style="font-size:11px; margin-top:2px;">'
-                    f'<a href="{html.escape(download_href, quote=True)}" style="color:#2563eb; text-decoration:underline;">Download</a>'
+                    f'<a href="{html.escape(download_href, quote=True)}" style="color:#2f6f73; text-decoration:underline;">Download</a>'
                     "</div>"
                 )
                 cursor = self._output_end_cursor()
@@ -1488,11 +1698,11 @@ class MainWindow(QtWidgets.QMainWindow):
                     '<div style="max-width:360px; border:1px solid #ddd; border-radius:6px; padding:6px; margin-top:4px;">'
                     f'<div style="font-size:12px; margin-bottom:4px;">{title}</div>'
                     '<div style="font-size:11px; line-height:1.6;">'
-                    f'<a href="audio-play:{html.escape(path, quote=True)}" style="color:#2563eb; text-decoration:underline;">Play</a>'
+                    f'<a href="audio-play:{html.escape(path, quote=True)}" style="color:#2f6f73; text-decoration:underline;">Play</a>'
                     " &nbsp;"
-                    f'<a href="audio-stop:" style="color:#2563eb; text-decoration:underline;">Stop</a>'
+                    f'<a href="audio-stop:" style="color:#2f6f73; text-decoration:underline;">Stop</a>'
                     " &nbsp;"
-                    f'<a href="{html.escape(file_uri, quote=True)}#download" style="color:#2563eb; text-decoration:underline;">Download</a>'
+                    f'<a href="{html.escape(file_uri, quote=True)}#download" style="color:#2f6f73; text-decoration:underline;">Download</a>'
                     "</div>"
                     "</div>"
                 )

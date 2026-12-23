@@ -6689,3 +6689,115 @@ msgstr "[WARN] Çalışan süreci sona erdiği için bu odadaki arka plan komutl
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Windows'ta bu MXC SDK, korumalı alan çalıştırmalarına ait tanılama verilerini (başlangıç ve bitiş, süre, çıkış kodu, hata türü) Microsoft'a gönderir. Bunu kapatacak bir ayar yoktur."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "Oturum geçmişi"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "Oturum ara"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "Henüz oturum yok"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "Oturum geçmişi yüklenemedi"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "Maksimum tur"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "Komut"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "Bir komut seçin"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "Komut ara"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "Otopilot"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "Bellek"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "Profil"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "Hedef"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "Tüm klasörler"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "Sürdür"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "PDF olarak dışa aktar"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "Oturumu sil"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "Bu oturum silinsin mi? Bu işlem geri alınamaz."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "Oturum, geçerli yanıt bitince açılacak."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "PDF oluşturuluyor..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "Tüm mesajlar"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "En yeni mesajlar"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "Sistem istemlerini ve eksiksiz araç sonuçlarını dahil et"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "PDF'yi aç"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "Bu oturumun son %(count)s mesajı"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "Kenar çubuğunu göster veya gizle"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "Yazı tipleri indiriliyor..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "Yazı tipleri indirilemedi: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "Arayüz için Noto yazı tipleri indirilsin mi (%(size)s MB)?"

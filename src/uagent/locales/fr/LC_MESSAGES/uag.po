@@ -6749,3 +6749,115 @@ msgstr "[WARN] Les commandes en arrière-plan de ce salon ont été arrêtées, 
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "Sous Windows, ce MXC SDK envoie à Microsoft des données de diagnostic sur les exécutions en bac à sable (début et fin, durée, code de sortie, type d'erreur). Aucun réglage ne permet de désactiver cet envoi."
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "Historique des sessions"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "Rechercher des sessions"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "Aucune session pour le moment"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "Impossible de charger l'historique des sessions"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "Tours maximum"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "Commande"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "Sélectionner une commande"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "Rechercher des commandes"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "Pilote automatique"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "Mémoire"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "Profil"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "Objectif"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "Tous les dossiers"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "Reprendre"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "Exporter en PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "Supprimer la session"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "Supprimer cette session ? Cette action est irréversible."
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "La session s’ouvrira à la fin de la réponse en cours."
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "Création du PDF..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "Tous les messages"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "Messages les plus récents"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "Inclure les prompts système et les résultats complets des outils"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "Ouvrir le PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "%(count)s derniers messages de cette session"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "Afficher ou masquer la barre latérale"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "Téléchargement des polices..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "Impossible de télécharger les polices : %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "Télécharger les polices Noto pour l’interface (%(size)s MB) ?"

@@ -6614,3 +6614,115 @@ msgstr "[WARN] คำสั่งเบื้องหลังในห้อ�
 #: src/uagent/runtime/sandbox_config.py
 msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr "บน Windows ชุด MXC SDK นี้จะส่งข้อมูลการวินิจฉัยเกี่ยวกับการทำงานในแซนด์บ็อกซ์ (เริ่มและสิ้นสุด ระยะเวลา รหัสออก ประเภทข้อผิดพลาด) ไปยัง Microsoft ไม่มีการตั้งค่าสำหรับปิดการส่งนี้"
+
+#: src/uagent/scheckgui_impl
+msgid "Session history"
+msgstr "ประวัติเซสชัน"
+
+#: src/uagent/scheckgui_impl
+msgid "Search sessions"
+msgstr "ค้นหาเซสชัน"
+
+#: src/uagent/scheckgui_impl
+msgid "No sessions yet"
+msgstr "ยังไม่มีเซสชัน"
+
+#: src/uagent/scheckgui_impl
+msgid "Could not load session history"
+msgstr "ไม่สามารถโหลดประวัติเซสชันได้"
+
+#: src/uagent/scheckgui_impl
+msgid "Max rounds"
+msgstr "รอบสูงสุด"
+
+#: src/uagent/scheckgui_impl
+msgid "Command"
+msgstr "คำสั่ง"
+
+#: src/uagent/scheckgui_impl
+msgid "Select a command"
+msgstr "เลือกคำสั่ง"
+
+#: src/uagent/scheckgui_impl
+msgid "Search commands"
+msgstr "ค้นหาคำสั่ง"
+
+#: src/uagent/scheckgui_impl
+msgid "Auto-pilot"
+msgstr "ทำงานอัตโนมัติ"
+
+#: src/uagent/scheckgui_impl
+msgid "Memory"
+msgstr "ความจำ"
+
+#: src/uagent/scheckgui_impl
+msgid "Profile"
+msgstr "โปรไฟล์"
+
+#: src/uagent/scheckgui_impl
+msgid "Goal"
+msgstr "เป้าหมาย"
+
+#: src/uagent/scheckgui_impl
+msgid "All folders"
+msgstr "ทุกโฟลเดอร์"
+
+#: src/uagent/scheckgui_impl
+msgid "Resume"
+msgstr "ทำต่อ"
+
+#: src/uagent/scheckgui_impl
+msgid "Export as PDF"
+msgstr "ส่งออกเป็น PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete session"
+msgstr "ลบเซสชัน"
+
+#: src/uagent/scheckgui_impl
+msgid "Delete this session? This cannot be undone."
+msgstr "ลบเซสชันนี้หรือไม่ การดำเนินการนี้ย้อนกลับไม่ได้"
+
+#: src/uagent/scheckgui_impl
+msgid "The session will open when the current response finishes."
+msgstr "เซสชันจะเปิดเมื่อคำตอบปัจจุบันเสร็จสิ้น"
+
+#: src/uagent/scheckgui_impl
+msgid "Creating the PDF..."
+msgstr "กำลังสร้าง PDF..."
+
+#: src/uagent/scheckgui_impl
+msgid "All messages"
+msgstr "ข้อความทั้งหมด"
+
+#: src/uagent/scheckgui_impl
+msgid "Newest messages"
+msgstr "ข้อความล่าสุด"
+
+#: src/uagent/scheckgui_impl
+msgid "Include system prompts and full tool results"
+msgstr "รวมพรอมต์ระบบและผลลัพธ์ทั้งหมดของเครื่องมือ"
+
+#: src/uagent/scheckgui_impl
+msgid "Open the PDF"
+msgstr "เปิด PDF"
+
+#: src/uagent/scheckgui_impl
+msgid "Last %(count)s messages of this session"
+msgstr "%(count)s ข้อความล่าสุดของเซสชันนี้"
+
+#: src/uagent/scheckgui_impl
+msgid "Show or hide the sidebar"
+msgstr "แสดงหรือซ่อนแถบด้านข้าง"
+
+#: src/uagent/scheckgui_impl
+msgid "Downloading fonts..."
+msgstr "กำลังดาวน์โหลดฟอนต์..."
+
+#: src/uagent/scheckgui_impl
+msgid "Could not download the fonts: %(err)s"
+msgstr "ดาวน์โหลดฟอนต์ไม่สำเร็จ: %(err)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Download the Noto fonts for the interface (%(size)s MB)?"
+msgstr "ดาวน์โหลดฟอนต์ Noto สำหรับหน้าจอหรือไม่ (%(size)s MB)"
