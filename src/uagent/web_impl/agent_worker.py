@@ -350,8 +350,8 @@ def run_agent_worker(
     # auto-unload counters so a tool's idle history survives across turns.
     llm_util._bind_auto_unload_state(room)
 
-    @bind_usage_report(room.usage_report())
     def _run_web_turn(fn, *args, **kwargs):
+        fn = bind_usage_report(room.usage_report())(fn)
         if turn_context is not None:
             return call_with_turn_context(
                 turn_context, fn, *args, identity_context=identity_context, **kwargs
