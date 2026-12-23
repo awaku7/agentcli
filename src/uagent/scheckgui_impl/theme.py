@@ -182,7 +182,7 @@ _GUI_STYLESHEET = """
         background-color: #ffffff;
         border: 1px solid #d5d9d4;
         font-size: 18px;
-        padding: 0;
+        padding: 5px 0;
     }
     #attachButton:hover {
         background-color: #ecede9;

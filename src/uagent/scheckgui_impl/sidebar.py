@@ -39,7 +39,8 @@ class _SessionDelegate(QtWidgets.QStyledItemDelegate):
 
     def paint(self, painter, option, index):
         self.initStyleOption(option, index)
-        title, _separator, meta = option.text.partition("\n")
+        # Not option.text: Qt has replaced its line break there.
+        title, _separator, meta = str(index.data()).partition("\n")
         option.text = ""
         style = option.widget.style()
         style.drawControl(
