@@ -6790,3 +6790,19 @@ msgstr "থিম: হালকা"
 #: src/uagent/scheckgui_impl
 msgid "Theme: dark"
 msgstr "থিম: গাঢ়"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference server base URL (optional, default: http://127.0.0.1:8000/v1)"
+msgstr "muse-inference সার্ভার বেস URL (ঐচ্ছিক, ডিফল্ট: http://127.0.0.1:8000/v1)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference model name (optional, default: glimmer_1_5)"
+msgstr "muse-inference মডেলের নাম (ঐচ্ছিক, ডিফল্ট: glimmer_1_5)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference request timeout in seconds (default: 300)"
+msgstr "muse-inference সেকেন্ডের মধ্যে অনুরোধের সময়সীমা (ডিফল্ট: 300)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference temperature (optional)"
+msgstr "muse-inference তাপমাত্রা (ঐচ্ছিক)"

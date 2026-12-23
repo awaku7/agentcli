@@ -1218,6 +1218,12 @@ def _call_openai_azure_round(
                     )
 
                     chat_messages = sanitize_sarashina_messages(chat_messages)
+                if provider == "muse_inference":
+                    from .providers.llm_muse_inference import (
+                        normalize_muse_inference_messages,
+                    )
+
+                    chat_messages = normalize_muse_inference_messages(chat_messages)
                 chat_kwargs: dict[str, Any] = {
                     "model": depname,
                     "messages": chat_messages,
@@ -1234,6 +1240,16 @@ def _call_openai_azure_round(
                     )
                     if _sarashina_effort:
                         chat_kwargs["reasoning_effort"] = _sarashina_effort
+                if provider == "muse_inference":
+                    from .providers.openai_projection_policy import (
+                        muse_inference_reasoning_effort,
+                    )
+
+                    _muse_effort = muse_inference_reasoning_effort(
+                        depname, chat_messages
+                    )
+                    if _muse_effort:
+                        chat_kwargs["reasoning_effort"] = _muse_effort
                 if provider == "inception":
                     # Mercury exposes reasoning control through the
                     # Chat Completions `reasoning_effort` field. Prefer the

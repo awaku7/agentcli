@@ -43,16 +43,18 @@ ALL_PROVIDERS: frozenset[str] = frozenset(
         "inception",
         "pfn",
         "vllm",
+        "muse_inference",
     }
 )
 
-# User-facing aliases that route to the existing Alibaba Cloud DashScope
-# (Qwen) integration. Keep one canonical key internally so provider-specific
+# User-facing aliases, such as the Qwen names that route to the existing Alibaba
+# Cloud DashScope integration. Keep one canonical key internally so provider-specific
 # settings and transports remain consistent.
 PROVIDER_ALIASES: dict[str, str] = {
     "qwen": "alibaba",
     "qwen-cloud": "alibaba",
     "qwencloud": "alibaba",
+    "muse-inference": "muse_inference",
 }
 
 
@@ -121,6 +123,7 @@ _TEMPERATURE_ENV_NAMES: dict[str, str] = {
         "inception",
         "sarashina",
         "vllm",
+        "muse_inference",
     )
 }
 
@@ -137,6 +140,7 @@ def temperature_env_name(provider: str) -> str | None:
 # - claude: Anthropic `image` base64 blocks from `image_url` data URLs
 # - gemini/vertexai: `attachments` → Gemini image Parts
 # - deepseek: DeepSeek Chat Completions `image_url` parts (vision model only)
+# - muse_inference: `image_url` parts, only when images are enabled in settings
 #
 # Responses-only providers (bedrock, alibaba, ollama, lmstudio, sakana, …)
 # remain gated by UAGENT_RESPONSES + RESPONSES_PROVIDERS at the call site.
@@ -150,6 +154,7 @@ _CHAT_VISION_FORMATS: dict[str, str] = {
     "vertexai": "attachments",
     "deepseek": "image_url",
     "llama_cpp": "image_url",
+    "muse_inference": "image_url",
 }
 
 
@@ -184,7 +189,7 @@ def supports_structured_output_wire(provider: str, transport: str) -> bool:
 
 # Providers backed by a locally configured endpoint rather than a cloud API key.
 LOCAL_ENDPOINT_PROVIDERS: frozenset[str] = frozenset(
-    {"ollama", "llama_cpp", "lmstudio", "foundry_local", "vllm"}
+    {"ollama", "llama_cpp", "lmstudio", "foundry_local", "vllm", "muse_inference"}
 )
 
 CLOUD_CREDENTIAL_PROVIDERS: frozenset[str] = frozenset({"bedrock", "vertexai"})

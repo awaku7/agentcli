@@ -6702,3 +6702,19 @@ msgstr "Mandhari: angavu"
 #: src/uagent/scheckgui_impl
 msgid "Theme: dark"
 msgstr "Mandhari: meusi"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference server base URL (optional, default: http://127.0.0.1:8000/v1)"
+msgstr "muse-inference URL ya msingi ya seva (ya hiari, chaguomsingi: http://127.0.0.1:8000/v1)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference model name (optional, default: glimmer_1_5)"
+msgstr "jina la kielelezo la muse-inference (hiari, chaguomsingi: glimmer_1_5)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference request timeout in seconds (default: 300)"
+msgstr "muse-inference ombi la muda kuisha kwa sekunde (chaguo-msingi: 300)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference temperature (optional)"
+msgstr "muse-inference halijoto (si lazima)"

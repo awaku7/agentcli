@@ -131,6 +131,8 @@ _PROVIDER_CANDIDATES: dict[str, tuple[str, ...]] = {
     "mimo": ("xiaomi", "mimo"),
     "lmstudio": ("lmstudio", "ollama"),
     "foundry_local": ("foundry-local",),
+    # The local engine serves the open weights described by Meta's catalog.
+    "muse_inference": ("meta",),
     "minimax": ("minimax",),
     "hf": ("huggingface", "hf"),
     "sakana": ("sakana",),
@@ -412,6 +414,10 @@ def get_capability(
             mid = current_model(prov)
     if not mid:
         return None
+    if prov == "muse_inference":
+        from .providers.llm_muse_inference import CATALOG_MODEL_IDS
+
+        mid = CATALOG_MODEL_IDS.get(mid, mid)
     # Router slugs such as ``perplexity/kimi-k3`` do not identify the
     # underlying model vendor; never borrow a similarly named catalog row.
     return _get_capability_cached(mid, prov, scoped_only or prov == "perplexity")
@@ -424,6 +430,7 @@ def clear_capability_cache() -> None:
     _get_ollama_show_context.cache_clear()
     _get_lmstudio_v1_context.cache_clear()
     _get_vllm_model_limits.cache_clear()
+    _get_muse_inference_context.cache_clear()
 
 
 def supports_feature(
@@ -747,6 +754,10 @@ def get_context_window_details(
                 return max_model_len, "/v1/models:max_model_len"
             if max_input_tokens is not None:
                 return max_input_tokens, "/v1/models:max_input_tokens"
+    if normalize_provider(provider) == "muse_inference":
+        muse_ctx = _get_muse_inference_context(model_id)
+        if muse_ctx is not None:
+            return muse_ctx, "/v1/models:context_length"
     cap = get_capability(model_id, provider)
     if cap is None:
         return None, "unavailable"
@@ -915,6 +926,32 @@ def _get_vllm_model_limits(
                 limits.append(value if value > 0 else None)
             if any(value is not None for value in limits):
                 return limits[0], limits[1], limits[2]
+    except Exception:
+        pass
+    return None
+
+
+@lru_cache(maxsize=32)
+def _get_muse_inference_context(model_id: str | None) -> int | None:
+    """Read the served context length from muse-inference's model listing."""
+    from .providers.llm_muse_inference import muse_inference_base_url
+
+    model = (model_id or "").strip()
+    if not model:
+        return None
+    try:
+        headers = {}
+        api_key = (env_get("UAGENT_MUSE_INFERENCE_API_KEY") or "").strip()
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+        url = muse_inference_base_url().rstrip("/") + "/models"
+        timeout = float(env_get("UAGENT_MUSE_INFERENCE_PROPS_TIMEOUT_SEC", "5") or "5")
+        with urlopen(Request(url, headers=headers), timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        for item in payload.get("data", []):
+            if isinstance(item, dict) and item.get("id") == model:
+                context = int(item.get("context_length") or 0)
+                return context if context > 0 else None
     except Exception:
         pass
     return None

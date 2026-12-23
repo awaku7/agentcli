@@ -6639,3 +6639,19 @@ msgstr "Giao diện: sáng"
 #: src/uagent/scheckgui_impl
 msgid "Theme: dark"
 msgstr "Giao diện: tối"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference server base URL (optional, default: http://127.0.0.1:8000/v1)"
+msgstr "muse-inference URL cơ sở máy chủ (tùy chọn, mặc định: http://127.0.0.1:8000/v1)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference model name (optional, default: glimmer_1_5)"
+msgstr "Tên mô hình muse-inference (tùy chọn, mặc định: glimmer_1_5)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference request timeout in seconds (default: 300)"
+msgstr "muse-inference hết thời gian chờ yêu cầu tính bằng giây (mặc định: 300)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference temperature (optional)"
+msgstr "muse-inference nhiệt độ (tùy chọn)"

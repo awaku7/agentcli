@@ -264,7 +264,7 @@ ______________________________________________________________________
 ### 1. Provider selection
 
 - `UAGENT_PROVIDER` (required): LLM provider name.
-  Supported values: `azure`, `openai`, `pfn`, `bedrock`, `openrouter`, `perplexity`, `ollama`, `llama_cpp`, `vllm`, `gemini`, `vertexai`, `claude`, `grok`, `nvidia`, `deepseek`, `zai`, `alibaba`, `moonshot`, `mimo`, `lmstudio`, `minimax`, `hf`, `novita`, `sakana`, `sakura`, `together`, `inception`, `vercel`.
+  Supported values: `azure`, `openai`, `pfn`, `bedrock`, `openrouter`, `perplexity`, `ollama`, `llama_cpp`, `vllm`, `muse_inference`, `gemini`, `vertexai`, `claude`, `grok`, `nvidia`, `deepseek`, `zai`, `alibaba`, `moonshot`, `mimo`, `lmstudio`, `minimax`, `hf`, `novita`, `sakana`, `sakura`, `together`, `inception`, `vercel`.
 - `UAGENT_USE_TOOL`: Set to `0`, `false`, `no`, or `off` to disable tool sending to LLM.
 
 #### Azure OpenAI
@@ -374,6 +374,27 @@ Required if `UAGENT_PROVIDER=vllm`:
 - `UAGENT_VLLM_TEMPERATURE` (optional; otherwise the shared `UAGENT_TEMPERATURE` is used)
 
 UAG uses the vLLM OpenAI-compatible Responses API only when llmcapa confirms support for the configured model; otherwise it uses Chat Completions. Set `UAGENT_RESPONSES=0` to force Chat Completions. A `previous_response_id` continuation is tried on the first real follow-up: if the server rejects it, UAG retries with full conversation history and remembers the negative result until the UAG process restarts. vLLM's Responses store can be enabled with `VLLM_ENABLE_RESPONSES_API_STORE=1`; stored responses remain in memory. Vision remains unavailable through this provider adapter; structured-output routing is gated by llmcapa model metadata. Tool calls require a compatible model and a vLLM tool-call parser; start the server with `--enable-auto-tool-choice` and a model-appropriate `--tool-call-parser` when using tools. See [vLLM provider setup](VLLM.md) for a server example and security notes.
+
+#### muse-inference (Meta Muse Glimmer)
+
+[muse-inference](https://github.com/meta-models/muse-inference) runs Meta's Muse Glimmer models on your own machine (Apple silicon, or Linux with an NVIDIA or AMD GPU). Start the server first; UAG does not start it or download models:
+
+```sh
+muse-inference pull glimmer_1_5
+muse-inference serve
+```
+
+`UAGENT_PROVIDER=muse_inference` is the only required setting (`muse-inference` is also accepted):
+
+- `UAGENT_MUSE_INFERENCE_BASE_URL` (optional, default: `http://127.0.0.1:8000/v1`). `MUSE_INFERENCE_BASE_URL`, which `muse-inference serve <script>` sets, is used when this is unset.
+- `UAGENT_MUSE_INFERENCE_DEPNAME` (optional, default: `glimmer_1_5`): must match the ID from `/v1/models`. Use `muse-glimmer-30B` for Glimmer 1.0.
+- `UAGENT_MUSE_INFERENCE_MAX_IMAGES` (optional, default: `0`): images allowed per request. The default Mac and CUDA checkpoints are text-only. With a `text-vision` checkpoint on Mac or CUDA, set up to `8`; with a `.ptn` model (ROCm), set `1`. Older images over the limit are replaced with a short note.
+- `UAGENT_MUSE_INFERENCE_TEMPERATURE` (optional; otherwise `UAGENT_TEMPERATURE`, then the server default)
+- `UAGENT_MUSE_INFERENCE_TIMEOUT_SEC` (optional, default: `300`)
+- `UAGENT_MUSE_INFERENCE_PROPS_TIMEOUT_SEC` (optional, default: `5`): timeout for reading the context length from `/v1/models`.
+- `UAGENT_MUSE_INFERENCE_API_KEY` (optional): only for a proxy that checks a key. The server itself has no authentication.
+
+UAG uses Chat Completions; the server has no Responses API and no JSON output mode. Muse cannot turn reasoning off, so `UAGENT_REASONING=off` and `minimal` are sent as `low`. `max` is sent as `xhigh`, and Glimmer 1.0 is limited to `high`.
 
 #### Google Gemini
 

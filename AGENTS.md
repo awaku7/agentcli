@@ -75,6 +75,7 @@ Gemini, DeepSeek, Ollama, OpenRouter, etc.).
 | `claude` | Claude |
 | `ollama` | Ollama |
 | `vllm` | vLLM OpenAI-compatible server |
+| `muse_inference` | muse-inference local server (Meta Muse Glimmer) |
 | `nvidia` | NVIDIA |
 | `deepseek` | DeepSeek |
 | `zai` | Z.AI (Zhipu AI) |

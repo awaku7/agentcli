@@ -6756,3 +6756,19 @@ msgstr "ธีม: สว่าง"
 #: src/uagent/scheckgui_impl
 msgid "Theme: dark"
 msgstr "ธีม: มืด"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference server base URL (optional, default: http://127.0.0.1:8000/v1)"
+msgstr "muse-inference URL ฐานเซิร์ฟเวอร์ (ไม่บังคับ ค่าเริ่มต้น: http://127.0.0.1:8000/v1)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference model name (optional, default: glimmer_1_5)"
+msgstr "ชื่อรุ่น muse-inference (ไม่บังคับ ค่าเริ่มต้น: glimmer_1_5)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference request timeout in seconds (default: 300)"
+msgstr "muse-inference คำขอหมดเวลาเป็นวินาที (ค่าเริ่มต้น: 300)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference temperature (optional)"
+msgstr "muse-inference อุณหภูมิ (ไม่จำเป็น)"

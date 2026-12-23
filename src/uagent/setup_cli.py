@@ -99,6 +99,7 @@ PROVIDERS: list[tuple[str, str]] = [
     ("inception", "Inception Labs / Mercury"),
     ("vercel", "Vercel AI Gateway"),
     ("vllm", "vLLM (OpenAI-compatible)"),
+    ("muse_inference", "muse-inference (Meta Muse Glimmer, local)"),
 ]
 
 # NOTE: When adding/removing a provider here, also update
@@ -331,6 +332,30 @@ PROVIDER_FIELDS: dict[str, list[tuple[str, bool, str]]] = {
             _("vLLM request timeout in seconds (default: 120)"),
         ),
         ("UAGENT_VLLM_TEMPERATURE", False, _("vLLM temperature (optional)")),
+    ],
+    "muse_inference": [
+        (
+            "UAGENT_MUSE_INFERENCE_BASE_URL",
+            False,
+            _(
+                "muse-inference server base URL (optional, default: http://127.0.0.1:8000/v1)"
+            ),
+        ),
+        (
+            "UAGENT_MUSE_INFERENCE_DEPNAME",
+            False,
+            _("muse-inference model name (optional, default: glimmer_1_5)"),
+        ),
+        (
+            "UAGENT_MUSE_INFERENCE_TIMEOUT_SEC",
+            False,
+            _("muse-inference request timeout in seconds (default: 300)"),
+        ),
+        (
+            "UAGENT_MUSE_INFERENCE_TEMPERATURE",
+            False,
+            _("muse-inference temperature (optional)"),
+        ),
     ],
     "deepseek": [
         ("UAGENT_DEEPSEEK_API_KEY", True, _("DeepSeek API key")),

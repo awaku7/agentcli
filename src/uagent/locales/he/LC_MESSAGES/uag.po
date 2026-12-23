@@ -6697,3 +6697,19 @@ msgstr "ערכת נושא: בהירה"
 #: src/uagent/scheckgui_impl
 msgid "Theme: dark"
 msgstr "ערכת נושא: כהה"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference server base URL (optional, default: http://127.0.0.1:8000/v1)"
+msgstr "muse-inference כתובת אתר בסיס של שרת (אופציונלי, ברירת מחדל: http://127.0.0.1:8000/v1)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference model name (optional, default: glimmer_1_5)"
+msgstr "שם דגם muse-inference (אופציונלי, ברירת מחדל: glimmer_1_5)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference request timeout in seconds (default: 300)"
+msgstr "muse-inference פסק זמן של בקשה בשניות (ברירת מחדל: 300)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference temperature (optional)"
+msgstr "טמפרטורה muse-inference (אופציונלי)"

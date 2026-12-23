@@ -6833,3 +6833,19 @@ msgstr "Teema: vaalea"
 #: src/uagent/scheckgui_impl
 msgid "Theme: dark"
 msgstr "Teema: tumma"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference server base URL (optional, default: http://127.0.0.1:8000/v1)"
+msgstr "muse-inference palvelimen perus-URL (valinnainen, oletus: http://127.0.0.1:8000/v1)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference model name (optional, default: glimmer_1_5)"
+msgstr "muse-inference-mallin nimi (valinnainen, oletus: glimmer_1_5)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference request timeout in seconds (default: 300)"
+msgstr "muse-inference pyynnön aikakatkaisu sekunneissa (oletus: 300)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference temperature (optional)"
+msgstr "muse-inference lämpötila (valinnainen)"

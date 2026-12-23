@@ -326,7 +326,7 @@ def validate_startup_env() -> tuple[str, list[MissingEnv], list[str]]:
                 default="Foundry Local OpenAI-compatible loopback base URL (for example http://localhost:<port>/v1).",
             ),
         )
-    elif provider in {"ollama", "lmstudio", "vllm"}:
+    elif provider in {"ollama", "lmstudio", "vllm", "muse_inference"}:
         # Local OpenAI-compatible endpoints do not require an API key. The
         # provider client supplies a dummy value when one is not configured.
         pass

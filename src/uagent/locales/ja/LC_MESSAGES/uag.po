@@ -4711,6 +4711,22 @@ msgstr "ローカル エンドポイント (API キーは不要)"
 msgid "unknown"
 msgstr "不明"
 
+#: src/uagent/setup_cli.py
+msgid "muse-inference server base URL (optional, default: http://127.0.0.1:8000/v1)"
+msgstr "muse-inference サーバーのベース URL (オプション、デフォルト: http://127.0.0.1:8000/v1)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference model name (optional, default: glimmer_1_5)"
+msgstr "muse-inference モデル名 (オプション、デフォルト: glimmer_1_5)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference request timeout in seconds (default: 300)"
+msgstr "muse-inference リクエストのタイムアウト (秒単位) (デフォルト: 300)"
+
+#: src/uagent/setup_cli.py
+msgid "muse-inference temperature (optional)"
+msgstr "muse-inference 温度 (オプション)"
+
 #~ msgid "getch() fallback to input()"
 #~ msgstr "getch() は input() にフォールバックします"
 
