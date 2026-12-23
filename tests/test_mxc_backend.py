@@ -4,7 +4,9 @@ import io
 import json
 import os
 import platform
+import shutil
 import stat
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -2474,3 +2476,71 @@ def test_mxc_helper_required_files_are_all_in_package_data():
         "prepare_mxc_runtime requires these MXC helper files but the "
         "pyproject.toml package-data does not ship them: " + ", ".join(missing)
     )
+
+
+def test_adapter_keeps_the_desktop_blocked_while_user32_can_load():
+    adapter = (
+        Path(mxc_backend.__file__).parent / "mxc_node_helper" / "mxc_adapter.mjs"
+    ).read_text(encoding="utf-8")
+    assert (
+        '{ disable: false, clipboard: "none", allowInputInjection: false }' in adapter
+    )
+    # The Windows probe checks the same policy the worker runs with.
+    assert adapter.count("ui: UI_POLICY,") == 2
+
+
+@pytest.mark.skipif(
+    shutil.which("node") is None
+    or (sys.platform == "darwin" and platform.machine() != "arm64"),
+    reason="needs Node.js on a platform the adapter supports",
+)
+def test_failed_worker_start_names_the_reason(tmp_path):
+    """Run the adapter against a stand-in SDK whose worker dies at once."""
+    source = Path(mxc_backend.__file__).parent / "mxc_node_helper" / "mxc_adapter.mjs"
+    shutil.copy2(source, tmp_path / "mxc_adapter.mjs")
+    sdk = tmp_path / "node_modules" / "@microsoft" / "mxc-sdk"
+    sdk.mkdir(parents=True)
+    (sdk / "package.json").write_text(
+        json.dumps({"type": "module", "exports": {"./v1": "./v1.js"}}),
+        encoding="utf-8",
+    )
+    (sdk / "v1.js").write_text(
+        """
+import { EOL } from "node:os";
+import { PassThrough } from "node:stream";
+export async function spawn() {
+  const [standardInput, standardOutput, standardError] =
+    [new PassThrough(), new PassThrough(), new PassThrough()];
+  const done = new Promise((resolve) => setTimeout(() => {
+    standardError.end("File C:/secret/path.py" + EOL + "ImportError: no _ssl" + EOL);
+    standardOutput.end();
+    resolve({ exitCode: 1, timedOut: false });
+  }, 50));
+  return { standardInput, standardOutput, standardError,
+    wait: () => done, kill() {}, dispose() {} };
+}
+""",
+        encoding="utf-8",
+    )
+    folder = str(tmp_path)
+    config = {
+        "workspace": folder,
+        "pythonExe": folder,
+        "pythonRoot": folder,
+        "pythonEnvRoot": folder,
+        "workerScript": folder,
+        "helperRoot": folder,
+        "sessionEnv": {},
+    }
+    done = subprocess.run(
+        [shutil.which("node"), str(tmp_path / "mxc_adapter.mjs"), "worker"],
+        input=json.dumps(config) + "\n",
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    reply = json.loads(done.stdout.splitlines()[-1])
+    assert reply["ok"] is False or not reply.get("ready")
+    assert "(exit code 1): ImportError: no _ssl" in reply["error"]
+    assert "secret" not in reply["error"]
