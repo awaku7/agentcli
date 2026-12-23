@@ -147,7 +147,7 @@ def _absolute_confirmation_required(tool_name: str, args: dict[str, Any]) -> boo
     )
 
 
-def _confirmation_scope_key() -> tuple[str, ...] | None:
+def _confirmation_scope_key(tool_name: str) -> tuple[str, ...] | None:
     from ..runtime.identity_context import get_current_turn_context
 
     turn = get_current_turn_context()
@@ -155,12 +155,12 @@ def _confirmation_scope_key() -> tuple[str, ...] | None:
         boundary = turn.room_id if turn.entry_point == "web" else turn.session_id
         if not boundary:
             return None
-        return (
-            turn.entry_point,
-            turn.principal_id,
-            turn.project_id,
-            boundary,
-        )
+        project = turn.project_id
+        if tool_name == "change_workdir" and turn.entry_point in {"cli", "gui"}:
+            # The project of a local turn follows the working directory, so this
+            # tool would revoke its own grant each time it is used.
+            project = ""
+        return (turn.entry_point, turn.principal_id, project, boundary)
 
     from ..runtime.execution_broker import current_scope
 
@@ -584,7 +584,7 @@ def default_confirmation_callback(
     tool_name: str, args: dict[str, Any], policy: ToolPolicy
 ) -> bool:
     """Ask the human for confirmation, with an environment override for automation."""
-    scope_key = _confirmation_scope_key()
+    scope_key = _confirmation_scope_key(tool_name)
     try:
         absconfirm = _absolute_confirmation_required(tool_name, args)
     except Exception:

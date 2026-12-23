@@ -433,6 +433,39 @@ def test_all_confirmation_grants_are_bound_to_room_and_tool(monkeypatch):
         reset_confirmation_grants()
 
 
+def test_all_grant_for_change_workdir_survives_the_move(monkeypatch, tmp_path):
+    from uagent.runtime.turn_context_runtime import resolved_turn_context
+    from uagent.tools import human_ask_tool
+
+    monkeypatch.delenv("UAGENT_CONFIRM_TOOLS", raising=False)
+    asks = []
+
+    def _reply(args):
+        asks.append(args)
+        return '{"user_reply": "all", "cancelled": false}'
+
+    def _ask(tool_name, directory, session_id="session"):
+        with resolved_turn_context(
+            entry_point="cli",
+            project_path=str(tmp_path / directory),
+            session_id=session_id,
+        ):
+            assert default_confirmation_callback(tool_name, {}, policy_for(tool_name))
+        return len(asks)
+
+    monkeypatch.setattr(human_ask_tool, "run_tool", _reply)
+    reset_confirmation_grants()
+    try:
+        assert _ask("change_workdir", "a") == 1
+        assert _ask("change_workdir", "b") == 1
+        # Another session, and other tools in another project, still ask.
+        assert _ask("change_workdir", "b", "other session") == 2
+        assert _ask("delete_file", "a") == 3
+        assert _ask("delete_file", "b") == 4
+    finally:
+        reset_confirmation_grants()
+
+
 def test_absconfirm_ignores_cached_all_grant(monkeypatch):
     from uagent import tools
     from uagent.tools import tool_policy
