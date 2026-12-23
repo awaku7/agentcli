@@ -9,20 +9,13 @@ ______________________________________________________________________
 ## Sisällysluettelo
 
 0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-
-1. [Basic Tool Structure](#1-basic-tool-structure)
-
-1. [Python-työkalun luominen](#2-creating-a-python-tool)
-
+1. [Perustyökalurakenne](#1-perustyökalurakenne)
+1. [Python-työkalun luominen](#2-python-työkalun-luominen)
 1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
-
 1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-
-1. [Kansainvälistyminen (i18n)](#5-internationalization-i18n)
-
-1. [Testaus ja virheenkorjaus](#6-testing-and-debugging)
-
-1. [Viiteesimerkit](#7-reference-examples)
+1. [Internationalization (i18n)](#5-internationalization-i18n)
+1. [Testing and Debugging](#6-testing-and-debugging)
+1. [Reference Examples](#7-reference-examples)
 
 ______________________________________________________________________
 
@@ -246,7 +239,7 @@ pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 ```toml
 [build-system]
 requires = ["maturin>=1.0"]
-build-backend = "maturin"]
+build-backend = "maturin"
 
 [project]
 name = "my_rust_tools"

@@ -9,20 +9,13 @@ ______________________________________________________________________
 ## Table des matières
 
 0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-
-1. [Structure de l'outil de base](#1-basic-tool-structure)
-
-1. [Création d'un outil Python](#2-creating-a-python-tool)
-
-1. [Création d'un outil Rust + Python](#3-creating-a-rust--python-tool)
-
-1. [Référence TOOL_SPEC](#4-tool_spec-reference)
-
-1. [Internationalisation (i18n)](#5-internationalization-i18n)
-
-1. [Test et débogage](#6-test-et-d%C3%A9bogage)
-
-1. [Exemples de référence](#7-reference-examples)
+1. [Structure de base de l'outil](#1-structure-de-base-de-loutil)
+1. [Création d'un outil Python](#2-création-dun-outil-python)
+1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
+1. [TOOL_SPEC Reference](#4-tool_spec-reference)
+1. [Internationalization (i18n)](#5-internationalization-i18n)
+1. [Testing and Debugging](#6-testing-and-debugging)
+1. [Reference Examples](#7-reference-examples)
 
 ______________________________________________________________________
 
@@ -248,7 +241,7 @@ pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 ```toml
 [build-system]
 requires = ["maturin>=1.0"]
-build-backend = "maturin"]
+build-backend = "maturin"
 
 [project]
 name = "my_rust_tools"

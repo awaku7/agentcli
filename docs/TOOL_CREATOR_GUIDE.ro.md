@@ -9,20 +9,13 @@ ______________________________________________________________________
 ## Cuprins
 
 0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-
-1. [Structură de bază a instrumentului](#1-structur%C4%83-de-baz%C4%83-instrument)
-
-1. [Crearea unui instrument Python](#2-crearea-un-instrument-python)
-
-1. [Crearea unui instrument Rust + Python](#3-crearea-o-rugin%C4%83--python-tool)
-
+1. [Structura de bază a instrumentului](#1-structura-de-bază-a-instrumentului)
+1. [Crearea unui instrument Python](#2-crearea-unui-instrument-python)
+1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
 1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-
-1. [Internaționalizare (i18n)](#5-interna%C8%9Bionalizare-i18n)
-
-1. [Testare și depanare](#6-testare-%C8%99i-depanare)
-
-1. [Exemple de referință](#7-exemple-de-referin%C8%9B%C4%83)
+1. [Internationalization (i18n)](#5-internationalization-i18n)
+1. [Testing and Debugging](#6-testing-and-debugging)
+1. [Reference Examples](#7-reference-examples)
 
 ______________________________________________________________________
 
@@ -248,7 +241,7 @@ pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 ```toml
 [build-system]
 requires = ["maturin>=1.0"]
-build-backend = "maturin"]
+build-backend = "maturin"
 
 [project]
 name = "my_rust_tools"

@@ -9,20 +9,13 @@ ______________________________________________________________________
 ## תוכן העניינים
 
 0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-
-1. [מבנה הכלי הבסיסי](#1-%D7%91%D7%A1%D7%99%D7%A1-%D7%9B%D7%9C%D7%99-%D7%9E%D7%91%D7%A0%D7%94)
-
-1. [יצירת כלי Python](#2-creating-a-python-tool)
-
+1. [מבנה הכלי הבסיסי](#1-מבנה-הכלי-הבסיסי)
+1. [יצירת כלי Python](#2-יצירת-כלי-python)
 1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
-
 1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-
 1. [Internationalization (i18n)](#5-internationalization-i18n)
-
-1. [בדיקה וניפוי באגים](#6-testing-and-debugging)
-
-1. [דוגמאות עזר](#7-reference-examples)
+1. [Testing and Debugging](#6-testing-and-debugging)
+1. [Reference Examples](#7-reference-examples)
 
 ______________________________________________________________________
 
@@ -248,7 +241,7 @@ pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 ```toml
 [build-system]
 requires = ["maturin>=1.0"]
-build-backend = "maturin"]
+build-backend = "maturin"
 
 [project]
 name = "my_rust_tools"

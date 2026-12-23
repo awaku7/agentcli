@@ -9,20 +9,13 @@ ______________________________________________________________________
 ## Πίνακας περιεχομένων
 
 0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-
-1. [Βασική δομή εργαλείου](#1-%CE%B2%CE%B1%CF%83%CE%B9%CE%BA%CF%8C-%CE%B5%CF%81%CE%B3%CE%B1%CE%BB%CE%B5%CE%AF%CE%BF-%CE%B4%CE%BF%CE%BC%CE%AE)
-
-1. [Δημιουργία εργαλείου Python](#2-creating-a-python-tool)
-
-1. [Δημιουργία εργαλείου Rust + Python](#3-creating-a-rust--python-tool)
-
+1. [Βασική δομή εργαλείου](#1-βασική-δομή-εργαλείου)
+1. [Δημιουργία ενός εργαλείου Python](#2-δημιουργία-ενός-εργαλείου-python)
+1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
 1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-
-1. [Διεθνοποίηση (i18n)](#5-internationalization-i18n)
-
+1. [Internationalization (i18n)](#5-internationalization-i18n)
 1. [Testing and Debugging](#6-testing-and-debugging)
-
-1. [Παραδείγματα αναφοράς](#7-%CF%80%CE%B1%CF%81%CE%B1%CE%B4%CE%B5%CE%AF%CE%B3%CE%BC%CE%B1%CF%84%CE%B1-%CE%B1%CE%BD%CE%B1%CF%86%CE%BF%CF%81%CE%AD%CF%82)
+1. [Reference Examples](#7-reference-examples)
 
 ______________________________________________________________________
 
@@ -248,7 +241,7 @@ pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 ```toml
 [build-system]
 requires = ["maturin>=1.0"]
-build-backend = "maturin"]
+build-backend = "maturin"
 
 [project]
 name = "my_rust_tools"

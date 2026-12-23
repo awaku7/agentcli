@@ -9,14 +9,13 @@ ______________________________________________________________________
 ## বিষয়বস্তুর সারণী
 
 0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-
-১. [বেসিক টুল স্ট্রাকচার](#1-%E0%A6%AC%E0%A7%87%E0%A6%B8%E0%A6%BF%E0%A6%95-%E0%A6%9F%E0%A7%81%E0%A6%B2-%E0%A6%B8%E0%A7%8D%E0%A6%9F%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%95%E0%A6%9A%E0%A6%BE%E0%A6%B0)
-2\. [একটি পাইথন টুল তৈরি করা](#2-creating-a-python-tool)
-3\. [একটি মরিচা + পাইথন টুল তৈরি করা](#3-creating-a-rust--python-tool)
-4\. [TOOL_SPEC রেফারেন্স](#4-tool_spec-%E0%A6%B0%E0%A7%87%E0%A6%AB%E0%A6%BE%E0%A6%B0%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%B8)
-5\. [আন্তর্জাতিককরণ (i18n)](#5-%E0%A6%86%E0%A6%A8%E0%A7%8D%E0%A6%A4%E0%A6%B0%E0%A7%8D%E0%A6%9C%E0%A6%BE%E0%A6%A4%E0%A6%BF%E0%A6%95%E0%A6%95%E0%A6%B0%E0%A6%A3-i18n)
-6\. [টেস্টিং এবং ডিবাগিং](#6-%E0%A6%9F%E0%A7%87%E0%A6%B8%E0%A7%8D%E0%A6%9F%E0%A6%BF%E0%A6%82-%E0%A6%8F%E0%A6%A8%E0%A7%8D%E0%A6%A1-%E0%A6%A1%E0%A6%BF%E0%A6%AC%E0%A6%BE%E0%A6%97%E0%A6%BF%E0%A6%82)
-7\. [রেফারেন্স উদাহরণ](#7-%E0%A6%89%E0%A6%A6%E0%A6%BE%E0%A6%B9%E0%A6%B0%E0%A6%A3-%E0%A6%89%E0%A6%A6%E0%A6%BE%E0%A6%B9%E0%A6%B0%E0%A6%A3)
+1. [বেসিক টুল স্ট্রাকচার](#1-বেসিক-টুল-স্ট্রাকচার)
+1. [একটি পাইথন টুল তৈরি করা হচ্ছে](#2-একটি-পাইথন-টুল-তৈরি-করা-হচ্ছে)
+1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
+1. [TOOL_SPEC Reference](#4-tool_spec-reference)
+1. [Internationalization (i18n)](#5-internationalization-i18n)
+1. [Testing and Debugging](#6-testing-and-debugging)
+1. [Reference Examples](#7-reference-examples)
 
 ______________________________________________________________________
 
@@ -242,7 +241,7 @@ pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 ```toml
 [build-system]
 requires = ["maturin>=1.0"]
-build-backend = "maturin"]
+build-backend = "maturin"
 
 [project]
 name = "my_rust_tools"

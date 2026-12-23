@@ -9,20 +9,13 @@ ______________________________________________________________________
 ## Daftar Isi
 
 0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-
 1. [Struktur Alat Dasar](#1-struktur-alat-dasar)
-
 1. [Membuat Alat Python](#2-membuat-alat-python)
-
-1. [Membuat Alat Rust + Python](#3-membuat-a-rust--python-tool)
-
-1. [Referensi TOOL_SPEC](#4-referensi-tool_spec)
-
-1. [Internasionalisasi (i18n)](#5-internasionalisasi-i18n)
-
-1. [Pengujian dan Debug](#6-pengujian-dan-debugging)
-
-1. [Contoh Referensi](#7-contoh-referensi)
+1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
+1. [TOOL_SPEC Reference](#4-tool_spec-reference)
+1. [Internationalization (i18n)](#5-internationalization-i18n)
+1. [Testing and Debugging](#6-testing-and-debugging)
+1. [Reference Examples](#7-reference-examples)
 
 ______________________________________________________________________
 
@@ -248,7 +241,7 @@ pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 ```toml
 [build-system]
 requires = ["maturin>=1.0"]
-build-backend = "maturin"]
+build-backend = "maturin"
 
 [project]
 name = "my_rust_tools"

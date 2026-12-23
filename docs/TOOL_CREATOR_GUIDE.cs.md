@@ -9,20 +9,13 @@ ______________________________________________________________________
 ## Obsah
 
 0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-
-1. [Základní struktura nástroje](#1-z%C3%A1kladn%C3%AD-struktura-n%C3%A1stroje)
-
-1. [Vytvoření nástroje Python](#2-creating-a-python-tool)
-
-1. [Vytvoření nástroje Rust + Python](#3-creating-a-rust--python-tool)
-
+1. [Základní struktura nástroje](#1-základní-struktura-nástroje)
+1. [Vytvoření nástroje Python](#2-vytvoření-nástroje-python)
+1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
 1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-
-1. [Internacionalizace (i18n)](#5-internacionalizace-i18n)
-
-1. [Testování a ladění](#6-testov%C3%A1n%C3%AD-a-lad%C4%9Bn%C3%AD)
-
-1. [Referenční příklady](#7-reference-examples)
+1. [Internationalization (i18n)](#5-internationalization-i18n)
+1. [Testing and Debugging](#6-testing-and-debugging)
+1. [Reference Examples](#7-reference-examples)
 
 ______________________________________________________________________
 
@@ -248,7 +241,7 @@ pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 ```toml
 [build-system]
 requires = ["maturin>=1.0"]
-build-backend = "maturin"]
+build-backend = "maturin"
 
 [project]
 name = "my_rust_tools"

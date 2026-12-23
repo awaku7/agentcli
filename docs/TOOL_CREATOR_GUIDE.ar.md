@@ -9,20 +9,13 @@ ______________________________________________________________________
 ## جدول المحتويات
 
 0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-
-1. [بنية الأداة الأساسية](#1-basic-tool-structure)
-
-1. [إنشاء أداة بايثون](#2-%D8%A3%D8%AF%D8%A7%D8%A9-%D8%A5%D9%86%D8%B4%D8%A7%D8%A1-%D8%A8%D8%A7%D9%8A%D8%AB%D9%88%D9%86)
-
-1. [إنشاء أداة Rust + Python](#3-creating-a-rust--python-tool)
-
-1. [TOOL_SPEC مرجع](#4-tool_spec-reference)
-
-1. [التدويل (i18n)](#5-%D8%A7%D9%84%D8%AA%D8%AF%D9%88%D9%8A%D9%84-i18n)
-
-1. [الاختبار والتصحيح](#6-%D8%A7%D9%84%D8%A7%D8%AE%D8%AA%D8%A8%D8%A7%D8%B1-%D9%88%D8%A7%D9%84%D8%AA%D8%B5%D8%AD%D9%8A%D8%AD)
-
-1. [أمثلة مرجعية](#7-reference-examples)
+1. [البنية الأساسية للأداة](#1-البنية-الأساسية-للأداة)
+1. [إنشاء أداة Python](#2-إنشاء-أداة-python)
+1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
+1. [TOOL_SPEC Reference](#4-tool_spec-reference)
+1. [Internationalization (i18n)](#5-internationalization-i18n)
+1. [Testing and Debugging](#6-testing-and-debugging)
+1. [Reference Examples](#7-reference-examples)
 
 ______________________________________________________________________
 
@@ -248,7 +241,7 @@ pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 ```toml
 [build-system]
 requires = ["maturin>=1.0"]
-build-backend = "maturin"]
+build-backend = "maturin"
 
 [project]
 name = "my_rust_tools"

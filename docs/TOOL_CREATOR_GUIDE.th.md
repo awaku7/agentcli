@@ -9,20 +9,13 @@ ______________________________________________________________________
 ## สารบัญ
 
 0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-
-1. [โครงสร้างเครื่องมือพื้นฐาน](#1-%E0%B9%82%E0%B8%84%E0%B8%A3%E0%B8%87%E0%B8%AA%E0%B8%A3%E0%B9%89%E0%B8%B2%E0%B8%87%E0%B9%80%E0%B8%84%E0%B8%A3%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%87%E0%B8%A1%E0%B8%B7%E0%B8%AD%E0%B8%9E%E0%B8%B7%E0%B9%89%E0%B8%99%E0%B8%90%E0%B8%B2%E0%B8%99)
-
-1. [การสร้างเครื่องมือ Python](#2-creating-a-python-tool)
-
-1. [การสร้างเครื่องมือ Rust + Python](#3-creating-a-rust--python-tool)
-
-1. [การอ้างอิง TOOL_SPEC](#4-tool_spec-reference)
-
-1. [การทำให้เป็นสากล (i18n)](#5-%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%97%E0%B8%B3%E0%B9%83%E0%B8%AB%E0%B9%89%E0%B9%80%E0%B8%9B%E0%B9%87%E0%B8%99%E0%B8%AA%E0%B8%B2%E0%B8%81%E0%B8%A5-i18n)
-
-1. [การทดสอบและการดีบัก](#6-%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%97%E0%B8%94%E0%B8%AA%E0%B8%AD%E0%B8%9A%E0%B9%81%E0%B8%A5%E0%B8%B0%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%94%E0%B8%B5%E0%B8%9A%E0%B8%B1%E0%B8%81)
-
-1. [ตัวอย่างอ้างอิง](#7-reference-examples)
+1. [โครงสร้างเครื่องมือพื้นฐาน](#1-โครงสร้างเครื่องมือพื้นฐาน)
+1. [การสร้างเครื่องมือ Python](#2-การสร้างเครื่องมือ-python)
+1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
+1. [TOOL_SPEC Reference](#4-tool_spec-reference)
+1. [Internationalization (i18n)](#5-internationalization-i18n)
+1. [Testing and Debugging](#6-testing-and-debugging)
+1. [Reference Examples](#7-reference-examples)
 
 ______________________________________________________________________
 
@@ -248,7 +241,7 @@ pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 ```toml
 [build-system]
 requires = ["maturin>=1.0"]
-build-backend = "maturin"]
+build-backend = "maturin"
 
 [project]
 name = "my_rust_tools"

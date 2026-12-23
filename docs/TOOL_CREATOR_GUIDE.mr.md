@@ -8,20 +8,13 @@ ______________________________________________________________________
 ## सामग्री सारणी
 
 0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-
-1. [बेसिक टूल स्ट्रक्चर](#1-%E0%A4%AC%E0%A5%87%E0%A4%B8%E0%A4%BF%E0%A4%95-%E0%A4%9F%E0%A5%82%E0%A4%B2-%E0%A4%B8%E0%A5%8D%E0%A4%9F%E0%A5%8D%E0%A4%B0%E0%A4%95%E0%A5%8D%E0%A4%9A%E0%A4%B0)
-
-1. [पायथन टूल तयार करणे](#2-%E0%A4%AA%E0%A4%BE%E0%A4%AF%E0%A4%A5%E0%A4%A8-%E0%A4%9F%E0%A5%82%E0%A4%B2-%E0%A4%A4%E0%A4%AF%E0%A4%BE%E0%A4%B0-%E0%A4%95%E0%A4%B0%E0%A4%A3%E0%A5%87)
-
-1. [रस्ट + पायथन टूल तयार करणे](#3-%E0%A4%B0%E0%A4%B8%E0%A5%8D%E0%A4%9F-%E0%A4%AA%E0%A4%BE%E0%A4%AF%E0%A4%A5%E0%A4%A8-%E0%A4%9F%E0%A5%82%E0%A4%B2-%E0%A4%A4%E0%A4%AF%E0%A4%BE%E0%A4%B0-%E0%A4%95%E0%A4%B0%E0%A4%A3%E0%A5%87)
-
-1. [TOOL_SPEC संदर्भ](#4-tool_spec-%E0%A4%B8%E0%A4%82%E0%A4%A6%E0%A4%B0%E0%A5%8D%E0%A4%AD)
-
-1. [आंतरराष्ट्रीयकरण (i18n)](#5-%E0%A4%86%E0%A4%82%E0%A4%A4%E0%A4%B0%E0%A4%B0%E0%A4%BE%E0%A4%B7%E0%A5%8D%E0%A4%9F%E0%A5%8D%E0%A4%B0%E0%A5%80%E0%A4%AF%E0%A4%95%E0%A4%B0%E0%A4%A3-i18n)
-
-1. [चाचणी आणि डीबगिंग](#6-%E0%A4%9A%E0%A4%BE%E0%A4%9A%E0%A4%A3%E0%A5%80-%E0%A4%86%E0%A4%A3%E0%A4%BF-%E0%A4%A1%E0%A5%80%E0%A4%AC%E0%A4%97%E0%A4%BF%E0%A4%82%E0%A4%97)
-
-1. [संदर्भ उदाहरणे](#7-%E0%A4%B8%E0%A4%82%E0%A4%A6%E0%A4%B0%E0%A5%8D%E0%A4%AD-%E0%A4%89%E0%A4%A6%E0%A4%BE%E0%A4%B9%E0%A4%B0%E0%A4%A3%E0%A5%87)
+1. [मूल उपकरण संरचना](#1-मूल-उपकरण-संरचना)
+1. [पायथन टूल तयार करणे](#2-पायथन-टूल-तयार-करणे)
+1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
+1. [TOOL_SPEC Reference](#4-tool_spec-reference)
+1. [Internationalization (i18n)](#5-internationalization-i18n)
+1. [Testing and Debugging](#6-testing-and-debugging)
+1. [Reference Examples](#7-reference-examples)
 
 ______________________________________________________________________
 
@@ -247,7 +240,7 @@ pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 ```toml
 [build-system]
 requires = ["maturin>=1.0"]
-build-backend = "maturin"]
+build-backend = "maturin"
 
 [project]
 name = "my_rust_tools"
