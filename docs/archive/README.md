@@ -21,3 +21,7 @@
 - [`:auto` の旧提案と設計記録](AUTO_REVIEW_HISTORY.md) — 現行の実装は [AUTO_REVIEW](../../src/uagent/docs/AUTO_REVIEW.md) を参照。
 - [Sub-Agent の旧設計と実装計画](SUBAGENT_DESIGN_HISTORY.md) — 現行の仕様は [Sub-Agent](../design/subagent.md) を参照。
 - [pybitchat の監査と Android 調査の記録](BITCHAT_AUDIT.md) — 残課題は [BITCHAT_DEVELOP](../../src/uagent/docs/BITCHAT_DEVELOP.md) を参照。
+- [macOS 対応の実装と検証の記録](UAG_MACOS_PORT_PROGRESS.md) — #276 で完了。
+- [macOS Seatbelt の検証記録](UAG_MACOS_SEATBELT_PROGRESS.md) — #277・#278 で実装済み。現行の動作は [MXC Sandbox Platform Notes](../SANDBOX_MXC.md) を参照。
+- [macOS Seatbelt の受け入れ手順](UAG_MACOS_SEATBELT_POSTMERGE_VALIDATION.md) — 自動検証は #279 で完了。手動確認は [実装ロードマップ](../plans/IMPLEMENTATION_ROADMAP.md) で管理。
+- [Tool Result の投影の検証レポート](UAG_CONTEXT_RESULT_PROJECTION_VERIFICATION.md)と[修正指示書](UAG_CONTEXT_RESULT_PROJECTION_FIX_INSTRUCTIONS.md) — #247・#249 で修正済み。現行の設計は [Context Management Design](../design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) を参照。

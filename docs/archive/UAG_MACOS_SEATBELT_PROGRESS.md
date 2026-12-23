@@ -1,5 +1,7 @@
 # macOS MXC Seatbelt — incremental verification record
 
+> **Archived 2026-12-23.** The work recorded here is merged (#276, #277, #278, #279). For current behavior, see [MXC Sandbox Platform Notes](../SANDBOX_MXC.md).
+
 - Started: 2026-10-25 (JST).
 - Work branch: `feat/macos-seatbelt-smoke`; baseline: `main` commit `5e0e6885`.
 - Prior Mac baseline PR: [#276](https://github.com/awaku7/agentcli/pull/276) — **merged into main**, commit `9d7687d7` on 2026-10-25. This PR's branch was cut before the merge; keep its changes separate.

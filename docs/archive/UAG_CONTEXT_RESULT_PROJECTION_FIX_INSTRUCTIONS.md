@@ -1,5 +1,7 @@
 # UAG Context Result Projection / SessionStore 修正指示書
 
+> **2026-12-23に保管。** ここに書かれた2件の問題は #247（保存前の機密値の除去とサイズ上限）と #249（LLM向けprojectionの接続）で修正済み。未チェックの項目は作業当時のまま残している。
+
 - **対象リポジトリ:** [`awaku7/agentcli`](https://github.com/awaku7/agentcli)
 - **作業対象:** `main` の最新コミットを取得したうえで実施
 - **検証基準点:** `9be785b6787e1016c54af259ca9f57612f69758d`（2026-10-12、PR #246 マージ時）

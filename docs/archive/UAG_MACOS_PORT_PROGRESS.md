@@ -1,5 +1,7 @@
 # macOS Platform Support — Implementation and Verification Log
 
+> **Archived 2026-12-23.** The work recorded here is merged (#276, #277, #278, #279). For current behavior, see [MXC Sandbox Platform Notes](../SANDBOX_MXC.md).
+
 - Repository: `awaku7/agentcli`
 - Working branch: `feat/macos-platform-support` (based on `main` commit `5e0e6885`, UAG 0.7.34)
 - Started: 2026-10-25
