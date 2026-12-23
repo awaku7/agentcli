@@ -274,6 +274,14 @@ v0.7.14でSQLite-backed claim / lease、expired lease reclaim、WAL、scheduler 
 - CLI / Web / GUIでの停止表示と状態同期
 - llmcapaが知らないモデル名を使うと、ツールの読み込みに時間がかかる問題（割り込みの調査中に見つかったもの。現在も起きるかは未確認）
 
+## P2: macOSサンドボックスの手動確認
+
+- Status: planned（実装とCIでの検証は完了。手動確認の記録がない）
+- Priority: P2
+- Source: [macOS Seatbeltの受け入れ手順](../archive/UAG_MACOS_SEATBELT_POSTMERGE_VALIDATION.md)、[MXC Sandbox Platform Notes](../SANDBOX_MXC.md)
+
+Apple SiliconのMacで、CLI、デスクトップ、Web Room、Remote Web / A2Aの手順を実施し、結果を記録する。
+
 ## P2: VS Code拡張の追加機能
 
 - Status: planned
@@ -303,13 +311,13 @@ v0.7.14でSQLite-backed claim / lease、expired lease reclaim、WAL、scheduler 
 1. Structured Resultから段階的なSummaryを生成する処理（軽量要約と任意のLLM要約の範囲）。
 1. Resultの重要度・再取得可能性・evictable・保持期限の判断。
 1. Context Budget、Provider/Model別の予算配分、evictionの一元適用。**warning/compaction/emergency閾値の`ContextPolicy`制御と設計§16の例示値との整合**を確認（現行`ContextBudget.usage()`は80%/90%/100%固定）。 **§17に列挙されたResultサイズ閾値、recent_message_count、Tool Search/Result Management/Compaction/Retrievalの機能スイッチもPolicyから一元適用されるか確認する。§20のwarning/compact/emergency判定が準備・履歴圧縮・Tool Result削減・State再構築・Retrievalなどの実処理を発火することも受け入れ条件とする。**
-1. Agent State、checkpoint、process restart後の実行状態復旧。設計§12の`failed_steps`/`important_facts`の未充足、および失敗ステップを誤って完了扱いにしない更新規則を確認。
-1. 全Tool実行後に共通Result Managerと3系統projectionを通す経路。**主要Tool経路が`projections.llm_context`ではなく`materialized_result`をLLMへ渡している現状**を含め、LLM/UI/Historyの各projectionが実際の受け手へ届くことを検証。
+1. Agent State、checkpoint、process restart後の実行状態復旧。`failed_steps`と、失敗ステップを完了扱いにしない更新規則は実装済み（#246）。設計§12の`important_facts`は未実装。
+1. 全Tool実行後に共通Result Managerと3系統projectionを通す経路。主要Tool経路のLLM向けprojectionは接続済み（#249）。残りは、`ui_remote`の受け手（現在は未使用）と、全Tool・全入口での適用の確認。
 1. 検索・再注入の範囲。**同一Sessionのtext/JSON Artifact先頭最大2,000文字の自動preview取得は実装済み**。残る検証候補は意味検索、関連箇所選択、他メディアの扱い（必要性と権限境界を先に評価）。 **§15/Phase 4に従い、Session履歴（message/search/summary）とMemoryの検索・Context再注入および各入口の認可境界も確認する。`memory_projection.py`の本番投影と`memory_retrieval.py`のshadow観測は別扱い。**
 1. 画像・音声・PDF・スクリーンショット・MCP blob等の共通Artifact化と機密データの保護。
 1. Resultごとのretention、参照数、孤児データ回収、Artifact quotaと削除。
 
-**2026-10-12 PR 1追補（未マージ）:** Tool Result保存境界の再帰的secret/Binary sanitizer、512 KiB UTF-8レコード上限、Artifact実ファイルの検査を実装・回帰テスト中。保護範囲はSessionStoreの新規Tool Resultレコードおよび新規Tool ResultテキストArtifactであり、過去DB/Artifactの移行、全MediaのArtifact化、Tool messageのLLM projection統合は含まない。PR CI・レビュー・ユーザーによるマージ前の作業ブランチ状態として記録する。
+**保存時の保護（#247、2026-10-12マージ）:** Tool Resultの保存境界で、機密値とバイナリを再帰的に除去し、1レコードを512 KiB（UTF-8）までに制限する。対象は新しく保存するTool ResultレコードとTool ResultのテキストArtifactで、過去のDB / Artifactの移行と全MediaのArtifact化は含まない。
 
 旧設計にあった「`ContextManager`や`ToolResultRecord`が存在しない」という誤記は現行設計§32.3で修正済み。**基盤実装済みと全実行経路での要求充足は異なる**ため、拡張実装の要否は上記の残る差分と受け入れ条件を確認してから決める。
 
@@ -375,6 +383,7 @@ OpenTelemetryのtrace/span/exporter実装は [現行OpenTelemetry設計](../desi
 
 | 日付 | 内容 |
 |---|---|
+| 2026-12-23 | Tool Resultの保存保護（#247）とLLM向けprojection（#249）を実装済みに更新し、macOSの手動確認を追加 |
 | 2026-12-23 | Memory検索とAuto-Pilot / Interruptの状態を現状に合わせて更新し、完了した計画を`docs/archive/`へ移動 |
 | 2026-09-24 | Scheduler durable dispatchのSQLite outbox、dequeue ACK、明示orphan reclaim実装を反映 |
 | 2026-09-24 | Web Memory request cleanup実装を反映し、Memory V3残作業を更新 |

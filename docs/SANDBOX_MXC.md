@@ -589,9 +589,9 @@ A real ProcessContainer run validated:
    its child processes.
 
 These are host-specific PoC results, not evidence of Hyper-V/VM isolation or a
-production multi-tenant security guarantee. Windows ARM64 and macOS remain
-unsupported; Linux x86_64 requires the Linux host prerequisites and a successful
-MXC probe described above.
+production multi-tenant security guarantee. Windows ARM64 and Intel
+Macs are unsupported; Linux x86_64 and Apple Silicon Macs require the host
+prerequisites and a successful MXC probe described above.
 
 ### Windows 11 Home smoke test (2026-10-24)
 

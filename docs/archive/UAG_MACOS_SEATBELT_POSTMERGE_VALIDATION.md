@@ -1,5 +1,7 @@
 # UAG macOS ARM64 Seatbelt — post-merge acceptance
 
+> **Archived 2026-12-23.** The work recorded here is merged (#276, #277, #278, #279). For current behavior, see [MXC Sandbox Platform Notes](../SANDBOX_MXC.md). No result of the hands-on checklist below is recorded; the [roadmap](../plans/IMPLEMENTATION_ROADMAP.md) tracks it.
+
 Date: 2026-10-25  
 Baseline: PR #278 merged to `main` as `99b6376a`  
 Purpose: verify user-facing tool isolation after integration **without narrowing CLI, GUI, Web, Remote Web or A2A features**. Intel Mac is not an MXC Seatbelt target. VM-grade/strong isolation remains deferred.
