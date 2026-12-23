@@ -128,7 +128,7 @@ def save_config(directory: Path, config: Mapping[str, str], *, encrypted: bool) 
 
 def main() -> int:
     """Run the PySide6 setup dialog, installing PySide6 on demand if needed."""
-    from ._pip_auto import install_with_status
+    from ._pip_auto import install_with_status, relaunch_after_install
 
     if not install_with_status(
         "PySide6",
@@ -136,6 +136,7 @@ def main() -> int:
         display_name="PySide6 GUI support",
         verify_submodule="PySide6.QtCore",
     ):
+        relaunch_after_install("PySide6")
         return 1
 
     from PySide6.QtCore import Qt

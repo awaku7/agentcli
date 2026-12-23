@@ -444,6 +444,40 @@ def _version_satisfies(installed: str, version_spec: str) -> bool:
     return Version(installed) in SpecifierSet(spec)
 
 
+# Packages that were installed but can only be loaded by a new process.
+_RESTART_NEEDED: set[str] = set()
+_RELAUNCHED_ENV = "UAGENT_RELAUNCHED_AFTER_INSTALL"
+
+
+def relaunch_after_install(package_name: str) -> None:
+    """Run the current command again if only a new process can use the package.
+
+    Exits with the new process's exit code. Returns when a restart would not help
+    or has been tried already, so that a lasting problem cannot start processes
+    forever.
+    """
+    if package_name not in _RESTART_NEEDED or _RELAUNCHED_ENV in os.environ:
+        return
+    environment = {**os.environ, _RELAUNCHED_ENV: "1"}
+    sys.exit(subprocess.call([sys.executable, *sys.orig_argv[1:]], env=environment))
+
+
+def _imports_in_new_process(modules: list[str]) -> bool:
+    """Check an installation without this process's loader state."""
+    code = "; ".join(f"import {module}" for module in modules)
+    try:
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=120,
+        )
+        return result.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def auto_install(package_name: str, module_name: str | None = None) -> bool:
     """Try to install a Python package via pip, then verify it's importable.
 
@@ -563,7 +597,10 @@ def install_with_status(
         except Exception:
             return True  # version check failed, assume OK
 
+    import_error = ""
+
     def _verify() -> bool:
+        nonlocal import_error
         # Check the installed distribution first: importing an old native
         # extension before upgrading leaves its binary module loaded.
         if not _check_version():
@@ -579,13 +616,11 @@ def install_with_status(
         # naturally retry against the installed files.
         try:
             __import__(target)
-        except Exception:
-            return False
-        if verify_submodule:
-            try:
+            if verify_submodule:
                 __import__(verify_submodule, fromlist=[""])
-            except Exception:
-                return False
+        except Exception as exc:
+            import_error = f"{type(exc).__name__}: {exc}"
+            return False
         return True
 
     # Already works; also repair pytest's display dependency if needed.
@@ -604,6 +639,27 @@ def install_with_status(
             )
         return _ensure_pytest_companion()
 
+    def _needs_restart(pip_succeeded: bool) -> bool:
+        """Report an install that works, only not in this process.
+
+        On Windows, a native package replaced while the process runs can fail
+        to load its DLLs there although a new process loads them.
+        """
+        modules = [target, *([verify_submodule] if verify_submodule else [])]
+        if not (
+            pip_succeeded and _check_version() and _imports_in_new_process(modules)
+        ):
+            return False
+        _RESTART_NEEDED.add(package_name)
+        _status(
+            _(
+                "%(label)s was upgraded; restart to use the new version.",
+                default="%(label)s was upgraded; restart to use the new version.",
+            )
+            % {"label": label}
+        )
+        return True
+
     # Several startup/plugin paths can discover the same missing dependency
     # concurrently. Serialize the install and re-check after acquiring the
     # lock so only the first caller invokes pip.
@@ -617,20 +673,27 @@ def install_with_status(
 
         # Try installing
         _status(_("Installing %(label)s...") % {"label": label})
-        _ok, output = _run_pip()
+        ok, output = _run_pip()
         if _verify():
             return _installed()
+        if _needs_restart(ok):
+            return False
 
         # One more try with --force-reinstall (e.g. stale/corrupted installation)
         _status(_("Retrying with --force-reinstall..."))
-        _ok, output = _run_pip("--force-reinstall")
+        ok, output = _run_pip("--force-reinstall")
         if _verify():
             return _installed()
+        if _needs_restart(ok):
+            return False
 
         _status(_("Failed to install %(label)s.") % {"label": label})
         tail = _output_tail(output)
         if tail:
             _status(tail)
+        # pip can succeed while the import fails; say why.
+        if import_error:
+            _status(import_error)
         return False
 
 
