@@ -1,43 +1,41 @@
-# Tool Creator Guide
+# Työkalujen luontiopas
 
-Tämä opas selittää, kuinka voit lisätä omia työkaluja uag:iin **muokkamatta itse uag:ia**.
-Jos haluat lisätä työkalun suoraan uag-lähdepuuhun, katso
-[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
+Tässä oppaassa kerrotaan, miten voit lisätä omia työkaluja uagiin **muuttamatta itse uagia**.
+Jos haluat lisätä työkalun suoraan uagin lähdekoodipuuhun, katso [DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
 
 ______________________________________________________________________
 
 ## Sisällysluettelo
 
-0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-1. [Perustyökalurakenne](#1-perustyökalurakenne)
+0. [Pika-aloitus: pohjan luova komento](#0-pika-aloitus-pohjan-luova-komento)
+1. [Työkalun perusrakenne](#1-työkalun-perusrakenne)
 1. [Python-työkalun luominen](#2-python-työkalun-luominen)
-1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
-1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-1. [Internationalization (i18n)](#5-internationalization-i18n)
-1. [Testing and Debugging](#6-testing-and-debugging)
-1. [Reference Examples](#7-reference-examples)
+1. [Rust + Python -työkalun luominen](#3-rust--python--työkalun-luominen)
+1. [TOOL_SPEC-viite](#4-tool_spec-viite)
+1. [Kansainvälistäminen (i18n)](#5-kansainvälistäminen-i18n)
+1. [Testaus ja virheenkorjaus](#6-testaus-ja-virheenkorjaus)
+1. [Esimerkkejä](#7-esimerkkejä)
 
 ______________________________________________________________________
 
-## 0. Quick Start: Scaffold Command
+## 0. Pika-aloitus: pohjan luova komento
 
-The easiest way to create a new tool is to use the **`:tools create`** command
-from the CLI prompt. It generates the boilerplate files automatically.
+Helpoin tapa luoda uusi työkalu on käyttää CLI-kehotteessa komentoa **`:tools create`**. Se luo pohjatiedostot automaattisesti.
 
-### Usage
+### Käyttö
 
 ```
 :tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
-| Argument | Required | Description |
+| Argumentti | Pakollinen | Kuvaus |
 |----------|----------|-------------|
-| `<name>` | Yes | Tool name (e.g., `my_search`, `file_processor`) |
-| `--lang` | No | `python` (default) or `rust` |
-| `--description` | No | Short description of the tool |
-| `--output-dir` | No | Output directory (default: first path in `UAGENT_EXTERNAL_TOOLS_DIRS`, or current directory) |
+| `<name>` | Kyllä | Työkalun nimi (esim. `my_search`, `file_processor`) |
+| `--lang` | Ei | `python` (oletus) tai `rust` |
+| `--description` | Ei | Työkalun lyhyt kuvaus |
+| `--output-dir` | Ei | Tulostehakemisto (oletus: muuttujan `UAGENT_EXTERNAL_TOOLS_DIRS` ensimmäinen polku tai nykyinen hakemisto) |
 
-### Examples
+### Esimerkkejä
 
 ```text
 # Python tool
@@ -47,22 +45,21 @@ from the CLI prompt. It generates the boilerplate files automatically.
 :tools create heavy_processor --lang rust --description "Heavy data processor"
 ```
 
-### What Gets Generated
+### Mitä komento luo
 
 **Python (`--lang python`)**:
 
-- `<name>_tool.py` — Tool implementation with `TOOL_SPEC` and `run_tool()`
-- `<name>_tool.json` — i18n translation template
+- `<name>_tool.py` — Työkalun toteutus, joka sisältää osat `TOOL_SPEC` ja `run_tool()`
+- `<name>_tool.json` — i18n-käännösten pohja
 
-Both files are ready to use. Place them in your `UAGENT_EXTERNAL_TOOLS_DIRS`
-and restart the agent (or run `system_reload`).
+Molemmat tiedostot ovat käyttövalmiita. Sijoita ne muuttujassa `UAGENT_EXTERNAL_TOOLS_DIRS` määritettyyn hakemistoon ja käynnistä agentti uudelleen (tai suorita `system_reload`).
 
 **Rust (`--lang rust`)**:
 
-- `<name>/` — Cargo project directory with `Cargo.toml`, `pyproject.toml`, and `src/lib.rs`
-- `<name>_tool.py` — Python wrapper that loads the compiled `.pyd`
+- `<name>/` — Cargo-projektin hakemisto, jossa ovat `Cargo.toml`, `pyproject.toml`, `src/lib.rs`
+- `<name>_tool.py` — Python-kääre, joka lataa käännetyn `.pyd`-tiedoston
 
-After scaffolding, build and install:
+Kun pohja on luotu, käännä ja asenna:
 
 ```bash
 cd <name>
@@ -70,22 +67,21 @@ maturin build --release
 pip install target/wheels/*.whl
 ```
 
-Then place `<name>_tool.py` and the built `.pyd` in your
-`UAGENT_EXTERNAL_TOOLS_DIRS` and restart the agent.
+Sijoita sitten `<name>_tool.py` ja käännetty `.pyd` muuttujassa `UAGENT_EXTERNAL_TOOLS_DIRS` määritettyyn hakemistoon ja käynnistä agentti uudelleen.
 
 ______________________________________________________________________
 
-## 1. Perustyökalurakenne
+## 1. Työkalun perusrakenne
 
-Työkalu koostuu seuraavista elementeistä:
+Työkalu koostuu seuraavista osista:
 
-| Elementti | Pakollinen | Kuvaus |
-|---------|-----------|--------------|
-| TOOL_SPEC | Kyllä | Sanakirja, joka määrittää työkalun nimen, kuvauksen ja parametrit |
-| "run_tool(args)" | Kyllä | Toiminto suoritetaan, kun työkalua kutsutaan. Args on sanelu, paluu on merkkijono. |
-| i18n JSON | Suositeltava | Käännös JSON-tiedosto (sama perusnimi, `<nimi>_tool.json`) |
+| Osa | Pakollinen | Kuvaus |
+|---------|----------|-------------|
+| `TOOL_SPEC` | Kyllä | Sanakirja, joka määrittää työkalun nimen, kuvauksen ja parametrit |
+| `run_tool(args)` | Kyllä | Funktio, joka suoritetaan, kun työkalua kutsutaan. `args` on sanakirja ja paluuarvo on merkkijono. |
+| i18n JSON | Suositeltu | Käännösten JSON-tiedosto (sama perusnimi, `<name>_tool.json`) |
 
-### Minimaalinen Python-työkalu
+### Mahdollisimman pieni Python-työkalu
 
 ```python
 # my_tool.py
@@ -118,33 +114,34 @@ ______________________________________________________________________
 
 ## 2. Python-työkalun luominen
 
-#### Vaiheet1. **Aseta `UAGENT_EXTERNAL_TOOLS_DIRS`-ympäristömuuttuja** (jos sitä ei ole jo asetettu)
+### Vaiheet
 
-Esimerkki:
+1. **Aseta ympäristömuuttuja `UAGENT_EXTERNAL_TOOLS_DIRS`** (jos sitä ei ole vielä asetettu)
 
-```bash
-  # Linux/macOS
-  export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
-  # Windows (cmd)
-  set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
-```
+   Esimerkki:
 
-Multiple directories can be separated by `:` (Linux/macOS) or `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (singular) is also supported for backward compatibility.
+   ```bash
+   # Linux/macOS
+   export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
+   # Windows (cmd)
+   set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
+   ```
 
-2. **Create a Python file**
+   Useat hakemistot erotetaan merkillä `:` (Linux/macOS) tai `;` (Windows). Myös yksikkömuotoista muuttujaa `UAGENT_EXTERNAL_TOOLS_DIR` tuetaan taaksepäin yhteensopivuuden vuoksi.
 
-   File name is free, but `<name>_tool.py` naming is recommended (e.g. `my_tool.py`).
+1. **Luo Python-tiedosto**
 
-1. **Implement the required elements**
+   Tiedoston nimen voi valita vapaasti, mutta muoto `<name>_tool.py` on suositeltava (esim. `my_tool.py`).
 
-   - `TOOL_SPEC` dictionary
-   - `run_tool(args)` function
-   - Optionally, an i18n JSON file
+1. **Toteuta pakolliset osat**
 
-1. **Restart the agent** (or run the `system_reload` tool)
+   - Sanakirja `TOOL_SPEC`
+   - Funktio `run_tool(args)`
+   - Valinnaisesti i18n:n JSON-tiedosto
 
-### Full Template
+1. **Käynnistä agentti uudelleen** (tai suorita työkalu `system_reload`)
+
+### Täydellinen pohja
 
 ```python
 from __future__ import annotations
@@ -189,18 +186,18 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-See [Section 5](#5-internationalization-i18n) for i18n details.
+Lisätietoja i18n:stä on [osiossa 5](#5-kansainvälistäminen-i18n).
 
 ______________________________________________________________________
 
-## 3. Creating a Rust + Python Tool
+## 3. Rust + Python -työkalun luominen
 
-Rust implementation is ideal for performance-critical tasks (heavy data processing, cryptography, file processing, etc.).
-uag can load pre-built `.pyd` files directly, so **end-users don't need `pip install`**.
+Rust-toteutus sopii erinomaisesti suorituskykyä vaativiin tehtäviin (raskas tietojenkäsittely, salaus, tiedostojen käsittely jne.).
+uag voi ladata valmiiksi käännettyjä `.pyd`-tiedostoja suoraan, joten **loppukäyttäjät eivät tarvitse komentoa `pip install`**.
 
-### Tool Structure
+### Työkalun rakenne
 
-A Rust tool consists of the following files:
+Rust-työkalu koostuu seuraavista tiedostoista:
 
 ```
 my_rust_tool/
@@ -211,12 +208,11 @@ my_rust_tool/
 └── my_rust_tool.pyd    # Build artifact (ship with distribution)
 ```
 
-For distribution, place the `_tool.py` + `_tool.json` + `.pyd` files in
-`UAGENT_EXTERNAL_TOOLS_DIRS`.
+Sijoita jakelua varten tiedostot `_tool.py` + `_tool.json` + `.pyd` muuttujassa `UAGENT_EXTERNAL_TOOLS_DIRS` määritettyyn hakemistoon.
 
-### Steps
+### Vaiheet
 
-#### Step 1: Create the Rust project
+#### Vaihe 1: Luo Rust-projekti
 
 **Cargo.toml**
 
@@ -247,7 +243,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 ```
 
-#### Step 2: Rust implementation (src/lib.rs)
+#### Vaihe 2: Rust-toteutus (src/lib.rs)
 
 ```rust
 use pyo3::prelude::*;
@@ -273,24 +269,24 @@ fn my_rust_tools(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 ```
 
-**Key points:**
+**Tärkeää:**
 
-- Expose functions with `#[pyfunction(name = "run_<name>")]`
-- Return type is `PyResult<String>`
-- The `#[pymodule]` function name must match the crate name (`my_rust_tools`)
+- Julkaise funktiot määritteellä `#[pyfunction(name = "run_<name>")]`
+- Paluutyyppi on `PyResult<String>`
+- `#[pymodule]`-funktion nimen on vastattava craten nimeä (`my_rust_tools`)
 
-#### Step 3: Build
+#### Vaihe 3: Käännä
 
 ```bash
 cd my_rust_tool
 cargo build --release
 ```
 
-Windows: rename `target/release/my_rust_tools.dll` to `my_rust_tools.pyd`
-Linux: rename `target/release/libmy_rust_tools.so` to `my_rust_tools.so`
-macOS: rename `target/release/libmy_rust_tools.dylib` to `my_rust_tools.so`
+Windows: nimeä `target/release/my_rust_tools.dll` uudelleen nimelle `my_rust_tools.pyd`
+Linux: nimeä `target/release/libmy_rust_tools.so` uudelleen nimelle `my_rust_tools.so`
+macOS: nimeä `target/release/libmy_rust_tools.dylib` uudelleen nimelle `my_rust_tools.so`
 
-Or using maturin:
+Tai maturinin avulla:
 
 ```bash
 pip install maturin     # build-time only
@@ -298,9 +294,9 @@ maturin build --release
 # Extract .pyd/.so from target/wheels/*.whl
 ```
 
-#### Step 4: Create the Python wrapper
+#### Vaihe 4: Luo Python-kääre
 
-Create `my_rust_tool.py` in your `UAGENT_EXTERNAL_TOOLS_DIRS` directory:
+Luo `my_rust_tool.py` muuttujassa `UAGENT_EXTERNAL_TOOLS_DIRS` määritettyyn hakemistoon:
 
 ```python
 from __future__ import annotations
@@ -337,14 +333,14 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-**`load_rust_pyd()` resolution order:**
+**Funktion `load_rust_pyd()` hakujärjestys:**
 
-1. Look for `<module_name>.pyd` (or `.so`) in the same directory as the wrapper `.py`
-1. Fall back to a pip-installed module
+1. Etsii tiedostoa `<module_name>.pyd` (tai `.so`) samasta hakemistosta kuin kääreen `.py`-tiedosto
+1. Käyttää muussa tapauksessa pipillä asennettua moduulia
 
-#### Step 5: Distribution
+#### Vaihe 5: Jakelu
 
-Only these 3 files are needed. End-users do **not** need any `pip install`.
+Vain nämä 3 tiedostoa tarvitaan. Loppukäyttäjät **eivät** tarvitse komentoa `pip install`.
 
 ```
 my_rust_tool.py         # Python wrapper (TOOL_SPEC + run_tool)
@@ -352,20 +348,20 @@ my_rust_tool.json       # i18n translations (optional)
 my_rust_tools.pyd       # Pre-built native binary
 ```
 
-### Notes
+### Huomautuksia
 
-- **Build-time only:** Rust toolchain and `maturin` are required
+- **Vain käännettäessä:** tarvitaan Rust-työkaluketju ja `maturin`
   ```bash
   pip install maturin
   ```
-- The Rust crate name (`[lib] name` in `Cargo.toml`) must match the first argument of `load_rust_pyd()`
-- The wrapper file name and `.pyd` location are independent as long as they are in the same directory
+- Rust-craten nimen (`[lib] name`, `Cargo.toml`) on vastattava funktion `load_rust_pyd()` ensimmäistä argumenttia
+- Kääreen ja `.pyd`-tiedoston nimet voivat poiketa toisistaan, kunhan tiedostot ovat samassa hakemistossa
 
 ______________________________________________________________________
 
-## 4. TOOL_SPEC Reference
+## 4. TOOL_SPEC-viite
 
-### Basic Structure
+### Perusrakenne
 
 ```python
 TOOL_SPEC: dict[str, Any] = {
@@ -396,35 +392,34 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-### Properties
+### Ominaisuudet
 
-| Field | Type | Description |
+| Kenttä | Tyyppi | Kuvaus |
 |-------|------|-------------|
-| `type` | str | Always `"function"` |
-| `x_build` | str | `"rust"` for Rust implementation (omit for Python) |
-| `tool_level` | int | 0=enabled, 1=conditional (default), -1=disabled |
-| `x_parallel_safe` | bool | Whether independent calls may run concurrently |
-| `function.name` | str | **Required**. Tool name (lowercase + digits + underscore) |
-| `function.description` | str | **Required**. Description |
-| `function.x_search_terms` | list[str] | i18n-aware search keywords (wrap with `_(...)`) |
-| `function.x_search_terms_en` | list[str] | Fixed English search keywords |
-| `function.parameters` | dict | Parameter definition (OpenAI function calling format) |
+| `type` | str | Aina `"function"` |
+| `x_build` | str | `"rust"` Rust-toteutuksessa (jätetään pois Pythonissa) |
+| `tool_level` | int | 0=käytössä, 1=ehdollinen (oletus), -1=pois käytöstä |
+| `x_parallel_safe` | bool | Saako toisistaan riippumattomia kutsuja suorittaa samanaikaisesti |
+| `function.name` | str | **Pakollinen**. Työkalun nimi (pienet kirjaimet + numerot + alaviiva) |
+| `function.description` | str | **Pakollinen**. Kuvaus |
+| `function.x_search_terms` | list[str] | i18n:ää tukevat hakusanat (ympäröi muodolla `_(...)`) |
+| `function.x_search_terms_en` | list[str] | Kiinteät englanninkieliset hakusanat |
+| `function.parameters` | dict | Parametrien määrittely (OpenAI:n function calling -muoto) |
 
 ______________________________________________________________________
 
-## 5. Internationalization (i18n)
+## 5. Kansainvälistäminen (i18n)
 
-### Translation Mechanism
+### Käännösten toiminta
 
-Calling `make_tool_translator(__file__)` loads translations from a `.json` file
-with the same basename in the same directory.
+Kutsu `make_tool_translator(__file__)` lataa käännökset samassa hakemistossa olevasta `.json`-tiedostosta, jolla on sama perusnimi.
 
 ```python
 from uagent.tools.i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 ```
 
-### Using Translation Keys
+### Käännösavainten käyttö
 
 ```python
 description = _(
@@ -433,7 +428,7 @@ description = _(
 )
 ```
 
-### JSON File Format
+### JSON-tiedoston muoto
 
 ```json
 {
@@ -444,19 +439,19 @@ description = _(
 }
 ```
 
-Tool JSON stores non-English translations only. Python `default=` values are the canonical English source.
+Työkalun JSON sisältää vain muut kuin englanninkieliset käännökset. Pythonin `default=`-arvot ovat ensisijainen englanninkielinen lähde, ja `x_search_terms_en` sisältää kiinteät englanninkieliset hakusanat. Tuetut kielikoodit näet olemassa olevista käännösten JSON-tiedostoista.
 
 ______________________________________________________________________
 
-## 6. Testing and Debugging
+## 6. Testaus ja virheenkorjaus
 
-### Syntax Check
+### Syntaksin tarkistus
 
 ```bash
 python -m py_compile my_tool.py
 ```
 
-### Verify Tool Loading
+### Työkalun latautumisen varmistaminen
 
 ```python
 from uagent.tools import _RUNNERS, reload_plugins
@@ -467,28 +462,27 @@ if "my_tool" in _RUNNERS:
     print(result)
 ```
 
-### Error Logs
+### Virhelokit
 
-Errors during tool loading are printed to stderr. If your tool isn't loaded,
-check the uag startup logs.
+Työkalujen latauksen aikana tapahtuneet virheet tulostetaan stderriin. Jos työkalusi ei lataudu, tarkista uagin käynnistyslokit.
 
 ______________________________________________________________________
 
-## 7. Reference Examples
+## 7. Esimerkkejä
 
-### Python Tool Examples
+### Esimerkkejä Python-työkaluista
 
-- `date_calc_tool.py` (in `src/uagent/tools/`) — Date calculation. Copy externally and customize.
-- `calculator_tool.py` (in `src/uagent/tools/`) — Calculator.
+- `date_calc_tool.py` (`src/uagent/tools/`) — Päivämäärälaskenta. Kopioi ulkoiseen hakemistoon ja muokkaa.
+- `calculator_tool.py` (`src/uagent/tools/`) — Laskin.
 
-### Rust Tool Examples
+### Esimerkkejä Rust-työkaluista
 
-- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — UUID generation
-- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — Slug conversion
+- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — UUID:n luonti
+- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Muunto slugiksi
 
-Copy the `_tool.py` and `.pyd` files into `UAGENT_EXTERNAL_TOOLS_DIRS` to use them as external tools.
+Kopioi `_tool.py`- ja `.pyd`-tiedostot muuttujassa `UAGENT_EXTERNAL_TOOLS_DIRS` määritettyyn hakemistoon, niin voit käyttää niitä ulkoisina työkaluina.
 
-### Setting Up External Tool Directories
+### Ulkoisten työkalujen hakemistojen määrittäminen
 
 ```bash
 # Linux/macOS
@@ -501,9 +495,4 @@ set UAGENT_EXTERNAL_TOOLS_DIRS=C:\path\to\my\tools;C:\path\to\other\tools
 $env:UAGENT_EXTERNAL_TOOLS_DIRS = "C:\path\to\my\tools;C:\path\to\other\tools"
 ```
 
-Useita hakemistoja voidaan erottaa merkillä `:` (Linux/macOS) tai `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (yksikkö) tukee myös taaksepäin yhteensopivuutta.
-
-______________________________________________________________________
-
-*Tämä käännös luotiin automaattisesti. Tarkimman ja ajantasaisimman sisällön saat englanninkielisestä versiosta.*
+Useat hakemistot erotetaan merkillä `:` (Linux/macOS) tai `;` (Windows). Myös yksikkömuotoista muuttujaa `UAGENT_EXTERNAL_TOOLS_DIR` tuetaan taaksepäin yhteensopivuuden vuoksi.

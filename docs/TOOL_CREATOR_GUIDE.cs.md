@@ -1,43 +1,41 @@
-# Tool Creator Guide
+# Průvodce tvorbou nástrojů
 
-Tato příručka vysvětluje, jak přidat své vlastní nástroje do uag **bez úpravy samotného uag**.
-Pokud chcete přidat nástroj přímo do stromu zdroje uag, viz
-[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
+Tento průvodce vysvětluje, jak do uag přidat vlastní nástroje **bez úprav samotného uag**.
+Pokud chcete nástroj přidat přímo do zdrojového stromu uag, podívejte se na [DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
 
 ______________________________________________________________________
 
 ## Obsah
 
-0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
+0. [Rychlý start: příkaz pro vytvoření kostry](#0-rychlý-start-příkaz-pro-vytvoření-kostry)
 1. [Základní struktura nástroje](#1-základní-struktura-nástroje)
-1. [Vytvoření nástroje Python](#2-vytvoření-nástroje-python)
-1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
-1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-1. [Internationalization (i18n)](#5-internationalization-i18n)
-1. [Testing and Debugging](#6-testing-and-debugging)
-1. [Reference Examples](#7-reference-examples)
+1. [Vytvoření nástroje v Pythonu](#2-vytvoření-nástroje-v-pythonu)
+1. [Vytvoření nástroje v Rustu a Pythonu](#3-vytvoření-nástroje-v-rustu-a-pythonu)
+1. [Referenční popis TOOL_SPEC](#4-referenční-popis-tool_spec)
+1. [Internacionalizace (i18n)](#5-internacionalizace-i18n)
+1. [Testování a ladění](#6-testování-a-ladění)
+1. [Referenční příklady](#7-referenční-příklady)
 
 ______________________________________________________________________
 
-## 0. Quick Start: Scaffold Command
+## 0. Rychlý start: příkaz pro vytvoření kostry
 
-The easiest way to create a new tool is to use the **`:tools create`** command
-from the CLI prompt. It generates the boilerplate files automatically.
+Nejjednodušší způsob, jak vytvořit nový nástroj, je použít příkaz **`:tools create`** v příkazovém řádku CLI. Základní soubory vygeneruje automaticky.
 
-### Usage
+### Použití
 
 ```
 :tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
-| Argument | Required | Description |
+| Argument | Povinné | Popis |
 |----------|----------|-------------|
-| `<name>` | Yes | Tool name (e.g., `my_search`, `file_processor`) |
-| `--lang` | No | `python` (default) or `rust` |
-| `--description` | No | Short description of the tool |
-| `--output-dir` | No | Output directory (default: first path in `UAGENT_EXTERNAL_TOOLS_DIRS`, or current directory) |
+| `<name>` | Ano | Název nástroje (např. `my_search`, `file_processor`) |
+| `--lang` | Ne | `python` (výchozí) nebo `rust` |
+| `--description` | Ne | Krátký popis nástroje |
+| `--output-dir` | Ne | Výstupní adresář (výchozí: první cesta v `UAGENT_EXTERNAL_TOOLS_DIRS`, nebo aktuální adresář) |
 
-### Examples
+### Příklady
 
 ```text
 # Python tool
@@ -47,22 +45,21 @@ from the CLI prompt. It generates the boilerplate files automatically.
 :tools create heavy_processor --lang rust --description "Heavy data processor"
 ```
 
-### What Gets Generated
+### Co se vygeneruje
 
 **Python (`--lang python`)**:
 
-- `<name>_tool.py` — Tool implementation with `TOOL_SPEC` and `run_tool()`
-- `<name>_tool.json` — i18n translation template
+- `<name>_tool.py` — Implementace nástroje s `TOOL_SPEC` a `run_tool()`
+- `<name>_tool.json` — Šablona překladů i18n
 
-Both files are ready to use. Place them in your `UAGENT_EXTERNAL_TOOLS_DIRS`
-and restart the agent (or run `system_reload`).
+Oba soubory jsou připravené k použití. Umístěte je do adresáře z `UAGENT_EXTERNAL_TOOLS_DIRS` a restartujte agenta (nebo spusťte `system_reload`).
 
 **Rust (`--lang rust`)**:
 
-- `<name>/` — Cargo project directory with `Cargo.toml`, `pyproject.toml`, and `src/lib.rs`
-- `<name>_tool.py` — Python wrapper that loads the compiled `.pyd`
+- `<name>/` — Adresář projektu Cargo obsahující `Cargo.toml`, `pyproject.toml`, `src/lib.rs`
+- `<name>_tool.py` — Pythonový wrapper, který načte zkompilovaný soubor `.pyd`
 
-After scaffolding, build and install:
+Po vytvoření kostry proveďte sestavení a instalaci:
 
 ```bash
 cd <name>
@@ -70,22 +67,21 @@ maturin build --release
 pip install target/wheels/*.whl
 ```
 
-Then place `<name>_tool.py` and the built `.pyd` in your
-`UAGENT_EXTERNAL_TOOLS_DIRS` and restart the agent.
+Potom umístěte `<name>_tool.py` a sestavený soubor `.pyd` do adresáře z `UAGENT_EXTERNAL_TOOLS_DIRS` a restartujte agenta.
 
 ______________________________________________________________________
 
 ## 1. Základní struktura nástroje
 
-Nástroj se skládá z následujících prvků:
+Nástroj se skládá z těchto prvků:
 
 | Prvek | Povinné | Popis |
 |---------|----------|-------------|
 | `TOOL_SPEC` | Ano | Slovník definující název, popis a parametry nástroje |
-| `run_tool(args)` | Ano | Funkce provedená při vyvolání nástroje. Args je diktát, return je řetězec. |
-| i18n JSON | Doporučeno | Překladový soubor JSON (stejný základní název, `<name>_tool.json`) |
+| `run_tool(args)` | Ano | Funkce, která se provede při zavolání nástroje. `args` je slovník a návratová hodnota je řetězec. |
+| i18n JSON | Doporučeno | Soubor JSON s překlady (stejný základní název, `<name>_tool.json`) |
 
-### Minimální nástroj Python
+### Minimální nástroj v Pythonu
 
 ```python
 # my_tool.py
@@ -116,37 +112,36 @@ TOOL_SPEC: dict[str, Any] = {
 
 ______________________________________________________________________
 
-## 2. Vytvoření nástroje Python
+## 2. Vytvoření nástroje v Pythonu
 
-### Kroky
+### Postup
 
 1. **Nastavte proměnnou prostředí `UAGENT_EXTERNAL_TOOLS_DIRS`** (pokud ještě není nastavena)
 
-Příklad:
+   Příklad:
 
-```bash
-  # Linux/macOS
-  export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
-  # Windows (cmd)
-  set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
-```
+   ```bash
+   # Linux/macOS
+   export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
+   # Windows (cmd)
+   set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
+   ```
 
-Multiple directories can be separated by `:` (Linux/macOS) or `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (singular) is also supported for backward compatibility.
+   Více adresářů lze oddělit znakem `:` (Linux/macOS) nebo `;` (Windows). Kvůli zpětné kompatibilitě je podporována i proměnná `UAGENT_EXTERNAL_TOOLS_DIR` (v jednotném čísle).
 
-2. **Create a Python file**
+1. **Vytvořte soubor v Pythonu**
 
-   File name is free, but `<name>_tool.py` naming is recommended (e.g. `my_tool.py`).
+   Název souboru je libovolný, ale doporučuje se tvar `<name>_tool.py` (např. `my_tool.py`).
 
-1. **Implement the required elements**
+1. **Implementujte povinné prvky**
 
-   - `TOOL_SPEC` dictionary
-   - `run_tool(args)` function
-   - Optionally, an i18n JSON file
+   - Slovník `TOOL_SPEC`
+   - Funkce `run_tool(args)`
+   - Volitelně soubor JSON pro i18n
 
-1. **Restart the agent** (or run the `system_reload` tool)
+1. **Restartujte agenta** (nebo spusťte nástroj `system_reload`)
 
-### Full Template
+### Úplná šablona
 
 ```python
 from __future__ import annotations
@@ -191,18 +186,18 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-See [Section 5](#5-internationalization-i18n) for i18n details.
+Podrobnosti o i18n najdete v [části 5](#5-internacionalizace-i18n).
 
 ______________________________________________________________________
 
-## 3. Creating a Rust + Python Tool
+## 3. Vytvoření nástroje v Rustu a Pythonu
 
-Rust implementation is ideal for performance-critical tasks (heavy data processing, cryptography, file processing, etc.).
-uag can load pre-built `.pyd` files directly, so **end-users don't need `pip install`**.
+Implementace v Rustu je ideální pro úlohy náročné na výkon (rozsáhlé zpracování dat, kryptografie, zpracování souborů atd.).
+uag umí předem sestavené soubory `.pyd` načítat přímo, takže **koncoví uživatelé nepotřebují `pip install`**.
 
-### Tool Structure
+### Struktura nástroje
 
-A Rust tool consists of the following files:
+Nástroj v Rustu se skládá z těchto souborů:
 
 ```
 my_rust_tool/
@@ -213,12 +208,11 @@ my_rust_tool/
 └── my_rust_tool.pyd    # Build artifact (ship with distribution)
 ```
 
-For distribution, place the `_tool.py` + `_tool.json` + `.pyd` files in
-`UAGENT_EXTERNAL_TOOLS_DIRS`.
+Pro distribuci umístěte soubory `_tool.py` + `_tool.json` + `.pyd` do adresáře z `UAGENT_EXTERNAL_TOOLS_DIRS`.
 
-### Steps
+### Postup
 
-#### Step 1: Create the Rust project
+#### Krok 1: Vytvořte projekt v Rustu
 
 **Cargo.toml**
 
@@ -249,7 +243,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 ```
 
-#### Step 2: Rust implementation (src/lib.rs)
+#### Krok 2: Implementace v Rustu (src/lib.rs)
 
 ```rust
 use pyo3::prelude::*;
@@ -275,24 +269,24 @@ fn my_rust_tools(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 ```
 
-**Key points:**
+**Důležité body:**
 
-- Expose functions with `#[pyfunction(name = "run_<name>")]`
-- Return type is `PyResult<String>`
-- The `#[pymodule]` function name must match the crate name (`my_rust_tools`)
+- Funkce zpřístupněte pomocí `#[pyfunction(name = "run_<name>")]`
+- Návratový typ je `PyResult<String>`
+- Název funkce `#[pymodule]` se musí shodovat s názvem cratu (`my_rust_tools`)
 
-#### Step 3: Build
+#### Krok 3: Sestavte
 
 ```bash
 cd my_rust_tool
 cargo build --release
 ```
 
-Windows: rename `target/release/my_rust_tools.dll` to `my_rust_tools.pyd`
-Linux: rename `target/release/libmy_rust_tools.so` to `my_rust_tools.so`
-macOS: rename `target/release/libmy_rust_tools.dylib` to `my_rust_tools.so`
+Windows: přejmenujte `target/release/my_rust_tools.dll` na `my_rust_tools.pyd`
+Linux: přejmenujte `target/release/libmy_rust_tools.so` na `my_rust_tools.so`
+macOS: přejmenujte `target/release/libmy_rust_tools.dylib` na `my_rust_tools.so`
 
-Or using maturin:
+Nebo pomocí nástroje maturin:
 
 ```bash
 pip install maturin     # build-time only
@@ -300,9 +294,9 @@ maturin build --release
 # Extract .pyd/.so from target/wheels/*.whl
 ```
 
-#### Step 4: Create the Python wrapper
+#### Krok 4: Vytvořte pythonový wrapper
 
-Create `my_rust_tool.py` in your `UAGENT_EXTERNAL_TOOLS_DIRS` directory:
+Vytvořte `my_rust_tool.py` v adresáři z `UAGENT_EXTERNAL_TOOLS_DIRS`:
 
 ```python
 from __future__ import annotations
@@ -339,14 +333,14 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-**`load_rust_pyd()` resolution order:**
+**Pořadí hledání funkce `load_rust_pyd()`:**
 
-1. Look for `<module_name>.pyd` (or `.so`) in the same directory as the wrapper `.py`
-1. Fall back to a pip-installed module
+1. Hledá `<module_name>.pyd` (nebo `.so`) ve stejném adresáři jako soubor `.py` wrapperu
+1. Jinak použije modul nainstalovaný pomocí pip
 
-#### Step 5: Distribution
+#### Krok 5: Distribuce
 
-Only these 3 files are needed. End-users do **not** need any `pip install`.
+Potřeba jsou jen tyto 3 soubory. Koncoví uživatelé **nepotřebují** žádný `pip install`.
 
 ```
 my_rust_tool.py         # Python wrapper (TOOL_SPEC + run_tool)
@@ -354,20 +348,20 @@ my_rust_tool.json       # i18n translations (optional)
 my_rust_tools.pyd       # Pre-built native binary
 ```
 
-### Notes
+### Poznámky
 
-- **Build-time only:** Rust toolchain and `maturin` are required
+- **Pouze při sestavování:** je potřeba sada nástrojů Rust a `maturin`
   ```bash
   pip install maturin
   ```
-- The Rust crate name (`[lib] name` in `Cargo.toml`) must match the first argument of `load_rust_pyd()`
-- The wrapper file name and `.pyd` location are independent as long as they are in the same directory
+- Název cratu v Rustu (`[lib] name`, `Cargo.toml`) se musí shodovat s prvním argumentem funkce `load_rust_pyd()`
+- Názvy wrapperu a souboru `.pyd` se mohou lišit, pokud jsou oba soubory ve stejném adresáři
 
 ______________________________________________________________________
 
-## 4. TOOL_SPEC Reference
+## 4. Referenční popis TOOL_SPEC
 
-### Basic Structure
+### Základní struktura
 
 ```python
 TOOL_SPEC: dict[str, Any] = {
@@ -398,35 +392,34 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-### Properties
+### Vlastnosti
 
-| Field | Type | Description |
+| Pole | Typ | Popis |
 |-------|------|-------------|
-| `type` | str | Always `"function"` |
-| `x_build` | str | `"rust"` for Rust implementation (omit for Python) |
-| `tool_level` | int | 0=enabled, 1=conditional (default), -1=disabled |
-| `x_parallel_safe` | bool | Whether independent calls may run concurrently |
-| `function.name` | str | **Required**. Tool name (lowercase + digits + underscore) |
-| `function.description` | str | **Required**. Description |
-| `function.x_search_terms` | list[str] | i18n-aware search keywords (wrap with `_(...)`) |
-| `function.x_search_terms_en` | list[str] | Fixed English search keywords |
-| `function.parameters` | dict | Parameter definition (OpenAI function calling format) |
+| `type` | str | Vždy `"function"` |
+| `x_build` | str | `"rust"` pro implementaci v Rustu (u Pythonu vynechte) |
+| `tool_level` | int | 0=povoleno, 1=podmíněně (výchozí), -1=zakázáno |
+| `x_parallel_safe` | bool | Zda mohou nezávislá volání běžet souběžně |
+| `function.name` | str | **Povinné**. Název nástroje (malá písmena + číslice + podtržítko) |
+| `function.description` | str | **Povinné**. Popis |
+| `function.x_search_terms` | list[str] | Klíčová slova pro hledání s podporou i18n (obalte pomocí `_(...)`) |
+| `function.x_search_terms_en` | list[str] | Pevná anglická klíčová slova pro hledání |
+| `function.parameters` | dict | Definice parametrů (formát function calling od OpenAI) |
 
 ______________________________________________________________________
 
-## 5. Internationalization (i18n)
+## 5. Internacionalizace (i18n)
 
-### Translation Mechanism
+### Jak překlady fungují
 
-Calling `make_tool_translator(__file__)` loads translations from a `.json` file
-with the same basename in the same directory.
+Volání `make_tool_translator(__file__)` načte překlady ze souboru `.json` se stejným základním názvem ve stejném adresáři.
 
 ```python
 from uagent.tools.i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 ```
 
-### Using Translation Keys
+### Použití překladových klíčů
 
 ```python
 description = _(
@@ -435,7 +428,7 @@ description = _(
 )
 ```
 
-### JSON File Format
+### Formát souboru JSON
 
 ```json
 {
@@ -446,19 +439,19 @@ description = _(
 }
 ```
 
-Tool JSON stores non-English translations only. Python `default=` values are the canonical English source.
+JSON nástroje obsahuje pouze překlady do jiných jazyků než angličtiny. Hodnoty `default=` v Pythonu jsou závazným anglickým zdrojem a `x_search_terms_en` obsahuje pevná anglická klíčová slova pro hledání. Podporované kódy jazyků najdete v existujících souborech JSON s překlady.
 
 ______________________________________________________________________
 
-## 6. Testing and Debugging
+## 6. Testování a ladění
 
-### Syntax Check
+### Kontrola syntaxe
 
 ```bash
 python -m py_compile my_tool.py
 ```
 
-### Verify Tool Loading
+### Ověření načtení nástroje
 
 ```python
 from uagent.tools import _RUNNERS, reload_plugins
@@ -469,28 +462,27 @@ if "my_tool" in _RUNNERS:
     print(result)
 ```
 
-### Error Logs
+### Protokoly chyb
 
-Errors during tool loading are printed to stderr. If your tool isn't loaded,
-check the uag startup logs.
+Chyby při načítání nástrojů se vypisují na stderr. Pokud se váš nástroj nenačte, zkontrolujte protokoly spuštění uag.
 
 ______________________________________________________________________
 
-## 7. Reference Examples
+## 7. Referenční příklady
 
-### Python Tool Examples
+### Příklady nástrojů v Pythonu
 
-- `date_calc_tool.py` (in `src/uagent/tools/`) — Date calculation. Copy externally and customize.
-- `calculator_tool.py` (in `src/uagent/tools/`) — Calculator.
+- `date_calc_tool.py` (`src/uagent/tools/`) — Výpočty s daty. Zkopírujte do externího adresáře a upravte.
+- `calculator_tool.py` (`src/uagent/tools/`) — Kalkulačka.
 
-### Rust Tool Examples
+### Příklady nástrojů v Rustu
 
-- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — UUID generation
-- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — Slug conversion
+- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Generování UUID
+- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Převod na slug
 
-Copy the `_tool.py` and `.pyd` files into `UAGENT_EXTERNAL_TOOLS_DIRS` to use them as external tools.
+Zkopírujte soubory `_tool.py` a `.pyd` do adresáře z `UAGENT_EXTERNAL_TOOLS_DIRS` a používejte je jako externí nástroje.
 
-### Setting Up External Tool Directories
+### Nastavení adresářů externích nástrojů
 
 ```bash
 # Linux/macOS
@@ -503,5 +495,4 @@ set UAGENT_EXTERNAL_TOOLS_DIRS=C:\path\to\my\tools;C:\path\to\other\tools
 $env:UAGENT_EXTERNAL_TOOLS_DIRS = "C:\path\to\my\tools;C:\path\to\other\tools"
 ```
 
-Více adresářů lze oddělit `:` (Linux/macOS) nebo `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (singulární) je také podporován pro zpětnou kompatibilitu.
+Více adresářů lze oddělit znakem `:` (Linux/macOS) nebo `;` (Windows). Kvůli zpětné kompatibilitě je podporována i proměnná `UAGENT_EXTERNAL_TOOLS_DIR` (v jednotném čísle).

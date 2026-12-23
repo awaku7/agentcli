@@ -1,43 +1,41 @@
-# Tool Creator Guide
+# Eszközkészítési útmutató
 
-Ez az útmutató elmagyarázza, hogyan adhat hozzá saját eszközöket az uag-hoz **magának az uagnak a módosítása nélkül**.
-Ha egy eszközt közvetlenül az uag forrásfához szeretne hozzáadni, lásd:
-[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
+Ez az útmutató bemutatja, hogyan adhatsz saját eszközöket az uaghoz **magának az uagnak a módosítása nélkül**.
+Ha közvetlenül az uag forrásfájába szeretnél eszközt felvenni, lásd: [DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
 
 ______________________________________________________________________
 
 ## Tartalomjegyzék
 
-0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-1. [Alapvető eszközstruktúra](#1-alapvető-eszközstruktúra)
-1. [Python-eszköz létrehozása](#2-python-eszköz-létrehozása)
-1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
-1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-1. [Internationalization (i18n)](#5-internationalization-i18n)
-1. [Testing and Debugging](#6-testing-and-debugging)
-1. [Reference Examples](#7-reference-examples)
+0. [Gyors kezdés: a vázat létrehozó parancs](#0-gyors-kezdés-a-vázat-létrehozó-parancs)
+1. [Az eszközök alapszerkezete](#1-az-eszközök-alapszerkezete)
+1. [Python-eszköz készítése](#2-python-eszköz-készítése)
+1. [Rust + Python eszköz készítése](#3-rust--python-eszköz-készítése)
+1. [TOOL_SPEC-referencia](#4-tool_spec-referencia)
+1. [Nemzetköziesítés (i18n)](#5-nemzetköziesítés-i18n)
+1. [Tesztelés és hibakeresés](#6-tesztelés-és-hibakeresés)
+1. [Példák](#7-példák)
 
 ______________________________________________________________________
 
-## 0. Quick Start: Scaffold Command
+## 0. Gyors kezdés: a vázat létrehozó parancs
 
-The easiest way to create a new tool is to use the **`:tools create`** command
-from the CLI prompt. It generates the boilerplate files automatically.
+Új eszközt a legegyszerűbben a CLI promptjában kiadott **`:tools create`** paranccsal hozhatsz létre. A parancs automatikusan elkészíti az alapfájlokat.
 
-### Usage
+### Használat
 
 ```
 :tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
-| Argument | Required | Description |
+| Argumentum | Kötelező | Leírás |
 |----------|----------|-------------|
-| `<name>` | Yes | Tool name (e.g., `my_search`, `file_processor`) |
-| `--lang` | No | `python` (default) or `rust` |
-| `--description` | No | Short description of the tool |
-| `--output-dir` | No | Output directory (default: first path in `UAGENT_EXTERNAL_TOOLS_DIRS`, or current directory) |
+| `<name>` | Igen | Az eszköz neve (pl. `my_search`, `file_processor`) |
+| `--lang` | Nem | `python` (alapértelmezett) vagy `rust` |
+| `--description` | Nem | Az eszköz rövid leírása |
+| `--output-dir` | Nem | Kimeneti könyvtár (alapértelmezés: az `UAGENT_EXTERNAL_TOOLS_DIRS` első útvonala vagy az aktuális könyvtár) |
 
-### Examples
+### Példák
 
 ```text
 # Python tool
@@ -47,22 +45,21 @@ from the CLI prompt. It generates the boilerplate files automatically.
 :tools create heavy_processor --lang rust --description "Heavy data processor"
 ```
 
-### What Gets Generated
+### Mi jön létre
 
 **Python (`--lang python`)**:
 
-- `<name>_tool.py` — Tool implementation with `TOOL_SPEC` and `run_tool()`
-- `<name>_tool.json` — i18n translation template
+- `<name>_tool.py` — Az eszköz megvalósítása a következőkkel: `TOOL_SPEC` és `run_tool()`
+- `<name>_tool.json` — i18n fordítási sablon
 
-Both files are ready to use. Place them in your `UAGENT_EXTERNAL_TOOLS_DIRS`
-and restart the agent (or run `system_reload`).
+Mindkét fájl azonnal használható. Helyezd őket az `UAGENT_EXTERNAL_TOOLS_DIRS` egyik könyvtárába, majd indítsd újra az ügynököt (vagy futtasd ezt: `system_reload`).
 
 **Rust (`--lang rust`)**:
 
-- `<name>/` — Cargo project directory with `Cargo.toml`, `pyproject.toml`, and `src/lib.rs`
-- `<name>_tool.py` — Python wrapper that loads the compiled `.pyd`
+- `<name>/` — Cargo projektkönyvtár a következőkkel: `Cargo.toml`, `pyproject.toml`, `src/lib.rs`
+- `<name>_tool.py` — Python-burkoló, amely betölti a lefordított `.pyd` fájlt
 
-After scaffolding, build and install:
+A váz létrehozása után fordítsd le és telepítsd:
 
 ```bash
 cd <name>
@@ -70,20 +67,19 @@ maturin build --release
 pip install target/wheels/*.whl
 ```
 
-Then place `<name>_tool.py` and the built `.pyd` in your
-`UAGENT_EXTERNAL_TOOLS_DIRS` and restart the agent.
+Ezután helyezd a következőket az `UAGENT_EXTERNAL_TOOLS_DIRS` egyik könyvtárába: `<name>_tool.py` és a lefordított `.pyd`, majd indítsd újra az ügynököt.
 
 ______________________________________________________________________
 
-## 1. Alapvető eszközstruktúra
+## 1. Az eszközök alapszerkezete
 
 Egy eszköz a következő elemekből áll:
 
 | Elem | Kötelező | Leírás |
-|---------|-----------|-------------|
+|---------|----------|-------------|
 | `TOOL_SPEC` | Igen | Az eszköz nevét, leírását és paramétereit meghatározó szótár |
-| `run_tool(args)` | Igen | A funkció a szerszám meghívásakor kerül végrehajtásra. Az Args egy diktatúra, a return egy szál. |
-| i18n JSON | Ajánlott | JSON-fájl fordítása (ugyanaz az alapnév, `<név>_tool.json`) |
+| `run_tool(args)` | Igen | Az eszköz hívásakor végrehajtott függvény. Az `args` szótár, a visszatérési érték karakterlánc. |
+| i18n JSON | Ajánlott | Fordításokat tartalmazó JSON-fájl (azonos alapnév, `<name>_tool.json`) |
 
 ### Minimális Python-eszköz
 
@@ -116,11 +112,11 @@ TOOL_SPEC: dict[str, Any] = {
 
 ______________________________________________________________________
 
-## 2. Python-eszköz létrehozása
+## 2. Python-eszköz készítése
 
 ### Lépések
 
-1. **Állítsa be az `UAGENT_EXTERNAL_TOOLS_DIRS` környezeti változót** (ha még nincs beállítva)
+1. **Állítsd be az `UAGENT_EXTERNAL_TOOLS_DIRS` környezeti változót** (ha még nincs beállítva)
 
    Példa:
 
@@ -131,22 +127,21 @@ ______________________________________________________________________
    set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
    ```
 
-   Multiple directories can be separated by `:` (Linux/macOS) or `;` (Windows).
-   `UAGENT_EXTERNAL_TOOLS_DIR` (singular) is also supported for backward compatibility.
+   Több könyvtárat `:` (Linux/macOS) vagy `;` (Windows) jellel lehet elválasztani. A visszafelé kompatibilitás érdekében az egyes számú `UAGENT_EXTERNAL_TOOLS_DIR` is támogatott.
 
-1. **Create a Python file**
+1. **Hozz létre egy Python-fájlt**
 
-   File name is free, but `<name>_tool.py` naming is recommended (e.g. `my_tool.py`).
+   A fájlnév szabadon választható, de a következő forma ajánlott: `<name>_tool.py` (pl. `my_tool.py`).
 
-1. **Implement the required elements**
+1. **Valósítsd meg a kötelező elemeket**
 
-   - `TOOL_SPEC` dictionary
-   - `run_tool(args)` function
-   - Optionally, an i18n JSON file
+   - `TOOL_SPEC` szótár
+   - `run_tool(args)` függvény
+   - Szükség esetén egy i18n JSON-fájl
 
-1. **Restart the agent** (or run the `system_reload` tool)
+1. **Indítsd újra az ügynököt** (vagy futtasd a `system_reload` eszközt)
 
-### Full Template
+### Teljes sablon
 
 ```python
 from __future__ import annotations
@@ -191,18 +186,18 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-See [Section 5](#5-internationalization-i18n) for i18n details.
+Az i18n részleteit lásd az [5. szakaszban](#5-nemzetköziesítés-i18n).
 
 ______________________________________________________________________
 
-## 3. Creating a Rust + Python Tool
+## 3. Rust + Python eszköz készítése
 
-Rust implementation is ideal for performance-critical tasks (heavy data processing, cryptography, file processing, etc.).
-uag can load pre-built `.pyd` files directly, so **end-users don't need `pip install`**.
+A Rust-megvalósítás ideális a teljesítménykritikus feladatokhoz (nagy mennyiségű adat feldolgozása, kriptográfia, fájlfeldolgozás stb.).
+Az uag közvetlenül be tudja tölteni az előre lefordított `.pyd` fájlokat, így **a végfelhasználóknak nincs szükségük erre: `pip install`**.
 
-### Tool Structure
+### Az eszköz felépítése
 
-A Rust tool consists of the following files:
+Egy Rust-eszköz a következő fájlokból áll:
 
 ```
 my_rust_tool/
@@ -213,12 +208,11 @@ my_rust_tool/
 └── my_rust_tool.pyd    # Build artifact (ship with distribution)
 ```
 
-For distribution, place the `_tool.py` + `_tool.json` + `.pyd` files in
-`UAGENT_EXTERNAL_TOOLS_DIRS`.
+Terjesztéshez helyezd a(z) `_tool.py` + `_tool.json` + `.pyd` fájlokat az `UAGENT_EXTERNAL_TOOLS_DIRS` egyik könyvtárába.
 
-### Steps
+### Lépések
 
-#### Step 1: Create the Rust project
+#### 1. lépés: A Rust-projekt létrehozása
 
 **Cargo.toml**
 
@@ -249,7 +243,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 ```
 
-#### Step 2: Rust implementation (src/lib.rs)
+#### 2. lépés: Rust-megvalósítás (src/lib.rs)
 
 ```rust
 use pyo3::prelude::*;
@@ -275,24 +269,24 @@ fn my_rust_tools(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 ```
 
-**Key points:**
+**Fontos tudnivalók:**
 
-- Expose functions with `#[pyfunction(name = "run_<name>")]`
-- Return type is `PyResult<String>`
-- The `#[pymodule]` function name must match the crate name (`my_rust_tools`)
+- A függvényeket így teheted elérhetővé: `#[pyfunction(name = "run_<name>")]`
+- A visszatérési típus `PyResult<String>`
+- Az `#[pymodule]` függvény nevének meg kell egyeznie a crate nevével (`my_rust_tools`)
 
-#### Step 3: Build
+#### 3. lépés: Fordítás
 
 ```bash
 cd my_rust_tool
 cargo build --release
 ```
 
-Windows: rename `target/release/my_rust_tools.dll` to `my_rust_tools.pyd`
-Linux: rename `target/release/libmy_rust_tools.so` to `my_rust_tools.so`
-macOS: rename `target/release/libmy_rust_tools.dylib` to `my_rust_tools.so`
+Windows: nevezd át: `target/release/my_rust_tools.dll` → `my_rust_tools.pyd`
+Linux: nevezd át: `target/release/libmy_rust_tools.so` → `my_rust_tools.so`
+macOS: nevezd át: `target/release/libmy_rust_tools.dylib` → `my_rust_tools.so`
 
-Or using maturin:
+Vagy a maturin használatával:
 
 ```bash
 pip install maturin     # build-time only
@@ -300,9 +294,9 @@ maturin build --release
 # Extract .pyd/.so from target/wheels/*.whl
 ```
 
-#### Step 4: Create the Python wrapper
+#### 4. lépés: A Python-burkoló létrehozása
 
-Create `my_rust_tool.py` in your `UAGENT_EXTERNAL_TOOLS_DIRS` directory:
+Hozd létre a `my_rust_tool.py` fájlt az `UAGENT_EXTERNAL_TOOLS_DIRS` egyik könyvtárában:
 
 ```python
 from __future__ import annotations
@@ -339,14 +333,14 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-**`load_rust_pyd()` resolution order:**
+**A(z) `load_rust_pyd()` keresési sorrendje:**
 
-1. Look for `<module_name>.pyd` (or `.so`) in the same directory as the wrapper `.py`
-1. Fall back to a pip-installed module
+1. A burkoló `.py` fájljával azonos könyvtárban keresi ezt: `<module_name>.pyd` (vagy `.so`)
+1. Ha nem találja, a pippel telepített modult használja
 
-#### Step 5: Distribution
+#### 5. lépés: Terjesztés
 
-Only these 3 files are needed. End-users do **not** need any `pip install`.
+Csak erre a 3 fájlra van szükség. A végfelhasználóknak **nem** kell futtatniuk ezt: `pip install`.
 
 ```
 my_rust_tool.py         # Python wrapper (TOOL_SPEC + run_tool)
@@ -354,20 +348,20 @@ my_rust_tool.json       # i18n translations (optional)
 my_rust_tools.pyd       # Pre-built native binary
 ```
 
-### Notes
+### Megjegyzések
 
-- **Build-time only:** Rust toolchain and `maturin` are required
+- **Csak fordításkor:** a Rust eszközlánc és a `maturin` szükséges
   ```bash
   pip install maturin
   ```
-- The Rust crate name (`[lib] name` in `Cargo.toml`) must match the first argument of `load_rust_pyd()`
-- The wrapper file name and `.pyd` location are independent as long as they are in the same directory
+- A Rust crate nevének (`[lib] name`, `Cargo.toml`) meg kell egyeznie a(z) `load_rust_pyd()` első argumentumával
+- A burkoló és a `.pyd` fájl neve eltérhet, ha mindkettő ugyanabban a könyvtárban van
 
 ______________________________________________________________________
 
-## 4. TOOL_SPEC Reference
+## 4. TOOL_SPEC-referencia
 
-### Basic Structure
+### Alapszerkezet
 
 ```python
 TOOL_SPEC: dict[str, Any] = {
@@ -398,35 +392,34 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-### Properties
+### Tulajdonságok
 
-| Field | Type | Description |
+| Mező | Típus | Leírás |
 |-------|------|-------------|
-| `type` | str | Always `"function"` |
-| `x_build` | str | `"rust"` for Rust implementation (omit for Python) |
-| `tool_level` | int | 0=enabled, 1=conditional (default), -1=disabled |
-| `x_parallel_safe` | bool | Whether independent calls may run concurrently |
-| `function.name` | str | **Required**. Tool name (lowercase + digits + underscore) |
-| `function.description` | str | **Required**. Description |
-| `function.x_search_terms` | list[str] | i18n-aware search keywords (wrap with `_(...)`) |
-| `function.x_search_terms_en` | list[str] | Fixed English search keywords |
-| `function.parameters` | dict | Parameter definition (OpenAI function calling format) |
+| `type` | str | Mindig `"function"` |
+| `x_build` | str | `"rust"` Rust-megvalósítás esetén (Python esetén elhagyható) |
+| `tool_level` | int | 0=engedélyezve, 1=feltételes (alapértelmezett), -1=letiltva |
+| `x_parallel_safe` | bool | Futhatnak-e egyszerre az egymástól független hívások |
+| `function.name` | str | **Kötelező**. Az eszköz neve (kisbetűk + számjegyek + aláhúzás) |
+| `function.description` | str | **Kötelező**. Leírás |
+| `function.x_search_terms` | list[str] | i18n-t támogató keresőszavak (ezzel kell körülvenni: `_(...)`) |
+| `function.x_search_terms_en` | list[str] | Rögzített angol keresőszavak |
+| `function.parameters` | dict | Paraméterdefiníció (OpenAI function calling formátum) |
 
 ______________________________________________________________________
 
-## 5. Internationalization (i18n)
+## 5. Nemzetköziesítés (i18n)
 
-### Translation Mechanism
+### A fordítás működése
 
-Calling `make_tool_translator(__file__)` loads translations from a `.json` file
-with the same basename in the same directory.
+A(z) `make_tool_translator(__file__)` hívás az azonos könyvtárban lévő, azonos alapnevű `.json` fájlból tölti be a fordításokat.
 
 ```python
 from uagent.tools.i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 ```
 
-### Using Translation Keys
+### Fordítási kulcsok használata
 
 ```python
 description = _(
@@ -435,7 +428,7 @@ description = _(
 )
 ```
 
-### JSON File Format
+### A JSON-fájl formátuma
 
 ```json
 {
@@ -446,19 +439,19 @@ description = _(
 }
 ```
 
-Tool JSON stores non-English translations only. Python `default=` values are the canonical English source.
+Az eszköz JSON-fájlja csak a nem angol fordításokat tartalmazza. Az irányadó angol szöveg a Python `default=` értékeiben van, a(z) `x_search_terms_en` pedig rögzített angol keresőszavakat tárol. A támogatott nyelvkódokat a meglévő fordítási JSON-fájlokban találod.
 
 ______________________________________________________________________
 
-## 6. Testing and Debugging
+## 6. Tesztelés és hibakeresés
 
-### Syntax Check
+### Szintaxis-ellenőrzés
 
 ```bash
 python -m py_compile my_tool.py
 ```
 
-### Verify Tool Loading
+### Az eszköz betöltésének ellenőrzése
 
 ```python
 from uagent.tools import _RUNNERS, reload_plugins
@@ -469,28 +462,27 @@ if "my_tool" in _RUNNERS:
     print(result)
 ```
 
-### Error Logs
+### Hibanaplók
 
-Errors during tool loading are printed to stderr. If your tool isn't loaded,
-check the uag startup logs.
+Az eszközök betöltésekor fellépő hibák az stderr kimeneten jelennek meg. Ha az eszközöd nem töltődik be, nézd meg az uag indítási naplóit.
 
 ______________________________________________________________________
 
-## 7. Reference Examples
+## 7. Példák
 
-### Python Tool Examples
+### Példák Python-eszközökre
 
-- `date_calc_tool.py` (in `src/uagent/tools/`) — Date calculation. Copy externally and customize.
-- `calculator_tool.py` (in `src/uagent/tools/`) — Calculator.
+- `date_calc_tool.py` (`src/uagent/tools/`) — Dátumszámítás. Másold egy külső könyvtárba, és szabd testre.
+- `calculator_tool.py` (`src/uagent/tools/`) — Számológép.
 
-### Rust Tool Examples
+### Példák Rust-eszközökre
 
-- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — UUID generation
-- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — Slug conversion
+- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — UUID létrehozása
+- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Átalakítás sluggá
 
-Copy the `_tool.py` and `.pyd` files into `UAGENT_EXTERNAL_TOOLS_DIRS` to use them as external tools.
+Másold a `_tool.py` és a `.pyd` fájlokat az `UAGENT_EXTERNAL_TOOLS_DIRS` egyik könyvtárába, hogy külső eszközként használhasd őket.
 
-### Setting Up External Tool Directories
+### Külső eszközök könyvtárainak beállítása
 
 ```bash
 # Linux/macOS
@@ -503,9 +495,4 @@ set UAGENT_EXTERNAL_TOOLS_DIRS=C:\path\to\my\tools;C:\path\to\other\tools
 $env:UAGENT_EXTERNAL_TOOLS_DIRS = "C:\path\to\my\tools;C:\path\to\other\tools"
 ```
 
-Több könyvtárat elválaszthat `:` (Linux/macOS) vagy `;` karakterrel. (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (egyes szám) szintén támogatott a visszafelé kompatibilitás érdekében.
-
-______________________________________________________________________
-
-*Ez a fordítás automatikusan létrejött. A legpontosabb és legfrissebb tartalomért kérjük, olvassa el az angol verziót.*
+Több könyvtárat `:` (Linux/macOS) vagy `;` (Windows) jellel lehet elválasztani. A visszafelé kompatibilitás érdekében az egyes számú `UAGENT_EXTERNAL_TOOLS_DIR` is támogatott.

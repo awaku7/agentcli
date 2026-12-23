@@ -1,43 +1,41 @@
-# 工具創建者指南
+# 工具建立指南
 
-本指南解釋如何將自己的工具添加到 uag **而不修改 uag 本身**。
-如果您想將工具直接加入 uag 原始碼樹中，請參閱
-[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md)。
+本指南說明如何**在不修改 uag 本身的情況下**，將您自己的工具加入 uag。
+如果要直接在 uag 原始碼樹中加入工具，請參閱 [DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md)。
 
 ______________________________________________________________________
 
 ## 目錄
 
-0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-1. [工具基本結構](#1-工具基本結構)
-1. [創建 Python 工具](#2-創建-python-工具)
-1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
-1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-1. [Internationalization (i18n)](#5-internationalization-i18n)
-1. [Testing and Debugging](#6-testing-and-debugging)
-1. [Reference Examples](#7-reference-examples)
+0. [快速入門：鷹架指令](#0-快速入門鷹架指令)
+1. [工具的基本結構](#1-工具的基本結構)
+1. [建立 Python 工具](#2-建立-python-工具)
+1. [建立 Rust + Python 工具](#3-建立-rust--python-工具)
+1. [TOOL_SPEC 參考](#4-tool_spec-參考)
+1. [國際化 (i18n)](#5-國際化-i18n)
+1. [測試與除錯](#6-測試與除錯)
+1. [參考範例](#7-參考範例)
 
 ______________________________________________________________________
 
-## 0. Quick Start: Scaffold Command
+## 0. 快速入門：鷹架指令
 
-The easiest way to create a new tool is to use the **`:tools create`** command
-from the CLI prompt. It generates the boilerplate files automatically.
+建立新工具最簡單的方式，是在 CLI 提示字元下使用 **`:tools create`** 指令。它會自動產生基礎檔案。
 
-### Usage
+### 用法
 
 ```
 :tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
-| Argument | Required | Description |
+| 引數 | 必要 | 說明 |
 |----------|----------|-------------|
-| `<name>` | Yes | Tool name (e.g., `my_search`, `file_processor`) |
-| `--lang` | No | `python` (default) or `rust` |
-| `--description` | No | Short description of the tool |
-| `--output-dir` | No | Output directory (default: first path in `UAGENT_EXTERNAL_TOOLS_DIRS`, or current directory) |
+| `<name>` | 是 | 工具名稱（例如 `my_search`, `file_processor`） |
+| `--lang` | 否 | `python`（預設）或 `rust` |
+| `--description` | 否 | 工具的簡短說明 |
+| `--output-dir` | 否 | 輸出目錄（預設：`UAGENT_EXTERNAL_TOOLS_DIRS` 中的第一個路徑，或目前的目錄） |
 
-### Examples
+### 範例
 
 ```text
 # Python tool
@@ -47,22 +45,21 @@ from the CLI prompt. It generates the boilerplate files automatically.
 :tools create heavy_processor --lang rust --description "Heavy data processor"
 ```
 
-### What Gets Generated
+### 產生的內容
 
 **Python (`--lang python`)**:
 
-- `<name>_tool.py` — Tool implementation with `TOOL_SPEC` and `run_tool()`
-- `<name>_tool.json` — i18n translation template
+- `<name>_tool.py` — 包含 `TOOL_SPEC` 和 `run_tool()` 的工具實作
+- `<name>_tool.json` — i18n 翻譯範本
 
-Both files are ready to use. Place them in your `UAGENT_EXTERNAL_TOOLS_DIRS`
-and restart the agent (or run `system_reload`).
+這兩個檔案都可以直接使用。請將它們放入 `UAGENT_EXTERNAL_TOOLS_DIRS` 指定的目錄，然後重新啟動代理程式（或執行 `system_reload`）。
 
 **Rust (`--lang rust`)**:
 
-- `<name>/` — Cargo project directory with `Cargo.toml`, `pyproject.toml`, and `src/lib.rs`
-- `<name>_tool.py` — Python wrapper that loads the compiled `.pyd`
+- `<name>/` — 包含 `Cargo.toml`, `pyproject.toml`, `src/lib.rs` 的 Cargo 專案目錄
+- `<name>_tool.py` — 載入已編譯 `.pyd` 的 Python 包裝程式
 
-After scaffolding, build and install:
+產生鷹架後，進行建置與安裝：
 
 ```bash
 cd <name>
@@ -70,22 +67,21 @@ maturin build --release
 pip install target/wheels/*.whl
 ```
 
-Then place `<name>_tool.py` and the built `.pyd` in your
-`UAGENT_EXTERNAL_TOOLS_DIRS` and restart the agent.
+接著將 `<name>_tool.py` 和建置好的 `.pyd` 放入 `UAGENT_EXTERNAL_TOOLS_DIRS` 指定的目錄，並重新啟動代理程式。
 
 ______________________________________________________________________
 
-## 1. 工具基本結構
+## 1. 工具的基本結構
 
-一個工具由以下元素組成：
+工具由下列元素組成：
 
-|元素|必填 |說明 |
+| 元素 | 必要 | 說明 |
 |---------|----------|-------------|
-| `TOOL_SPEC` |是的 |定義工具名稱、描述和參數的字典|
-| `run_tool(args)` |是的 |工具被調用時執行的函數。 Args 是一個字典，return 是一個字串。 |
-| i18n JSON |推薦|翻譯 JSON 檔案（相同的基本名稱，`<name>_tool.json`） |
+| `TOOL_SPEC` | 是 | 定義工具名稱、說明和參數的字典 |
+| `run_tool(args)` | 是 | 呼叫工具時執行的函式。`args` 是字典，回傳值是字串。 |
+| i18n JSON | 建議 | 翻譯 JSON 檔案（主檔名相同，`<name>_tool.json`） |
 
-### 最小 Python 工具
+### 最小的 Python 工具
 
 ```python
 # my_tool.py
@@ -116,11 +112,11 @@ TOOL_SPEC: dict[str, Any] = {
 
 ______________________________________________________________________
 
-## 2. 創建 Python 工具
+## 2. 建立 Python 工具
 
 ### 步驟
 
-1. **設定 `UAGENT_EXTERNAL_TOOLS_DIRS` 環境變數**（如果尚未設定）
+1. **設定環境變數 `UAGENT_EXTERNAL_TOOLS_DIRS`** （如果尚未設定）
 
    範例：
 
@@ -131,22 +127,21 @@ ______________________________________________________________________
    set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
    ```
 
-   Multiple directories can be separated by `:` (Linux/macOS) or `;` (Windows).
-   `UAGENT_EXTERNAL_TOOLS_DIR` (singular) is also supported for backward compatibility.
+   多個目錄可以用 `:`（Linux/macOS）或 `;`（Windows）分隔。為了向下相容，也支援 `UAGENT_EXTERNAL_TOOLS_DIR`（單數形式）。
 
-1. **Create a Python file**
+1. **建立 Python 檔案**
 
-   File name is free, but `<name>_tool.py` naming is recommended (e.g. `my_tool.py`).
+   檔名可以自由選擇，但建議採用 `<name>_tool.py` 的命名方式（例如 `my_tool.py`）。
 
-1. **Implement the required elements**
+1. **實作必要的元素**
 
-   - `TOOL_SPEC` dictionary
-   - `run_tool(args)` function
-   - Optionally, an i18n JSON file
+   - `TOOL_SPEC` 字典
+   - `run_tool(args)` 函式
+   - 選用：i18n JSON 檔案
 
-1. **Restart the agent** (or run the `system_reload` tool)
+1. **重新啟動代理程式** （或執行 `system_reload` 工具）
 
-### Full Template
+### 完整範本
 
 ```python
 from __future__ import annotations
@@ -191,18 +186,18 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-See [Section 5](#5-internationalization-i18n) for i18n details.
+i18n 的詳細資訊請參閱[第 5 節](#5-國際化-i18n)。
 
 ______________________________________________________________________
 
-## 3. Creating a Rust + Python Tool
+## 3. 建立 Rust + Python 工具
 
-Rust implementation is ideal for performance-critical tasks (heavy data processing, cryptography, file processing, etc.).
-uag can load pre-built `.pyd` files directly, so **end-users don't need `pip install`**.
+Rust 實作非常適合講求效能的工作（大量資料處理、加密、檔案處理等）。
+uag 可以直接載入預先建置的 `.pyd` 檔案，因此**終端使用者不需要執行 `pip install`**。
 
-### Tool Structure
+### 工具結構
 
-A Rust tool consists of the following files:
+Rust 工具由下列檔案組成：
 
 ```
 my_rust_tool/
@@ -213,12 +208,11 @@ my_rust_tool/
 └── my_rust_tool.pyd    # Build artifact (ship with distribution)
 ```
 
-For distribution, place the `_tool.py` + `_tool.json` + `.pyd` files in
-`UAGENT_EXTERNAL_TOOLS_DIRS`.
+散布時，請將 `_tool.py` + `_tool.json` + `.pyd` 檔案放入 `UAGENT_EXTERNAL_TOOLS_DIRS` 指定的目錄。
 
-### Steps
+### 步驟
 
-#### Step 1: Create the Rust project
+#### 步驟 1: 建立 Rust 專案
 
 **Cargo.toml**
 
@@ -249,7 +243,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 ```
 
-#### Step 2: Rust implementation (src/lib.rs)
+#### 步驟 2: Rust 實作 (src/lib.rs)
 
 ```rust
 use pyo3::prelude::*;
@@ -275,24 +269,24 @@ fn my_rust_tools(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 ```
 
-**Key points:**
+**重點：**
 
-- Expose functions with `#[pyfunction(name = "run_<name>")]`
-- Return type is `PyResult<String>`
-- The `#[pymodule]` function name must match the crate name (`my_rust_tools`)
+- 使用 `#[pyfunction(name = "run_<name>")]` 公開函式
+- 回傳型別為 `PyResult<String>`
+- `#[pymodule]` 函式的名稱必須與 crate 名稱（`my_rust_tools`）一致
 
-#### Step 3: Build
+#### 步驟 3: 建置
 
 ```bash
 cd my_rust_tool
 cargo build --release
 ```
 
-Windows: rename `target/release/my_rust_tools.dll` to `my_rust_tools.pyd`
-Linux: rename `target/release/libmy_rust_tools.so` to `my_rust_tools.so`
-macOS: rename `target/release/libmy_rust_tools.dylib` to `my_rust_tools.so`
+Windows: 將 `target/release/my_rust_tools.dll` 重新命名為 `my_rust_tools.pyd`
+Linux: 將 `target/release/libmy_rust_tools.so` 重新命名為 `my_rust_tools.so`
+macOS: 將 `target/release/libmy_rust_tools.dylib` 重新命名為 `my_rust_tools.so`
 
-Or using maturin:
+或使用 maturin：
 
 ```bash
 pip install maturin     # build-time only
@@ -300,9 +294,9 @@ maturin build --release
 # Extract .pyd/.so from target/wheels/*.whl
 ```
 
-#### Step 4: Create the Python wrapper
+#### 步驟 4: 建立 Python 包裝程式
 
-Create `my_rust_tool.py` in your `UAGENT_EXTERNAL_TOOLS_DIRS` directory:
+在 `UAGENT_EXTERNAL_TOOLS_DIRS` 指定的目錄中建立 `my_rust_tool.py`：
 
 ```python
 from __future__ import annotations
@@ -339,14 +333,14 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-**`load_rust_pyd()` resolution order:**
+**`load_rust_pyd()` 的搜尋順序：**
 
-1. Look for `<module_name>.pyd` (or `.so`) in the same directory as the wrapper `.py`
-1. Fall back to a pip-installed module
+1. 在包裝程式 `.py` 所在的目錄中尋找 `<module_name>.pyd`（或 `.so`）
+1. 如果找不到，則使用透過 pip 安裝的模組
 
-#### Step 5: Distribution
+#### 步驟 5: 散布
 
-Only these 3 files are needed. End-users do **not** need any `pip install`.
+只需要以下 3 個檔案。終端使用者**不需要**執行任何 `pip install`。
 
 ```
 my_rust_tool.py         # Python wrapper (TOOL_SPEC + run_tool)
@@ -354,20 +348,20 @@ my_rust_tool.json       # i18n translations (optional)
 my_rust_tools.pyd       # Pre-built native binary
 ```
 
-### Notes
+### 注意事項
 
-- **Build-time only:** Rust toolchain and `maturin` are required
+- **僅建置時：** 需要 Rust 工具鏈和 `maturin`
   ```bash
   pip install maturin
   ```
-- The Rust crate name (`[lib] name` in `Cargo.toml`) must match the first argument of `load_rust_pyd()`
-- The wrapper file name and `.pyd` location are independent as long as they are in the same directory
+- Rust crate 名稱（`[lib] name`, `Cargo.toml`）必須與 `load_rust_pyd()` 的第一個引數一致
+- 只要包裝程式和 `.pyd` 檔案位於同一個目錄，兩者的檔名就可以不同
 
 ______________________________________________________________________
 
-## 4. TOOL_SPEC Reference
+## 4. TOOL_SPEC 參考
 
-### Basic Structure
+### 基本結構
 
 ```python
 TOOL_SPEC: dict[str, Any] = {
@@ -398,35 +392,34 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-### Properties
+### 屬性
 
-| Field | Type | Description |
+| 欄位 | 型別 | 說明 |
 |-------|------|-------------|
-| `type` | str | Always `"function"` |
-| `x_build` | str | `"rust"` for Rust implementation (omit for Python) |
-| `tool_level` | int | 0=enabled, 1=conditional (default), -1=disabled |
-| `x_parallel_safe` | bool | Whether independent calls may run concurrently |
-| `function.name` | str | **Required**. Tool name (lowercase + digits + underscore) |
-| `function.description` | str | **Required**. Description |
-| `function.x_search_terms` | list[str] | i18n-aware search keywords (wrap with `_(...)`) |
-| `function.x_search_terms_en` | list[str] | Fixed English search keywords |
-| `function.parameters` | dict | Parameter definition (OpenAI function calling format) |
+| `type` | str | 一律為 `"function"` |
+| `x_build` | str | Rust 實作時為 `"rust"`（Python 則省略） |
+| `tool_level` | int | 0=啟用，1=有條件啟用（預設），-1=停用 |
+| `x_parallel_safe` | bool | 彼此獨立的呼叫是否可以同時執行 |
+| `function.name` | str | **必要**. 工具名稱（小寫字母 + 數字 + 底線） |
+| `function.description` | str | **必要**. 說明 |
+| `function.x_search_terms` | list[str] | 支援 i18n 的搜尋關鍵字（以 `_(...)` 包覆） |
+| `function.x_search_terms_en` | list[str] | 固定的英文搜尋關鍵字 |
+| `function.parameters` | dict | 參數定義（OpenAI function calling 格式） |
 
 ______________________________________________________________________
 
-## 5. Internationalization (i18n)
+## 5. 國際化 (i18n)
 
-### Translation Mechanism
+### 翻譯機制
 
-Calling `make_tool_translator(__file__)` loads translations from a `.json` file
-with the same basename in the same directory.
+呼叫 `make_tool_translator(__file__)` 會從同一個目錄中主檔名相同的 `.json` 檔案載入翻譯。
 
 ```python
 from uagent.tools.i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 ```
 
-### Using Translation Keys
+### 使用翻譯鍵
 
 ```python
 description = _(
@@ -435,7 +428,7 @@ description = _(
 )
 ```
 
-### JSON File Format
+### JSON 檔案格式
 
 ```json
 {
@@ -446,19 +439,19 @@ description = _(
 }
 ```
 
-Tool JSON stores non-English translations only. Python `default=` values are the canonical English source.
+工具 JSON 只儲存英文以外的翻譯。Python 中的 `default=` 值是英文的正式來源，`x_search_terms_en` 則儲存固定的英文搜尋關鍵字。支援的語言代碼請參閱現有的翻譯 JSON 檔案。
 
 ______________________________________________________________________
 
-## 6. Testing and Debugging
+## 6. 測試與除錯
 
-### Syntax Check
+### 語法檢查
 
 ```bash
 python -m py_compile my_tool.py
 ```
 
-### Verify Tool Loading
+### 確認工具已載入
 
 ```python
 from uagent.tools import _RUNNERS, reload_plugins
@@ -469,28 +462,27 @@ if "my_tool" in _RUNNERS:
     print(result)
 ```
 
-### Error Logs
+### 錯誤記錄
 
-Errors during tool loading are printed to stderr. If your tool isn't loaded,
-check the uag startup logs.
+載入工具時發生的錯誤會輸出到 stderr。如果您的工具沒有載入，請查看 uag 的啟動記錄。
 
 ______________________________________________________________________
 
-## 7. Reference Examples
+## 7. 參考範例
 
-### Python Tool Examples
+### Python 工具範例
 
-- `date_calc_tool.py` (in `src/uagent/tools/`) — Date calculation. Copy externally and customize.
-- `calculator_tool.py` (in `src/uagent/tools/`) — Calculator.
+- `date_calc_tool.py` (`src/uagent/tools/`) — 日期計算。可複製到外部目錄並自行修改。
+- `calculator_tool.py` (`src/uagent/tools/`) — 計算機。
 
-### Rust Tool Examples
+### Rust 工具範例
 
-- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — UUID generation
-- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — Slug conversion
+- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — 產生 UUID
+- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — 轉換為 slug
 
-Copy the `_tool.py` and `.pyd` files into `UAGENT_EXTERNAL_TOOLS_DIRS` to use them as external tools.
+將 `_tool.py` 和 `.pyd` 檔案複製到 `UAGENT_EXTERNAL_TOOLS_DIRS` 指定的目錄，即可將它們當作外部工具使用。
 
-### Setting Up External Tool Directories
+### 設定外部工具目錄
 
 ```bash
 # Linux/macOS
@@ -503,9 +495,4 @@ set UAGENT_EXTERNAL_TOOLS_DIRS=C:\path\to\my\tools;C:\path\to\other\tools
 $env:UAGENT_EXTERNAL_TOOLS_DIRS = "C:\path\to\my\tools;C:\path\to\other\tools"
 ```
 
-多個目錄可以用 `:`（Linux/macOS）或 `;`（Windows）分隔。
-`UAGENT_EXTERNAL_TOOLS_DIR`（單數）也支援向後相容性。
-
-______________________________________________________________________
-
-*此翻譯是自動產生的。如需最準確和最新的內容，請參閱英文版本。*
+多個目錄可以用 `:`（Linux/macOS）或 `;`（Windows）分隔。為了向下相容，也支援 `UAGENT_EXTERNAL_TOOLS_DIR`（單數形式）。

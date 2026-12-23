@@ -1,43 +1,41 @@
-# מדריך ליוצר הכלים
+# מדריך ליצירת כלים
 
-מדריך זה מסביר כיצד להוסיף כלים משלך ל-uag **מבלי לשנות את uag עצמו**.
-אם ברצונך להוסיף כלי ישירות לעץ המקור של uag, ראה
-[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
+מדריך זה מסביר כיצד להוסיף כלים משלכם ל-uag **בלי לשנות את uag עצמו**.
+אם ברצונכם להוסיף כלי ישירות לעץ המקור של uag, ראו [DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
 
 ______________________________________________________________________
 
 ## תוכן העניינים
 
-0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-1. [מבנה הכלי הבסיסי](#1-מבנה-הכלי-הבסיסי)
+0. [התחלה מהירה: פקודת יצירת השלד](#0-התחלה-מהירה-פקודת-יצירת-השלד)
+1. [המבנה הבסיסי של כלי](#1-המבנה-הבסיסי-של-כלי)
 1. [יצירת כלי Python](#2-יצירת-כלי-python)
-1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
-1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-1. [Internationalization (i18n)](#5-internationalization-i18n)
-1. [Testing and Debugging](#6-testing-and-debugging)
-1. [Reference Examples](#7-reference-examples)
+1. [יצירת כלי Rust + Python](#3-יצירת-כלי-rust--python)
+1. [מדריך עזר ל-TOOL_SPEC](#4-מדריך-עזר-ל-tool_spec)
+1. [בינאום (i18n)](#5-בינאום-i18n)
+1. [בדיקות וניפוי שגיאות](#6-בדיקות-וניפוי-שגיאות)
+1. [דוגמאות לעיון](#7-דוגמאות-לעיון)
 
 ______________________________________________________________________
 
-## 0. Quick Start: Scaffold Command
+## 0. התחלה מהירה: פקודת יצירת השלד
 
-The easiest way to create a new tool is to use the **`:tools create`** command
-from the CLI prompt. It generates the boilerplate files automatically.
+הדרך הקלה ביותר ליצור כלי חדש היא להשתמש בפקודה **`:tools create`** בשורת הפקודה של ה-CLI. היא יוצרת את קובצי הבסיס באופן אוטומטי.
 
-### Usage
+### שימוש
 
 ```
 :tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
-| Argument | Required | Description |
+| ארגומנט | חובה | תיאור |
 |----------|----------|-------------|
-| `<name>` | Yes | Tool name (e.g., `my_search`, `file_processor`) |
-| `--lang` | No | `python` (default) or `rust` |
-| `--description` | No | Short description of the tool |
-| `--output-dir` | No | Output directory (default: first path in `UAGENT_EXTERNAL_TOOLS_DIRS`, or current directory) |
+| `<name>` | כן | שם הכלי (לדוגמה, `my_search`, `file_processor`) |
+| `--lang` | לא | `python` (ברירת המחדל) או `rust` |
+| `--description` | לא | תיאור קצר של הכלי |
+| `--output-dir` | לא | תיקיית הפלט (ברירת המחדל: הנתיב הראשון ב-`UAGENT_EXTERNAL_TOOLS_DIRS`, או התיקייה הנוכחית) |
 
-### Examples
+### דוגמאות
 
 ```text
 # Python tool
@@ -47,22 +45,21 @@ from the CLI prompt. It generates the boilerplate files automatically.
 :tools create heavy_processor --lang rust --description "Heavy data processor"
 ```
 
-### What Gets Generated
+### מה נוצר
 
 **Python (`--lang python`)**:
 
-- `<name>_tool.py` — Tool implementation with `TOOL_SPEC` and `run_tool()`
-- `<name>_tool.json` — i18n translation template
+- `<name>_tool.py` — מימוש הכלי עם `TOOL_SPEC` ו-`run_tool()`
+- `<name>_tool.json` — תבנית תרגום i18n
 
-Both files are ready to use. Place them in your `UAGENT_EXTERNAL_TOOLS_DIRS`
-and restart the agent (or run `system_reload`).
+שני הקבצים מוכנים לשימוש. מקמו אותם באחת התיקיות שב-`UAGENT_EXTERNAL_TOOLS_DIRS` והפעילו מחדש את הסוכן (או הריצו את `system_reload`).
 
 **Rust (`--lang rust`)**:
 
-- `<name>/` — Cargo project directory with `Cargo.toml`, `pyproject.toml`, and `src/lib.rs`
-- `<name>_tool.py` — Python wrapper that loads the compiled `.pyd`
+- `<name>/` — תיקיית פרויקט Cargo עם `Cargo.toml`, `pyproject.toml`, `src/lib.rs`
+- `<name>_tool.py` — מעטפת Python שטוענת את קובץ ה-`.pyd` המהודר
 
-After scaffolding, build and install:
+לאחר יצירת השלד, בנו והתקינו:
 
 ```bash
 cd <name>
@@ -70,20 +67,19 @@ maturin build --release
 pip install target/wheels/*.whl
 ```
 
-Then place `<name>_tool.py` and the built `.pyd` in your
-`UAGENT_EXTERNAL_TOOLS_DIRS` and restart the agent.
+לאחר מכן מקמו את `<name>_tool.py` ואת קובץ ה-`.pyd` שנבנה באחת התיקיות שב-`UAGENT_EXTERNAL_TOOLS_DIRS` והפעילו מחדש את הסוכן.
 
 ______________________________________________________________________
 
-## 1. מבנה הכלי הבסיסי
+## 1. המבנה הבסיסי של כלי
 
-כלי מורכב מהאלמנטים הבאים:
+כלי מורכב מהרכיבים הבאים:
 
-| אלמנט | חובה | תיאור |
-|--------|--------|------------------|
-| `TOOL_SPEC` | כן | מילון המגדיר את השם, התיאור והפרמטרים של הכלי |
-| `run_tool(args)` | כן | פונקציה מבוצעת כאשר הכלי נקרא. ארגוס הוא dict, החזר הוא מיתר. |
-| i18n JSON | מומלץ | תרגום קובץ JSON (שם בסיס, `<name>_tool.json`) |
+| רכיב | חובה | תיאור |
+|---------|----------|-------------|
+| `TOOL_SPEC` | כן | מילון שמגדיר את השם, התיאור והפרמטרים של הכלי |
+| `run_tool(args)` | כן | פונקציה שמופעלת כשקוראים לכלי. `args` הוא מילון, והערך המוחזר הוא מחרוזת. |
+| i18n JSON | מומלץ | קובץ JSON של תרגומים (אותו שם בסיס, `<name>_tool.json`) |
 
 ### כלי Python מינימלי
 
@@ -120,33 +116,32 @@ ______________________________________________________________________
 
 ### שלבים
 
-**הגדר את משתנה הסביבה `UAGENT_EXTERNAL_TOOLS_DIRS`** (אם עדיין לא מוגדר)
+1. **הגדירו את משתנה הסביבה `UAGENT_EXTERNAL_TOOLS_DIRS`** (אם עדיין אינו מוגדר)
 
-דוגמה:
+   דוגמה:
 
-```bash
-  # Linux/macOS
-  export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
-  # Windows (cmd)
-  set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
-```
+   ```bash
+   # Linux/macOS
+   export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
+   # Windows (cmd)
+   set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
+   ```
 
-Multiple directories can be separated by `:` (Linux/macOS) or `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (singular) is also supported for backward compatibility.
+   אפשר להפריד בין כמה תיקיות באמצעות `:` (Linux/macOS) או `;` (Windows). לשמירה על תאימות לאחור נתמך גם `UAGENT_EXTERNAL_TOOLS_DIR` (בלשון יחיד).
 
-2. **Create a Python file**
+1. **צרו קובץ Python**
 
-   File name is free, but `<name>_tool.py` naming is recommended (e.g. `my_tool.py`).
+   אפשר לבחור כל שם קובץ, אך מומלץ להשתמש בתבנית `<name>_tool.py` (לדוגמה, `my_tool.py`).
 
-1. **Implement the required elements**
+1. **ממשו את רכיבי החובה**
 
-   - `TOOL_SPEC` dictionary
-   - `run_tool(args)` function
-   - Optionally, an i18n JSON file
+   - המילון `TOOL_SPEC`
+   - הפונקציה `run_tool(args)`
+   - לבחירתכם, קובץ JSON עבור i18n
 
-1. **Restart the agent** (or run the `system_reload` tool)
+1. **הפעילו מחדש את הסוכן** (או הריצו את הכלי `system_reload`)
 
-### Full Template
+### תבנית מלאה
 
 ```python
 from __future__ import annotations
@@ -191,18 +186,18 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-See [Section 5](#5-internationalization-i18n) for i18n details.
+לפרטים על i18n ראו [סעיף 5](#5-בינאום-i18n).
 
 ______________________________________________________________________
 
-## 3. Creating a Rust + Python Tool
+## 3. יצירת כלי Rust + Python
 
-Rust implementation is ideal for performance-critical tasks (heavy data processing, cryptography, file processing, etc.).
-uag can load pre-built `.pyd` files directly, so **end-users don't need `pip install`**.
+מימוש ב-Rust אידיאלי למשימות שבהן הביצועים קריטיים (עיבוד נתונים כבד, קריפטוגרפיה, עיבוד קבצים וכדומה).
+uag יכול לטעון ישירות קובצי `.pyd` בנויים מראש, ולכן **משתמשי הקצה אינם זקוקים ל-`pip install`**.
 
-### Tool Structure
+### מבנה הכלי
 
-A Rust tool consists of the following files:
+כלי Rust מורכב מהקבצים הבאים:
 
 ```
 my_rust_tool/
@@ -213,12 +208,11 @@ my_rust_tool/
 └── my_rust_tool.pyd    # Build artifact (ship with distribution)
 ```
 
-For distribution, place the `_tool.py` + `_tool.json` + `.pyd` files in
-`UAGENT_EXTERNAL_TOOLS_DIRS`.
+להפצה, מקמו את הקבצים `_tool.py` + `_tool.json` + `.pyd` באחת התיקיות שב-`UAGENT_EXTERNAL_TOOLS_DIRS`.
 
-### Steps
+### שלבים
 
-#### Step 1: Create the Rust project
+#### שלב 1: יצירת פרויקט Rust
 
 **Cargo.toml**
 
@@ -249,7 +243,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 ```
 
-#### Step 2: Rust implementation (src/lib.rs)
+#### שלב 2: מימוש ב-Rust (src/lib.rs)
 
 ```rust
 use pyo3::prelude::*;
@@ -275,24 +269,24 @@ fn my_rust_tools(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 ```
 
-**Key points:**
+**נקודות חשובות:**
 
-- Expose functions with `#[pyfunction(name = "run_<name>")]`
-- Return type is `PyResult<String>`
-- The `#[pymodule]` function name must match the crate name (`my_rust_tools`)
+- חשפו פונקציות באמצעות `#[pyfunction(name = "run_<name>")]`
+- סוג הערך המוחזר הוא `PyResult<String>`
+- שם הפונקציה של `#[pymodule]` חייב להיות זהה לשם ה-crate (`my_rust_tools`)
 
-#### Step 3: Build
+#### שלב 3: בנייה
 
 ```bash
 cd my_rust_tool
 cargo build --release
 ```
 
-Windows: rename `target/release/my_rust_tools.dll` to `my_rust_tools.pyd`
-Linux: rename `target/release/libmy_rust_tools.so` to `my_rust_tools.so`
-macOS: rename `target/release/libmy_rust_tools.dylib` to `my_rust_tools.so`
+Windows: שנו את השם של `target/release/my_rust_tools.dll` ל-`my_rust_tools.pyd`
+Linux: שנו את השם של `target/release/libmy_rust_tools.so` ל-`my_rust_tools.so`
+macOS: שנו את השם של `target/release/libmy_rust_tools.dylib` ל-`my_rust_tools.so`
 
-Or using maturin:
+או באמצעות maturin:
 
 ```bash
 pip install maturin     # build-time only
@@ -300,9 +294,9 @@ maturin build --release
 # Extract .pyd/.so from target/wheels/*.whl
 ```
 
-#### Step 4: Create the Python wrapper
+#### שלב 4: יצירת מעטפת Python
 
-Create `my_rust_tool.py` in your `UAGENT_EXTERNAL_TOOLS_DIRS` directory:
+צרו את `my_rust_tool.py` באחת התיקיות שב-`UAGENT_EXTERNAL_TOOLS_DIRS`:
 
 ```python
 from __future__ import annotations
@@ -339,14 +333,14 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-**`load_rust_pyd()` resolution order:**
+**סדר החיפוש של `load_rust_pyd()`:**
 
-1. Look for `<module_name>.pyd` (or `.so`) in the same directory as the wrapper `.py`
-1. Fall back to a pip-installed module
+1. מחפשת את `<module_name>.pyd` (או `.so`) באותה תיקייה שבה נמצא קובץ ה-`.py` של המעטפת
+1. אם לא נמצא, משתמשת במודול שהותקן באמצעות pip
 
-#### Step 5: Distribution
+#### שלב 5: הפצה
 
-Only these 3 files are needed. End-users do **not** need any `pip install`.
+נדרשים רק 3 הקבצים האלה. משתמשי הקצה **אינם** זקוקים ל-`pip install`.
 
 ```
 my_rust_tool.py         # Python wrapper (TOOL_SPEC + run_tool)
@@ -354,20 +348,20 @@ my_rust_tool.json       # i18n translations (optional)
 my_rust_tools.pyd       # Pre-built native binary
 ```
 
-### Notes
+### הערות
 
-- **Build-time only:** Rust toolchain and `maturin` are required
+- **בזמן הבנייה בלבד:** נדרשים כלי הפיתוח של Rust ו-`maturin`
   ```bash
   pip install maturin
   ```
-- The Rust crate name (`[lib] name` in `Cargo.toml`) must match the first argument of `load_rust_pyd()`
-- The wrapper file name and `.pyd` location are independent as long as they are in the same directory
+- שם ה-crate של Rust (`[lib] name`, `Cargo.toml`) חייב להיות זהה לארגומנט הראשון של `load_rust_pyd()`
+- שמות המעטפת וקובץ ה-`.pyd` יכולים להיות שונים, כל עוד שניהם נמצאים באותה תיקייה
 
 ______________________________________________________________________
 
-## 4. TOOL_SPEC Reference
+## 4. מדריך עזר ל-TOOL_SPEC
 
-### Basic Structure
+### מבנה בסיסי
 
 ```python
 TOOL_SPEC: dict[str, Any] = {
@@ -398,35 +392,34 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-### Properties
+### מאפיינים
 
-| Field | Type | Description |
+| שדה | סוג | תיאור |
 |-------|------|-------------|
-| `type` | str | Always `"function"` |
-| `x_build` | str | `"rust"` for Rust implementation (omit for Python) |
-| `tool_level` | int | 0=enabled, 1=conditional (default), -1=disabled |
-| `x_parallel_safe` | bool | Whether independent calls may run concurrently |
-| `function.name` | str | **Required**. Tool name (lowercase + digits + underscore) |
-| `function.description` | str | **Required**. Description |
-| `function.x_search_terms` | list[str] | i18n-aware search keywords (wrap with `_(...)`) |
-| `function.x_search_terms_en` | list[str] | Fixed English search keywords |
-| `function.parameters` | dict | Parameter definition (OpenAI function calling format) |
+| `type` | str | תמיד `"function"` |
+| `x_build` | str | `"rust"` עבור מימוש ב-Rust (יש להשמיט עבור Python) |
+| `tool_level` | int | 0=מופעל, 1=מותנה (ברירת המחדל), -1=מושבת |
+| `x_parallel_safe` | bool | האם קריאות בלתי תלויות יכולות לרוץ בו-זמנית |
+| `function.name` | str | **חובה**. שם הכלי (אותיות קטנות + ספרות + קו תחתון) |
+| `function.description` | str | **חובה**. תיאור |
+| `function.x_search_terms` | list[str] | מילות חיפוש עם תמיכה ב-i18n (יש לעטוף ב-`_(...)`) |
+| `function.x_search_terms_en` | list[str] | מילות חיפוש קבועות באנגלית |
+| `function.parameters` | dict | הגדרת הפרמטרים (תבנית function calling של OpenAI) |
 
 ______________________________________________________________________
 
-## 5. Internationalization (i18n)
+## 5. בינאום (i18n)
 
-### Translation Mechanism
+### מנגנון התרגום
 
-Calling `make_tool_translator(__file__)` loads translations from a `.json` file
-with the same basename in the same directory.
+קריאה ל-`make_tool_translator(__file__)` טוענת תרגומים מקובץ `.json` בעל אותו שם בסיס באותה תיקייה.
 
 ```python
 from uagent.tools.i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 ```
 
-### Using Translation Keys
+### שימוש במפתחות תרגום
 
 ```python
 description = _(
@@ -435,7 +428,7 @@ description = _(
 )
 ```
 
-### JSON File Format
+### מבנה קובץ ה-JSON
 
 ```json
 {
@@ -446,19 +439,19 @@ description = _(
 }
 ```
 
-Tool JSON stores non-English translations only. Python `default=` values are the canonical English source.
+קובץ ה-JSON של הכלי מכיל רק תרגומים לשפות שאינן אנגלית. ערכי `default=` ב-Python הם מקור האנגלית הקובע, ו-`x_search_terms_en` מכיל מילות חיפוש קבועות באנגלית. לקודי השפה הנתמכים, ראו את קובצי ה-JSON הקיימים של התרגומים.
 
 ______________________________________________________________________
 
-## 6. Testing and Debugging
+## 6. בדיקות וניפוי שגיאות
 
-### Syntax Check
+### בדיקת תחביר
 
 ```bash
 python -m py_compile my_tool.py
 ```
 
-### Verify Tool Loading
+### אימות טעינת הכלי
 
 ```python
 from uagent.tools import _RUNNERS, reload_plugins
@@ -469,28 +462,27 @@ if "my_tool" in _RUNNERS:
     print(result)
 ```
 
-### Error Logs
+### יומני שגיאות
 
-Errors during tool loading are printed to stderr. If your tool isn't loaded,
-check the uag startup logs.
+שגיאות בזמן טעינת כלים מודפסות ל-stderr. אם הכלי שלכם אינו נטען, בדקו את יומני ההפעלה של uag.
 
 ______________________________________________________________________
 
-## 7. Reference Examples
+## 7. דוגמאות לעיון
 
-### Python Tool Examples
+### דוגמאות לכלי Python
 
-- `date_calc_tool.py` (in `src/uagent/tools/`) — Date calculation. Copy externally and customize.
-- `calculator_tool.py` (in `src/uagent/tools/`) — Calculator.
+- `date_calc_tool.py` (`src/uagent/tools/`) — חישוב תאריכים. העתיקו לתיקייה חיצונית והתאימו לצרכים שלכם.
+- `calculator_tool.py` (`src/uagent/tools/`) — מחשבון.
 
-### Rust Tool Examples
+### דוגמאות לכלי Rust
 
-- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — UUID generation
-- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — Slug conversion
+- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — יצירת UUID
+- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — המרה ל-slug
 
-Copy the `_tool.py` and `.pyd` files into `UAGENT_EXTERNAL_TOOLS_DIRS` to use them as external tools.
+העתיקו את קובצי `_tool.py` ו-`.pyd` לאחת התיקיות שב-`UAGENT_EXTERNAL_TOOLS_DIRS` כדי להשתמש בהם ככלים חיצוניים.
 
-### Setting Up External Tool Directories
+### הגדרת תיקיות לכלים חיצוניים
 
 ```bash
 # Linux/macOS
@@ -503,9 +495,4 @@ set UAGENT_EXTERNAL_TOOLS_DIRS=C:\path\to\my\tools;C:\path\to\other\tools
 $env:UAGENT_EXTERNAL_TOOLS_DIRS = "C:\path\to\my\tools;C:\path\to\other\tools"
 ```
 
-Multiple directories can be separated by `:` (Linux/macOS) or `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (singular) is also supported for backward compatibility.
-
-______________________________________________________________________
-
-*תרגום זה נוצר באופן אוטומטי. לתוכן המדויק והעדכני ביותר, אנא עיין בגרסה האנגלית.*
+אפשר להפריד בין כמה תיקיות באמצעות `:` (Linux/macOS) או `;` (Windows). לשמירה על תאימות לאחור נתמך גם `UAGENT_EXTERNAL_TOOLS_DIR` (בלשון יחיד).

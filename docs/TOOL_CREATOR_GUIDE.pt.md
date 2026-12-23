@@ -1,43 +1,41 @@
-# Tool Creator Guide
+# Guia de criação de ferramentas
 
-Este guia explica como adicionar suas próprias ferramentas ao uag **sem modificar o próprio uag**.
-Se você deseja adicionar uma ferramenta diretamente à árvore de origem do uag, consulte
-[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
+Este guia explica como adicionar as suas próprias ferramentas ao uag **sem modificar o próprio uag**.
+Se quiser adicionar uma ferramenta diretamente à árvore de código-fonte do uag, consulte [DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
 
 ______________________________________________________________________
 
 ## Índice
 
-0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-1. [Estrutura básica da ferramenta](#1-estrutura-básica-da-ferramenta)
-1. [Criando uma ferramenta Python](#2-criando-uma-ferramenta-python)
-1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
-1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-1. [Internationalization (i18n)](#5-internationalization-i18n)
-1. [Testing and Debugging](#6-testing-and-debugging)
-1. [Reference Examples](#7-reference-examples)
+0. [Início rápido: comando de geração](#0-início-rápido-comando-de-geração)
+1. [Estrutura básica de uma ferramenta](#1-estrutura-básica-de-uma-ferramenta)
+1. [Criar uma ferramenta Python](#2-criar-uma-ferramenta-python)
+1. [Criar uma ferramenta Rust + Python](#3-criar-uma-ferramenta-rust--python)
+1. [Referência de TOOL_SPEC](#4-referência-de-tool_spec)
+1. [Internacionalização (i18n)](#5-internacionalização-i18n)
+1. [Testes e depuração](#6-testes-e-depuração)
+1. [Exemplos de referência](#7-exemplos-de-referência)
 
 ______________________________________________________________________
 
-## 0. Quick Start: Scaffold Command
+## 0. Início rápido: comando de geração
 
-The easiest way to create a new tool is to use the **`:tools create`** command
-from the CLI prompt. It generates the boilerplate files automatically.
+A forma mais simples de criar uma nova ferramenta é utilizar o comando **`:tools create`** na linha de comandos da CLI. O comando gera automaticamente os ficheiros de base.
 
-### Usage
+### Utilização
 
 ```
 :tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
-| Argument | Required | Description |
+| Argumento | Obrigatório | Descrição |
 |----------|----------|-------------|
-| `<name>` | Yes | Tool name (e.g., `my_search`, `file_processor`) |
-| `--lang` | No | `python` (default) or `rust` |
-| `--description` | No | Short description of the tool |
-| `--output-dir` | No | Output directory (default: first path in `UAGENT_EXTERNAL_TOOLS_DIRS`, or current directory) |
+| `<name>` | Sim | Nome da ferramenta (p. ex., `my_search`, `file_processor`) |
+| `--lang` | Não | `python` (predefinição) ou `rust` |
+| `--description` | Não | Breve descrição da ferramenta |
+| `--output-dir` | Não | Diretório de saída (predefinição: o primeiro caminho em `UAGENT_EXTERNAL_TOOLS_DIRS` ou o diretório atual) |
 
-### Examples
+### Exemplos
 
 ```text
 # Python tool
@@ -47,22 +45,21 @@ from the CLI prompt. It generates the boilerplate files automatically.
 :tools create heavy_processor --lang rust --description "Heavy data processor"
 ```
 
-### What Gets Generated
+### O que é gerado
 
 **Python (`--lang python`)**:
 
-- `<name>_tool.py` — Tool implementation with `TOOL_SPEC` and `run_tool()`
-- `<name>_tool.json` — i18n translation template
+- `<name>_tool.py` — Implementação da ferramenta com `TOOL_SPEC` e `run_tool()`
+- `<name>_tool.json` — Modelo de tradução i18n
 
-Both files are ready to use. Place them in your `UAGENT_EXTERNAL_TOOLS_DIRS`
-and restart the agent (or run `system_reload`).
+Ambos os ficheiros estão prontos a utilizar. Coloque-os num diretório de `UAGENT_EXTERNAL_TOOLS_DIRS` e reinicie o agente (ou execute `system_reload`).
 
 **Rust (`--lang rust`)**:
 
-- `<name>/` — Cargo project directory with `Cargo.toml`, `pyproject.toml`, and `src/lib.rs`
-- `<name>_tool.py` — Python wrapper that loads the compiled `.pyd`
+- `<name>/` — Diretório do projeto Cargo com `Cargo.toml`, `pyproject.toml`, `src/lib.rs`
+- `<name>_tool.py` — Wrapper Python que carrega o `.pyd` compilado
 
-After scaffolding, build and install:
+Depois de gerar a estrutura, compile e instale:
 
 ```bash
 cd <name>
@@ -70,20 +67,19 @@ maturin build --release
 pip install target/wheels/*.whl
 ```
 
-Then place `<name>_tool.py` and the built `.pyd` in your
-`UAGENT_EXTERNAL_TOOLS_DIRS` and restart the agent.
+Em seguida, coloque `<name>_tool.py` e o `.pyd` compilado num diretório de `UAGENT_EXTERNAL_TOOLS_DIRS` e reinicie o agente.
 
 ______________________________________________________________________
 
-## 1. Estrutura básica da ferramenta
+## 1. Estrutura básica de uma ferramenta
 
-Uma ferramenta consiste nos seguintes elementos:
+Uma ferramenta é composta pelos seguintes elementos:
 
 | Elemento | Obrigatório | Descrição |
 |---------|----------|-------------|
-| `TOOL_SPEC` | Sim | Dicionário definindo nome, descrição e parâmetros da ferramenta |
-| `run_tool(args)` | Sim | Função executada quando a ferramenta é chamada. Args é um ditado, return é uma string. |
-| i18n JSON | Recomendado | Arquivo JSON de tradução (mesmo nome base, `<nome>_tool.json`) |
+| `TOOL_SPEC` | Sim | Dicionário que define o nome, a descrição e os parâmetros da ferramenta |
+| `run_tool(args)` | Sim | Função executada quando a ferramenta é chamada. `args` é um dicionário e o valor devolvido é uma cadeia de caracteres. |
+| i18n JSON | Recomendado | Ficheiro JSON de tradução (mesmo nome de base, `<name>_tool.json`) |
 
 ### Ferramenta Python mínima
 
@@ -116,37 +112,36 @@ TOOL_SPEC: dict[str, Any] = {
 
 ______________________________________________________________________
 
-## 2. Criando uma ferramenta Python
+## 2. Criar uma ferramenta Python
 
-### Etapas
+### Passos
 
 1. **Defina a variável de ambiente `UAGENT_EXTERNAL_TOOLS_DIRS`** (se ainda não estiver definida)
 
-Exemplo:
+   Exemplo:
 
-```bash
-  # Linux/macOS
-  export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
-  # Windows (cmd)
-  set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
-```
+   ```bash
+   # Linux/macOS
+   export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
+   # Windows (cmd)
+   set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
+   ```
 
-Multiple directories can be separated by `:` (Linux/macOS) or `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (singular) is also supported for backward compatibility.
+   É possível separar vários diretórios com `:` (Linux/macOS) ou `;` (Windows). `UAGENT_EXTERNAL_TOOLS_DIR` (no singular) também é suportada, por retrocompatibilidade.
 
-2. **Create a Python file**
+1. **Crie um ficheiro Python**
 
-   File name is free, but `<name>_tool.py` naming is recommended (e.g. `my_tool.py`).
+   O nome do ficheiro é livre, mas recomenda-se a forma `<name>_tool.py` (p. ex., `my_tool.py`).
 
-1. **Implement the required elements**
+1. **Implemente os elementos obrigatórios**
 
-   - `TOOL_SPEC` dictionary
-   - `run_tool(args)` function
-   - Optionally, an i18n JSON file
+   - O dicionário `TOOL_SPEC`
+   - A função `run_tool(args)`
+   - Opcionalmente, um ficheiro JSON de i18n
 
-1. **Restart the agent** (or run the `system_reload` tool)
+1. **Reinicie o agente** (ou execute a ferramenta `system_reload`)
 
-### Full Template
+### Modelo completo
 
 ```python
 from __future__ import annotations
@@ -191,18 +186,18 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-See [Section 5](#5-internationalization-i18n) for i18n details.
+Consulte a [secção 5](#5-internacionalização-i18n) para mais detalhes sobre i18n.
 
 ______________________________________________________________________
 
-## 3. Creating a Rust + Python Tool
+## 3. Criar uma ferramenta Rust + Python
 
-Rust implementation is ideal for performance-critical tasks (heavy data processing, cryptography, file processing, etc.).
-uag can load pre-built `.pyd` files directly, so **end-users don't need `pip install`**.
+Uma implementação em Rust é ideal para tarefas em que o desempenho é crítico (processamento intensivo de dados, criptografia, processamento de ficheiros, etc.).
+O uag consegue carregar diretamente ficheiros `.pyd` pré-compilados, pelo que **os utilizadores finais não precisam de `pip install`**.
 
-### Tool Structure
+### Estrutura da ferramenta
 
-A Rust tool consists of the following files:
+Uma ferramenta Rust é composta pelos seguintes ficheiros:
 
 ```
 my_rust_tool/
@@ -213,12 +208,11 @@ my_rust_tool/
 └── my_rust_tool.pyd    # Build artifact (ship with distribution)
 ```
 
-For distribution, place the `_tool.py` + `_tool.json` + `.pyd` files in
-`UAGENT_EXTERNAL_TOOLS_DIRS`.
+Para distribuição, coloque os ficheiros `_tool.py` + `_tool.json` + `.pyd` num diretório de `UAGENT_EXTERNAL_TOOLS_DIRS`.
 
-### Steps
+### Passos
 
-#### Step 1: Create the Rust project
+#### Passo 1: Criar o projeto Rust
 
 **Cargo.toml**
 
@@ -249,7 +243,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 ```
 
-#### Step 2: Rust implementation (src/lib.rs)
+#### Passo 2: Implementação em Rust (src/lib.rs)
 
 ```rust
 use pyo3::prelude::*;
@@ -275,24 +269,24 @@ fn my_rust_tools(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 ```
 
-**Key points:**
+**Pontos principais:**
 
-- Expose functions with `#[pyfunction(name = "run_<name>")]`
-- Return type is `PyResult<String>`
-- The `#[pymodule]` function name must match the crate name (`my_rust_tools`)
+- Exponha as funções com `#[pyfunction(name = "run_<name>")]`
+- O tipo de retorno é `PyResult<String>`
+- O nome da função `#[pymodule]` tem de corresponder ao nome do crate (`my_rust_tools`)
 
-#### Step 3: Build
+#### Passo 3: Compilar
 
 ```bash
 cd my_rust_tool
 cargo build --release
 ```
 
-Windows: rename `target/release/my_rust_tools.dll` to `my_rust_tools.pyd`
-Linux: rename `target/release/libmy_rust_tools.so` to `my_rust_tools.so`
-macOS: rename `target/release/libmy_rust_tools.dylib` to `my_rust_tools.so`
+Windows: mude o nome de `target/release/my_rust_tools.dll` para `my_rust_tools.pyd`
+Linux: mude o nome de `target/release/libmy_rust_tools.so` para `my_rust_tools.so`
+macOS: mude o nome de `target/release/libmy_rust_tools.dylib` para `my_rust_tools.so`
 
-Or using maturin:
+Ou com o maturin:
 
 ```bash
 pip install maturin     # build-time only
@@ -300,9 +294,9 @@ maturin build --release
 # Extract .pyd/.so from target/wheels/*.whl
 ```
 
-#### Step 4: Create the Python wrapper
+#### Passo 4: Criar o wrapper Python
 
-Create `my_rust_tool.py` in your `UAGENT_EXTERNAL_TOOLS_DIRS` directory:
+Crie `my_rust_tool.py` num diretório de `UAGENT_EXTERNAL_TOOLS_DIRS`:
 
 ```python
 from __future__ import annotations
@@ -339,14 +333,14 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-**`load_rust_pyd()` resolution order:**
+**Ordem de procura de `load_rust_pyd()`:**
 
-1. Look for `<module_name>.pyd` (or `.so`) in the same directory as the wrapper `.py`
-1. Fall back to a pip-installed module
+1. Procura `<module_name>.pyd` (ou `.so`) no mesmo diretório do `.py` do wrapper
+1. Se não encontrar, utiliza um módulo instalado com o pip
 
-#### Step 5: Distribution
+#### Passo 5: Distribuição
 
-Only these 3 files are needed. End-users do **not** need any `pip install`.
+Só são necessários estes 3 ficheiros. Os utilizadores finais **não** precisam de qualquer `pip install`.
 
 ```
 my_rust_tool.py         # Python wrapper (TOOL_SPEC + run_tool)
@@ -354,20 +348,20 @@ my_rust_tool.json       # i18n translations (optional)
 my_rust_tools.pyd       # Pre-built native binary
 ```
 
-### Notes
+### Notas
 
-- **Build-time only:** Rust toolchain and `maturin` are required
+- **Apenas na compilação:** são necessários o conjunto de ferramentas Rust e o `maturin`
   ```bash
   pip install maturin
   ```
-- The Rust crate name (`[lib] name` in `Cargo.toml`) must match the first argument of `load_rust_pyd()`
-- The wrapper file name and `.pyd` location are independent as long as they are in the same directory
+- O nome do crate Rust (`[lib] name`, `Cargo.toml`) tem de corresponder ao primeiro argumento de `load_rust_pyd()`
+- Os nomes do wrapper e do ficheiro `.pyd` podem ser diferentes, desde que ambos estejam no mesmo diretório
 
 ______________________________________________________________________
 
-## 4. TOOL_SPEC Reference
+## 4. Referência de TOOL_SPEC
 
-### Basic Structure
+### Estrutura básica
 
 ```python
 TOOL_SPEC: dict[str, Any] = {
@@ -398,35 +392,34 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-### Properties
+### Propriedades
 
-| Field | Type | Description |
+| Campo | Tipo | Descrição |
 |-------|------|-------------|
-| `type` | str | Always `"function"` |
-| `x_build` | str | `"rust"` for Rust implementation (omit for Python) |
-| `tool_level` | int | 0=enabled, 1=conditional (default), -1=disabled |
-| `x_parallel_safe` | bool | Whether independent calls may run concurrently |
-| `function.name` | str | **Required**. Tool name (lowercase + digits + underscore) |
-| `function.description` | str | **Required**. Description |
-| `function.x_search_terms` | list[str] | i18n-aware search keywords (wrap with `_(...)`) |
-| `function.x_search_terms_en` | list[str] | Fixed English search keywords |
-| `function.parameters` | dict | Parameter definition (OpenAI function calling format) |
+| `type` | str | Sempre `"function"` |
+| `x_build` | str | `"rust"` para uma implementação em Rust (omitir em Python) |
+| `tool_level` | int | 0=ativada, 1=condicional (predefinição), -1=desativada |
+| `x_parallel_safe` | bool | Se as chamadas independentes podem ser executadas em simultâneo |
+| `function.name` | str | **Obrigatório**. Nome da ferramenta (minúsculas + algarismos + sublinhado) |
+| `function.description` | str | **Obrigatório**. Descrição |
+| `function.x_search_terms` | list[str] | Palavras-chave de pesquisa com suporte de i18n (envolver com `_(...)`) |
+| `function.x_search_terms_en` | list[str] | Palavras-chave de pesquisa fixas em inglês |
+| `function.parameters` | dict | Definição dos parâmetros (formato function calling da OpenAI) |
 
 ______________________________________________________________________
 
-## 5. Internationalization (i18n)
+## 5. Internacionalização (i18n)
 
-### Translation Mechanism
+### Mecanismo de tradução
 
-Calling `make_tool_translator(__file__)` loads translations from a `.json` file
-with the same basename in the same directory.
+A chamada a `make_tool_translator(__file__)` carrega as traduções de um ficheiro `.json` com o mesmo nome de base no mesmo diretório.
 
 ```python
 from uagent.tools.i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 ```
 
-### Using Translation Keys
+### Utilizar chaves de tradução
 
 ```python
 description = _(
@@ -435,7 +428,7 @@ description = _(
 )
 ```
 
-### JSON File Format
+### Formato do ficheiro JSON
 
 ```json
 {
@@ -446,19 +439,19 @@ description = _(
 }
 ```
 
-Tool JSON stores non-English translations only. Python `default=` values are the canonical English source.
+O JSON da ferramenta guarda apenas traduções para línguas que não o inglês. Os valores de `default=` em Python são a fonte oficial em inglês, e `x_search_terms_en` guarda palavras-chave de pesquisa fixas em inglês. Consulte os ficheiros JSON de tradução existentes para ver os códigos de língua suportados.
 
 ______________________________________________________________________
 
-## 6. Testing and Debugging
+## 6. Testes e depuração
 
-### Syntax Check
+### Verificação da sintaxe
 
 ```bash
 python -m py_compile my_tool.py
 ```
 
-### Verify Tool Loading
+### Confirmar que a ferramenta é carregada
 
 ```python
 from uagent.tools import _RUNNERS, reload_plugins
@@ -469,28 +462,27 @@ if "my_tool" in _RUNNERS:
     print(result)
 ```
 
-### Error Logs
+### Registos de erros
 
-Errors during tool loading are printed to stderr. If your tool isn't loaded,
-check the uag startup logs.
+Os erros ocorridos ao carregar ferramentas são apresentados em stderr. Se a sua ferramenta não for carregada, consulte os registos de arranque do uag.
 
 ______________________________________________________________________
 
-## 7. Reference Examples
+## 7. Exemplos de referência
 
-### Python Tool Examples
+### Exemplos de ferramentas Python
 
-- `date_calc_tool.py` (in `src/uagent/tools/`) — Date calculation. Copy externally and customize.
-- `calculator_tool.py` (in `src/uagent/tools/`) — Calculator.
+- `date_calc_tool.py` (`src/uagent/tools/`) — Cálculo de datas. Copie para um diretório externo e personalize.
+- `calculator_tool.py` (`src/uagent/tools/`) — Calculadora.
 
-### Rust Tool Examples
+### Exemplos de ferramentas Rust
 
-- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — UUID generation
-- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — Slug conversion
+- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Geração de UUID
+- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Conversão para slug
 
-Copy the `_tool.py` and `.pyd` files into `UAGENT_EXTERNAL_TOOLS_DIRS` to use them as external tools.
+Copie os ficheiros `_tool.py` e `.pyd` para um diretório de `UAGENT_EXTERNAL_TOOLS_DIRS` para os utilizar como ferramentas externas.
 
-### Setting Up External Tool Directories
+### Configurar diretórios de ferramentas externas
 
 ```bash
 # Linux/macOS
@@ -503,5 +495,4 @@ set UAGENT_EXTERNAL_TOOLS_DIRS=C:\path\to\my\tools;C:\path\to\other\tools
 $env:UAGENT_EXTERNAL_TOOLS_DIRS = "C:\path\to\my\tools;C:\path\to\other\tools"
 ```
 
-Vários diretórios podem ser separados por `:` (Linux/macOS) ou `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (singular) também é suportado para compatibilidade com versões anteriores.
+É possível separar vários diretórios com `:` (Linux/macOS) ou `;` (Windows). `UAGENT_EXTERNAL_TOOLS_DIR` (no singular) também é suportada, por retrocompatibilidade.

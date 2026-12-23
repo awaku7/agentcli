@@ -1,43 +1,41 @@
-# Panduan Pembuat Alat
+# Panduan Membuat Alat
 
-Panduan ini menjelaskan cara menambahkan alat Anda sendiri ke uag **tanpa memodifikasi uag itu sendiri**.
-Jika Anda ingin menambahkan alat langsung ke pohon sumber uag, lihat
-[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
+Panduan ini menjelaskan cara menambahkan alat Anda sendiri ke uag **tanpa mengubah uag itu sendiri**.
+Jika Anda ingin menambahkan alat langsung ke pohon sumber uag, lihat [DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
 
 ______________________________________________________________________
 
 ## Daftar Isi
 
-0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-1. [Struktur Alat Dasar](#1-struktur-alat-dasar)
+0. [Mulai Cepat: Perintah Scaffold](#0-mulai-cepat-perintah-scaffold)
+1. [Struktur Dasar Alat](#1-struktur-dasar-alat)
 1. [Membuat Alat Python](#2-membuat-alat-python)
-1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
-1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-1. [Internationalization (i18n)](#5-internationalization-i18n)
-1. [Testing and Debugging](#6-testing-and-debugging)
-1. [Reference Examples](#7-reference-examples)
+1. [Membuat Alat Rust + Python](#3-membuat-alat-rust--python)
+1. [Referensi TOOL_SPEC](#4-referensi-tool_spec)
+1. [Internasionalisasi (i18n)](#5-internasionalisasi-i18n)
+1. [Pengujian dan Debugging](#6-pengujian-dan-debugging)
+1. [Contoh Referensi](#7-contoh-referensi)
 
 ______________________________________________________________________
 
-## 0. Quick Start: Scaffold Command
+## 0. Mulai Cepat: Perintah Scaffold
 
-The easiest way to create a new tool is to use the **`:tools create`** command
-from the CLI prompt. It generates the boilerplate files automatically.
+Cara termudah untuk membuat alat baru adalah menggunakan perintah **`:tools create`** dari prompt CLI. Perintah ini membuat file kerangka secara otomatis.
 
-### Usage
+### Penggunaan
 
 ```
 :tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
-| Argument | Required | Description |
+| Argumen | Wajib | Deskripsi |
 |----------|----------|-------------|
-| `<name>` | Yes | Tool name (e.g., `my_search`, `file_processor`) |
-| `--lang` | No | `python` (default) or `rust` |
-| `--description` | No | Short description of the tool |
-| `--output-dir` | No | Output directory (default: first path in `UAGENT_EXTERNAL_TOOLS_DIRS`, or current directory) |
+| `<name>` | Ya | Nama alat (misalnya, `my_search`, `file_processor`) |
+| `--lang` | Tidak | `python` (bawaan) atau `rust` |
+| `--description` | Tidak | Deskripsi singkat alat |
+| `--output-dir` | Tidak | Direktori keluaran (bawaan: jalur pertama di `UAGENT_EXTERNAL_TOOLS_DIRS`, atau direktori saat ini) |
 
-### Examples
+### Contoh
 
 ```text
 # Python tool
@@ -47,22 +45,21 @@ from the CLI prompt. It generates the boilerplate files automatically.
 :tools create heavy_processor --lang rust --description "Heavy data processor"
 ```
 
-### What Gets Generated
+### Apa yang Dihasilkan
 
 **Python (`--lang python`)**:
 
-- `<name>_tool.py` — Tool implementation with `TOOL_SPEC` and `run_tool()`
-- `<name>_tool.json` — i18n translation template
+- `<name>_tool.py` — Implementasi alat dengan `TOOL_SPEC` dan `run_tool()`
+- `<name>_tool.json` — Templat terjemahan i18n
 
-Both files are ready to use. Place them in your `UAGENT_EXTERNAL_TOOLS_DIRS`
-and restart the agent (or run `system_reload`).
+Kedua file siap digunakan. Letakkan di direktori `UAGENT_EXTERNAL_TOOLS_DIRS` Anda lalu mulai ulang agen (atau jalankan `system_reload`).
 
 **Rust (`--lang rust`)**:
 
-- `<name>/` — Cargo project directory with `Cargo.toml`, `pyproject.toml`, and `src/lib.rs`
-- `<name>_tool.py` — Python wrapper that loads the compiled `.pyd`
+- `<name>/` — Direktori proyek Cargo dengan `Cargo.toml`, `pyproject.toml`, `src/lib.rs`
+- `<name>_tool.py` — Pembungkus Python yang memuat `.pyd` hasil kompilasi
 
-After scaffolding, build and install:
+Setelah kerangka dibuat, bangun dan pasang:
 
 ```bash
 cd <name>
@@ -70,22 +67,21 @@ maturin build --release
 pip install target/wheels/*.whl
 ```
 
-Then place `<name>_tool.py` and the built `.pyd` in your
-`UAGENT_EXTERNAL_TOOLS_DIRS` and restart the agent.
+Kemudian letakkan `<name>_tool.py` dan `.pyd` hasil pembangunan di direktori `UAGENT_EXTERNAL_TOOLS_DIRS` Anda lalu mulai ulang agen.
 
 ______________________________________________________________________
 
-## 1. Struktur Alat Dasar
+## 1. Struktur Dasar Alat
 
-Sebuah alat terdiri dari elemen berikut:
+Sebuah alat terdiri dari elemen-elemen berikut:
 
-| Elemen | Diperlukan | Deskripsi |
+| Elemen | Wajib | Deskripsi |
 |---------|----------|-------------|
-| `TOOL_SPEC` | Ya | Kamus yang mendefinisikan nama alat, deskripsi, dan parameter |
-| `run_tool(args)` | Ya | Fungsi dijalankan saat alat dipanggil. Args adalah dict, return adalah string. |
-| i18n JSON | Direkomendasikan | Terjemahan file JSON (nama dasar yang sama, `<nama>_tool.json`) |
+| `TOOL_SPEC` | Ya | Kamus yang mendefinisikan nama, deskripsi, dan parameter alat |
+| `run_tool(args)` | Ya | Fungsi yang dijalankan saat alat dipanggil. `args` berupa dict, dan nilai kembaliannya berupa string. |
+| i18n JSON | Disarankan | File JSON terjemahan (nama dasar sama, `<name>_tool.json`) |
 
-### Minimal Python Tool
+### Alat Python Minimal
 
 ```python
 # my_tool.py
@@ -120,33 +116,32 @@ ______________________________________________________________________
 
 ### Langkah-langkah
 
-1. **Setel variabel lingkungan `UAGENT_EXTERNAL_TOOLS_DIRS`** (jika belum disetel)
+1. **Atur variabel lingkungan `UAGENT_EXTERNAL_TOOLS_DIRS`** (jika belum diatur)
 
-Contoh:
+   Contoh:
 
-```bash
-  # Linux/macOS
-  export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
-  # Windows (cmd)
-  set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
-```
+   ```bash
+   # Linux/macOS
+   export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
+   # Windows (cmd)
+   set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
+   ```
 
-Multiple directories can be separated by `:` (Linux/macOS) or `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (singular) is also supported for backward compatibility.
+   Beberapa direktori dapat dipisahkan dengan `:` (Linux/macOS) atau `;` (Windows). `UAGENT_EXTERNAL_TOOLS_DIR` (tunggal) juga didukung untuk kompatibilitas mundur.
 
-2. **Create a Python file**
+1. **Buat file Python**
 
-   File name is free, but `<name>_tool.py` naming is recommended (e.g. `my_tool.py`).
+   Nama file bebas, tetapi penamaan `<name>_tool.py` disarankan (misalnya `my_tool.py`).
 
-1. **Implement the required elements**
+1. **Implementasikan elemen yang wajib**
 
-   - `TOOL_SPEC` dictionary
-   - `run_tool(args)` function
-   - Optionally, an i18n JSON file
+   - Kamus `TOOL_SPEC`
+   - Fungsi `run_tool(args)`
+   - Opsional, file JSON i18n
 
-1. **Restart the agent** (or run the `system_reload` tool)
+1. **Mulai ulang agen** (atau jalankan alat `system_reload`)
 
-### Full Template
+### Templat Lengkap
 
 ```python
 from __future__ import annotations
@@ -191,18 +186,18 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-See [Section 5](#5-internationalization-i18n) for i18n details.
+Lihat [Bagian 5](#5-internasionalisasi-i18n) untuk detail i18n.
 
 ______________________________________________________________________
 
-## 3. Creating a Rust + Python Tool
+## 3. Membuat Alat Rust + Python
 
-Rust implementation is ideal for performance-critical tasks (heavy data processing, cryptography, file processing, etc.).
-uag can load pre-built `.pyd` files directly, so **end-users don't need `pip install`**.
+Implementasi Rust ideal untuk tugas yang menuntut performa tinggi (pemrosesan data berat, kriptografi, pemrosesan file, dan sebagainya).
+uag dapat memuat file `.pyd` yang sudah dibangun secara langsung, sehingga **pengguna akhir tidak memerlukan `pip install`**.
 
-### Tool Structure
+### Struktur Alat
 
-A Rust tool consists of the following files:
+Alat Rust terdiri dari file-file berikut:
 
 ```
 my_rust_tool/
@@ -213,12 +208,11 @@ my_rust_tool/
 └── my_rust_tool.pyd    # Build artifact (ship with distribution)
 ```
 
-For distribution, place the `_tool.py` + `_tool.json` + `.pyd` files in
-`UAGENT_EXTERNAL_TOOLS_DIRS`.
+Untuk distribusi, letakkan file `_tool.py` + `_tool.json` + `.pyd` di `UAGENT_EXTERNAL_TOOLS_DIRS`.
 
-### Steps
+### Langkah-langkah
 
-#### Step 1: Create the Rust project
+#### Langkah 1: Buat proyek Rust
 
 **Cargo.toml**
 
@@ -249,7 +243,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 ```
 
-#### Step 2: Rust implementation (src/lib.rs)
+#### Langkah 2: Implementasi Rust (src/lib.rs)
 
 ```rust
 use pyo3::prelude::*;
@@ -275,24 +269,24 @@ fn my_rust_tools(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 ```
 
-**Key points:**
+**Poin penting:**
 
-- Expose functions with `#[pyfunction(name = "run_<name>")]`
-- Return type is `PyResult<String>`
-- The `#[pymodule]` function name must match the crate name (`my_rust_tools`)
+- Ekspos fungsi dengan `#[pyfunction(name = "run_<name>")]`
+- Tipe kembaliannya adalah `PyResult<String>`
+- Nama fungsi `#[pymodule]` harus sama dengan nama crate (`my_rust_tools`)
 
-#### Step 3: Build
+#### Langkah 3: Bangun
 
 ```bash
 cd my_rust_tool
 cargo build --release
 ```
 
-Windows: rename `target/release/my_rust_tools.dll` to `my_rust_tools.pyd`
-Linux: rename `target/release/libmy_rust_tools.so` to `my_rust_tools.so`
-macOS: rename `target/release/libmy_rust_tools.dylib` to `my_rust_tools.so`
+Windows: ganti nama `target/release/my_rust_tools.dll` menjadi `my_rust_tools.pyd`
+Linux: ganti nama `target/release/libmy_rust_tools.so` menjadi `my_rust_tools.so`
+macOS: ganti nama `target/release/libmy_rust_tools.dylib` menjadi `my_rust_tools.so`
 
-Or using maturin:
+Atau menggunakan maturin:
 
 ```bash
 pip install maturin     # build-time only
@@ -300,9 +294,9 @@ maturin build --release
 # Extract .pyd/.so from target/wheels/*.whl
 ```
 
-#### Step 4: Create the Python wrapper
+#### Langkah 4: Buat pembungkus Python
 
-Create `my_rust_tool.py` in your `UAGENT_EXTERNAL_TOOLS_DIRS` directory:
+Buat `my_rust_tool.py` di direktori `UAGENT_EXTERNAL_TOOLS_DIRS` Anda:
 
 ```python
 from __future__ import annotations
@@ -339,14 +333,14 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-**`load_rust_pyd()` resolution order:**
+**Urutan pencarian `load_rust_pyd()`:**
 
-1. Look for `<module_name>.pyd` (or `.so`) in the same directory as the wrapper `.py`
-1. Fall back to a pip-installed module
+1. Mencari `<module_name>.pyd` (atau `.so`) di direktori yang sama dengan `.py` pembungkus
+1. Jika tidak ada, menggunakan modul yang dipasang dengan pip
 
-#### Step 5: Distribution
+#### Langkah 5: Distribusi
 
-Only these 3 files are needed. End-users do **not** need any `pip install`.
+Hanya 3 file ini yang diperlukan. Pengguna akhir **tidak** memerlukan `pip install` apa pun.
 
 ```
 my_rust_tool.py         # Python wrapper (TOOL_SPEC + run_tool)
@@ -354,20 +348,20 @@ my_rust_tool.json       # i18n translations (optional)
 my_rust_tools.pyd       # Pre-built native binary
 ```
 
-### Notes
+### Catatan
 
-- **Build-time only:** Rust toolchain and `maturin` are required
+- **Hanya saat membangun:** toolchain Rust dan `maturin` diperlukan
   ```bash
   pip install maturin
   ```
-- The Rust crate name (`[lib] name` in `Cargo.toml`) must match the first argument of `load_rust_pyd()`
-- The wrapper file name and `.pyd` location are independent as long as they are in the same directory
+- Nama crate Rust (`[lib] name`, `Cargo.toml`) harus sama dengan argumen pertama `load_rust_pyd()`
+- Nama file pembungkus dan nama `.pyd` tidak harus sama, asalkan keduanya berada di direktori yang sama
 
 ______________________________________________________________________
 
-## 4. TOOL_SPEC Reference
+## 4. Referensi TOOL_SPEC
 
-### Basic Structure
+### Struktur Dasar
 
 ```python
 TOOL_SPEC: dict[str, Any] = {
@@ -398,35 +392,34 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-### Properties
+### Properti
 
-| Field | Type | Description |
+| Field | Tipe | Deskripsi |
 |-------|------|-------------|
-| `type` | str | Always `"function"` |
-| `x_build` | str | `"rust"` for Rust implementation (omit for Python) |
-| `tool_level` | int | 0=enabled, 1=conditional (default), -1=disabled |
-| `x_parallel_safe` | bool | Whether independent calls may run concurrently |
-| `function.name` | str | **Required**. Tool name (lowercase + digits + underscore) |
-| `function.description` | str | **Required**. Description |
-| `function.x_search_terms` | list[str] | i18n-aware search keywords (wrap with `_(...)`) |
-| `function.x_search_terms_en` | list[str] | Fixed English search keywords |
-| `function.parameters` | dict | Parameter definition (OpenAI function calling format) |
+| `type` | str | Selalu `"function"` |
+| `x_build` | str | `"rust"` untuk implementasi Rust (hilangkan untuk Python) |
+| `tool_level` | int | 0=aktif, 1=bersyarat (bawaan), -1=nonaktif |
+| `x_parallel_safe` | bool | Apakah panggilan yang saling independen boleh berjalan bersamaan |
+| `function.name` | str | **Wajib**. Nama alat (huruf kecil + angka + garis bawah) |
+| `function.description` | str | **Wajib**. Deskripsi |
+| `function.x_search_terms` | list[str] | Kata kunci pencarian yang mendukung i18n (bungkus dengan `_(...)`) |
+| `function.x_search_terms_en` | list[str] | Kata kunci pencarian tetap dalam bahasa Inggris |
+| `function.parameters` | dict | Definisi parameter (format function calling OpenAI) |
 
 ______________________________________________________________________
 
-## 5. Internationalization (i18n)
+## 5. Internasionalisasi (i18n)
 
-### Translation Mechanism
+### Mekanisme Terjemahan
 
-Calling `make_tool_translator(__file__)` loads translations from a `.json` file
-with the same basename in the same directory.
+Memanggil `make_tool_translator(__file__)` akan memuat terjemahan dari file `.json` dengan nama dasar yang sama di direktori yang sama.
 
 ```python
 from uagent.tools.i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 ```
 
-### Using Translation Keys
+### Menggunakan Kunci Terjemahan
 
 ```python
 description = _(
@@ -435,7 +428,7 @@ description = _(
 )
 ```
 
-### JSON File Format
+### Format File JSON
 
 ```json
 {
@@ -446,19 +439,19 @@ description = _(
 }
 ```
 
-Tool JSON stores non-English translations only. Python `default=` values are the canonical English source.
+JSON alat hanya menyimpan terjemahan selain bahasa Inggris. Nilai `default=` di Python adalah sumber resmi teks bahasa Inggris, dan `x_search_terms_en` menyimpan kata kunci pencarian tetap dalam bahasa Inggris. Lihat file JSON terjemahan yang ada untuk kode bahasa yang didukung.
 
 ______________________________________________________________________
 
-## 6. Testing and Debugging
+## 6. Pengujian dan Debugging
 
-### Syntax Check
+### Pemeriksaan Sintaks
 
 ```bash
 python -m py_compile my_tool.py
 ```
 
-### Verify Tool Loading
+### Memastikan Alat Dimuat
 
 ```python
 from uagent.tools import _RUNNERS, reload_plugins
@@ -469,28 +462,27 @@ if "my_tool" in _RUNNERS:
     print(result)
 ```
 
-### Error Logs
+### Log Kesalahan
 
-Errors during tool loading are printed to stderr. If your tool isn't loaded,
-check the uag startup logs.
+Kesalahan saat memuat alat ditampilkan di stderr. Jika alat Anda tidak dimuat, periksa log startup uag.
 
 ______________________________________________________________________
 
-## 7. Reference Examples
+## 7. Contoh Referensi
 
-### Python Tool Examples
+### Contoh Alat Python
 
-- `date_calc_tool.py` (in `src/uagent/tools/`) — Date calculation. Copy externally and customize.
-- `calculator_tool.py` (in `src/uagent/tools/`) — Calculator.
+- `date_calc_tool.py` (`src/uagent/tools/`) — Perhitungan tanggal. Salin ke direktori eksternal lalu sesuaikan.
+- `calculator_tool.py` (`src/uagent/tools/`) — Kalkulator.
 
-### Rust Tool Examples
+### Contoh Alat Rust
 
-- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — UUID generation
-- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — Slug conversion
+- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Pembuatan UUID
+- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Konversi slug
 
-Copy the `_tool.py` and `.pyd` files into `UAGENT_EXTERNAL_TOOLS_DIRS` to use them as external tools.
+Salin file `_tool.py` dan `.pyd` ke `UAGENT_EXTERNAL_TOOLS_DIRS` untuk menggunakannya sebagai alat eksternal.
 
-### Setting Up External Tool Directories
+### Menyiapkan Direktori Alat Eksternal
 
 ```bash
 # Linux/macOS
@@ -503,5 +495,4 @@ set UAGENT_EXTERNAL_TOOLS_DIRS=C:\path\to\my\tools;C:\path\to\other\tools
 $env:UAGENT_EXTERNAL_TOOLS_DIRS = "C:\path\to\my\tools;C:\path\to\other\tools"
 ```
 
-Beberapa direktori dapat dipisahkan dengan `:` (Linux/macOS) atau `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (tunggal) juga didukung untuk kompatibilitas ke belakang.
+Beberapa direktori dapat dipisahkan dengan `:` (Linux/macOS) atau `;` (Windows). `UAGENT_EXTERNAL_TOOLS_DIR` (tunggal) juga didukung untuk kompatibilitas mundur.

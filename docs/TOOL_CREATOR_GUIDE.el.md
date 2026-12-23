@@ -1,43 +1,41 @@
-# Tool Creator Guide
+# Οδηγός δημιουργίας εργαλείων
 
 Αυτός ο οδηγός εξηγεί πώς να προσθέσετε τα δικά σας εργαλεία στο uag **χωρίς να τροποποιήσετε το ίδιο το uag**.
-Εάν θέλετε να προσθέσετε ένα εργαλείο απευθείας στο δέντρο της πηγής uag, δείτε
-[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
+Αν θέλετε να προσθέσετε ένα εργαλείο απευθείας στο δέντρο πηγαίου κώδικα του uag, δείτε το [DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
 
 ______________________________________________________________________
 
 ## Πίνακας περιεχομένων
 
-0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
+0. [Γρήγορη έναρξη: εντολή δημιουργίας σκελετού](#0-γρήγορη-έναρξη-εντολή-δημιουργίας-σκελετού)
 1. [Βασική δομή εργαλείου](#1-βασική-δομή-εργαλείου)
-1. [Δημιουργία ενός εργαλείου Python](#2-δημιουργία-ενός-εργαλείου-python)
-1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
-1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-1. [Internationalization (i18n)](#5-internationalization-i18n)
-1. [Testing and Debugging](#6-testing-and-debugging)
-1. [Reference Examples](#7-reference-examples)
+1. [Δημιουργία εργαλείου Python](#2-δημιουργία-εργαλείου-python)
+1. [Δημιουργία εργαλείου Rust + Python](#3-δημιουργία-εργαλείου-rust--python)
+1. [Αναφορά TOOL_SPEC](#4-αναφορά-tool_spec)
+1. [Διεθνοποίηση (i18n)](#5-διεθνοποίηση-i18n)
+1. [Δοκιμές και αποσφαλμάτωση](#6-δοκιμές-και-αποσφαλμάτωση)
+1. [Παραδείγματα αναφοράς](#7-παραδείγματα-αναφοράς)
 
 ______________________________________________________________________
 
-## 0. Quick Start: Scaffold Command
+## 0. Γρήγορη έναρξη: εντολή δημιουργίας σκελετού
 
-The easiest way to create a new tool is to use the **`:tools create`** command
-from the CLI prompt. It generates the boilerplate files automatically.
+Ο ευκολότερος τρόπος για να δημιουργήσετε ένα νέο εργαλείο είναι η εντολή **`:tools create`** στη γραμμή εντολών του CLI. Δημιουργεί αυτόματα τα βασικά αρχεία.
 
-### Usage
+### Χρήση
 
 ```
 :tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
-| Argument | Required | Description |
+| Όρισμα | Υποχρεωτικό | Περιγραφή |
 |----------|----------|-------------|
-| `<name>` | Yes | Tool name (e.g., `my_search`, `file_processor`) |
-| `--lang` | No | `python` (default) or `rust` |
-| `--description` | No | Short description of the tool |
-| `--output-dir` | No | Output directory (default: first path in `UAGENT_EXTERNAL_TOOLS_DIRS`, or current directory) |
+| `<name>` | Ναι | Όνομα του εργαλείου (π.χ. `my_search`, `file_processor`) |
+| `--lang` | Όχι | `python` (προεπιλογή) ή `rust` |
+| `--description` | Όχι | Σύντομη περιγραφή του εργαλείου |
+| `--output-dir` | Όχι | Κατάλογος εξόδου (προεπιλογή: η πρώτη διαδρομή στη `UAGENT_EXTERNAL_TOOLS_DIRS` ή ο τρέχων κατάλογος) |
 
-### Examples
+### Παραδείγματα
 
 ```text
 # Python tool
@@ -47,22 +45,21 @@ from the CLI prompt. It generates the boilerplate files automatically.
 :tools create heavy_processor --lang rust --description "Heavy data processor"
 ```
 
-### What Gets Generated
+### Τι δημιουργείται
 
 **Python (`--lang python`)**:
 
-- `<name>_tool.py` — Tool implementation with `TOOL_SPEC` and `run_tool()`
-- `<name>_tool.json` — i18n translation template
+- `<name>_tool.py` — Υλοποίηση του εργαλείου με `TOOL_SPEC` και `run_tool()`
+- `<name>_tool.json` — Πρότυπο μεταφράσεων i18n
 
-Both files are ready to use. Place them in your `UAGENT_EXTERNAL_TOOLS_DIRS`
-and restart the agent (or run `system_reload`).
+Και τα δύο αρχεία είναι έτοιμα για χρήση. Τοποθετήστε τα σε έναν κατάλογο της `UAGENT_EXTERNAL_TOOLS_DIRS` και επανεκκινήστε τον πράκτορα (ή εκτελέστε το `system_reload`).
 
 **Rust (`--lang rust`)**:
 
-- `<name>/` — Cargo project directory with `Cargo.toml`, `pyproject.toml`, and `src/lib.rs`
-- `<name>_tool.py` — Python wrapper that loads the compiled `.pyd`
+- `<name>/` — Κατάλογος έργου Cargo με `Cargo.toml`, `pyproject.toml`, `src/lib.rs`
+- `<name>_tool.py` — Περιτύλιγμα Python που φορτώνει το μεταγλωττισμένο `.pyd`
 
-After scaffolding, build and install:
+Μετά τη δημιουργία του σκελετού, κάντε μεταγλώττιση και εγκατάσταση:
 
 ```bash
 cd <name>
@@ -70,22 +67,21 @@ maturin build --release
 pip install target/wheels/*.whl
 ```
 
-Then place `<name>_tool.py` and the built `.pyd` in your
-`UAGENT_EXTERNAL_TOOLS_DIRS` and restart the agent.
+Στη συνέχεια, τοποθετήστε το `<name>_tool.py` και το μεταγλωττισμένο `.pyd` σε έναν κατάλογο της `UAGENT_EXTERNAL_TOOLS_DIRS` και επανεκκινήστε τον πράκτορα.
 
 ______________________________________________________________________
 
 ## 1. Βασική δομή εργαλείου
 
-Ένα εργαλείο αποτελείται από τα ακόλουθα στοιχεία:
+Ένα εργαλείο αποτελείται από τα εξής στοιχεία:
 
-| Στοιχείο | Απαιτείται | Περιγραφή |
+| Στοιχείο | Υποχρεωτικό | Περιγραφή |
 |---------|----------|-------------|
 | `TOOL_SPEC` | Ναι | Λεξικό που ορίζει το όνομα, την περιγραφή και τις παραμέτρους του εργαλείου |
-| `run_tool(args)` | Ναι | Η συνάρτηση εκτελείται όταν καλείται το εργαλείο. |
-| i18n JSON | Συνιστάται | Μετάφραση αρχείου JSON (ίδιο όνομα βάσης, `<name>_tool.json`) |
+| `run_tool(args)` | Ναι | Συνάρτηση που εκτελείται όταν καλείται το εργαλείο. Το `args` είναι λεξικό και η τιμή επιστροφής είναι συμβολοσειρά. |
+| i18n JSON | Συνιστάται | Αρχείο JSON μεταφράσεων (ίδιο βασικό όνομα, `<name>_tool.json`) |
 
-### Minimal Python Tool
+### Ελάχιστο εργαλείο Python
 
 ```python
 # my_tool.py
@@ -116,37 +112,36 @@ TOOL_SPEC: dict[str, Any] = {
 
 ______________________________________________________________________
 
-## 2. Δημιουργία ενός εργαλείου Python
+## 2. Δημιουργία εργαλείου Python
 
 ### Βήματα
 
 1. **Ορίστε τη μεταβλητή περιβάλλοντος `UAGENT_EXTERNAL_TOOLS_DIRS`** (αν δεν έχει ήδη οριστεί)
 
-Παράδειγμα:
+   Παράδειγμα:
 
-```bash
-  # Linux/macOS
-  export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
-  # Windows (cmd)
-  set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
-```
+   ```bash
+   # Linux/macOS
+   export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
+   # Windows (cmd)
+   set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
+   ```
 
-Multiple directories can be separated by `:` (Linux/macOS) or `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (singular) is also supported for backward compatibility.
+   Πολλοί κατάλογοι διαχωρίζονται με `:` (Linux/macOS) ή `;` (Windows). Για συμβατότητα με παλαιότερες εκδόσεις υποστηρίζεται και η `UAGENT_EXTERNAL_TOOLS_DIR` (στον ενικό).
 
-2. **Create a Python file**
+1. **Δημιουργήστε ένα αρχείο Python**
 
-   File name is free, but `<name>_tool.py` naming is recommended (e.g. `my_tool.py`).
+   Το όνομα του αρχείου είναι ελεύθερο, αλλά συνιστάται η μορφή `<name>_tool.py` (π.χ. `my_tool.py`).
 
-1. **Implement the required elements**
+1. **Υλοποιήστε τα υποχρεωτικά στοιχεία**
 
-   - `TOOL_SPEC` dictionary
-   - `run_tool(args)` function
-   - Optionally, an i18n JSON file
+   - Το λεξικό `TOOL_SPEC`
+   - Η συνάρτηση `run_tool(args)`
+   - Προαιρετικά, ένα αρχείο JSON για i18n
 
-1. **Restart the agent** (or run the `system_reload` tool)
+1. **Επανεκκινήστε τον πράκτορα** (ή εκτελέστε το εργαλείο `system_reload`)
 
-### Full Template
+### Πλήρες πρότυπο
 
 ```python
 from __future__ import annotations
@@ -191,18 +186,18 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-See [Section 5](#5-internationalization-i18n) for i18n details.
+Για λεπτομέρειες σχετικά με το i18n, δείτε την [ενότητα 5](#5-διεθνοποίηση-i18n).
 
 ______________________________________________________________________
 
-## 3. Creating a Rust + Python Tool
+## 3. Δημιουργία εργαλείου Rust + Python
 
-Rust implementation is ideal for performance-critical tasks (heavy data processing, cryptography, file processing, etc.).
-uag can load pre-built `.pyd` files directly, so **end-users don't need `pip install`**.
+Η υλοποίηση σε Rust είναι ιδανική για εργασίες όπου η απόδοση είναι κρίσιμη (απαιτητική επεξεργασία δεδομένων, κρυπτογραφία, επεξεργασία αρχείων κ.λπ.).
+Το uag μπορεί να φορτώσει απευθείας προμεταγλωττισμένα αρχεία `.pyd`, επομένως **οι τελικοί χρήστες δεν χρειάζονται `pip install`**.
 
-### Tool Structure
+### Δομή του εργαλείου
 
-A Rust tool consists of the following files:
+Ένα εργαλείο Rust αποτελείται από τα εξής αρχεία:
 
 ```
 my_rust_tool/
@@ -213,12 +208,11 @@ my_rust_tool/
 └── my_rust_tool.pyd    # Build artifact (ship with distribution)
 ```
 
-For distribution, place the `_tool.py` + `_tool.json` + `.pyd` files in
-`UAGENT_EXTERNAL_TOOLS_DIRS`.
+Για διανομή, τοποθετήστε τα αρχεία `_tool.py` + `_tool.json` + `.pyd` σε έναν κατάλογο της `UAGENT_EXTERNAL_TOOLS_DIRS`.
 
-### Steps
+### Βήματα
 
-#### Step 1: Create the Rust project
+#### Βήμα 1: Δημιουργία του έργου Rust
 
 **Cargo.toml**
 
@@ -249,7 +243,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 ```
 
-#### Step 2: Rust implementation (src/lib.rs)
+#### Βήμα 2: Υλοποίηση σε Rust (src/lib.rs)
 
 ```rust
 use pyo3::prelude::*;
@@ -275,24 +269,24 @@ fn my_rust_tools(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 ```
 
-**Key points:**
+**Βασικά σημεία:**
 
-- Expose functions with `#[pyfunction(name = "run_<name>")]`
-- Return type is `PyResult<String>`
-- The `#[pymodule]` function name must match the crate name (`my_rust_tools`)
+- Διαθέστε τις συναρτήσεις με `#[pyfunction(name = "run_<name>")]`
+- Ο τύπος επιστροφής είναι `PyResult<String>`
+- Το όνομα της συνάρτησης `#[pymodule]` πρέπει να ταιριάζει με το όνομα του crate (`my_rust_tools`)
 
-#### Step 3: Build
+#### Βήμα 3: Μεταγλώττιση
 
 ```bash
 cd my_rust_tool
 cargo build --release
 ```
 
-Windows: rename `target/release/my_rust_tools.dll` to `my_rust_tools.pyd`
-Linux: rename `target/release/libmy_rust_tools.so` to `my_rust_tools.so`
-macOS: rename `target/release/libmy_rust_tools.dylib` to `my_rust_tools.so`
+Windows: μετονομάστε το `target/release/my_rust_tools.dll` σε `my_rust_tools.pyd`
+Linux: μετονομάστε το `target/release/libmy_rust_tools.so` σε `my_rust_tools.so`
+macOS: μετονομάστε το `target/release/libmy_rust_tools.dylib` σε `my_rust_tools.so`
 
-Or using maturin:
+Ή με το maturin:
 
 ```bash
 pip install maturin     # build-time only
@@ -300,9 +294,9 @@ maturin build --release
 # Extract .pyd/.so from target/wheels/*.whl
 ```
 
-#### Step 4: Create the Python wrapper
+#### Βήμα 4: Δημιουργία του περιτυλίγματος Python
 
-Create `my_rust_tool.py` in your `UAGENT_EXTERNAL_TOOLS_DIRS` directory:
+Δημιουργήστε το `my_rust_tool.py` σε έναν κατάλογο της `UAGENT_EXTERNAL_TOOLS_DIRS`:
 
 ```python
 from __future__ import annotations
@@ -339,14 +333,14 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-**`load_rust_pyd()` resolution order:**
+**Σειρά αναζήτησης της `load_rust_pyd()`:**
 
-1. Look for `<module_name>.pyd` (or `.so`) in the same directory as the wrapper `.py`
-1. Fall back to a pip-installed module
+1. Αναζητά το `<module_name>.pyd` (ή `.so`) στον ίδιο κατάλογο με το `.py` του περιτυλίγματος
+1. Διαφορετικά, χρησιμοποιεί μια μονάδα εγκατεστημένη με το pip
 
-#### Step 5: Distribution
+#### Βήμα 5: Διανομή
 
-Only these 3 files are needed. End-users do **not** need any `pip install`.
+Χρειάζονται μόνο αυτά τα 3 αρχεία. Οι τελικοί χρήστες **δεν** χρειάζονται κανένα `pip install`.
 
 ```
 my_rust_tool.py         # Python wrapper (TOOL_SPEC + run_tool)
@@ -354,20 +348,20 @@ my_rust_tool.json       # i18n translations (optional)
 my_rust_tools.pyd       # Pre-built native binary
 ```
 
-### Notes
+### Σημειώσεις
 
-- **Build-time only:** Rust toolchain and `maturin` are required
+- **Μόνο κατά τη μεταγλώττιση:** απαιτούνται τα εργαλεία της Rust και το `maturin`
   ```bash
   pip install maturin
   ```
-- The Rust crate name (`[lib] name` in `Cargo.toml`) must match the first argument of `load_rust_pyd()`
-- The wrapper file name and `.pyd` location are independent as long as they are in the same directory
+- Το όνομα του crate της Rust (`[lib] name`, `Cargo.toml`) πρέπει να ταιριάζει με το πρώτο όρισμα της `load_rust_pyd()`
+- Τα ονόματα του περιτυλίγματος και του αρχείου `.pyd` μπορεί να διαφέρουν, αρκεί τα δύο αρχεία να βρίσκονται στον ίδιο κατάλογο
 
 ______________________________________________________________________
 
-## 4. TOOL_SPEC Reference
+## 4. Αναφορά TOOL_SPEC
 
-### Basic Structure
+### Βασική δομή
 
 ```python
 TOOL_SPEC: dict[str, Any] = {
@@ -398,35 +392,34 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-### Properties
+### Ιδιότητες
 
-| Field | Type | Description |
+| Πεδίο | Τύπος | Περιγραφή |
 |-------|------|-------------|
-| `type` | str | Always `"function"` |
-| `x_build` | str | `"rust"` for Rust implementation (omit for Python) |
-| `tool_level` | int | 0=enabled, 1=conditional (default), -1=disabled |
-| `x_parallel_safe` | bool | Whether independent calls may run concurrently |
-| `function.name` | str | **Required**. Tool name (lowercase + digits + underscore) |
-| `function.description` | str | **Required**. Description |
-| `function.x_search_terms` | list[str] | i18n-aware search keywords (wrap with `_(...)`) |
-| `function.x_search_terms_en` | list[str] | Fixed English search keywords |
-| `function.parameters` | dict | Parameter definition (OpenAI function calling format) |
+| `type` | str | Πάντα `"function"` |
+| `x_build` | str | `"rust"` για υλοποίηση σε Rust (παραλείπεται για Python) |
+| `tool_level` | int | 0=ενεργό, 1=υπό όρους (προεπιλογή), -1=ανενεργό |
+| `x_parallel_safe` | bool | Αν επιτρέπεται να εκτελούνται ταυτόχρονα ανεξάρτητες κλήσεις |
+| `function.name` | str | **Υποχρεωτικό**. Όνομα του εργαλείου (πεζά γράμματα + ψηφία + κάτω παύλα) |
+| `function.description` | str | **Υποχρεωτικό**. Περιγραφή |
+| `function.x_search_terms` | list[str] | Λέξεις-κλειδιά αναζήτησης με υποστήριξη i18n (περικλείστε τες σε `_(...)`) |
+| `function.x_search_terms_en` | list[str] | Σταθερές αγγλικές λέξεις-κλειδιά αναζήτησης |
+| `function.parameters` | dict | Ορισμός παραμέτρων (μορφή function calling της OpenAI) |
 
 ______________________________________________________________________
 
-## 5. Internationalization (i18n)
+## 5. Διεθνοποίηση (i18n)
 
-### Translation Mechanism
+### Μηχανισμός μετάφρασης
 
-Calling `make_tool_translator(__file__)` loads translations from a `.json` file
-with the same basename in the same directory.
+Η κλήση `make_tool_translator(__file__)` φορτώνει τις μεταφράσεις από ένα αρχείο `.json` με το ίδιο βασικό όνομα στον ίδιο κατάλογο.
 
 ```python
 from uagent.tools.i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 ```
 
-### Using Translation Keys
+### Χρήση κλειδιών μετάφρασης
 
 ```python
 description = _(
@@ -435,7 +428,7 @@ description = _(
 )
 ```
 
-### JSON File Format
+### Μορφή αρχείου JSON
 
 ```json
 {
@@ -446,19 +439,19 @@ description = _(
 }
 ```
 
-Tool JSON stores non-English translations only. Python `default=` values are the canonical English source.
+Το JSON του εργαλείου περιέχει μόνο μεταφράσεις σε γλώσσες εκτός των αγγλικών. Οι τιμές `default=` στην Python είναι η επίσημη αγγλική πηγή, και το `x_search_terms_en` περιέχει σταθερές αγγλικές λέξεις-κλειδιά αναζήτησης. Για τους υποστηριζόμενους κωδικούς γλωσσών, δείτε τα υπάρχοντα αρχεία JSON μεταφράσεων.
 
 ______________________________________________________________________
 
-## 6. Testing and Debugging
+## 6. Δοκιμές και αποσφαλμάτωση
 
-### Syntax Check
+### Έλεγχος σύνταξης
 
 ```bash
 python -m py_compile my_tool.py
 ```
 
-### Verify Tool Loading
+### Επαλήθευση φόρτωσης του εργαλείου
 
 ```python
 from uagent.tools import _RUNNERS, reload_plugins
@@ -469,28 +462,27 @@ if "my_tool" in _RUNNERS:
     print(result)
 ```
 
-### Error Logs
+### Αρχεία καταγραφής σφαλμάτων
 
-Errors during tool loading are printed to stderr. If your tool isn't loaded,
-check the uag startup logs.
+Τα σφάλματα κατά τη φόρτωση εργαλείων εμφανίζονται στο stderr. Αν το εργαλείο σας δεν φορτώνεται, ελέγξτε τα αρχεία καταγραφής εκκίνησης του uag.
 
 ______________________________________________________________________
 
-## 7. Reference Examples
+## 7. Παραδείγματα αναφοράς
 
-### Python Tool Examples
+### Παραδείγματα εργαλείων Python
 
-- `date_calc_tool.py` (in `src/uagent/tools/`) — Date calculation. Copy externally and customize.
-- `calculator_tool.py` (in `src/uagent/tools/`) — Calculator.
+- `date_calc_tool.py` (`src/uagent/tools/`) — Υπολογισμός ημερομηνιών. Αντιγράψτε το σε εξωτερικό κατάλογο και προσαρμόστε το.
+- `calculator_tool.py` (`src/uagent/tools/`) — Αριθμομηχανή.
 
-### Rust Tool Examples
+### Παραδείγματα εργαλείων Rust
 
-- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — UUID generation
-- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — Slug conversion
+- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Δημιουργία UUID
+- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Μετατροπή σε slug
 
-Copy the `_tool.py` and `.pyd` files into `UAGENT_EXTERNAL_TOOLS_DIRS` to use them as external tools.
+Αντιγράψτε τα αρχεία `_tool.py` και `.pyd` σε έναν κατάλογο της `UAGENT_EXTERNAL_TOOLS_DIRS` για να τα χρησιμοποιήσετε ως εξωτερικά εργαλεία.
 
-### Setting Up External Tool Directories
+### Ρύθμιση καταλόγων εξωτερικών εργαλείων
 
 ```bash
 # Linux/macOS
@@ -503,5 +495,4 @@ set UAGENT_EXTERNAL_TOOLS_DIRS=C:\path\to\my\tools;C:\path\to\other\tools
 $env:UAGENT_EXTERNAL_TOOLS_DIRS = "C:\path\to\my\tools;C:\path\to\other\tools"
 ```
 
-Πολλοί κατάλογοι μπορούν να διαχωριστούν με `:` (Linux/macOS) ή `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (ενικός) υποστηρίζεται επίσης για συμβατότητα προς τα πίσω.
+Πολλοί κατάλογοι διαχωρίζονται με `:` (Linux/macOS) ή `;` (Windows). Για συμβατότητα με παλαιότερες εκδόσεις υποστηρίζεται και η `UAGENT_EXTERNAL_TOOLS_DIR` (στον ενικό).
