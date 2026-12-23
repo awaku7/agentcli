@@ -47,7 +47,7 @@ Dacă nu este configurat încă niciun furnizor, `uag` pornește un asistent de 
 | Comandă | Deschide |
 | :--- | :--- |
 | `uag setup` | O fereastră de configurare. În mod implicit, setările se salvează în fișierul criptat `.env.sec`. |
-| `uag setup --cli` | Aceeași configurare în terminal. |
+| `uag setup --cli` | Asistentul din terminal, pe care `uag` îl deschide la prima pornire. Dacă nu alegeți criptarea, salvează cheile API ca text simplu în `.env`. |
 
 Apoi cereți ceva:
 

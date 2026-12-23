@@ -47,7 +47,7 @@ Als er nog geen provider is ingesteld, start `uag` een installatiewizard. Zo ope
 | Opdracht | Opent |
 | :--- | :--- |
 | `uag setup` | Een instellingenvenster. Uw instellingen worden standaard opgeslagen in het versleutelde bestand `.env.sec`. |
-| `uag setup --cli` | Dezelfde instellingen in de terminal. |
+| `uag setup --cli` | De wizard in de terminal, die `uag` bij de eerste start opent. Als u geen versleuteling kiest, worden API-sleutels als leesbare tekst opgeslagen in `.env`. |
 
 Geef daarna een opdracht:
 

@@ -49,7 +49,7 @@ set UAGENT_SHRINK_KEEP_LAST=10
 uag
 ```
 
-- `UAGENT_SHRINK_CNT`: number of non-system messages before auto-shrink triggers (default: 100, set 0 to disable).
+- `UAGENT_SHRINK_CNT`: number of non-system messages before auto-shrink triggers. Unset or `0` disables this count; the token limit still applies.
 - `UAGENT_SHRINK_KEEP_LAST`: how many recent messages to keep after summarization (default: 20).
 
 For tiny models, start with `UAGENT_SHRINK_CNT=20` and `UAGENT_SHRINK_KEEP_LAST=5`.

@@ -47,7 +47,7 @@ Jika belum ada penyedia dikonfigurasikan, `uag` membuka wizard persediaan. Untuk
 | Perintah | Membuka |
 | :--- | :--- |
 | `uag setup` | Tetingkap persediaan. Secara lalai, tetapan disimpan dalam fail yang disulitkan `.env.sec`. |
-| `uag setup --cli` | Persediaan yang sama dalam terminal. |
+| `uag setup --cli` | Wizard dalam terminal yang dibuka oleh `uag` pada kali pertama. Jika anda tidak memilih penyulitan, kunci API disimpan sebagai teks biasa dalam `.env`. |
 
 Kemudian minta sesuatu:
 

@@ -47,7 +47,7 @@ Nếu chưa cấu hình nhà cung cấp, `uag` sẽ mở trình hướng dẫn t
 | Lệnh | Mở ra |
 | :--- | :--- |
 | `uag setup` | Cửa sổ thiết lập. Theo mặc định, cài đặt được lưu vào tệp mã hóa `.env.sec`. |
-| `uag setup --cli` | Cùng phần thiết lập đó trong terminal. |
+| `uag setup --cli` | Trình hướng dẫn trong terminal mà `uag` mở ở lần chạy đầu. Nếu bạn không chọn mã hóa, khóa API được lưu dạng văn bản thuần trong `.env`. |
 
 Sau đó hãy yêu cầu một việc:
 

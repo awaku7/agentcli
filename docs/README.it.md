@@ -47,7 +47,7 @@ Se nessun provider è ancora configurato, `uag` avvia una procedura guidata. Per
 | Comando | Apre |
 | :--- | :--- |
 | `uag setup` | Una finestra di configurazione. Per impostazione predefinita salva le impostazioni nel file cifrato `.env.sec`. |
-| `uag setup --cli` | La stessa configurazione nel terminale. |
+| `uag setup --cli` | La procedura guidata nel terminale, che `uag` apre al primo avvio. Se non scegli la cifratura, salva le chiavi API in chiaro in `.env`. |
 
 Poi chiedi qualcosa:
 

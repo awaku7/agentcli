@@ -1,158 +1,97 @@
-# QUICKSTART (uag / Windows)
+# Quick start for Windows
 
-This document explains how to install `uag` from **PyPI** with `pip` and verify the minimum setup using the CLI (`uag`).
+This guide takes you from a clean Windows PC to a first conversation with `uag`
+in the terminal. On macOS or Linux, follow the
+[README quick start](../README.md#quick-start).
 
-Target OS: Windows
+The commands work in both PowerShell and Command Prompt unless noted.
 
-______________________________________________________________________
+## 1. Install Python and Git
 
-## 1. Prerequisites
+You need **Python 3.11 or later**. Check your version:
 
-- Python **3.11+** (`requires-python = ">=3.11"` in `pyproject.toml`)
-- (Recommended) Use a virtual environment (venv)
-- After installation, start with `uag` (or `python -m uagent` if `uag` is not found)
+```text
+python --version
+```
 
-______________________________________________________________________
+If it is missing or older, install it from [python.org](https://www.python.org/downloads/)
+and select the option to add Python to `PATH`.
 
-## 2. Install Git (recommended)
+Git is recommended. `uag` starts without it, but the Git tools and installing
+Agent Skills from a Git URL need it. Install it from
+[git-scm.com](https://git-scm.com/download/) or with winget, then open a new
+terminal:
 
-`uag` starts without Git, but the Git tools and installing Agent Skills from a Git
-URL need it.
-
-### 2.1 Git for Windows
-
-1. Download the installer from https://git-scm.com/download/
-1. After installation, open a **new terminal** and verify:
-
-```bat
+```text
+winget install --id Git.Git -e
 git --version
 ```
 
-### 2.2 If winget is available
+## 2. Create a virtual environment
 
-```bat
-winget install --id Git.Git -e
-```
+This is recommended: it keeps the packages `uag` installs separate from your
+other Python projects. Run this in the folder where you want to work:
 
-______________________________________________________________________
-
-## 3. Create a virtual environment (recommended)
-
-Run in the working folder where you want to use `uag`:
-
-```bat
+```text
 python -m venv .venv
 .\.venv\Scripts\activate
 ```
 
-(If you use PowerShell, you may need to update the execution policy and then re-run `activate`.)
+If PowerShell refuses to run the activation script, allow local scripts for your
+account and activate again:
 
 ```powershell
 Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
 ```
 
-______________________________________________________________________
+Activate the environment again each time you open a new terminal.
 
-## 4. Install `uag` from PyPI with pip
+## 3. Install uag
 
-Upgrade pip first if needed:
-
-```bat
-python -m pip install --upgrade pip
+```text
+python -m pip install --upgrade uag
 ```
 
-Install `uag`:
+The base package is small. `uag` installs optional packages with `pip` when a
+feature first needs them. Set `UAGENT_AUTO_INSTALL` to `prompt` to be asked
+first, or to `off` to prevent it. To install the main groups up front instead:
 
-```bat
-python -m pip install uag
+```text
+python -m pip install "uag[core,providers,tools]"
 ```
 
-The base package keeps provider and tool dependencies optional. Missing runtime
-packages are installed automatically when the corresponding feature is first
-used. To install the main feature groups up front instead:
+Check the installation:
 
-```bat
-python -m pip install "uag[core,providers,tools,development,platform,web]"
+```text
+python -m pip show uag
 ```
 
-For a repository checkout with the full development/test environment:
+## 4. Set up a model provider
 
-```bat
-python -m pip install -r requirements.txt
-```
+You need an API key for a hosted provider, or a model running on your PC. Run
+setup in your working folder, because the settings are saved there:
 
-If you want to pin a version:
+| Command | What you get |
+| :--- | :--- |
+| `uag setup` | A setup window with the required settings. It encrypts them in `.env.sec` by default. Its text is currently in Japanese only. |
+| `uag setup --cli` | A longer wizard in the terminal. This is also what `uag` starts when no provider is configured. |
 
-```bat
-python -m pip install "uag==0.8.35"
-```
+**The terminal wizard does not encrypt by default.** Near the end it asks
+`Encrypt the generated .env file?`. Choose **Yes** to save to `.env.sec`;
+otherwise your API key is stored as plain text in `.env`. Do not commit or share
+that file.
 
-______________________________________________________________________
+You can also skip setup and pass the settings as environment variables. `uag`
+saves the `UAGENT_*` variables it finds at startup to an encrypted `.env.sec` in
+the working folder, so later starts do not need them. For OpenAI in PowerShell:
 
-## 5. Verify installation
-
-```bat
-uag --help
-where uag
-python -c "import uagent; print(getattr(uagent, '__version__', 'ok'))"
-```
-
-If `where uag` does not find the command, you can start with:
-
-```bat
-python -m uagent --help
-```
-
-______________________________________________________________________
-
-## 6. Start and minimal configuration (CLI)
-
-### 6.1 Start
-
-```bat
+```powershell
+$env:UAGENT_PROVIDER = "openai"
+$env:UAGENT_OPENAI_API_KEY = "YOUR_API_KEY"
 uag
 ```
 
-### 6.1.1 First run
-
-On the very first run (no `.env` file yet), `uag` detects missing provider variables and **automatically launches the setup wizard** (`uag_setup`). Answer the interactive prompts to configure your provider and API key, and the environment will be ready to use.
-
-If you prefer to configure manually, skip the wizard and edit `.env` directly afterward.
-
-```bat
-uag
-→ "No provider configured. Launching setup wizard..."
-```
-
-### 6.1.2 (Optional) Start A2A server
-
-A2A runs as a separate process and does not change the existing `uag` behavior.
-
-```bat
-set UAGENT_A2A_TOKEN=YOUR_TOKEN
-uaga
-```
-
-See [ENVIRONMENT.md](ENVIRONMENT.md) for `UAGENT_A2A_*` settings such as auth, host, port, reload, public base URL, concurrency, and engine.
-
-If `uag` is not found:
-
-```bat
-python -m uagent
-```
-
-Exit:
-
-- `:exit`
-
-### 6.2 Minimum required environment variables
-
-`uag` will exit if no LLM provider configuration is provided.
-
-- Required: `UAGENT_PROVIDER`
-- Required: the API key corresponding to the selected `UAGENT_PROVIDER` (e.g. `UAGENT_OPENAI_API_KEY`)
-
-Minimal example (OpenAI):
+In Command Prompt:
 
 ```bat
 set UAGENT_PROVIDER=openai
@@ -160,130 +99,53 @@ set UAGENT_OPENAI_API_KEY=YOUR_API_KEY
 uag
 ```
 
-Sample files are available under `samples/`:
+[Environment variables](ENVIRONMENT.md) lists the settings for every provider.
+If you edit `.env` by hand later, remember that values in `.env.sec` take
+priority over it.
 
-- Canonical template: `samples/env.sample.env`
-- Generated shell variants: `samples/env.sample.sh` / `samples/env.sample.ps1` / `samples/env.sample.bat`
-- Provider-specific templates: `samples/provider.*.env.sample`
-- Usage details: `samples/README.md`
+## 5. Start your first conversation
 
-Recommended (wheel/pip install): run `uag_setup` to generate a `.env` (and optionally `env.sh` / `env.ps1` / `env.bat`) in the current directory.
-If required provider variables are missing, `uag` will automatically launch the setup wizard and re-check the environment after you finish it.
+Start `uag` in the same folder:
 
-```bat
-uag_setup
+```text
+uag
 ```
 
-(Repository development) Run the interactive wizard (numbered selection + back `b`) to generate/update shell-specific variants under `samples/` with the intended encoding/newlines:
+Try a request that only reads files:
 
-```bat
-python samples/generate_env_samples.py
+```text
+> List the files in this folder and explain what each one is for.
 ```
 
-### 6.3 (Optional) Responses API knobs (reasoning / verbosity)
+Tools run with your Windows permissions and are not sandboxed by default. Read
+[Safety and your data](../README.md#safety-and-your-data) before you ask `uag` to
+change files or run commands.
 
-If you use the **Responses API** (`UAGENT_RESPONSES=1`) with Azure/OpenAI/Bedrock/OpenRouter/Perplexity Router/Ollama, you can optionally control reasoning effort and output verbosity. Perplexity Router is stateless, so UAG sends the full conversation history on each request.
+These commands are enough to get around:
 
-For Bedrock, uag uses a Bedrock-specific Responses request builder (string `input`) to avoid OpenAI-compatible gateway validation errors for message-list `input`.
+| Type or press | What it does |
+| :--- | :--- |
+| `:help` | Lists the commands |
+| **F12** | Stops the current response |
+| `:load` | Lists earlier sessions; `:load <number>` continues one |
+| `:auto <goal>` | Works over several rounds until the goal is met ([guide](README_AUTO.md)) |
+| `:exit` | Quits |
 
-For other providers, uag falls back to the provider-specific or ChatCompletions path at runtime. Gemini / Claude / Vertex AI use their native APIs and ignore `UAGENT_RESPONSES`.
+Auto-pilot does not stop to ask for confirmation unless you
+[configure a tool to require it](auto-pilot-absconfirm.md) (Japanese).
 
-Example:
+## If something goes wrong
 
-```bat
-set UAGENT_RESPONSES=1
-set UAGENT_REASONING=auto
-set UAGENT_VERBOSITY=medium
-```
+| Problem | What to do |
+| :--- | :--- |
+| `uag` is not found | Activate the virtual environment, or run `python -m uagent` |
+| The setup wizard opens every time | Start `uag` in the folder that contains `.env` or `.env.sec` |
+| A long conversation loses early details | `uag` summarizes older messages as the model's limit approaches. See [context compression](CONTEXT_COMPRESSION.md) |
 
-In-session commands (CLI/GUI/Web):
+## Next steps
 
-- `:r [0|1|2|3|auto|minimal|xhigh]` (no arg: keep current)
-- `:v [0|1|2|3]` (no arg: keep current)
-
-For details, see the "Optional Responses API knobs (reasoning / verbosity)" section in [`README.md`](../README.md).
-
-### 6.4 (Optional) Auto shrink_llm
-
-If you frequently hit context limits, you can enable automatic summarization.
-
-- `UAGENT_SHRINK_CNT` (default: `100`)
-  - When the number of non-system messages (user/assistant/tool) reaches this count, uag automatically runs the equivalent of `:shrink_llm`.
-  - Set `0` to disable.
-- `UAGENT_SHRINK_KEEP_LAST` (default: `20`)
-  - How many recent non-system messages to keep after summarization.
-
-Notes:
-
-- Auto shrink works for all providers.
-- When shrink runs (manual or auto), the current session log is rewritten to match the compressed history, and a one-generation backup is created under `<log_dir>/.backup/`.
-
-For provider-specific details (required environment variables, base URL, model settings, etc.), see:
-
-- [`README.md`](../README.md) (Provider section)
-- [`AGENTS.md`](../AGENTS.md) (list of environment variables)
-
-______________________________________________________________________
-
-## 7. Smoke test prompts (examples)
-
-Notes:
-
-- In this environment, you can restore the previous conversation with `:load 0`.
-
-After starting `uag`, type instructions at the prompt.
-
-Examples:
-
-- Explore the folder structure
-  - "Analyze this folder and tell me important files, structure, and how to run it."
-- Read a specific file
-  - "Read [`README.md`](../README.md) and summarize the key points."
-
-______________________________________________________________________
-
-## 8. Next to read
-
-- [`README.md`](../README.md) (overview / Provider / Web Inspector, etc.)
-- [`AGENTS.md`](../AGENTS.md) (tools list / environment variables / MCP shortest example)
-- [`README_AUTO.md`](README_AUTO.md) (`:auto` command guide)
-- [`INTERRUPT.md`](INTERRUPT.md) (F12 interrupt details)
-
-______________________________________________________________________
-
-## 9. Interrupt (F12)
-
-Press **F12** during LLM streaming to stop the current response.\
-The turn ends there; nothing extra is added to the conversation history.
-
-| Interface | How to interrupt |
-|---|---|
-| **CLI** | Press F12 during LLM streaming |
-
-For details, see [`INTERRUPT.md`](INTERRUPT.md).
-
-______________________________________________________________________
-
-## 10. Auto-pilot (`:auto` command)
-
-`:auto` repeatedly executes a goal — useful for long-running analysis, editing, or investigation.
-
-```
-:auto <goal> [--max-rounds N]
-```
-
-Example:
-
-```
-:auto Analyze the entire project structure and identify issues
-```
-
-Stop methods:
-
-| Method | Description |
-|---|---|
-| **F12 key** | Interrupts the current response and stops auto-pilot |
-| **`COMPLETE` judged** | Reviewer decides goal is met |
-| **`--max-rounds N` reached** | Default 10 rounds |
-
-For details, see [`README_AUTO.md`](README_AUTO.md).
+- [Startup options and commands](USAGE.md)
+- [Keyboard shortcuts](KEYBOARD.md)
+- [Desktop, Web, and other interfaces](../README.md#interfaces)
+- [Reasoning, verbosity, and other settings](ENVIRONMENT.md)
+- [All documentation](INDEX.md)

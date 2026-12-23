@@ -47,7 +47,7 @@ Si aún no hay ningún proveedor configurado, `uag` abre un asistente de configu
 | Comando | Abre |
 | :--- | :--- |
 | `uag setup` | Una ventana de configuración. De forma predeterminada guarda los ajustes en el archivo cifrado `.env.sec`. |
-| `uag setup --cli` | La misma configuración en la terminal. |
+| `uag setup --cli` | El asistente de la terminal, que `uag` abre la primera vez. Si no eliges el cifrado, guarda las claves de API como texto sin cifrar en `.env`. |
 
 Después, pide algo:
 

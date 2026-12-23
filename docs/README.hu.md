@@ -47,7 +47,7 @@ Ha még nincs beállítva szolgáltató, az `uag` elindítja a beállítóvaráz
 | Parancs | Megnyitja |
 | :--- | :--- |
 | `uag setup` | A beállítóablakot. A beállításokat alapértelmezés szerint a titkosított `.env.sec` fájlba menti. |
-| `uag setup --cli` | Ugyanazt a beállítást a terminálban. |
+| `uag setup --cli` | A terminálos varázsló, amelyet az `uag` az első indításkor megnyit. Ha nem választ titkosítást, az API-kulcsokat egyszerű szövegként menti az `.env` fájlba. |
 
 Ezután kérjen valamit:
 
