@@ -2778,8 +2778,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[лог] PDF индекс буруу: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[лог] Хэрэглээ: :logs pdf <индекс> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[лог] Хэрэглээ: :logs pdf <индекс> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5501,8 +5501,8 @@ msgstr "[sessions] Сесст мессеж алга."
 msgid "[sessions] Load failed: "
 msgstr "[sessions] Ачаалж чадсангүй: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] Хэрэглээ: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] Хэрэглээ: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] PDF экспорт амжилтгүй боллоо: "
@@ -5567,8 +5567,8 @@ msgstr "Баригдсан: list/find/active/clear (status/show нь active-ий
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "Сонголтоор идэвхжүүлдэг SQLite сессүүдийг хайх ба удирдах"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "Сессийн хадгалалт нь UAGENT_SESSION_STORE=1-ээр сонголтоор идэвхждэг.\n:sessions list             Хадгалагдсан сессүүдийг жагсаах.\n:sessions load <id>       Хадгалагдсан сессийг ачаалах.\n:sessions search <query>  Хадгалагдсан мессежүүдийг хайх.\n:sessions delete <id> --yes  Нэг сесс устгах.\n:sessions vacuum           Ашиглагдаагүй SQLite хуудсыг чөлөөлөх.\n:sessions pdf <id> [path]  Сессийг pdf_export-оор экспортлох.\n:sessions import <path>    Хуучин JSONL бүртгэлийг импортлох."
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Сессийн хадгалалт нь UAGENT_SESSION_STORE=1-ээр сонголтоор идэвхждэг.\n:sessions list             Хадгалагдсан сессүүдийг жагсаах.\n:sessions load <id>       Хадгалагдсан сессийг ачаалах.\n:sessions search <query>  Хадгалагдсан мессежүүдийг хайх.\n:sessions delete <id> --yes  Нэг сесс устгах.\n:sessions vacuum           Ашиглагдаагүй SQLite хуудсыг чөлөөлөх.\n:sessions pdf <id> [path] [--max N|all] [--full]  Сессийг pdf_export-оор экспортлох.\n:sessions import <path>    Хуучин JSONL бүртгэлийг импортлох."
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "Одоогийн LLM хариултыг тасалж, автомат нисгэгчийг зогсоохын тулд F12 дарна уу."
@@ -6160,7 +6160,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6172,7 +6172,7 @@ msgstr ""
 ":sessions search <query>  Хадгалсан мессежүүдээс хайх (анхдагч: хамгийн шинэ, дараа нь таарсан тоо; --sort date|matches|date,matches ашигла).\n"
 ":sessions delete <id> --yes  Нэг сессийг устгах.\n"
 ":sessions vacuum           Ашиглагдаагүй SQLite хуудсуудыг чөлөөлөх.\n"
-":sessions pdf <id> [path]  pdf_export-оор сессийг экспортлох.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  pdf_export-оор сессийг экспортлох.\n"
 ":sessions import <path>    Хуучин JSONL бүртгэлийг импортлох.\n"
 ":sessions export <id> <file.uag>  Шифрлэгдсэн зөөврийн сессийг экспортлох.\n"
 ":sessions import-uag <file.uag>  Шифрлэгдсэн зөөврийн сессийг импортлох.\n"

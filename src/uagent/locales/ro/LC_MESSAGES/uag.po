@@ -2802,8 +2802,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[jurnale] Index PDF nevalid: „%(idx)s”"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[jurnale] Utilizare: :logs pdf <index> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[jurnale] Utilizare: :logs pdf <index> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5524,8 +5524,8 @@ msgstr "[sessions] Sesiunea nu conține mesaje."
 msgid "[sessions] Load failed: "
 msgstr "[sessions] Încărcarea a eșuat: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] Utilizare: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] Utilizare: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] Exportul PDF a eșuat: "
@@ -5590,8 +5590,8 @@ msgstr "Integrate: list/find/active/clear (status/show sunt aliasuri pentru acti
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "Căutarea și gestionarea sesiunilor SQLite opționale"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "Persistența sesiunilor este opțională prin UAGENT_SESSION_STORE=1.\n:sessions list             Lista sesiunilor stocate.\n:sessions load <id>       Încărcarea unei sesiuni stocate.\n:sessions search <query>  Căutarea în mesajele păstrate.\n:sessions delete <id> --yes  Ștergerea unei sesiuni.\n:sessions vacuum           Recuperarea paginilor SQLite neutilizate.\n:sessions pdf <id> [path]  Exportul unei sesiuni cu pdf_export.\n:sessions import <path>    Importul unui jurnal JSONL vechi."
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Persistența sesiunilor este opțională prin UAGENT_SESSION_STORE=1.\n:sessions list             Lista sesiunilor stocate.\n:sessions load <id>       Încărcarea unei sesiuni stocate.\n:sessions search <query>  Căutarea în mesajele păstrate.\n:sessions delete <id> --yes  Ștergerea unei sesiuni.\n:sessions vacuum           Recuperarea paginilor SQLite neutilizate.\n:sessions pdf <id> [path] [--max N|all] [--full]  Exportul unei sesiuni cu pdf_export.\n:sessions import <path>    Importul unui jurnal JSONL vechi."
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "Apăsați F12 pentru a întrerupe răspunsul LLM curent și a opri pilotul automat."
@@ -6183,7 +6183,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6195,7 +6195,7 @@ msgstr ""
 ":sessions search <query>  Caută în mesajele salvate (implicit: cele mai noi, apoi numărul de potriviri; folosește --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Șterge o sesiune.\n"
 ":sessions vacuum           Recuperează paginile SQLite nefolosite.\n"
-":sessions pdf <id> [path]  Exportă o sesiune cu pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Exportă o sesiune cu pdf_export.\n"
 ":sessions import <path>    Importă un jurnal JSONL vechi.\n"
 ":sessions export <id> <file.uag>  Exportă o sesiune portabilă criptată.\n"
 ":sessions import-uag <file.uag>  Importă o sesiune portabilă criptată.\n"

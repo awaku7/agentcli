@@ -1745,6 +1745,16 @@ keeps plugins and URL fetching disabled, and caps input size. Use the dedicated
 Office conversion tools when their richer Excel/PowerPoint-specific options are
 needed.
 
+`pdf_export` renders a conversation as an A4 PDF through Chromium. The page is built
+in `tools/pdf_export_html.py`. The default layout is meant for reading: assistant
+Markdown is formatted (`markdown-it-py`, lazily installed; plain text when absent),
+system prompts are left out, and tool arguments and results are shortened. `full=true`
+outputs every message verbatim. Tool arguments are secret-masked in both layouts;
+message text and tool results are not. `max_messages` keeps the newest N messages of
+the chosen layout (default 500, `0` for all). `:sessions pdf` and `:logs pdf` take the
+same choices as `--max N|all` and `--full`, parsed in `util_pdf_export.py`. Logged
+HTML stays escaped and images are not rendered, so opening a log fetches nothing.
+
 **devel**
 code_map, lint_format, run_tests, git_ops, system_reload
 

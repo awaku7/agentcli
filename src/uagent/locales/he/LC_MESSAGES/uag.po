@@ -2731,8 +2731,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[יומנים] אינדקס PDF לא חוקי: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[לוגים] שימוש: :logs pdf <index> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[לוגים] שימוש: :logs pdf <index> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5352,8 +5352,8 @@ msgstr "[sessions] לסשן אין הודעות."
 msgid "[sessions] Load failed: "
 msgstr "[sessions] הטעינה נכשלה: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] שימוש: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] שימוש: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] ייצוא ה-PDF נכשל: "
@@ -5418,8 +5418,8 @@ msgstr "מובנה: list/find/active/clear (status/show הם כינויים של
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "חיפוש וניהול סשני SQLite אופציונליים"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "שמירת סשנים היא אופציונלית באמצעות UAGENT_SESSION_STORE=1.\n:sessions list             רשימת סשנים שמורים.\n:sessions load <id>       טעינת סשן שמור.\n:sessions search <query>  חיפוש בהודעות שמורות.\n:sessions delete <id> --yes  מחיקת סשן אחד.\n:sessions vacuum           שחרור דפי SQLite שאינם בשימוש.\n:sessions pdf <id> [path]  ייצוא סשן באמצעות pdf_export.\n:sessions import <path>    ייבוא יומן JSONL ישן."
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "שמירת סשנים היא אופציונלית באמצעות UAGENT_SESSION_STORE=1.\n:sessions list             רשימת סשנים שמורים.\n:sessions load <id>       טעינת סשן שמור.\n:sessions search <query>  חיפוש בהודעות שמורות.\n:sessions delete <id> --yes  מחיקת סשן אחד.\n:sessions vacuum           שחרור דפי SQLite שאינם בשימוש.\n:sessions pdf <id> [path] [--max N|all] [--full]  ייצוא סשן באמצעות pdf_export.\n:sessions import <path>    ייבוא יומן JSONL ישן."
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "לחץ על F12 כדי לקטוע את תגובת ה-LLM הנוכחית ולעצור את הטייס האוטומטי."
@@ -6011,7 +6011,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6023,7 +6023,7 @@ msgstr ""
 ":sessions search <query>  חיפוש בהודעות השמורות (ברירת מחדל: החדשות ביותר, ואז מספר ההתאמות; השתמש ב---sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  מחיקת הפעלה אחת.\n"
 ":sessions vacuum           שחרור דפי SQLite שאינם בשימוש.\n"
-":sessions pdf <id> [path]  ייצוא הפעלה באמצעות pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  ייצוא הפעלה באמצעות pdf_export.\n"
 ":sessions import <path>    ייבוא יומן JSONL ישן.\n"
 ":sessions export <id> <file.uag>  ייצוא הפעלה ניידת מוצפנת.\n"
 ":sessions import-uag <file.uag>  ייבוא הפעלה ניידת מוצפנת.\n"

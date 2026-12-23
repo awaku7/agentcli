@@ -2758,8 +2758,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[loggar] Ogiltigt PDF-index: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[loggar] Användning: :loggar pdf <index> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[loggar] Användning: :loggar pdf <index> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5446,8 +5446,8 @@ msgstr "[sessions] Sessionen har inga meddelanden."
 msgid "[sessions] Load failed: "
 msgstr "[sessions] Inläsningen misslyckades: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] Användning: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] Användning: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] PDF-exporten misslyckades: "
@@ -5512,8 +5512,8 @@ msgstr "Inbyggd: list/find/active/clear (status/show är alias för active; sear
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "Sök och hantera opt-in SQLite-sessioner"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "Sessionslagring är opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             Lista lagrade sessioner.\n:sessions load <id>       Ladda en lagrad session.\n:sessions search <query>  Sök i lagrade meddelanden.\n:sessions delete <id> --yes  Ta bort en session.\n:sessions vacuum           Frigör oanvända SQLite-sidor.\n:sessions pdf <id> [path]  Exportera en session med pdf_export.\n:sessions import <path>    Importera en äldre JSONL-logg."
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Sessionslagring är opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             Lista lagrade sessioner.\n:sessions load <id>       Ladda en lagrad session.\n:sessions search <query>  Sök i lagrade meddelanden.\n:sessions delete <id> --yes  Ta bort en session.\n:sessions vacuum           Frigör oanvända SQLite-sidor.\n:sessions pdf <id> [path] [--max N|all] [--full]  Exportera en session med pdf_export.\n:sessions import <path>    Importera en äldre JSONL-logg."
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "Tryck på F12 för att avbryta det aktuella LLM-svaret och stoppa autopiloten."
@@ -6105,7 +6105,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6117,7 +6117,7 @@ msgstr ""
 ":sessions search <query>  Sök i sparade meddelanden (standard: nyaste, sedan antal träffar; använd --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Ta bort en session.\n"
 ":sessions vacuum           Frigör oanvända SQLite-sidor.\n"
-":sessions pdf <id> [path]  Exportera en session med pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Exportera en session med pdf_export.\n"
 ":sessions import <path>    Importera en äldre JSONL-logg.\n"
 ":sessions export <id> <file.uag>  Exportera en krypterad portabel session.\n"
 ":sessions import-uag <file.uag>  Importera en krypterad portabel session.\n"

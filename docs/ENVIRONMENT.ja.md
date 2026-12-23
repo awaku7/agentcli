@@ -101,8 +101,10 @@ SQLite-onlyでは `:logs`、`:load`、`:cont`、`:clean` もSQLiteセッショ�
 :sessions import <jsonl_path-or-directory>
 :sessions delete <session_id> --yes
 :sessions vacuum
-:sessions pdf <session_id> [output.pdf]
+:sessions pdf <session_id> [output.pdf] [--max N|all] [--full]
 ```
+
+`:sessions pdf` は既定で読みやすい形式(Markdownを整形、システムプロンプトは省略、ツール結果は短縮)で最新500件を出力します。`--max N` で件数を指定、`--max all` で全件、`--full` で全メッセージを省略せずに出力します。
 
 既存JSONLを移行する場合は、SQLite-onlyへ切り替える前に `:sessions import` を実行してください。
 

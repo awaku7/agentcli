@@ -2757,8 +2757,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[লগ] অবৈধ PDF সূচী: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[লগ] ব্যবহার: :logs pdf <index> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[লগ] ব্যবহার: :logs pdf <index> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5445,8 +5445,8 @@ msgstr "[sessions] সেশনে কোনো বার্তা নেই।"
 msgid "[sessions] Load failed: "
 msgstr "[sessions] লোড ব্যর্থ: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] ব্যবহার: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] ব্যবহার: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] PDF রপ্তানি ব্যর্থ: "
@@ -5511,8 +5511,8 @@ msgstr "অন্তর্নির্মিত: list/find/active/clear (status/
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "অপ্ট-ইন SQLite সেশন অনুসন্ধান ও পরিচালনা করুন"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "সেশনের স্থায়িত্ব UAGENT_SESSION_STORE=1-এর মাধ্যমে অপ্ট-ইন।\n:sessions list             সংরক্ষিত সেশনগুলির তালিকা।\n:sessions load <id>       একটি সংরক্ষিত সেশন লোড করুন।\n:sessions search <query>  সংরক্ষিত বার্তা অনুসন্ধান করুন।\n:sessions delete <id> --yes  একটি সেশন মুছুন।\n:sessions vacuum           অব্যবহৃত SQLite পৃষ্ঠা পুনরুদ্ধার করুন।\n:sessions pdf <id> [path]  pdf_export দিয়ে একটি সেশন রপ্তানি করুন।\n:sessions import <path>    একটি লিগ্যাসি JSONL লগ আমদানি করুন।"
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "সেশনের স্থায়িত্ব UAGENT_SESSION_STORE=1-এর মাধ্যমে অপ্ট-ইন।\n:sessions list             সংরক্ষিত সেশনগুলির তালিকা।\n:sessions load <id>       একটি সংরক্ষিত সেশন লোড করুন।\n:sessions search <query>  সংরক্ষিত বার্তা অনুসন্ধান করুন।\n:sessions delete <id> --yes  একটি সেশন মুছুন।\n:sessions vacuum           অব্যবহৃত SQLite পৃষ্ঠা পুনরুদ্ধার করুন।\n:sessions pdf <id> [path] [--max N|all] [--full]  pdf_export দিয়ে একটি সেশন রপ্তানি করুন।\n:sessions import <path>    একটি লিগ্যাসি JSONL লগ আমদানি করুন।"
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "বর্তমান LLM প্রতিক্রিয়ায় বাধা দিতে এবং অটো-পাইলট বন্ধ করতে F12 চাপুন।"
@@ -6104,7 +6104,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6116,7 +6116,7 @@ msgstr ""
 ":sessions search <query>  সংরক্ষিত বার্তায় অনুসন্ধান করুন (ডিফল্ট: নতুনতম, তারপর মিলের সংখ্যা; --sort date|matches|date,matches ব্যবহার করুন)।\n"
 ":sessions delete <id> --yes  একটি সেশন মুছুন।\n"
 ":sessions vacuum           অব্যবহৃত SQLite পৃষ্ঠা পুনরুদ্ধার করুন।\n"
-":sessions pdf <id> [path]  pdf_export দিয়ে সেশন রপ্তানি করুন।\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  pdf_export দিয়ে সেশন রপ্তানি করুন।\n"
 ":sessions import <path>    পুরোনো JSONL লগ আমদানি করুন।\n"
 ":sessions export <id> <file.uag>  এনক্রিপ্ট করা বহনযোগ্য সেশন রপ্তানি করুন।\n"
 ":sessions import-uag <file.uag>  এনক্রিপ্ট করা বহনযোগ্য সেশন আমদানি করুন।\n"

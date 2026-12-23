@@ -2573,7 +2573,7 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr ""
 
 #: src/uagent/util_cmd_files.py:330
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
 msgstr ""
 
 #: src/uagent/util_cmd_files.py:362
@@ -3388,7 +3388,7 @@ msgid ""
 msgstr ""
 
 #: src/uagent/util_cmd_session.py:2422
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 msgstr ""
 
 #: src/uagent/util_cmd_session.py:2438
@@ -4020,7 +4020,7 @@ msgid ""
 "then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"

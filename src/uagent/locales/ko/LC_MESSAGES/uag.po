@@ -2679,8 +2679,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[로그] 잘못된 PDF 색인: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[로그] 사용법: :logs pdf <색인> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[로그] 사용법: :logs pdf <색인> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5258,8 +5258,8 @@ msgstr "[sessions] 세션에 메시지가 없습니다."
 msgid "[sessions] Load failed: "
 msgstr "[sessions] 로드 실패: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] 사용법: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] 사용법: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] PDF 내보내기 실패: "
@@ -5324,8 +5324,8 @@ msgstr "기본 제공: list/find/active/clear (status/show는 active의 별칭�
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "옵트인 SQLite 세션 검색 및 관리"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "세션 저장은 UAGENT_SESSION_STORE=1을 통한 옵트인 방식입니다.\n:sessions list             저장된 세션 목록.\n:sessions load <id>       저장된 세션 로드.\n:sessions search <query>  저장된 메시지 검색.\n:sessions delete <id> --yes  세션 하나 삭제.\n:sessions vacuum           사용되지 않는 SQLite 페이지 회수.\n:sessions pdf <id> [path]  pdf_export로 세션 내보내기.\n:sessions import <path>    레거시 JSONL 로그 가져오기."
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "세션 저장은 UAGENT_SESSION_STORE=1을 통한 옵트인 방식입니다.\n:sessions list             저장된 세션 목록.\n:sessions load <id>       저장된 세션 로드.\n:sessions search <query>  저장된 메시지 검색.\n:sessions delete <id> --yes  세션 하나 삭제.\n:sessions vacuum           사용되지 않는 SQLite 페이지 회수.\n:sessions pdf <id> [path] [--max N|all] [--full]  pdf_export로 세션 내보내기.\n:sessions import <path>    레거시 JSONL 로그 가져오기."
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "F12를 누르면 현재 LLM 응답을 중단하고 자동 조종을 중지합니다."
@@ -5917,7 +5917,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -5929,7 +5929,7 @@ msgstr ""
 ":sessions search <query>  저장된 메시지를 검색합니다 (기본값: 최신순, 그다음 일치 수; --sort date|matches|date,matches 사용).\n"
 ":sessions delete <id> --yes  세션 하나를 삭제합니다.\n"
 ":sessions vacuum           사용하지 않는 SQLite 페이지를 회수합니다.\n"
-":sessions pdf <id> [path]  pdf_export로 세션을 내보냅니다.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  pdf_export로 세션을 내보냅니다.\n"
 ":sessions import <path>    이전 JSONL 로그를 가져옵니다.\n"
 ":sessions export <id> <file.uag>  이동 가능한 암호화 세션을 내보냅니다.\n"
 ":sessions import-uag <file.uag>  이동 가능한 암호화 세션을 가져옵니다.\n"

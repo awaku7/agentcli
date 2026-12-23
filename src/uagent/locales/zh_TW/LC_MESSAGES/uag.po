@@ -2667,8 +2667,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[logs] 無效的 PDF 索引：'%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[日誌] 用法：:logs pdf <索引> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[日誌] 用法：:logs pdf <索引> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5238,8 +5238,8 @@ msgstr "[sessions] 工作階段沒有訊息。"
 msgid "[sessions] Load failed: "
 msgstr "[sessions] 載入失敗： "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] 用法：:sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] 用法：:sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] PDF 匯出失敗： "
@@ -5304,8 +5304,8 @@ msgstr "內建：list/find/active/clear（status/show 是 active 的別名；sea
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "搜尋和管理選擇性啟用的 SQLite 工作階段"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "工作階段持久化透過 UAGENT_SESSION_STORE=1 選擇性啟用。\n:sessions list             列出已儲存的工作階段。\n:sessions load <id>       載入已儲存的工作階段。\n:sessions search <query>  搜尋已持久化的訊息。\n:sessions delete <id> --yes  刪除一個工作階段。\n:sessions vacuum           回收未使用的 SQLite 頁。\n:sessions pdf <id> [path]  使用 pdf_export 匯出工作階段。\n:sessions import <path>    匯入舊版 JSONL 日誌。"
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "工作階段持久化透過 UAGENT_SESSION_STORE=1 選擇性啟用。\n:sessions list             列出已儲存的工作階段。\n:sessions load <id>       載入已儲存的工作階段。\n:sessions search <query>  搜尋已持久化的訊息。\n:sessions delete <id> --yes  刪除一個工作階段。\n:sessions vacuum           回收未使用的 SQLite 頁。\n:sessions pdf <id> [path] [--max N|all] [--full]  使用 pdf_export 匯出工作階段。\n:sessions import <path>    匯入舊版 JSONL 日誌。"
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "按 F12 可中斷目前的 LLM 回應並停止自動駕駛。"
@@ -5897,7 +5897,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -5909,7 +5909,7 @@ msgstr ""
 ":sessions search <query>  搜尋已保存的訊息 (預設: 先依最新，再依符合數；可用 --sort date|matches|date,matches)。\n"
 ":sessions delete <id> --yes  刪除一個工作階段。\n"
 ":sessions vacuum           回收未使用的 SQLite 頁面。\n"
-":sessions pdf <id> [path]  以 pdf_export 匯出工作階段。\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  以 pdf_export 匯出工作階段。\n"
 ":sessions import <path>    匯入舊版 JSONL 記錄。\n"
 ":sessions export <id> <file.uag>  匯出可攜式加密工作階段。\n"
 ":sessions import-uag <file.uag>  匯入可攜式加密工作階段。\n"

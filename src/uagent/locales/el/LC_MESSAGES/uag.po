@@ -2819,8 +2819,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[καταγραφή] Μη έγκυρο ευρετήριο PDF: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[logs] Χρήση: :logs pdf <index> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[logs] Χρήση: :logs pdf <index> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5561,8 +5561,8 @@ msgstr "[sessions] Η συνεδρία δεν έχει μηνύματα."
 msgid "[sessions] Load failed: "
 msgstr "[sessions] Η φόρτωση απέτυχε: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] Χρήση: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] Χρήση: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] Η εξαγωγή PDF απέτυχε: "
@@ -5627,8 +5627,8 @@ msgstr "Ενσωματωμένες: list/find/active/clear (τα status/show ε�
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "Αναζήτηση και διαχείριση προαιρετικών συνεδριών SQLite"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "Η διατήρηση συνεδριών είναι προαιρετική μέσω UAGENT_SESSION_STORE=1.\n:sessions list             Εμφάνιση αποθηκευμένων συνεδριών.\n:sessions load <id>       Φόρτωση μιας αποθηκευμένης συνεδρίας.\n:sessions search <query>  Αναζήτηση στα διατηρημένα μηνύματα.\n:sessions delete <id> --yes  Διαγραφή μίας συνεδρίας.\n:sessions vacuum           Ανάκτηση αχρησιμοποίητων σελίδων SQLite.\n:sessions pdf <id> [path]  Εξαγωγή μιας συνεδρίας με pdf_export.\n:sessions import <path>    Εισαγωγή ενός παλιού αρχείου καταγραφής JSONL."
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Η διατήρηση συνεδριών είναι προαιρετική μέσω UAGENT_SESSION_STORE=1.\n:sessions list             Εμφάνιση αποθηκευμένων συνεδριών.\n:sessions load <id>       Φόρτωση μιας αποθηκευμένης συνεδρίας.\n:sessions search <query>  Αναζήτηση στα διατηρημένα μηνύματα.\n:sessions delete <id> --yes  Διαγραφή μίας συνεδρίας.\n:sessions vacuum           Ανάκτηση αχρησιμοποίητων σελίδων SQLite.\n:sessions pdf <id> [path] [--max N|all] [--full]  Εξαγωγή μιας συνεδρίας με pdf_export.\n:sessions import <path>    Εισαγωγή ενός παλιού αρχείου καταγραφής JSONL."
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "Πατήστε F12 για να διακόψετε την τρέχουσα απόκριση LLM και να σταματήσετε τον αυτόματο πιλότο."
@@ -6220,7 +6220,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6232,7 +6232,7 @@ msgstr ""
 ":sessions search <query>  Αναζήτηση στα αποθηκευμένα μηνύματα (προεπιλογή: νεότερα, μετά πλήθος αντιστοιχιών· χρησιμοποιήστε --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Διαγραφή μίας συνεδρίας.\n"
 ":sessions vacuum           Ανάκτηση αχρησιμοποίητων σελίδων SQLite.\n"
-":sessions pdf <id> [path]  Εξαγωγή συνεδρίας με pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Εξαγωγή συνεδρίας με pdf_export.\n"
 ":sessions import <path>    Εισαγωγή παλαιού αρχείου καταγραφής JSONL.\n"
 ":sessions export <id> <file.uag>  Εξαγωγή κρυπτογραφημένης φορητής συνεδρίας.\n"
 ":sessions import-uag <file.uag>  Εισαγωγή κρυπτογραφημένης φορητής συνεδρίας.\n"

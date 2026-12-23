@@ -2756,8 +2756,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[logger] Ugyldig PDF-indeks: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[logger] Bruk: :logger pdf <indeks> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[logger] Bruk: :logger pdf <indeks> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5436,8 +5436,8 @@ msgstr "[sessions] Økten har ingen meldinger."
 msgid "[sessions] Load failed: "
 msgstr "[sessions] Lasting mislyktes: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] Bruk: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] Bruk: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] PDF-eksport mislyktes: "
@@ -5502,8 +5502,8 @@ msgstr "Innebygd: list/find/active/clear (status/show er aliaser for active; sea
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "Søk og administrer opt-in SQLite-økter"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "Øktlagring er opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List lagrede økter.\n:sessions load <id>       Last en lagret økt.\n:sessions search <query>  Søk i lagrede meldinger.\n:sessions delete <id> --yes  Slett én økt.\n:sessions vacuum           Frigjør ubrukte SQLite-sider.\n:sessions pdf <id> [path]  Eksporter en økt med pdf_export.\n:sessions import <path>    Importer en eldre JSONL-logg."
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Øktlagring er opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List lagrede økter.\n:sessions load <id>       Last en lagret økt.\n:sessions search <query>  Søk i lagrede meldinger.\n:sessions delete <id> --yes  Slett én økt.\n:sessions vacuum           Frigjør ubrukte SQLite-sider.\n:sessions pdf <id> [path] [--max N|all] [--full]  Eksporter en økt med pdf_export.\n:sessions import <path>    Importer en eldre JSONL-logg."
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "Trykk F12 for å avbryte gjeldende LLM-svar og stoppe autopiloten."
@@ -6095,7 +6095,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6107,7 +6107,7 @@ msgstr ""
 ":sessions search <query>  Søk i lagrede meldinger (standard: nyeste, deretter antall treff; bruk --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Slett én økt.\n"
 ":sessions vacuum           Frigjør ubrukte SQLite-sider.\n"
-":sessions pdf <id> [path]  Eksporter en økt med pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Eksporter en økt med pdf_export.\n"
 ":sessions import <path>    Importer en eldre JSONL-logg.\n"
 ":sessions export <id> <file.uag>  Eksporter en kryptert portabel økt.\n"
 ":sessions import-uag <file.uag>  Importer en kryptert portabel økt.\n"

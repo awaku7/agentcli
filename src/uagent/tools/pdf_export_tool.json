@@ -3,6 +3,8 @@
     "tool.description": "قم بتحويل ملف سجل المحادثة (JSONL) إلى PDF باستخدام Playwright.",
     "param.log_path.description": "المسار إلى ملف سجل JSONL للتحويل.",
     "param.output_path.description": "مسار الإخراج لملف PDF. الإعدادات الافتراضية هي log_path بامتداد .pdf.",
+    "param.max_messages.description": "عدد أحدث الرسائل المراد تضمينها. القيمة 0 تشمل جميع الرسائل. الافتراضي: 500.",
+    "param.full.description": "عند true، تُخرج كل رسالة حرفيًا، بما في ذلك مطالبات النظام ونتائج الأدوات الكاملة. الافتراضي: false (تخطيط سهل القراءة).",
     "x_search_terms": [
       "pdf تصدير",
       "pdf_export",
@@ -19,6 +21,8 @@
     "tool.description": "নাট্যকার ব্যবহার করে একটি কথোপকথন লগ ফাইল (JSONL) PDF এ রূপান্তর করুন।",
     "param.log_path.description": "রূপান্তর করতে JSONL লগ ফাইলের পাথ।",
     "param.output_path.description": "পিডিএফ ফাইলের জন্য আউটপুট পাথ। .pdf এক্সটেনশন সহ log_path এ ডিফল্ট।",
+    "param.max_messages.description": "অন্তর্ভুক্ত করার সর্বশেষ বার্তার সংখ্যা। 0 দিলে সব বার্তা অন্তর্ভুক্ত হয়। ডিফল্ট: 500।",
+    "param.full.description": "true হলে সিস্টেম প্রম্পট ও টুলের সম্পূর্ণ ফলাফলসহ প্রতিটি বার্তা হুবহু আউটপুট করে। ডিফল্ট: false (সহজপাঠ্য বিন্যাস)।",
     "x_search_terms": [
       "পিডিএফ এক্সপোর্ট",
       "pdf_export",
@@ -35,6 +39,8 @@
     "tool.description": "Převeďte soubor protokolu konverzace (JSONL) do PDF pomocí Playwright.",
     "param.log_path.description": "Cesta k souboru protokolu JSONL, který se má převést.",
     "param.output_path.description": "Výstupní cesta pro soubor PDF. Výchozí hodnota je log_path s příponou .pdf.",
+    "param.max_messages.description": "Počet nejnovějších zpráv, které se mají zahrnout. 0 zahrne všechny zprávy. Výchozí: 500.",
+    "param.full.description": "Pokud je true, vypíše každou zprávu doslovně, včetně systémových promptů a úplných výsledků nástrojů. Výchozí: false (snadno čitelné rozvržení).",
     "x_search_terms": [
       "export do pdf",
       "pdf_export",
@@ -51,6 +57,8 @@
     "tool.description": "Konvertieren Sie eine Konversationsprotokolldatei (JSONL) mit Playwright in PDF.",
     "param.log_path.description": "Pfad zur zu konvertierenden JSONL-Protokolldatei.",
     "param.output_path.description": "Ausgabepfad für die PDF-Datei. Standardmäßig ist log_path mit der Erweiterung .pdf.",
+    "param.max_messages.description": "Anzahl der neuesten Nachrichten, die aufgenommen werden. 0 nimmt alle Nachrichten auf. Standard: 500.",
+    "param.full.description": "Bei true wird jede Nachricht wortgetreu ausgegeben, einschließlich System-Prompts und vollständiger Tool-Ergebnisse. Standard: false (gut lesbares Layout).",
     "x_search_terms": [
       "PDF-Export",
       "pdf_export",
@@ -67,6 +75,8 @@
     "tool.description": "Μετατρέψτε ένα αρχείο καταγραφής συνομιλιών (JSONL) σε PDF χρησιμοποιώντας το Playwright.",
     "param.log_path.description": "Διαδρομή στο αρχείο καταγραφής JSONL για μετατροπή.",
     "param.output_path.description": "Διαδρομή εξόδου για το αρχείο PDF. Προεπιλογή για log_path με επέκταση .pdf.",
+    "param.max_messages.description": "Αριθμός των πιο πρόσφατων μηνυμάτων που θα συμπεριληφθούν. Το 0 περιλαμβάνει όλα τα μηνύματα. Προεπιλογή: 500.",
+    "param.full.description": "Αν είναι true, εξάγει κάθε μήνυμα αυτολεξεί, μαζί με τις προτροπές συστήματος και τα πλήρη αποτελέσματα εργαλείων. Προεπιλογή: false (ευανάγνωστη διάταξη).",
     "x_search_terms": [
       "εξαγωγή pdf",
       "pdf_export",
@@ -83,6 +93,8 @@
     "tool.description": "Convierta un archivo de registro de conversación (JSONL) a PDF usando Playwright.",
     "param.log_path.description": "Ruta al archivo de registro JSONL para convertir.",
     "param.output_path.description": "Ruta de salida del archivo PDF. El valor predeterminado es log_path con extensión .pdf.",
+    "param.max_messages.description": "Número de mensajes más recientes que se incluirán. 0 incluye todos los mensajes. Valor predeterminado: 500.",
+    "param.full.description": "Si es true, muestra cada mensaje literalmente, incluidos los prompts del sistema y los resultados completos de las herramientas. Valor predeterminado: false (diseño fácil de leer).",
     "x_search_terms": [
       "exportación de pdf",
       "pdf_export",
@@ -99,6 +111,8 @@
     "tool.description": "با استفاده از Playwright یک فایل گزارش مکالمه (JSONL) را به PDF تبدیل کنید.",
     "param.log_path.description": "مسیر فایل log JSONL برای تبدیل.",
     "param.output_path.description": "مسیر خروجی برای فایل PDF. پیش‌فرض log_path با پسوند pdf.",
+    "param.max_messages.description": "تعداد جدیدترین پیام‌هایی که گنجانده می‌شوند. مقدار 0 همه پیام‌ها را شامل می‌شود. پیش‌فرض: 500.",
+    "param.full.description": "اگر true باشد، همه پیام‌ها عیناً خروجی داده می‌شوند، از جمله پرامپت‌های سیستم و نتایج کامل ابزارها. پیش‌فرض: false (چیدمان خوانا).",
     "x_search_terms": [
       "صادرات pdf",
       "pdf_export",
@@ -115,6 +129,8 @@
     "tool.description": "Muunna keskustelulokitiedosto (JSONL) PDF-muotoon Playwrightin avulla.",
     "param.log_path.description": "Polku muutettavaan JSONL-lokitiedostoon.",
     "param.output_path.description": "PDF-tiedoston tulostuspolku. Oletusarvo on log_path .pdf-tunnisteella.",
+    "param.max_messages.description": "Mukaan otettavien uusimpien viestien määrä. 0 ottaa mukaan kaikki viestit. Oletus: 500.",
+    "param.full.description": "Jos true, jokainen viesti tulostetaan sanatarkasti, mukaan lukien järjestelmäkehotteet ja työkalujen täydet tulokset. Oletus: false (helppolukuinen asettelu).",
     "x_search_terms": [
       "pdf vienti",
       "pdf_export",
@@ -131,6 +147,8 @@
     "tool.description": "Convertissez un fichier journal de conversation (JSONL) en PDF à l'aide de Playwright.",
     "param.log_path.description": "Chemin d'accès au fichier journal JSONL à convertir.",
     "param.output_path.description": "Chemin de sortie du fichier PDF. La valeur par défaut est log_path avec l'extension .pdf.",
+    "param.max_messages.description": "Nombre de messages les plus récents à inclure. 0 inclut tous les messages. Par défaut : 500.",
+    "param.full.description": "Si true, reproduit chaque message mot pour mot, y compris les prompts système et les résultats complets des outils. Par défaut : false (mise en page facile à lire).",
     "x_search_terms": [
       "exportation pdf",
       "pdf_export",
@@ -147,6 +165,8 @@
     "tool.description": "המר קובץ יומן שיחות (JSONL) ל-PDF באמצעות Playwright.",
     "param.log_path.description": "נתיב לקובץ היומן JSONL להמרה.",
     "param.output_path.description": "נתיב פלט עבור קובץ ה-PDF. ברירת המחדל היא log_path עם סיומת .pdf.",
+    "param.max_messages.description": "מספר ההודעות האחרונות שייכללו. הערך 0 כולל את כל ההודעות. ברירת מחדל: 500.",
+    "param.full.description": "אם true, כל הודעה מופקת מילה במילה, כולל הנחיות מערכת ותוצאות כלים מלאות. ברירת מחדל: false (פריסה קלה לקריאה).",
     "x_search_terms": [
       "ייצוא pdf",
       "pdf_export",
@@ -163,6 +183,8 @@
     "tool.description": "Playwright का उपयोग करके वार्तालाप लॉग फ़ाइल (JSONL) को पीडीएफ में बदलें।",
     "param.log_path.description": "कनवर्ट करने के लिए JSONL लॉग फ़ाइल का पथ।",
     "param.output_path.description": "पीडीएफ फ़ाइल के लिए आउटपुट पथ. .pdf एक्सटेंशन के साथ log_path डिफ़ॉल्ट है।",
+    "param.max_messages.description": "शामिल किए जाने वाले नवीनतम संदेशों की संख्या। 0 होने पर सभी संदेश शामिल होते हैं। डिफ़ॉल्ट: 500।",
+    "param.full.description": "true होने पर सिस्टम प्रॉम्प्ट और टूल के पूरे परिणामों सहित हर संदेश ज्यों का त्यों आउटपुट करता है। डिफ़ॉल्ट: false (पढ़ने में आसान लेआउट)।",
     "x_search_terms": [
       "पीडीएफ निर्यात",
       "पीडीएफ_एक्सपोर्ट",
@@ -179,6 +201,8 @@
     "tool.description": "Konvertálja a beszélgetési naplófájlt (JSONL) PDF-be a Playwright segítségével.",
     "param.log_path.description": "A konvertálandó JSONL-naplófájl elérési útja.",
     "param.output_path.description": "A PDF-fájl kimeneti útvonala. Alapértelmezés szerint a log_path .pdf kiterjesztéssel.",
+    "param.max_messages.description": "A belefoglalandó legújabb üzenetek száma. A 0 minden üzenetet belefoglal. Alapértelmezett: 500.",
+    "param.full.description": "Ha true, minden üzenetet szó szerint ad ki, beleértve a rendszerpromptokat és a teljes eszközeredményeket. Alapértelmezett: false (könnyen olvasható elrendezés).",
     "x_search_terms": [
       "pdf exportálás",
       "pdf_export",
@@ -195,6 +219,8 @@
     "tool.description": "Konversikan file log percakapan (JSONL) ke PDF menggunakan Playwright.",
     "param.log_path.description": "Jalur ke file log JSONL yang akan dikonversi.",
     "param.output_path.description": "Jalur keluaran untuk file PDF. Defaultnya adalah log_path dengan ekstensi .pdf.",
+    "param.max_messages.description": "Jumlah pesan terbaru yang disertakan. 0 menyertakan semua pesan. Default: 500.",
+    "param.full.description": "Jika true, setiap pesan dikeluarkan apa adanya, termasuk prompt sistem dan hasil alat yang lengkap. Default: false (tata letak yang mudah dibaca).",
     "x_search_terms": [
       "ekspor pdf",
       "pdf_export",
@@ -211,6 +237,8 @@
     "tool.description": "Converti un file di registro delle conversazioni (JSONL) in PDF utilizzando Playwright.",
     "param.log_path.description": "Percorso del file di log JSONL da convertire.",
     "param.output_path.description": "Percorso di output per il file PDF. Il valore predefinito è log_path con estensione .pdf.",
+    "param.max_messages.description": "Numero di messaggi più recenti da includere. 0 include tutti i messaggi. Predefinito: 500.",
+    "param.full.description": "Se true, riporta ogni messaggio alla lettera, compresi i prompt di sistema e i risultati completi degli strumenti. Predefinito: false (layout di facile lettura).",
     "x_search_terms": [
       "pdf esporta",
       "pdf_export",
@@ -227,6 +255,8 @@
     "tool.description": "Playwright を使用して、会話ログ ファイル (JSONL) を PDF に変換します。",
     "param.log_path.description": "変換する JSONL ログ ファイルへのパス。",
     "param.output_path.description": "PDF ファイルの出力パス。デフォルトは、.pdf 拡張子が付いた log_path です。",
+    "param.max_messages.description": "含める最新メッセージの件数。0 を指定すると全件を含めます。デフォルト: 500。",
+    "param.full.description": "true の場合、システムプロンプトやツール結果の全文を含め、すべてのメッセージをそのまま出力します。デフォルト: false(読みやすいレイアウト)。",
     "x_search_terms": [
       "pdf エクスポート",
       "pdf_export",
@@ -243,6 +273,8 @@
     "tool.description": "Playwright를 사용하여 대화 로그 파일(JSONL)을 PDF로 변환합니다.",
     "param.log_path.description": "변환할 JSONL 로그 파일의 경로입니다.",
     "param.output_path.description": "PDF 파일의 출력 경로입니다. 기본값은 .pdf 확장자를 가진 log_path입니다.",
+    "param.max_messages.description": "포함할 최신 메시지 수입니다. 0이면 모든 메시지를 포함합니다. 기본값: 500.",
+    "param.full.description": "true이면 시스템 프롬프트와 전체 도구 결과를 포함하여 모든 메시지를 그대로 출력합니다. 기본값: false(읽기 쉬운 레이아웃).",
     "x_search_terms": [
       "pdf 내보내기",
       "pdf_export",
@@ -259,6 +291,8 @@
     "tool.description": "Playwright ашиглан харилцан ярианы бүртгэлийн файлыг (JSONL) PDF болгон хөрвүүлэх.",
     "param.log_path.description": "Хөрвүүлэх JSONL бүртгэлийн файлын зам.",
     "param.output_path.description": "PDF файлын гаралтын зам. .pdf өргөтгөлтэй log_path өгөгдмөл.",
+    "param.max_messages.description": "Оруулах хамгийн сүүлийн мессежийн тоо. 0 бол бүх мессежийг оруулна. Өгөгдмөл: 500.",
+    "param.full.description": "true бол системийн промпт болон хэрэгслийн бүрэн үр дүнг оролцуулан мессеж бүрийг үгчлэн гаргана. Өгөгдмөл: false (уншихад хялбар загвар).",
     "x_search_terms": [
       "pdf экспорт",
       "pdf_export",
@@ -275,6 +309,8 @@
     "tool.description": "नाटककार वापरून संभाषण लॉग फाइल (JSONL) PDF मध्ये रूपांतरित करा.",
     "param.log_path.description": "रूपांतरित करण्यासाठी JSONL लॉग फाइलचा मार्ग.",
     "param.output_path.description": "पीडीएफ फाइलसाठी आउटपुट पथ. .pdf विस्तारासह log_path वर डीफॉल्ट.",
+    "param.max_messages.description": "समाविष्ट करायच्या नवीनतम संदेशांची संख्या. 0 दिल्यास सर्व संदेश समाविष्ट होतात. डीफॉल्ट: 500.",
+    "param.full.description": "true असल्यास सिस्टम प्रॉम्प्ट आणि साधनांच्या पूर्ण निकालांसह प्रत्येक संदेश जसाच्या तसा आउटपुट करते. डीफॉल्ट: false (वाचण्यास सोपी मांडणी).",
     "x_search_terms": [
       "पीडीएफ निर्यात",
       "pdf_export",
@@ -291,6 +327,8 @@
     "tool.description": "Konverter en samtaleloggfil (JSONL) til PDF ved hjelp av Playwright.",
     "param.log_path.description": "Banen til JSONL-loggfilen som skal konverteres.",
     "param.output_path.description": "Utdatabane for PDF-filen. Standard til log_path med .pdf-utvidelse.",
+    "param.max_messages.description": "Antall nyeste meldinger som skal tas med. 0 tar med alle meldinger. Standard: 500.",
+    "param.full.description": "Hvis true, skrives hver melding ut ordrett, inkludert systemprompter og fullstendige verktøyresultater. Standard: false (lettlest oppsett).",
     "x_search_terms": [
       "pdf eksport",
       "pdf_eksport",
@@ -307,6 +345,8 @@
     "tool.description": "Converteer een gesprekslogbestand (JSONL) naar PDF met Playwright.",
     "param.log_path.description": "Pad naar het JSONL-logboekbestand dat moet worden geconverteerd.",
     "param.output_path.description": "Uitvoerpad voor het PDF-bestand. Standaard ingesteld op log_path met de extensie .pdf.",
+    "param.max_messages.description": "Aantal nieuwste berichten dat wordt opgenomen. 0 neemt alle berichten op. Standaard: 500.",
+    "param.full.description": "Indien true, wordt elk bericht letterlijk weergegeven, inclusief systeemprompts en volledige toolresultaten. Standaard: false (goed leesbare opmaak).",
     "x_search_terms": [
       "pdf-export",
       "pdf_export",
@@ -323,6 +363,8 @@
     "tool.description": "Konwertuj plik dziennika konwersacji (JSONL) na format PDF za pomocą programu Playwright.",
     "param.log_path.description": "Ścieżka do pliku dziennika JSONL do konwersji.",
     "param.output_path.description": "Ścieżka wyjściowa pliku PDF. Domyślnie jest to ścieżka_logowania z rozszerzeniem .pdf.",
+    "param.max_messages.description": "Liczba najnowszych wiadomości do uwzględnienia. 0 uwzględnia wszystkie wiadomości. Domyślnie: 500.",
+    "param.full.description": "Jeśli true, wypisuje każdą wiadomość dosłownie, łącznie z promptami systemowymi i pełnymi wynikami narzędzi. Domyślnie: false (czytelny układ).",
     "x_search_terms": [
       "eksport pdf",
       "pdf_export",
@@ -339,6 +381,8 @@
     "tool.description": "Converta um arquivo de registro de conversa (JSONL) em PDF usando o Playwright.",
     "param.log_path.description": "Caminho para o arquivo de log JSONL a ser convertido.",
     "param.output_path.description": "Caminho de saída para o arquivo PDF. O padrão é log_path com extensão .pdf.",
+    "param.max_messages.description": "Número de mensagens mais recentes a incluir. 0 inclui todas as mensagens. Predefinição: 500.",
+    "param.full.description": "Se true, apresenta cada mensagem na íntegra, incluindo os prompts de sistema e os resultados completos das ferramentas. Predefinição: false (esquema fácil de ler).",
     "x_search_terms": [
       "exportação de pdf",
       "pdf_export",
@@ -355,6 +399,8 @@
     "tool.description": "Converta um arquivo de registro de conversa (JSONL) em PDF usando o Playwright.",
     "param.log_path.description": "Caminho para o arquivo de log JSONL a ser convertido.",
     "param.output_path.description": "Caminho de saída para o arquivo PDF. O padrão é log_path com extensão .pdf.",
+    "param.max_messages.description": "Número de mensagens mais recentes a incluir. 0 inclui todas as mensagens. Padrão: 500.",
+    "param.full.description": "Se true, exibe cada mensagem literalmente, incluindo prompts de sistema e resultados completos das ferramentas. Padrão: false (layout fácil de ler).",
     "x_search_terms": [
       "exportação de pdf",
       "pdf_export",
@@ -371,6 +417,8 @@
     "tool.description": "Convertiți un fișier jurnal de conversație (JSONL) în PDF folosind Playwright.",
     "param.log_path.description": "Calea către fișierul jurnal JSONL de convertit.",
     "param.output_path.description": "Calea de ieșire pentru fișierul PDF. Setarea implicită este log_path cu extensia .pdf.",
+    "param.max_messages.description": "Numărul celor mai noi mesaje de inclus. 0 include toate mesajele. Implicit: 500.",
+    "param.full.description": "Dacă este true, redă fiecare mesaj cuvânt cu cuvânt, inclusiv prompturile de sistem și rezultatele complete ale instrumentelor. Implicit: false (aspect ușor de citit).",
     "x_search_terms": [
       "export pdf",
       "pdf_export",
@@ -387,6 +435,8 @@
     "tool.description": "Преобразуйте файл журнала разговоров (JSONL) в PDF с помощью Playwright.",
     "param.log_path.description": "Путь к файлу журнала JSONL для преобразования.",
     "param.output_path.description": "Путь вывода PDF-файла. По умолчанию — log_path с расширением .pdf.",
+    "param.max_messages.description": "Количество последних сообщений для включения. 0 включает все сообщения. По умолчанию: 500.",
+    "param.full.description": "Если true, каждое сообщение выводится дословно, включая системные промпты и полные результаты инструментов. По умолчанию: false (удобный для чтения макет).",
     "x_search_terms": [
       "экспорт pdf",
       "pdf_export",
@@ -403,6 +453,8 @@
     "tool.description": "Konvertera en konversationsloggfil (JSONL) till PDF med Playwright.",
     "param.log_path.description": "Sökväg till JSONL-loggfilen som ska konverteras.",
     "param.output_path.description": "Utdatasökväg för PDF-filen. Standardinställningen är log_path med filtillägget .pdf.",
+    "param.max_messages.description": "Antal senaste meddelanden att ta med. 0 tar med alla meddelanden. Standard: 500.",
+    "param.full.description": "Om true skrivs varje meddelande ut ordagrant, inklusive systemprompter och fullständiga verktygsresultat. Standard: false (lättläst layout).",
     "x_search_terms": [
       "pdf export",
       "pdf_export",
@@ -419,6 +471,8 @@
     "tool.description": "Badilisha faili ya kumbukumbu ya mazungumzo (JSONL) kuwa PDF ukitumia Playwright.",
     "param.log_path.description": "Njia ya faili ya kumbukumbu ya JSONL ya kubadilisha.",
     "param.output_path.description": "Njia ya pato kwa faili ya PDF. Chaguomsingi kwa log_path na kiendelezi cha .pdf.",
+    "param.max_messages.description": "Idadi ya ujumbe wa hivi karibuni wa kujumuisha. 0 hujumuisha ujumbe wote. Chaguomsingi: 500.",
+    "param.full.description": "Ikiwa true, hutoa kila ujumbe neno kwa neno, pamoja na maagizo ya mfumo na matokeo kamili ya zana. Chaguomsingi: false (mpangilio rahisi kusoma).",
     "x_search_terms": [
       "pdf kuuza nje",
       "pdf_export",
@@ -435,6 +489,8 @@
     "tool.description": "แปลงไฟล์บันทึกการสนทนา (JSONL) เป็น PDF โดยใช้ Playwright",
     "param.log_path.description": "เส้นทางไปยังไฟล์บันทึก JSONL ที่จะแปลง",
     "param.output_path.description": "เส้นทางเอาต์พุตสำหรับไฟล์ PDF ค่าเริ่มต้นเป็น log_path พร้อมนามสกุล .pdf",
+    "param.max_messages.description": "จำนวนข้อความล่าสุดที่จะรวมไว้ ค่า 0 จะรวมข้อความทั้งหมด ค่าเริ่มต้น: 500",
+    "param.full.description": "หากเป็น true จะแสดงทุกข้อความตามต้นฉบับ รวมถึงพรอมต์ระบบและผลลัพธ์ทั้งหมดของเครื่องมือ ค่าเริ่มต้น: false (รูปแบบที่อ่านง่าย)",
     "x_search_terms": [
       "pdf ส่งออก",
       "pdf_export",
@@ -451,6 +507,8 @@
     "tool.description": "Playwright'ı kullanarak bir konuşma günlüğü dosyasını (JSONL) PDF'ye dönüştürün.",
     "param.log_path.description": "Dönüştürülecek JSONL günlük dosyasının yolu.",
     "param.output_path.description": "PDF dosyasının çıktı yolu. Varsayılan olarak .pdf uzantılı log_path'tır.",
+    "param.max_messages.description": "Dahil edilecek en yeni mesaj sayısı. 0 tüm mesajları dahil eder. Varsayılan: 500.",
+    "param.full.description": "true ise sistem istemleri ve eksiksiz araç sonuçları dahil her mesajı olduğu gibi çıktılar. Varsayılan: false (kolay okunur düzen).",
     "x_search_terms": [
       "pdf dışa aktarma",
       "pdf_export",
@@ -467,6 +525,8 @@
     "tool.description": "Перетворіть файл журналу розмов (JSONL) у PDF за допомогою Playwright.",
     "param.log_path.description": "Шлях до файлу журналу JSONL для конвертації.",
     "param.output_path.description": "Вихідний шлях для файлу PDF. За замовчуванням log_path із розширенням .pdf.",
+    "param.max_messages.description": "Кількість найновіших повідомлень для включення. 0 включає всі повідомлення. За замовчуванням: 500.",
+    "param.full.description": "Якщо true, кожне повідомлення виводиться дослівно, включно із системними промптами та повними результатами інструментів. За замовчуванням: false (зручний для читання макет).",
     "x_search_terms": [
       "експорт pdf",
       "pdf_export",
@@ -483,6 +543,8 @@
     "tool.description": "Chuyển đổi tệp nhật ký hội thoại (JSONL) sang PDF bằng Playwright.",
     "param.log_path.description": "Đường dẫn đến tệp nhật ký JSONL để chuyển đổi.",
     "param.output_path.description": "Đường dẫn đầu ra cho tệp PDF. Mặc định là log_path với phần mở rộng .pdf.",
+    "param.max_messages.description": "Số tin nhắn mới nhất cần đưa vào. 0 sẽ đưa vào tất cả tin nhắn. Mặc định: 500.",
+    "param.full.description": "Nếu là true, xuất nguyên văn mọi tin nhắn, bao gồm prompt hệ thống và kết quả công cụ đầy đủ. Mặc định: false (bố cục dễ đọc).",
     "x_search_terms": [
       "xuất pdf",
       "pdf_export",
@@ -499,6 +561,8 @@
     "tool.description": "使用 Playwright 将对话日志文件 (JSONL) 转换为 PDF。",
     "param.log_path.description": "要转换的 JSONL 日志文件的路径。",
     "param.output_path.description": "PDF 文件的输出路径。默认为带有 .pdf 扩展名的 log_path。",
+    "param.max_messages.description": "要包含的最新消息数量。0 表示包含所有消息。默认值：500。",
+    "param.full.description": "为 true 时，原样输出每条消息，包括系统提示词和完整的工具结果。默认值：false（易读布局）。",
     "x_search_terms": [
       "pdf 导出",
       "pdf_export",
@@ -515,6 +579,8 @@
     "tool.description": "使用 Playwright 將對話日誌檔案 (JSONL) 轉換為 PDF。",
     "param.log_path.description": "要轉換的 JSONL 日誌檔案的路徑。",
     "param.output_path.description": "PDF 檔案的輸出路徑。預設為帶有 .pdf 副檔名的 log_path。",
+    "param.max_messages.description": "要包含的最新訊息數量。0 表示包含所有訊息。預設值：500。",
+    "param.full.description": "為 true 時，原樣輸出每則訊息，包括系統提示詞和完整的工具結果。預設值：false（易讀版面）。",
     "x_search_terms": [
       "pdf 導出",
       "pdf_export",
@@ -531,6 +597,8 @@
     "tool.description": "I-convert ang isang conversation log file (JSONL) sa PDF gamit ang Playwright.",
     "param.log_path.description": "Path sa JSONL log file para ma-convert.",
     "param.output_path.description": "Output path para sa PDF file. Default sa log_path na may extension na .pdf.",
+    "param.max_messages.description": "Bilang ng pinakabagong mensaheng isasama. Isinasama ng 0 ang lahat ng mensahe. Default: 500.",
+    "param.full.description": "Kung true, inilalabas ang bawat mensahe nang salita-sa-salita, kasama ang mga system prompt at kumpletong resulta ng tool. Default: false (madaling basahing layout).",
     "x_search_terms": [
       "pdf export",
       "pdf_export",
@@ -547,6 +615,8 @@
     "tool.description": "Tukar fail log perbualan (JSONL) kepada PDF menggunakan Playwright.",
     "param.log_path.description": "Laluan ke fail log JSONL untuk ditukar.",
     "param.output_path.description": "Laluan output untuk fail PDF. Lalai kepada log_path dengan sambungan .pdf.",
+    "param.max_messages.description": "Bilangan mesej terbaharu untuk disertakan. 0 menyertakan semua mesej. Lalai: 500.",
+    "param.full.description": "Jika true, setiap mesej dikeluarkan kata demi kata, termasuk gesaan sistem dan hasil alat yang lengkap. Lalai: false (susun atur mudah dibaca).",
     "x_search_terms": [
       "pdf eksport",
       "pdf_eksport",
@@ -563,6 +633,8 @@
     "tool.description": "Konverter en samtalelogfil (JSONL) til PDF ved hjælp af Playwright.",
     "param.log_path.description": "Sti til JSONL-logfilen, der skal konverteres.",
     "param.output_path.description": "Outputsti til PDF-filen. Log_path er som standard med .pdf-udvidelsen.",
+    "param.max_messages.description": "Antal nyeste beskeder, der skal medtages. 0 medtager alle beskeder. Standard: 500.",
+    "param.full.description": "Hvis true, udskrives hver besked ordret, inklusive systemprompter og fuldstændige værktøjsresultater. Standard: false (letlæseligt layout).",
     "x_search_terms": [
       "pdf eksport",
       "pdf_eksport",
@@ -579,6 +651,8 @@
     "tool.description": "Konverter en samtaleloggfil (JSONL) til PDF ved å bruke Playwright.",
     "param.log_path.description": "Banen til JSONL-loggfilen som skal konverteres.",
     "param.output_path.description": "Utdatabane for PDF-filen. Standard til log_path med .pdf-utvidelse.",
+    "param.max_messages.description": "Talet på nyaste meldingar som skal takast med. 0 tek med alle meldingar. Standard: 500.",
+    "param.full.description": "Viss true, blir kvar melding skriven ut ordrett, inkludert systempromptar og fullstendige verktøyresultat. Standard: false (lettlesen utforming).",
     "x_search_terms": [
       "pdf eksport",
       "pdf_eksport",

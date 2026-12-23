@@ -2747,8 +2747,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[लॉग] अवैध PDF अनुक्रमणिका: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[लॉग] वापर: :logs pdf <index> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[लॉग] वापर: :logs pdf <index> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5415,8 +5415,8 @@ msgstr "[sessions] सत्रात कोणतेही संदेश न�
 msgid "[sessions] Load failed: "
 msgstr "[sessions] लोड अयशस्वी: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] वापर: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] वापर: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] PDF निर्यात अयशस्वी: "
@@ -5481,8 +5481,8 @@ msgstr "अंगभूत: list/find/active/clear (status/show हे active �
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "पर्यायी SQLite सत्रे शोधा आणि व्यवस्थापित करा"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "सत्र टिकाऊपणा UAGENT_SESSION_STORE=1 द्वारे पर्यायी आहे.\n:sessions list             साठवलेल्या सत्रांची यादी.\n:sessions load <id>       साठवलेले सत्र लोड करा.\n:sessions search <query>  साठवलेले संदेश शोधा.\n:sessions delete <id> --yes  एक सत्र हटवा.\n:sessions vacuum           न वापरलेली SQLite पाने परत मिळवा.\n:sessions pdf <id> [path]  pdf_export सह सत्र निर्यात करा.\n:sessions import <path>    जुना JSONL लॉग आयात करा."
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "सत्र टिकाऊपणा UAGENT_SESSION_STORE=1 द्वारे पर्यायी आहे.\n:sessions list             साठवलेल्या सत्रांची यादी.\n:sessions load <id>       साठवलेले सत्र लोड करा.\n:sessions search <query>  साठवलेले संदेश शोधा.\n:sessions delete <id> --yes  एक सत्र हटवा.\n:sessions vacuum           न वापरलेली SQLite पाने परत मिळवा.\n:sessions pdf <id> [path] [--max N|all] [--full]  pdf_export सह सत्र निर्यात करा.\n:sessions import <path>    जुना JSONL लॉग आयात करा."
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "वर्तमान LLM प्रतिसादात व्यत्यय आणण्यासाठी आणि ऑटो-पायलट थांबवण्यासाठी F12 दाबा."
@@ -6074,7 +6074,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6086,7 +6086,7 @@ msgstr ""
 ":sessions search <query>  जतन केलेल्या संदेशांमध्ये शोधा (डीफॉल्ट: नवीनतम, नंतर जुळण्यांची संख्या; --sort date|matches|date,matches वापरा).\n"
 ":sessions delete <id> --yes  एक सत्र हटवा.\n"
 ":sessions vacuum           न वापरलेली SQLite पाने परत मिळवा.\n"
-":sessions pdf <id> [path]  pdf_export ने सत्र निर्यात करा.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  pdf_export ने सत्र निर्यात करा.\n"
 ":sessions import <path>    जुना JSONL लॉग आयात करा.\n"
 ":sessions export <id> <file.uag>  कूटबद्ध पोर्टेबल सत्र निर्यात करा.\n"
 ":sessions import-uag <file.uag>  कूटबद्ध पोर्टेबल सत्र आयात करा.\n"

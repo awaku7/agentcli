@@ -2707,8 +2707,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[nhật ký] Chỉ mục PDF không hợp lệ: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[logs] Cách sử dụng: :logs pdf <index> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[logs] Cách sử dụng: :logs pdf <index> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5294,8 +5294,8 @@ msgstr "[sessions] Phiên không có tin nhắn."
 msgid "[sessions] Load failed: "
 msgstr "[sessions] Tải thất bại: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] Cách dùng: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] Cách dùng: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] Xuất PDF thất bại: "
@@ -5360,8 +5360,8 @@ msgstr "Tích hợp sẵn: list/find/active/clear (status/show là bí danh củ
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "Tìm kiếm và quản lý các phiên SQLite tùy chọn tham gia"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "Tính bền vững của phiên là tùy chọn tham gia qua UAGENT_SESSION_STORE=1.\n:sessions list             Liệt kê các phiên đã lưu.\n:sessions load <id>       Tải một phiên đã lưu.\n:sessions search <query>  Tìm kiếm tin nhắn đã lưu.\n:sessions delete <id> --yes  Xóa một phiên.\n:sessions vacuum           Thu hồi các trang SQLite không dùng.\n:sessions pdf <id> [path]  Xuất một phiên bằng pdf_export.\n:sessions import <path>    Nhập một nhật ký JSONL cũ."
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "Tính bền vững của phiên là tùy chọn tham gia qua UAGENT_SESSION_STORE=1.\n:sessions list             Liệt kê các phiên đã lưu.\n:sessions load <id>       Tải một phiên đã lưu.\n:sessions search <query>  Tìm kiếm tin nhắn đã lưu.\n:sessions delete <id> --yes  Xóa một phiên.\n:sessions vacuum           Thu hồi các trang SQLite không dùng.\n:sessions pdf <id> [path] [--max N|all] [--full]  Xuất một phiên bằng pdf_export.\n:sessions import <path>    Nhập một nhật ký JSONL cũ."
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "Nhấn F12 để ngắt phản hồi LLM hiện tại và dừng chế độ tự lái."
@@ -5953,7 +5953,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -5965,7 +5965,7 @@ msgstr ""
 ":sessions search <query>  Tìm trong các tin nhắn đã lưu (mặc định: mới nhất, sau đó theo số kết quả khớp; dùng --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Xóa một phiên.\n"
 ":sessions vacuum           Thu hồi các trang SQLite không dùng.\n"
-":sessions pdf <id> [path]  Xuất một phiên bằng pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Xuất một phiên bằng pdf_export.\n"
 ":sessions import <path>    Nhập nhật ký JSONL cũ.\n"
 ":sessions export <id> <file.uag>  Xuất phiên di động được mã hóa.\n"
 ":sessions import-uag <file.uag>  Nhập phiên di động được mã hóa.\n"

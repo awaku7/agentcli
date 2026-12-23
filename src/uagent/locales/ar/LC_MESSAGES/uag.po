@@ -2749,8 +2749,8 @@ msgid "[logs] Invalid PDF index: '%(idx)s'"
 msgstr "[السجلات] فهرس PDF غير صالح: '%(idx)s'"
 
 #: src/uagent/util_cmd_files.py:232
-msgid "[logs] Usage: :logs pdf <index> [output_path]"
-msgstr "[السجلات] الاستخدام: :logs pdf <index> [output_path]"
+msgid "[logs] Usage: :logs pdf <index> [output_path] [--max N|all] [--full]"
+msgstr "[السجلات] الاستخدام: :logs pdf <index> [output_path] [--max N|all] [--full]"
 
 #: src/uagent/util_cmd_files.py:242
 #, python-format
@@ -5399,8 +5399,8 @@ msgstr "[sessions] الجلسة لا تحتوي على رسائل."
 msgid "[sessions] Load failed: "
 msgstr "[sessions] فشل التحميل: "
 
-msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf]"
-msgstr "[sessions] الاستخدام: :sessions pdf <session_id> [output.pdf]"
+msgid "[sessions] Usage: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
+msgstr "[sessions] الاستخدام: :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]"
 
 msgid "[sessions] PDF export failed: "
 msgstr "[sessions] فشل تصدير PDF: "
@@ -5465,8 +5465,8 @@ msgstr "مدمج: list/find/active/clear (status/show أسماء بديلة لـ
 msgid "Search and manage opt-in SQLite sessions"
 msgstr "بحث وإدارة جلسات SQLite الاختيارية"
 
-msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
-msgstr "حفظ الجلسات اختياري عبر UAGENT_SESSION_STORE=1.\n:sessions list             سرد الجلسات المحفوظة.\n:sessions load <id>       تحميل جلسة محفوظة.\n:sessions search <query>  البحث في الرسائل المحفوظة.\n:sessions delete <id> --yes  حذف جلسة واحدة.\n:sessions vacuum           استعادة صفحات SQLite غير المستخدمة.\n:sessions pdf <id> [path]  تصدير جلسة باستخدام pdf_export.\n:sessions import <path>    استيراد سجل JSONL قديم."
+msgid "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n:sessions list             List stored sessions.\n:sessions load <id>       Load a stored session.\n:sessions search <query>  Search persisted messages.\n:sessions delete <id> --yes  Delete one session.\n:sessions vacuum           Reclaim unused SQLite pages.\n:sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n:sessions import <path>    Import a legacy JSONL log."
+msgstr "حفظ الجلسات اختياري عبر UAGENT_SESSION_STORE=1.\n:sessions list             سرد الجلسات المحفوظة.\n:sessions load <id>       تحميل جلسة محفوظة.\n:sessions search <query>  البحث في الرسائل المحفوظة.\n:sessions delete <id> --yes  حذف جلسة واحدة.\n:sessions vacuum           استعادة صفحات SQLite غير المستخدمة.\n:sessions pdf <id> [path] [--max N|all] [--full]  تصدير جلسة باستخدام pdf_export.\n:sessions import <path>    استيراد سجل JSONL قديم."
 
 msgid "Press F12 to interrupt the current LLM response and stop auto-pilot."
 msgstr "اضغط F12 لمقاطعة رد LLM الحالي وإيقاف الطيار الآلي."
@@ -6058,7 +6058,7 @@ msgid ""
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
 ":sessions vacuum           Reclaim unused SQLite pages.\n"
-":sessions pdf <id> [path]  Export a session with pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  Export a session with pdf_export.\n"
 ":sessions import <path>    Import a legacy JSONL log.\n"
 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
@@ -6070,7 +6070,7 @@ msgstr ""
 ":sessions search <query>  البحث في الرسائل المحفوظة (الافتراضي: الأحدث ثم عدد التطابقات؛ استخدم --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  حذف جلسة واحدة.\n"
 ":sessions vacuum           استرداد صفحات SQLite غير المستخدمة.\n"
-":sessions pdf <id> [path]  تصدير جلسة باستخدام pdf_export.\n"
+":sessions pdf <id> [path] [--max N|all] [--full]  تصدير جلسة باستخدام pdf_export.\n"
 ":sessions import <path>    استيراد سجل JSONL قديم.\n"
 ":sessions export <id> <file.uag>  تصدير جلسة محمولة مشفّرة.\n"
 ":sessions import-uag <file.uag>  استيراد جلسة محمولة مشفّرة.\n"
