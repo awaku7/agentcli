@@ -183,7 +183,7 @@ Začněte s těmito materiály a podle potřeby pokračujte podrobněji:
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-Prohlédněte si také další dokumenty a překlady: [Documentation](./) · [Other languages](README.translations.md).
+Prohlédněte si také další dokumenty a překlady: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## Vývoj a příspěvky
 <!-- README-SYNC:contributing -->

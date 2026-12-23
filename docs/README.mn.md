@@ -183,7 +183,7 @@ UAG нь **38 хэлний орчин** (англи ба 37 орчуулга), �
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-Бүх баримт бичиг болон бусад хэлний орчуулгыг үзэж болно: [Documentation](./) · [Other languages](README.translations.md).
+Бүх баримт бичиг болон бусад хэлний орчуулгыг үзэж болно: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## Хөгжүүлэлт ба хувь нэмэр
 <!-- README-SYNC:contributing -->

@@ -182,7 +182,7 @@ UAG 提供 **38 個地區語言版本**（英文及 37 種翻譯）、可選用�
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-也歡迎瀏覽完整文件目錄及其他語言版本： [Documentation](./) · [Other languages](README.translations.md).
+也歡迎瀏覽完整文件目錄及其他語言版本： [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## 開發與貢獻
 <!-- README-SYNC:contributing -->

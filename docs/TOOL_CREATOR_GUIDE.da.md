@@ -2,9 +2,13 @@
 
 Denne vejledning forklarer, hvordan du tilføjer dine egne værktøjer til uag **uden at ændre selve uag**.
 Hvis du vil tilføje et værktøj direkte til uag-kildetræet, skal du se
-\[DEVELOP_TOOL.md\](src/uagent/docs/DEVELOP_TOOL of⎯uagent/docs/DEVELOP_TOOL of⎯\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_md\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_A blive ændret). Indhold
-0\. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
+[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
 
+______________________________________________________________________
+
+## Indhold
+
+0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
 1. \[Grundlæggende værktøjsstruktur\](#1-grundlæggende værktøjsstruktur)
 1. [Creating a Python Tool](#2-creating-a-python-tool)
 1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)

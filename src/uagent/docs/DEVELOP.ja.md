@@ -437,7 +437,7 @@ ______________________________________________________________________
 
 `code_map`で生成した、現在のプロジェクト全体のコードオントロジーです。
 
-- [code_map_20260907_211403_767100.jsonld](code_map_20260907_211403_767100.jsonld)（JSON-LD形式、`project_only=true`、約5.4MB）
+- [repository-ontology.jsonld](../../../docs/repository-ontology.jsonld)（JSON-LD形式、`project_only=true`）
 
 生成コマンド:
 
@@ -447,7 +447,7 @@ code_map(path=".", format="ontology", project_only=true, include_symbols=true, i
 
 Mermaid形式のプロジェクト構造図:
 
-- [code_map_20260907_211419_276367.mmd](code_map_20260907_211419_276367.mmd)
+- [code_map_20260920_105019_150369.mmd](../../../docs/code_map_20260920_105019_150369.mmd)
 
 ## リアルタイム音声アーキテクチャ
 

@@ -181,7 +181,7 @@ UAG มีทรัพยากรสำหรับ **38 ภาษาและ�
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-สามารถดูเอกสารทั้งหมดและคำแปลภาษาอื่นได้ด้วย: [Documentation](./) · [Other languages](README.translations.md).
+สามารถดูเอกสารทั้งหมดและคำแปลภาษาอื่นได้ด้วย: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## การพัฒนาและการมีส่วนร่วม
 <!-- README-SYNC:contributing -->

@@ -183,7 +183,7 @@ Mulailah dari panduan berikut dan pelajari topik secara mendalam:
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-Anda juga dapat menjelajahi semua dokumentasi dan terjemahan: [Documentation](./) · [Other languages](README.translations.md).
+Anda juga dapat menjelajahi semua dokumentasi dan terjemahan: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## Pengembangan dan kontribusi
 <!-- README-SYNC:contributing -->

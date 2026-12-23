@@ -183,7 +183,7 @@ Pour démarrer ou approfondir un domaine, utilisez ces ressources :
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-Vous pouvez aussi parcourir l’ensemble des documents et les autres traductions : [Documentation](./) · [Other languages](README.translations.md).
+Vous pouvez aussi parcourir l’ensemble des documents et les autres traductions : [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## Développement et contributions
 <!-- README-SYNC:contributing -->

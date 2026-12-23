@@ -183,7 +183,7 @@ Zacznij od tych materiałów, a następnie pogłębiaj wybrane tematy:
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-Przejrzyj także pełną dokumentację i inne wersje językowe: [Documentation](./) · [Other languages](README.translations.md).
+Przejrzyj także pełną dokumentację i inne wersje językowe: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## Rozwój i współtworzenie
 <!-- README-SYNC:contributing -->

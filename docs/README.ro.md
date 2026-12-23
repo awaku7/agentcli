@@ -183,7 +183,7 @@ descrierile instrumentelor și termenii de căutare din catalog.
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-Puteți parcurge și directorul complet de documentație și traducerile: [Documentation](./) · [Other languages](README.translations.md).
+Puteți parcurge și directorul complet de documentație și traducerile: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## Dezvoltare și contribuții
 <!-- README-SYNC:contributing -->

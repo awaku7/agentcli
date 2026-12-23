@@ -183,7 +183,7 @@ UAG برای **۳۸ تنظیم زبانی** (انگلیسی و ۳۷ ترجمه)�
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-مستندات کامل و زبان‌های دیگر نیز در دسترس‌اند: [Documentation](./) · [Other languages](README.translations.md).
+مستندات کامل و زبان‌های دیگر نیز در دسترس‌اند: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## توسعه و مشارکت
 <!-- README-SYNC:contributing -->

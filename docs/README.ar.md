@@ -183,7 +183,7 @@ flowchart LR
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-يمكنك أيضًا تصفح التوثيق الكامل واللغات الأخرى: [Documentation](./) · [Other languages](README.translations.md).
+يمكنك أيضًا تصفح التوثيق الكامل واللغات الأخرى: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## التطوير والمساهمة
 <!-- README-SYNC:contributing -->

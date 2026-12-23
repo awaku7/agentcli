@@ -1799,7 +1799,7 @@ batch_state, image_session, index_files, semantic_search_files
 
 code_map の `format="ontology"` で生成したプロジェクト全体のオントロジー:
 
-- [code_map_20260907_211403_767100.jsonld](code_map_20260907_211403_767100.jsonld) (JSON-LD形式, project_only=true, 約 5.4MB)
+- [repository-ontology.jsonld](../../../docs/repository-ontology.jsonld) (JSON-LD形式, project_only=true)
 
 生成コマンド:
 
@@ -1813,7 +1813,7 @@ code_map(path=".", format="ontology", project_only=true, include_symbols=true, i
 
 code_mapの `format="mermaid"` で生成した現在のプロジェクト構造図:
 
-- MMD ファイル: [code_map_20260907_211419_276367.mmd](code_map_20260907_211419_276367.mmd)
+- MMD ファイル: [code_map_20260920_105019_150369.mmd](../../../docs/code_map_20260920_105019_150369.mmd)
 
 ## Realtime Voice Architecture
 

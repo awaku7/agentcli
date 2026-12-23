@@ -183,7 +183,7 @@ Bu belgelerle başlayın, sonra ayrıntılara geçin:
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-Tam belge dizinine ve diğer dillere de göz atabilirsiniz: [Documentation](./) · [Other languages](README.translations.md).
+Tam belge dizinine ve diğer dillere de göz atabilirsiniz: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## Geliştirme ve katkı
 <!-- README-SYNC:contributing -->
