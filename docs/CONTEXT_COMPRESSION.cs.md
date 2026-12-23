@@ -127,4 +127,4 @@ Současná implementace zatím neposkytuje všechny následující prvky jako je
 - centrální správce výsledků zaručující konverzi `Artifact` pro každý nástroj produkující binární výstup; nebo
 - vyřazování s ohledem na prioritu napříč všemi kategoriemi systému, historie, schématu nástrojů a výsledků.
 
-Stručně řečeno, uag v současné době kombinuje deterministické zkrácení, odkazy na Artifact, izolaci binárních souborů, dynamický výběr nástrojů, souhrny historie, pokračování poskytovatele a obnovu po přetečení. Plán vývoje sjednocené kontextové vrstvy je zdokumentován v [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md).
+Stručně řečeno, uag v současné době kombinuje deterministické zkrácení, odkazy na Artifact, izolaci binárních souborů, dynamický výběr nástrojů, souhrny historie, pokračování poskytovatele a obnovu po přetečení. Plán vývoje sjednocené kontextové vrstvy je zdokumentován v [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md).

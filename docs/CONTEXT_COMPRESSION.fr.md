@@ -127,4 +127,4 @@ L’implémentation actuelle ne fournit pas encore l’ensemble des éléments s
 - un gestionnaire de résultats central garantissant la conversion en `Artifact` pour chaque outil produisant des binaires ; ou
 - une éviction tenant compte des priorités pour toutes les catégories : système, historique, schéma d’outil et résultats.
 
-En résumé, le uag combine actuellement la troncature déterministe, les références Artifact, l’isolation des binaires, la sélection dynamique des outils, les résumés d’historique, la continuité des fournisseurs et la récupération en cas de débordement. La feuille de route de conception d’une couche de contexte unifiée est documentée dans [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md).
+En résumé, le uag combine actuellement la troncature déterministe, les références Artifact, l’isolation des binaires, la sélection dynamique des outils, les résumés d’historique, la continuité des fournisseurs et la récupération en cas de débordement. La feuille de route de conception d’une couche de contexte unifiée est documentée dans [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md).

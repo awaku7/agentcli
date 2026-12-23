@@ -127,4 +127,4 @@ Obecna implementacja nie zapewnia jeszcze wszystkich poniższych elementów w ra
 - centralny menedżer wyników gwarantujący konwersję `Artifact` dla każdego narzędzia generującego pliki binarne; lub
 - usuwanie z uwzględnieniem priorytetów we wszystkich kategoriach: systemowej, historycznej, schematu narzędzia oraz wyników.
 
-Krótko mówiąc, uag łączy obecnie deterministyczne skracanie, odniesienia do Artifact, izolację plików binarnych, dynamiczny wybór narzędzi, streszczenia historii, kontynuację dostawcy oraz odzyskiwanie po przepełnieniu. Plan projektowy dotyczący ujednoliconej warstwy kontekstowej został udokumentowany w [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md).
+Krótko mówiąc, uag łączy obecnie deterministyczne skracanie, odniesienia do Artifact, izolację plików binarnych, dynamiczny wybór narzędzi, streszczenia historii, kontynuację dostawcy oraz odzyskiwanie po przepełnieniu. Plan projektowy dotyczący ujednoliconej warstwy kontekstowej został udokumentowany w [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md).

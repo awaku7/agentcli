@@ -127,4 +127,4 @@ Claude 與 Grok（xAI）則改用供應商的按需壓縮。當工作階段在�
 - 一個中央結果管理器，確保每個產生二進位檔的工具皆能進行 `Artifact` 轉換；或
 - 橫跨所有系統、歷史、工具模式及結果類別的優先級感知驅逐機制。
 
-簡而言之，uag 目前結合了確定性截斷、Artifact 參照、二進位檔隔離、動態工具選取、歷史摘要、提供者延續以及溢出恢復等功能。 統一上下文層的設計路線圖詳見 [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md)。
+簡而言之，uag 目前結合了確定性截斷、Artifact 參照、二進位檔隔離、動態工具選取、歷史摘要、提供者延續以及溢出恢復等功能。 統一上下文層的設計路線圖詳見 [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md)。

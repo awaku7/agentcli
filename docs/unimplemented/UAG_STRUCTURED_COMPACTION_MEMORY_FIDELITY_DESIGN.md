@@ -71,7 +71,7 @@ UAG の構造化圧縮（`src/uagent/runtime/structured_compaction.py` と
   には、原則として現在の状態だけを出す。古い状態は履歴をたどれば見えるが、
   判断の入口には混ぜない。
 - **例外: 保持ポリシーと redaction が優先する。**
-  `docs/UAG_STRUCTURED_COMPACTION_DESIGN.md` の定めるとおり、元の履歴は
+  `docs/design/UAG_STRUCTURED_COMPACTION_DESIGN.md` の定めるとおり、元の履歴は
   保持ポリシーに従い、法令・秘密情報対応の redaction / deletion では
   tombstone を残して purge されることがある。「消さない」は圧縮自身の
   振る舞いの原則であって、無期限保存の保証ではない。purge 済みの出どころに
@@ -210,7 +210,7 @@ UAG の構造化圧縮（`src/uagent/runtime/structured_compaction.py` と
 - 圧縮レコードには秘密の値そのものを入れない。「どこにあり、
   どう取り出すか」だけを残す。
 - これは新規の提案であり、現行方針の引用ではない。根拠は
-  `docs/UAG_STRUCTURED_COMPACTION_DESIGN.md` が redaction / purge を
+  `docs/design/UAG_STRUCTURED_COMPACTION_DESIGN.md` が redaction / purge を
   認めていることであり、そもそもレコードに秘密の値を入れなければ、
   派生要約まで含めた purge の対象を小さくできる。
 
@@ -232,7 +232,7 @@ UAG の構造化圧縮（`src/uagent/runtime/structured_compaction.py` と
 - レコード側: `compaction_record.py` の `SCHEMA_VERSION`（現行 1）。
   `CompactionRecord` は版不一致で例外を出し、`_decode_dataclass` は
   未知の項目を拒否する。版の扱いは、既存設計
-  `docs/UAG_STRUCTURED_COMPACTION_DESIGN.md` §23.9 の定めにそろえると
+  `docs/design/UAG_STRUCTURED_COMPACTION_DESIGN.md` §23.9 の定めにそろえると
   決める。すなわち、読み手は未知の版をモデルへの入力として扱わず、
   元の payload を保全して読み取り専用とし、その版については圧縮機能を
   止める。書き手は、未知のレコードを往復で保全できない場合は
@@ -297,7 +297,7 @@ UAG の構造化圧縮（`src/uagent/runtime/structured_compaction.py` と
 - 判定の誤り: 推定を observed と書く誤りは形式の検証では捕まらない。
 - 分岐条件（revisit_when）の拾い漏れ。
 
-実装記録 `docs/UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md` の Provider
+実装記録 `docs/design/UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md` の Provider
 Matrix は全て未実施のまま。次の順で確かめる。
 
 1. 普段使う2〜3のモデルで `scripts/structured_compaction_model_matrix.py`

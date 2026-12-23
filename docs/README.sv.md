@@ -151,7 +151,7 @@ Känsliga åtgärder kan kräva bekräftelse via `human_ask`. Inloggningsuppgift
 - [MXC sandbox](SANDBOX_MXC.md)
 - [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
 - [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](UAG_OPENTELEMETRY_DESIGN.md)
+- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
 - [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
 
 Kontrollerna går att konfigurera men **garanterar inte** att godtycklig verktygskörning isoleras i en sandbox. Läs guiderna om driftsättning och policyer innan UAG exponeras för opålitliga användare eller nätverk.
@@ -177,7 +177,7 @@ Börja med följande guider och läs vidare inom valda områden:
 | Börja här | Fördjupning |
 | :--- | :--- |
 | [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
+| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
 | [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
 | [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |

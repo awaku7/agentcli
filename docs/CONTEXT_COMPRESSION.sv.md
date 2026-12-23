@@ -127,4 +127,4 @@ Den nuvarande implementeringen tillhandahåller ännu inte alla följande funkti
 - en central resultatförvaltare som garanterar `Artifact`-konvertering för varje verktyg som producerar binärdata; eller
 - prioriteringsmedveten borttagning över alla system-, historik-, verktygsschema- och resultatkategorier.
 
-Kort sagt kombinerar uag för närvarande deterministisk avkortning, Artifact-referenser, binär isolering, dynamiskt verktygsval, historiksammanfattningar, leverantörskontinuitet och återställning efter överflöd. Utvecklingsplanen för ett enhetligt kontextlager finns dokumenterad i [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md).
+Kort sagt kombinerar uag för närvarande deterministisk avkortning, Artifact-referenser, binär isolering, dynamiskt verktygsval, historiksammanfattningar, leverantörskontinuitet och återställning efter överflöd. Utvecklingsplanen för ett enhetligt kontextlager finns dokumenterad i [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md).

@@ -113,46 +113,46 @@ end. The Language column links to every available version.
 
 | Document | Language |
 | --- | --- |
-| [Agent runtime](AGENT_RUNTIME_DESIGN.md) | [日本語](AGENT_RUNTIME_DESIGN.md) |
-| [New architecture](NEW_ARCHITECTURE.md) | [日本語](NEW_ARCHITECTURE.md) |
-| [Context management](UAG_CONTEXT_MANAGEMENT_DESIGN.md) | [日本語](UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
-| [Structured compaction](UAG_STRUCTURED_COMPACTION_DESIGN.md) | [日本語](UAG_STRUCTURED_COMPACTION_DESIGN.md) |
-| [Structured compaction: implementation record](UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md) | [日本語](UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md) |
-| [Memory V3 architecture](UAG_MEMORY_ARCHITECTURE_V3.md) | [日本語](UAG_MEMORY_ARCHITECTURE_V3.md) |
-| [Memory V3 security hardening](UAG_MEMORY_V3_SECURITY_HARDENING.md) | [English](UAG_MEMORY_V3_SECURITY_HARDENING.md) |
-| [Per-tool context store](TOOL_CONTEXT_STORE.md) | [日本語](TOOL_CONTEXT_STORE.md) |
-| [Sub-agent tool](subagent.md) | [日本語](subagent.md) |
-| [Decision Provider](DECISION_PROVIDER_DESIGN.md) | [English](DECISION_PROVIDER_DESIGN.md) |
-| [Decision Provider as the auto-pilot reviewer](AUTO_PILOT_DECISION_PROVIDER_DESIGN.md) | [English](AUTO_PILOT_DECISION_PROVIDER_DESIGN.md) |
-| [Computer Use](COMPUTER_USE_DESIGN.md) | [日本語](COMPUTER_USE_DESIGN.md) |
-| [AG-UI session management](AGUI_SESSION_MANAGEMENT_DESIGN.md) | [English](AGUI_SESSION_MANAGEMENT_DESIGN.md) |
-| [Messaging between local UAG processes](LOCAL_UAG_MESSAGING_DESIGN.ja.md) | [日本語](LOCAL_UAG_MESSAGING_DESIGN.ja.md) |
-| [Scheduler instance isolation](SCHEDULER_INSTANCE_ISOLATION_DESIGN.ja.md) | [日本語](SCHEDULER_INSTANCE_ISOLATION_DESIGN.ja.md) |
-| [Nostr remote CLI (draft, experimental)](NOSTR_REMOTE_CLI_DESIGN.ja.md) | [日本語](NOSTR_REMOTE_CLI_DESIGN.ja.md) |
-| [Session-resident sandbox](UAG_SANDBOX_SESSION_DESIGN.md) | [日本語](UAG_SANDBOX_SESSION_DESIGN.md) |
-| [Enterprise platform (design only)](UAG_ENTERPRISE_PLATFORM_DESIGN.md) | [English](UAG_ENTERPRISE_PLATFORM_DESIGN.md) |
-| [Project membership write for UAG Admin](UAG_ADMIN_MEMBERSHIP_WRITE_CONTRACT.md) | [English](UAG_ADMIN_MEMBERSHIP_WRITE_CONTRACT.md) |
-| [OpenTelemetry integration](UAG_OPENTELEMETRY_DESIGN.md) | [English](UAG_OPENTELEMETRY_DESIGN.md) |
-| [OpenTelemetry with multi-user Web and OIDC](UAG_OPENTELEMETRY_WEB_IDENTITY.md) | [English](UAG_OPENTELEMETRY_WEB_IDENTITY.md) |
-| [OpenTelemetry Phase 4 scope](UAG_OPENTELEMETRY_PHASE4_SCOPE.md) | [English](UAG_OPENTELEMETRY_PHASE4_SCOPE.md) |
-| [OpenTelemetry Phase 4 contract](UAG_OPENTELEMETRY_PHASE4_CONTRACT.md) | [English](UAG_OPENTELEMETRY_PHASE4_CONTRACT.md) |
-| [Splitting out UAG Web](UAG_WEB_MIGRATION.ja.md) | [日本語](UAG_WEB_MIGRATION.ja.md) |
-| [Universal Commerce Protocol integration](UCP_INTEGRATION.md) | [日本語](UCP_INTEGRATION.md) |
-| [RSS/Atom feed parser](feed_parser_design.md) | [日本語](feed_parser_design.md) |
+| [Agent runtime](design/AGENT_RUNTIME_DESIGN.md) | [日本語](design/AGENT_RUNTIME_DESIGN.md) |
+| [New architecture](design/NEW_ARCHITECTURE.md) | [日本語](design/NEW_ARCHITECTURE.md) |
+| [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) | [日本語](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
+| [Structured compaction](design/UAG_STRUCTURED_COMPACTION_DESIGN.md) | [日本語](design/UAG_STRUCTURED_COMPACTION_DESIGN.md) |
+| [Structured compaction: implementation record](design/UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md) | [日本語](design/UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md) |
+| [Memory V3 architecture](design/UAG_MEMORY_ARCHITECTURE_V3.md) | [日本語](design/UAG_MEMORY_ARCHITECTURE_V3.md) |
+| [Memory V3 security hardening](design/UAG_MEMORY_V3_SECURITY_HARDENING.md) | [English](design/UAG_MEMORY_V3_SECURITY_HARDENING.md) |
+| [Per-tool context store](design/TOOL_CONTEXT_STORE.md) | [日本語](design/TOOL_CONTEXT_STORE.md) |
+| [Sub-agent tool](design/subagent.md) | [日本語](design/subagent.md) |
+| [Decision Provider](design/DECISION_PROVIDER_DESIGN.md) | [English](design/DECISION_PROVIDER_DESIGN.md) |
+| [Decision Provider as the auto-pilot reviewer](design/AUTO_PILOT_DECISION_PROVIDER_DESIGN.md) | [English](design/AUTO_PILOT_DECISION_PROVIDER_DESIGN.md) |
+| [Computer Use](design/COMPUTER_USE_DESIGN.md) | [日本語](design/COMPUTER_USE_DESIGN.md) |
+| [AG-UI session management](design/AGUI_SESSION_MANAGEMENT_DESIGN.md) | [English](design/AGUI_SESSION_MANAGEMENT_DESIGN.md) |
+| [Messaging between local UAG processes](design/LOCAL_UAG_MESSAGING_DESIGN.ja.md) | [日本語](design/LOCAL_UAG_MESSAGING_DESIGN.ja.md) |
+| [Scheduler instance isolation](design/SCHEDULER_INSTANCE_ISOLATION_DESIGN.ja.md) | [日本語](design/SCHEDULER_INSTANCE_ISOLATION_DESIGN.ja.md) |
+| [Nostr remote CLI (draft, experimental)](design/NOSTR_REMOTE_CLI_DESIGN.ja.md) | [日本語](design/NOSTR_REMOTE_CLI_DESIGN.ja.md) |
+| [Session-resident sandbox](design/UAG_SANDBOX_SESSION_DESIGN.md) | [日本語](design/UAG_SANDBOX_SESSION_DESIGN.md) |
+| [Enterprise platform (design only)](design/UAG_ENTERPRISE_PLATFORM_DESIGN.md) | [English](design/UAG_ENTERPRISE_PLATFORM_DESIGN.md) |
+| [Project membership write for UAG Admin](design/UAG_ADMIN_MEMBERSHIP_WRITE_CONTRACT.md) | [English](design/UAG_ADMIN_MEMBERSHIP_WRITE_CONTRACT.md) |
+| [OpenTelemetry integration](design/UAG_OPENTELEMETRY_DESIGN.md) | [English](design/UAG_OPENTELEMETRY_DESIGN.md) |
+| [OpenTelemetry with multi-user Web and OIDC](design/UAG_OPENTELEMETRY_WEB_IDENTITY.md) | [English](design/UAG_OPENTELEMETRY_WEB_IDENTITY.md) |
+| [OpenTelemetry Phase 4 scope](design/UAG_OPENTELEMETRY_PHASE4_SCOPE.md) | [English](design/UAG_OPENTELEMETRY_PHASE4_SCOPE.md) |
+| [OpenTelemetry Phase 4 contract](design/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md) | [English](design/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md) |
+| [Splitting out UAG Web](design/UAG_WEB_MIGRATION.ja.md) | [日本語](design/UAG_WEB_MIGRATION.ja.md) |
+| [Universal Commerce Protocol integration](design/UCP_INTEGRATION.md) | [日本語](design/UCP_INTEGRATION.md) |
+| [RSS/Atom feed parser](design/feed_parser_design.md) | [日本語](design/feed_parser_design.md) |
 
 ## Work in progress and history
 
 | Document | Language |
 | --- | --- |
 | [Implementation plans](plans/README.md) | [日本語](plans/README.md) |
-| [Structured compaction live test (not yet run)](UAG_STRUCTURED_COMPACTION_LIVE_TEST.md) | [日本語](UAG_STRUCTURED_COMPACTION_LIVE_TEST.md) |
-| [Refactoring candidates](uag-refactoring-proposals.md) | [日本語](uag-refactoring-proposals.md) |
+| [Structured compaction live test (not yet run)](plans/UAG_STRUCTURED_COMPACTION_LIVE_TEST.md) | [日本語](plans/UAG_STRUCTURED_COMPACTION_LIVE_TEST.md) |
+| [Refactoring candidates](plans/uag-refactoring-proposals.md) | [日本語](plans/uag-refactoring-proposals.md) |
 | [Designs not implemented yet](unimplemented/README.md) | [日本語](unimplemented/README.md) |
 | [Past designs](archive/README.md) | [日本語](archive/README.md) |
-| [A2A task store retention (implemented)](A2A_TASK_STORE_RETENTION_DESIGN.md) | [English](A2A_TASK_STORE_RETENTION_DESIGN.md) |
-| [Skill invocation as a user message (implemented)](SKILL_INVOCATION_MESSAGE_DESIGN.md) | [English](SKILL_INVOCATION_MESSAGE_DESIGN.md) |
-| [xAI server compaction (implemented)](XAI_SERVER_COMPACTION_DESIGN.md) | [English](XAI_SERVER_COMPACTION_DESIGN.md) |
-| [Reliable long-term memory saving (implemented)](UAG_MEMORY_SAVING_DESIGN.md) | [日本語](UAG_MEMORY_SAVING_DESIGN.md) |
+| [A2A task store retention (implemented)](archive/A2A_TASK_STORE_RETENTION_DESIGN.md) | [English](archive/A2A_TASK_STORE_RETENTION_DESIGN.md) |
+| [Skill invocation as a user message (implemented)](archive/SKILL_INVOCATION_MESSAGE_DESIGN.md) | [English](archive/SKILL_INVOCATION_MESSAGE_DESIGN.md) |
+| [xAI server compaction (implemented)](archive/XAI_SERVER_COMPACTION_DESIGN.md) | [English](archive/XAI_SERVER_COMPACTION_DESIGN.md) |
+| [Reliable long-term memory saving (implemented)](archive/UAG_MEMORY_SAVING_DESIGN.md) | [日本語](archive/UAG_MEMORY_SAVING_DESIGN.md) |
 
 ## Translations
 

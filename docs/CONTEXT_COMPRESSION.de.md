@@ -127,4 +127,4 @@ Die aktuelle Implementierung bietet noch nicht alle der folgenden Funktionen als
 - einen zentralen Ergebnis-Manager, der die `Artifact`-Konvertierung für jedes binärproduzierende Tool gewährleistet; oder
 - prioritätsbewusste Verdrängung über alle System-, Verlaufs-, Tool-Schema- und Ergebniskategorien hinweg.
 
-Kurz gesagt kombiniert uag derzeit deterministische Trunkierung, Artifact-Referenzen, Binärisolierung, dynamische Toolauswahl, Verlaufszusammenfassungen, Anbieterfortführung und Überlaufwiederherstellung. Die Entwurfs-Roadmap für eine einheitliche Kontextschicht ist in [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md) dokumentiert.
+Kurz gesagt kombiniert uag derzeit deterministische Trunkierung, Artifact-Referenzen, Binärisolierung, dynamische Toolauswahl, Verlaufszusammenfassungen, Anbieterfortführung und Überlaufwiederherstellung. Die Entwurfs-Roadmap für eine einheitliche Kontextschicht ist in [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) dokumentiert.

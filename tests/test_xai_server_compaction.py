@@ -1,6 +1,6 @@
 """xAI (Grok) on-demand server compaction (#639, part 2).
 
-Design: docs/XAI_SERVER_COMPACTION_DESIGN.md. The compaction item is
+Design: docs/archive/XAI_SERVER_COMPACTION_DESIGN.md. The compaction item is
 replaced by a marker so these tests run without xai_sdk.
 """
 

@@ -1,7 +1,7 @@
 # xAI (Grok) server compaction — design memo (#639, part 2)
 
 Design-first, like the task store retention memo
-(`docs/A2A_TASK_STORE_RETENTION_DESIGN.md`). Part 1 of #639 (#659)
+(`docs/archive/A2A_TASK_STORE_RETENTION_DESIGN.md`). Part 1 of #639 (#659)
 moved the "does this model support server compaction" decision for the
 Claude and OpenAI/Azure Responses paths to llmcapa. This memo covers
 the remaining part: using xAI's compaction on the Grok path.

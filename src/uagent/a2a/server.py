@@ -368,7 +368,7 @@ def _build_task_store() -> InMemoryTaskStore | SQLiteTaskStore:
     return InMemoryTaskStore()
 
 
-# Retention (docs/A2A_TASK_STORE_RETENTION_DESIGN.md, R2/R4).
+# Retention (docs/archive/A2A_TASK_STORE_RETENTION_DESIGN.md, R2/R4).
 _DEFAULT_TASK_STORE_RETENTION_DAYS = 30
 _TASK_STORE_SWEEP_INTERVAL_SEC = 6 * 3600
 
@@ -3149,7 +3149,7 @@ def build_app(
         # contextId); it exists as long as the store holds a task for
         # it. Resuming needs no route: a run with the same threadId
         # continues the conversation. Design:
-        # docs/AGUI_SESSION_MANAGEMENT_DESIGN.md (G1-G7).
+        # docs/design/AGUI_SESSION_MANAGEMENT_DESIGN.md (G1-G7).
 
         def _agui_page_size(page_size: int) -> int:
             # Clamped like GET /tasks, not rejected: 0 means the default.

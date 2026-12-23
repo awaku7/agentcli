@@ -214,9 +214,9 @@ Tool は送信依頼を SQLite へ記録するだけで、宛先選定を曖昧�
 
 ## 15. 関連資料
 
-- [UAG プロセス自己登録](UAG_PROCESS_REGISTRY.md)
+- [UAG プロセス自己登録](../UAG_PROCESS_REGISTRY.md)
 - [Web multi-user / OIDC identity](UAG_OPENTELEMETRY_WEB_IDENTITY.md)
-- [Active Directory / Windows 認証](ACTIVE_DIRECTORY.ja.md)
-- [Interrupt / cancellation](INTERRUPT.md)
-- [Multi-Agent and Remote Runtime](MULTI_AGENT_RUNTIME.md)
+- [Active Directory / Windows 認証](../ACTIVE_DIRECTORY.ja.md)
+- [Interrupt / cancellation](../INTERRUPT.md)
+- [Multi-Agent and Remote Runtime](../MULTI_AGENT_RUNTIME.md)
 - [Scheduler instance isolation](SCHEDULER_INSTANCE_ISOLATION_DESIGN.ja.md)

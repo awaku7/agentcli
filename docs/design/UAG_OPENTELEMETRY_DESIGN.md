@@ -15,7 +15,7 @@ Implementation contract: `src/uagent/docs/DEVELOP_OBSERVABILITY.md` and the phas
 
 Companion Web/OIDC design:
 
-- `docs/UAG_OPENTELEMETRY_WEB_IDENTITY.md`
+- `docs/design/UAG_OPENTELEMETRY_WEB_IDENTITY.md`
 
 ## 1. Core rule
 

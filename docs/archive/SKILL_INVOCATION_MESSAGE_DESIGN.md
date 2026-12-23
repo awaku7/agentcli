@@ -1,6 +1,6 @@
 # Explicit skill invocation as a user message — design memo
 
-Design-first, like `docs/XAI_SERVER_COMPACTION_DESIGN.md`. Issue #665.
+Design-first, like `docs/archive/XAI_SERVER_COMPACTION_DESIGN.md`. Issue #665.
 
 **Implemented** (closes #665). Current behavior: `src/uagent/docs/DEVELOP.md`
 3.7. Differences from the sketch below, decided while implementing:

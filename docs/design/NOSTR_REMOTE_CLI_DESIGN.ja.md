@@ -24,10 +24,10 @@ PC上の実行対象は当面CLIのみとする。スマホ側は既存のNIP-17
 
 | 既存の要素 | 現状 | 採用方針 |
 |---|---|---|
-| [nostr_transport.py](../src/uagent/tools/nostr_transport.py) | WSS複数Relay接続、再接続、NIP-01署名・検証、kind 1/1059送受信 | 接続管理・検証ロジックを共通化 |
-| [`_secp256k1.py`](../src/uagent/tools/_secp256k1.py) | Schnorr署名・検証、ECDH | 標準テストベクトルとの照合後に再利用可否を判断 |
-| [pybitchat_shared.py](../src/uagent/tools/pybitchat_shared.py) | Nostr受信・BLEブリッジ・LLMへのメッセージ注入 | **遠隔操作の認可経路として直接利用しない** |
-| [BITCHAT.md](./BITCHAT.md) | Nostr連携、DM、既存CLIコマンドの説明 | 既存bitchat機能の互換性を維持 |
+| [nostr_transport.py](../../src/uagent/tools/nostr_transport.py) | WSS複数Relay接続、再接続、NIP-01署名・検証、kind 1/1059送受信 | 接続管理・検証ロジックを共通化 |
+| [`_secp256k1.py`](../../src/uagent/tools/_secp256k1.py) | Schnorr署名・検証、ECDH | 標準テストベクトルとの照合後に再利用可否を判断 |
+| [pybitchat_shared.py](../../src/uagent/tools/pybitchat_shared.py) | Nostr受信・BLEブリッジ・LLMへのメッセージ注入 | **遠隔操作の認可経路として直接利用しない** |
+| [BITCHAT.md](../BITCHAT.md) | Nostr連携、DM、既存CLIコマンドの説明 | 既存bitchat機能の互換性を維持 |
 | UAG CLI会話/セッション機能 | ローカルCLIで会話実行・中断 | 認可済み遠隔入力を既存セッションへシリアライズして投入 |
 
 **現行のkind 1059は標準NIP-17実装とはみなさない。** 宛先指定時にECDH共有鍵とXChaCha20-Poly1305を用いる独自`v2:`形式であり、NIP-44 v2とNIP-59のrumor/seal/gift-wrap構成ではない。宛先なしでは平文イベントを生成する経路もある。これをリモート管理の暗号方式として流用しない。
@@ -280,5 +280,5 @@ GCP Cloud Run functionsおよびAWS Lambdaは、**NIP-01標準のWSS Relayをそ
 - [NIP-44 Encrypted Payloads](https://github.com/nostr-protocol/nips/blob/master/44.md)
 - [NIP-59 Gift Wrap](https://github.com/nostr-protocol/nips/blob/master/59.md)
 - [NIP-42 Relay Authentication](https://github.com/nostr-protocol/nips/blob/master/42.md)
-- [UAG existing Nostr transport](../src/uagent/tools/nostr_transport.py)
-- [UAG pybitchat integration](./BITCHAT.md)
+- [UAG existing Nostr transport](../../src/uagent/tools/nostr_transport.py)
+- [UAG pybitchat integration](../BITCHAT.md)

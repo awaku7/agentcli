@@ -127,4 +127,4 @@ A implementação atual ainda não oferece todos os itens a seguir como um geren
 - um gerenciador central de resultados que garanta a conversão de `Artifact` para todas as ferramentas que produzem binários; ou
 - evicção com consideração de prioridade em todas as categorias de sistema, histórico, esquema de ferramenta e resultados.
 
-Em resumo, o uag combina atualmente truncamento determinístico, referências a Artifact, isolamento binário, seleção dinâmica de ferramentas, resumos de histórico, continuação do provedor e recuperação de estouro. O roteiro de projeto para uma camada de contexto unificada está documentado em [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md).
+Em resumo, o uag combina atualmente truncamento determinístico, referências a Artifact, isolamento binário, seleção dinâmica de ferramentas, resumos de histórico, continuação do provedor e recuperação de estouro. O roteiro de projeto para uma camada de contexto unificada está documentado em [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md).

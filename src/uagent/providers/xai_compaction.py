@@ -3,7 +3,7 @@
 xAI offers compaction only on demand (``client.chat.compact_context``;
 no automatic threshold option), so UAG decides when to compact. The
 policy mirrors the Claude path (``llm_claude.py``) with one extra
-trigger (design: ``docs/XAI_SERVER_COMPACTION_DESIGN.md``):
+trigger (design: ``docs/archive/XAI_SERVER_COMPACTION_DESIGN.md``):
 
 - Only models llmcapa reports with the ``"on_demand"`` form (no name
   rule), and only when ``UAGENT_XAI_SERVER_COMPACTION`` is not off.

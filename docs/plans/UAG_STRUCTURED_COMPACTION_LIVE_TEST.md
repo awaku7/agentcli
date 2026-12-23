@@ -4,7 +4,7 @@
 - **対象:** [PR #226](https://github.com/awaku7/agentcli/pull/226)（CLIからの構造化Checkpoint永続保存・動的圧縮範囲）および [PR #228](https://github.com/awaku7/agentcli/pull/228)（圧縮開始トークン上限の共通設定化）
 - **対象環境:** Windows / Python 3.14 / 通常の対話型CLI / 実LLM（普段のOpenAIモデルを想定）
 - **現在の判定:** **未実施**。本書は当日の手順・記録用であり、実LLM動作の成功を宣言するものではない。
-- **既存仕様の参照先:** [実装記録](./UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md) / [圧縮の説明](./CONTEXT_COMPRESSION.ja.md)
+- **既存仕様の参照先:** [実装記録](../design/UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md) / [圧縮の説明](../CONTEXT_COMPRESSION.ja.md)
 
 ## 0. 自動化スクリプトで実施（推奨）
 

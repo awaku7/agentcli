@@ -127,4 +127,4 @@ Implementasi saat ini belum menyediakan semua hal berikut sebagai satu pengelola
 - Manajer Hasil terpusat yang menjamin konversi `Artifact` untuk setiap alat yang menghasilkan biner; atau
 - pengusiran yang mempertimbangkan prioritas di seluruh kategori sistem, riwayat, skema alat, dan hasil.
 
-Singkatnya, uag saat ini menggabungkan pemotongan deterministik, referensi Artifact, isolasi biner, pemilihan alat dinamis, ringkasan riwayat, kelanjutan penyedia, dan pemulihan kelebihan beban. Peta jalan desain untuk lapisan konteks terpadu didokumentasikan dalam [UAG_CONTEXT_MANAGEMENT_DESIGN.md](UAG_CONTEXT_MANAGEMENT_DESIGN.md).
+Singkatnya, uag saat ini menggabungkan pemotongan deterministik, referensi Artifact, isolasi biner, pemilihan alat dinamis, ringkasan riwayat, kelanjutan penyedia, dan pemulihan kelebihan beban. Peta jalan desain untuk lapisan konteks terpadu didokumentasikan dalam [UAG_CONTEXT_MANAGEMENT_DESIGN.md](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md).

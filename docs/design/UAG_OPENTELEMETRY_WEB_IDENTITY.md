@@ -2,7 +2,7 @@
 
 Status: Implemented on `main` through Phase 4D<br>
 Implementation baseline: v0.7.26<br>
-Parent design: `docs/UAG_OPENTELEMETRY_DESIGN.md`<br>
+Parent design: `docs/design/UAG_OPENTELEMETRY_DESIGN.md`<br>
 Scope: Web multi-user execution, OIDC, room/project authorization, live-session revalidation, trace isolation, privacy, observability access control<br>
 Document role: normative Web/OIDC companion for the implemented observability and authorization boundaries.
 

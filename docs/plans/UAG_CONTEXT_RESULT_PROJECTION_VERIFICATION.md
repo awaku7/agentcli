@@ -132,5 +132,5 @@ UI remote projectionの接続は、Web/GUI/A2Aで望まれるUI契約が確定�
 - `src/uagent/runtime/tool_result_persistence.py`: Binary shapeを対象としたhistory sanitizer。
 - `src/uagent/runtime/session_store.py`: `append_message()`と`record_tool_result()`の異なる保存処理。
 - `src/uagent/runtime/tool_execution_result.py`、`tests/test_agent_state_failure_flow.py`: 明示的成功/失敗statusと本文のエラーらしい文字列を区別する処理。
-- `docs/UAG_CONTEXT_MANAGEMENT_DESIGN.md` §3、§33.2: LLM/UI/Persistent Historyの三系統投影設計。
+- `docs/design/UAG_CONTEXT_MANAGEMENT_DESIGN.md` §3、§33.2: LLM/UI/Persistent Historyの三系統投影設計。
 - `docs/plans/IMPLEMENTATION_ROADMAP.md` Context Runtime §32.3: Result Manager投影と `materialized_result` の差を未確認事項として記載。コード確認結果と整合する。

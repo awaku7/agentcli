@@ -113,46 +113,46 @@
 
 | 文書 | 言語 |
 | --- | --- |
-| [エージェントランタイム](AGENT_RUNTIME_DESIGN.md) | [日本語](AGENT_RUNTIME_DESIGN.md) |
-| [新アーキテクチャ](NEW_ARCHITECTURE.md) | [日本語](NEW_ARCHITECTURE.md) |
-| [コンテキスト管理](UAG_CONTEXT_MANAGEMENT_DESIGN.md) | [日本語](UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
-| [構造化圧縮](UAG_STRUCTURED_COMPACTION_DESIGN.md) | [日本語](UAG_STRUCTURED_COMPACTION_DESIGN.md) |
-| [構造化圧縮の実装記録](UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md) | [日本語](UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md) |
-| [Memory V3のアーキテクチャ](UAG_MEMORY_ARCHITECTURE_V3.md) | [日本語](UAG_MEMORY_ARCHITECTURE_V3.md) |
-| [Memory V3のセキュリティ強化](UAG_MEMORY_V3_SECURITY_HARDENING.md) | [English](UAG_MEMORY_V3_SECURITY_HARDENING.md) |
-| [ツール単位のコンテキストストア](TOOL_CONTEXT_STORE.md) | [日本語](TOOL_CONTEXT_STORE.md) |
-| [サブエージェントツール](subagent.md) | [日本語](subagent.md) |
-| [Decision Provider](DECISION_PROVIDER_DESIGN.md) | [English](DECISION_PROVIDER_DESIGN.md) |
-| [auto-pilotの判定へのDecision Providerの利用](AUTO_PILOT_DECISION_PROVIDER_DESIGN.md) | [English](AUTO_PILOT_DECISION_PROVIDER_DESIGN.md) |
-| [Computer Use](COMPUTER_USE_DESIGN.md) | [日本語](COMPUTER_USE_DESIGN.md) |
-| [AG-UIのセッション管理](AGUI_SESSION_MANAGEMENT_DESIGN.md) | [English](AGUI_SESSION_MANAGEMENT_DESIGN.md) |
-| [同じ利用者のUAGプロセス間の連絡](LOCAL_UAG_MESSAGING_DESIGN.ja.md) | [日本語](LOCAL_UAG_MESSAGING_DESIGN.ja.md) |
-| [スケジューラーのインスタンス分離](SCHEDULER_INSTANCE_ISOLATION_DESIGN.ja.md) | [日本語](SCHEDULER_INSTANCE_ISOLATION_DESIGN.ja.md) |
-| [NostrリモートCLI（草案・実験中）](NOSTR_REMOTE_CLI_DESIGN.ja.md) | [日本語](NOSTR_REMOTE_CLI_DESIGN.ja.md) |
-| [セッション常駐型サンドボックス](UAG_SANDBOX_SESSION_DESIGN.md) | [日本語](UAG_SANDBOX_SESSION_DESIGN.md) |
-| [企業向けプラットフォーム（設計のみ）](UAG_ENTERPRISE_PLATFORM_DESIGN.md) | [English](UAG_ENTERPRISE_PLATFORM_DESIGN.md) |
-| [UAG Adminからのメンバー変更](UAG_ADMIN_MEMBERSHIP_WRITE_CONTRACT.md) | [English](UAG_ADMIN_MEMBERSHIP_WRITE_CONTRACT.md) |
-| [OpenTelemetry連携](UAG_OPENTELEMETRY_DESIGN.md) | [English](UAG_OPENTELEMETRY_DESIGN.md) |
-| [複数利用者のWebとOIDCでのOpenTelemetry](UAG_OPENTELEMETRY_WEB_IDENTITY.md) | [English](UAG_OPENTELEMETRY_WEB_IDENTITY.md) |
-| [OpenTelemetry Phase 4の範囲](UAG_OPENTELEMETRY_PHASE4_SCOPE.md) | [English](UAG_OPENTELEMETRY_PHASE4_SCOPE.md) |
-| [OpenTelemetry Phase 4の規定](UAG_OPENTELEMETRY_PHASE4_CONTRACT.md) | [English](UAG_OPENTELEMETRY_PHASE4_CONTRACT.md) |
-| [UAG Webの独立化](UAG_WEB_MIGRATION.ja.md) | [日本語](UAG_WEB_MIGRATION.ja.md) |
-| [Universal Commerce Protocolの統合](UCP_INTEGRATION.md) | [日本語](UCP_INTEGRATION.md) |
-| [RSS/Atomフィードパーサー](feed_parser_design.md) | [日本語](feed_parser_design.md) |
+| [エージェントランタイム](design/AGENT_RUNTIME_DESIGN.md) | [日本語](design/AGENT_RUNTIME_DESIGN.md) |
+| [新アーキテクチャ](design/NEW_ARCHITECTURE.md) | [日本語](design/NEW_ARCHITECTURE.md) |
+| [コンテキスト管理](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) | [日本語](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
+| [構造化圧縮](design/UAG_STRUCTURED_COMPACTION_DESIGN.md) | [日本語](design/UAG_STRUCTURED_COMPACTION_DESIGN.md) |
+| [構造化圧縮の実装記録](design/UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md) | [日本語](design/UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md) |
+| [Memory V3のアーキテクチャ](design/UAG_MEMORY_ARCHITECTURE_V3.md) | [日本語](design/UAG_MEMORY_ARCHITECTURE_V3.md) |
+| [Memory V3のセキュリティ強化](design/UAG_MEMORY_V3_SECURITY_HARDENING.md) | [English](design/UAG_MEMORY_V3_SECURITY_HARDENING.md) |
+| [ツール単位のコンテキストストア](design/TOOL_CONTEXT_STORE.md) | [日本語](design/TOOL_CONTEXT_STORE.md) |
+| [サブエージェントツール](design/subagent.md) | [日本語](design/subagent.md) |
+| [Decision Provider](design/DECISION_PROVIDER_DESIGN.md) | [English](design/DECISION_PROVIDER_DESIGN.md) |
+| [auto-pilotの判定へのDecision Providerの利用](design/AUTO_PILOT_DECISION_PROVIDER_DESIGN.md) | [English](design/AUTO_PILOT_DECISION_PROVIDER_DESIGN.md) |
+| [Computer Use](design/COMPUTER_USE_DESIGN.md) | [日本語](design/COMPUTER_USE_DESIGN.md) |
+| [AG-UIのセッション管理](design/AGUI_SESSION_MANAGEMENT_DESIGN.md) | [English](design/AGUI_SESSION_MANAGEMENT_DESIGN.md) |
+| [同じ利用者のUAGプロセス間の連絡](design/LOCAL_UAG_MESSAGING_DESIGN.ja.md) | [日本語](design/LOCAL_UAG_MESSAGING_DESIGN.ja.md) |
+| [スケジューラーのインスタンス分離](design/SCHEDULER_INSTANCE_ISOLATION_DESIGN.ja.md) | [日本語](design/SCHEDULER_INSTANCE_ISOLATION_DESIGN.ja.md) |
+| [NostrリモートCLI（草案・実験中）](design/NOSTR_REMOTE_CLI_DESIGN.ja.md) | [日本語](design/NOSTR_REMOTE_CLI_DESIGN.ja.md) |
+| [セッション常駐型サンドボックス](design/UAG_SANDBOX_SESSION_DESIGN.md) | [日本語](design/UAG_SANDBOX_SESSION_DESIGN.md) |
+| [企業向けプラットフォーム（設計のみ）](design/UAG_ENTERPRISE_PLATFORM_DESIGN.md) | [English](design/UAG_ENTERPRISE_PLATFORM_DESIGN.md) |
+| [UAG Adminからのメンバー変更](design/UAG_ADMIN_MEMBERSHIP_WRITE_CONTRACT.md) | [English](design/UAG_ADMIN_MEMBERSHIP_WRITE_CONTRACT.md) |
+| [OpenTelemetry連携](design/UAG_OPENTELEMETRY_DESIGN.md) | [English](design/UAG_OPENTELEMETRY_DESIGN.md) |
+| [複数利用者のWebとOIDCでのOpenTelemetry](design/UAG_OPENTELEMETRY_WEB_IDENTITY.md) | [English](design/UAG_OPENTELEMETRY_WEB_IDENTITY.md) |
+| [OpenTelemetry Phase 4の範囲](design/UAG_OPENTELEMETRY_PHASE4_SCOPE.md) | [English](design/UAG_OPENTELEMETRY_PHASE4_SCOPE.md) |
+| [OpenTelemetry Phase 4の規定](design/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md) | [English](design/UAG_OPENTELEMETRY_PHASE4_CONTRACT.md) |
+| [UAG Webの独立化](design/UAG_WEB_MIGRATION.ja.md) | [日本語](design/UAG_WEB_MIGRATION.ja.md) |
+| [Universal Commerce Protocolの統合](design/UCP_INTEGRATION.md) | [日本語](design/UCP_INTEGRATION.md) |
+| [RSS/Atomフィードパーサー](design/feed_parser_design.md) | [日本語](design/feed_parser_design.md) |
 
 ## 作業中のものと履歴
 
 | 文書 | 言語 |
 | --- | --- |
 | [実装計画](plans/README.md) | [日本語](plans/README.md) |
-| [構造化圧縮の実LLM検証手順（未実施）](UAG_STRUCTURED_COMPACTION_LIVE_TEST.md) | [日本語](UAG_STRUCTURED_COMPACTION_LIVE_TEST.md) |
-| [リファクタリング候補](uag-refactoring-proposals.md) | [日本語](uag-refactoring-proposals.md) |
+| [構造化圧縮の実LLM検証手順（未実施）](plans/UAG_STRUCTURED_COMPACTION_LIVE_TEST.md) | [日本語](plans/UAG_STRUCTURED_COMPACTION_LIVE_TEST.md) |
+| [リファクタリング候補](plans/uag-refactoring-proposals.md) | [日本語](plans/uag-refactoring-proposals.md) |
 | [未実装の設計](unimplemented/README.md) | [日本語](unimplemented/README.md) |
 | [過去の設計](archive/README.md) | [日本語](archive/README.md) |
-| [A2Aタスク保存期間（実装済み）](A2A_TASK_STORE_RETENTION_DESIGN.md) | [English](A2A_TASK_STORE_RETENTION_DESIGN.md) |
-| [利用者メッセージとしてのスキル実行（実装済み）](SKILL_INVOCATION_MESSAGE_DESIGN.md) | [English](SKILL_INVOCATION_MESSAGE_DESIGN.md) |
-| [xAIのサーバー側圧縮（実装済み）](XAI_SERVER_COMPACTION_DESIGN.md) | [English](XAI_SERVER_COMPACTION_DESIGN.md) |
-| [長期記憶の確実な保存（実装済み）](UAG_MEMORY_SAVING_DESIGN.md) | [日本語](UAG_MEMORY_SAVING_DESIGN.md) |
+| [A2Aタスク保存期間（実装済み）](archive/A2A_TASK_STORE_RETENTION_DESIGN.md) | [English](archive/A2A_TASK_STORE_RETENTION_DESIGN.md) |
+| [利用者メッセージとしてのスキル実行（実装済み）](archive/SKILL_INVOCATION_MESSAGE_DESIGN.md) | [English](archive/SKILL_INVOCATION_MESSAGE_DESIGN.md) |
+| [xAIのサーバー側圧縮（実装済み）](archive/XAI_SERVER_COMPACTION_DESIGN.md) | [English](archive/XAI_SERVER_COMPACTION_DESIGN.md) |
+| [長期記憶の確実な保存（実装済み）](archive/UAG_MEMORY_SAVING_DESIGN.md) | [日本語](archive/UAG_MEMORY_SAVING_DESIGN.md) |
 
 ## 翻訳
 
