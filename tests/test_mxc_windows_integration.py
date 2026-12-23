@@ -514,37 +514,50 @@ def test_mxc_windows_session_isolation_and_cleanup(tmp_path):
         server.close()
 
 
-# The venv launcher puts Python in a job of its own, which has no UI limits and
-# hides the sandbox's job. Children leave the launcher's job, so ask from one.
-_UI_LIMITS = """
-import subprocess, sys
+# Asks Windows for things the sandbox must refuse, and changes nothing: it never
+# reads clipboard contents, and the mouse "moves" by zero pixels. MXC hands its
+# limits to Windows, which does not show them on the job, so only trying tells.
+_DESKTOP_PROBE = """
+import ctypes, json, time
 
-QUERY = '''
-import ctypes
+user32 = ctypes.WinDLL("user32", use_last_error=True)
+user32.GetShellWindow.restype = ctypes.c_void_p
+user32.OpenClipboard.argtypes = [ctypes.c_void_p]
+user32.GetWindowThreadProcessId.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+result = {}
 
-flags = ctypes.c_uint32()
-JOB_OBJECT_BASIC_UI_RESTRICTIONS = 4
-ok = ctypes.WinDLL("kernel32").QueryInformationJobObject(
-    None, JOB_OBJECT_BASIC_UI_RESTRICTIONS, ctypes.byref(flags), 4, None
-)
-print(flags.value if ok else -1)
+for _ in range(20):  # another program may hold the clipboard for a moment
+    result["clipboard"] = bool(user32.OpenClipboard(None))
+    result["clipboard_error"] = ctypes.get_last_error()
+    if result["clipboard"]:
+        user32.CloseClipboard()
+        break
+    time.sleep(0.1)
 
-# Says only whether text could be read, never the text itself.
-CF_UNICODETEXT = 13
-user32 = ctypes.WinDLL("user32")
-user32.GetClipboardData.restype = ctypes.c_void_p
-opened = bool(user32.OpenClipboard(None))
-present = bool(user32.IsClipboardFormatAvailable(CF_UNICODETEXT))
-readable = opened and bool(user32.GetClipboardData(CF_UNICODETEXT))
-if opened:
-    user32.CloseClipboard()
-print(f"clipboard: opened={opened} text={present} readable={readable}")
-'''
-done = subprocess.run(
-    [sys._base_executable, "-I", "-c", QUERY], capture_output=True, text=True
-)
-print("UI_LIMITS=" + (done.stdout.strip() or "-1"), done.stderr)
+window = SHELL_WINDOW or user32.GetShellWindow() or 0
+owner = ctypes.c_uint32()
+user32.GetWindowThreadProcessId(window, ctypes.byref(owner))
+result["window"] = window
+result["sees_window"] = owner.value != 0
+
+class Mouse(ctypes.Structure):
+    _fields_ = [("dx", ctypes.c_long), ("dy", ctypes.c_long),
+                ("data", ctypes.c_uint32), ("flags", ctypes.c_uint32),
+                ("time", ctypes.c_uint32), ("extra", ctypes.c_size_t)]
+
+class Input(ctypes.Structure):
+    _fields_ = [("type", ctypes.c_uint32), ("mouse", Mouse)]
+
+move = Input(0, Mouse(0, 0, 0, 1, 0, 0))
+result["input"] = user32.SendInput(1, ctypes.byref(move), ctypes.sizeof(Input))
+result["input_error"] = ctypes.get_last_error()
+print("DESKTOP=" + json.dumps(result))
 """
+
+
+def _desktop_result(text: str) -> dict:
+    assert "DESKTOP=" in text, text
+    return json.loads(text.split("DESKTOP=", 1)[1].splitlines()[0])
 
 
 _HTTPS = """
@@ -615,13 +628,27 @@ def test_mxc_windows_runs_everyday_programs_without_desktop_access(tmp_path):
             )
             assert "git version" in git["stdout"], git
 
-        limits = _run_python(manager, scope, _UI_LIMITS)
-        assert "UI_LIMITS=" in limits["stdout"], limits
-        flags = int(limits["stdout"].split("UI_LIMITS=")[1].split()[0])
-        # Windows of other processes, clipboard read, clipboard write.
-        assert flags >= 0 and flags & 0x7 == 0x7, limits
-        assert "readable=False" in limits["stdout"], limits
-        print(limits["stdout"])
+        host = _desktop_result(
+            _run_on_host(_DESKTOP_PROBE.replace("SHELL_WINDOW", "0"))
+        )
+        probe = _DESKTOP_PROBE.replace("SHELL_WINDOW", str(host["window"]))
+        # The venv launcher gives Python a job of its own; its children leave
+        # that job. The limits must hold in both places.
+        child_probe = (
+            "import subprocess, sys\n"
+            f"done = subprocess.run([sys._base_executable, '-I', '-c', {probe!r}],\n"
+            "    capture_output=True, text=True)\n"
+            "print(done.stdout, done.stderr)\n"
+        )
+        seen = {"host": host}
+        for name, code in (("python", probe), ("child", child_probe)):
+            answer = _run_python(manager, scope, code)
+            seen[name] = _desktop_result(answer["stdout"] + answer["stderr"])
+        print("[desktop]", json.dumps(seen))
+        for name in ("python", "child"):
+            for right in ("clipboard", "sees_window"):
+                # Without the right on the host, a refusal inside proves nothing.
+                assert not (host[right] and seen[name][right]), (name, right)
     finally:
         manager.close_scope(scope)
         manager.close_all()
