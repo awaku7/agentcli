@@ -1,3 +1,17 @@
+## [0.8.35] - 2026-12-23
+
+### Added
+
+- Update the MXC sandbox SDK to 1.3.0 and add a one-step Windows check with Linux and Windows integration coverage.
+
+### Changed
+
+- Expand sandbox acceptance checks for everyday commands, HTTPS behavior, desktop limits, worker startup, and task-list handling; document MXC SDK data handling and shorten Unix socket paths.
+
+### Fixed
+
+- Improve Windows sandbox worker startup and allow slower Windows probes more time to complete.
+
 ## [0.8.34] - 2026-12-23
 
 ### Changed
