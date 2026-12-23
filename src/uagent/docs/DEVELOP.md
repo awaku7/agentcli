@@ -1239,6 +1239,17 @@ background execs keyed by `exec_id`:
   worker that is recycled stops its commands and the room says so.
   Without a pooled worker (`UAGENT_WEB_WARM_WORKERS=0`, one room
   worker, or the sandbox) and in A2A, calls wait as before.
+- In A2A, a command started with `background: true` belongs to the
+  conversation (contextId, the AG-UI threadId; see
+  `a2a/background_commands.py`). A turn binds the conversation as the
+  notice sink (`exec_background.bind_notice_sink`). If the command ends
+  during the run, the model gets the notice in one more turn before the
+  run finishes. A command that is still running is not waited for, since
+  it may be a server; the model hears of its end at the start of the
+  conversation's next run. AG-UI clients get a `background_command`
+  CUSTOM event when a command ends (at the start of the next run if none
+  is active), and `backgroundCommands` in RUN_FINISHED lists what is
+  still running.
 
 While a foreground exec runs, new output lines are also shown under
 the tool trace (tail lines only, ANSI-stripped) via

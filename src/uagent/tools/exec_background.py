@@ -26,6 +26,9 @@ import itertools
 import sys
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
@@ -57,6 +60,25 @@ _RESERVED_SLOTS = 0
 # Takes completion notices instead of the event queue, for hosts without an
 # event loop of their own (a Web room worker).
 _NOTICE_HANDLER: Optional[Callable[[dict[str, Any]], None]] = None
+
+
+# Hosts that run several conversations bind a sink around each turn. Its
+# commands report to it, also when they end after the turn. A sink has
+# ``started(exec_id, tool, label)`` and ``finished(notice)``.
+_NOTICE_SINK: ContextVar[Any] = ContextVar("uagent_exec_notice_sink", default=None)
+
+
+@contextmanager
+def bind_notice_sink(sink: Any) -> Iterator[None]:
+    token = _NOTICE_SINK.set(sink)
+    try:
+        yield
+    finally:
+        _NOTICE_SINK.reset(token)
+
+
+def current_notice_sink() -> Any:
+    return _NOTICE_SINK.get()
 
 
 def set_notice_handler(handler: Optional[Callable[[dict[str, Any]], None]]) -> None:
@@ -97,6 +119,8 @@ class BackgroundExec:
     # can be stopped even after the main process exits and the entry
     # is finished (see StreamedProcess.process_group).
     process_group: Optional[int] = None
+    # Where to report the end instead of the host's queue or handler.
+    notice_sink: Any = field(default=None, repr=False, compare=False)
     status: str = "running"  # running | finished | killed
     finished_monotonic: Optional[float] = None
     returncode: Optional[int] = None
@@ -248,15 +272,14 @@ def progress_settings() -> tuple[bool, Optional[int]]:
             and _NOTICE_HANDLER is None
             and str(getattr(cb, "frontend", "") or "") in ("web", "a2a")
         ):
-            # Unless they set a notice handler, those hosts have no loop consuming exec_job_notice from
-            # the event queue (only the CLI and GUI loops do), so an
-            # auto-sliced command there would finish with nobody --
-            # neither the user nor the model -- ever notified.  Keep
-            # streaming display, but wait in the foreground until the
-            # command finishes or its own timeout applies, until
-            # notice delivery is supported there.  An explicit
-            # background start is unaffected: the caller asked for it
-            # and holds the exec_id to poll.
+            # Without a notice handler (pooled Web workers have one), these
+            # hosts have no loop consuming exec_job_notice from the event
+            # queue, so nobody would hear about the end of an auto-sliced
+            # command.  A2A turns do hear about it through their notice
+            # sink, but a run answers once and then ends, so it is better
+            # to wait for the result there.  Keep streaming display, but
+            # wait in the foreground until the command finishes or its own
+            # timeout applies.  An explicit background start is unaffected.
             slice_ms = None
         return enabled, slice_ms
     except Exception:
@@ -371,6 +394,7 @@ def register(
             started_monotonic=time.monotonic(),
             session_id=_current_session_id(),
             process_group=getattr(streamed, "process_group", None),
+            notice_sink=current_notice_sink(),
             on_finish=on_finish,
             stdout_cursor=int(stdout_cursor),
             stderr_cursor=int(stderr_cursor),
@@ -384,6 +408,8 @@ def register(
             _RESERVED_SLOTS = max(0, _RESERVED_SLOTS - 1)
         _REGISTRY[exec_id] = entry
         _prune_finished_locked()
+    if entry.notice_sink is not None:
+        entry.notice_sink.started(exec_id, tool, label)
     monitor = threading.Thread(
         target=_monitor,
         args=(entry,),
@@ -722,6 +748,9 @@ def _send_completion_notice(entry: BackgroundExec) -> None:
             "unread_output": entry.unread_output(),
             "session_id": entry.session_id,
         }
+        if entry.notice_sink is not None:
+            entry.notice_sink.finished(notice)
+            return
         if _NOTICE_HANDLER is not None:
             _NOTICE_HANDLER(notice)
             return

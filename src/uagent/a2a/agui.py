@@ -258,6 +258,16 @@ class AguiEventBuffer:
                 self._cond.wait(remaining)
 
 
+def _background_command(command: dict[str, Any]) -> dict[str, str]:
+    """A command as clients see it, with secrets in its text masked."""
+    masked = mask_args({"label": str(command.get("label") or "")})
+    return {
+        "execId": str(command.get("exec_id") or ""),
+        "toolName": str(command.get("tool") or ""),
+        "label": bound_display_text(str(masked["label"]), max_chars=200),
+    }
+
+
 class AguiRun:
     """One AG-UI run: identity, event buffer, translation state."""
 
@@ -291,6 +301,7 @@ class AguiRun:
             run_scope.on_image_event = self.emit_image_progress
         self.buffer = AguiEventBuffer()
         self._context_usage: dict[str, Any] | None = None
+        self.running_commands: list[dict[str, str]] = []
         self.pending_ask: dict[str, Any] | None = None
         self._pending_queue: Any = None
         # PreToolUse hooks declared by the client for this run: a
@@ -444,6 +455,25 @@ class AguiRun:
             }
         )
 
+    def on_background_command(self, notice: dict[str, Any]) -> None:
+        """Tell the client that a background command of this thread ended.
+
+        It may have been started by an earlier run. The output is not
+        included; the model reads it with ``exec_poll``.
+        """
+        value: dict[str, Any] = {
+            "kind": "background_command",
+            **_background_command(notice),
+            "state": str(notice.get("state") or "completed"),
+        }
+        returncode = notice.get("returncode")
+        if isinstance(returncode, int):
+            value["exitCode"] = returncode
+        elapsed = notice.get("elapsed_sec")
+        if isinstance(elapsed, (int, float)):
+            value["elapsedSeconds"] = float(elapsed)
+        self._emit({"type": "CUSTOM", "name": "background_command", "value": value})
+
     def on_token_usage(self, usage: TokenUsage) -> None:
         """Publish the token counts after each model call.
 
@@ -482,6 +512,12 @@ class AguiRun:
         # How full the model's window was after the last model call.
         if self._context_usage:
             event["context"] = dict(self._context_usage)
+        # Commands the run leaves running in the background. The thread's
+        # next run reports their end.
+        if self.running_commands:
+            event["backgroundCommands"] = [
+                _background_command(command) for command in self.running_commands
+            ]
         # The validated structured output, when the run declared an
         # output schema and its final answer matched it.
         if scope is not None:
