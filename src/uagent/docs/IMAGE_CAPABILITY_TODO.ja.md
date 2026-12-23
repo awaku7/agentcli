@@ -32,9 +32,9 @@
 
 ### P1: ストリーミング
 
-- [ ] `stream`引数を画像生成ツールに追加（`generate_image`は対応済み。`img2img`は引数を受け取って検証するが、APIへ渡していない）
-- [ ] `partial_images`を追加（`generate_image`は対応済み。`img2img`は引数を受け取って検証するが、APIへ渡していない）
-- [x] `image_generation.partial_image`イベントを処理
+- [x] `stream`引数を画像生成ツールに追加（`generate_image`と`img2img`のOpenAI / Azure経路。`img2img`のMeta / Gemini / Vertex AI経路は、ストリーミングなしで編集し、結果の`warnings`で知らせる）
+- [x] `partial_images`を追加（`generate_image`と`img2img`のOpenAI / Azure経路）
+- [x] `image_generation.partial_image` / `image_edit.partial_image`イベントを処理（共通の`image_stream.py`）
 - [x] 部分画像を一時ファイルとして保存し、最終画像と区別する（出力先の`partials/`に保存）
 - [x] llmcapaの`supports_streaming`と`partial_images_min/max`を参照する
 - [x] ストリーミング非対応モデルにはパラメータを送信しない
