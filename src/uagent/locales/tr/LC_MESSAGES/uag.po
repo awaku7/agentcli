@@ -6394,8 +6394,8 @@ msgstr "Geçersiz sanal alan yapılandırması: %(error)s"
 msgid "Install MXC Sandbox dependency?"
 msgstr "MXC sanal alan bağımlılığı yüklensin mi?"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "Sabitlenmiş MXC SDK (yaklaşık 105 MB) kullanıcı profilinize yüklensin mi?"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "Sabitlenmiş MXC SDK (yaklaşık 190 MB) kullanıcı profilinize yüklensin mi?"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "Sanal alan bağımlılığının yüklenmesi reddedildi; başlatma durduruldu."
@@ -6685,3 +6685,7 @@ msgstr "İşin izlenmesi durduruldu. İş hâlâ çalışıyor."
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] Çalışan süreci sona erdiği için bu odadaki arka plan komutları durduruldu."
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "Windows'ta bu MXC SDK, korumalı alan çalıştırmalarına ait tanılama verilerini (başlangıç ve bitiş, süre, çıkış kodu, hata türü) Microsoft'a gönderir. Bunu kapatacak bir ayar yoktur."

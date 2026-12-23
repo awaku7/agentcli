@@ -5786,7 +5786,7 @@ msgid "Install MXC Sandbox dependency?"
 msgstr ""
 
 #: src/uagent/scheckgui_impl/main.py:228
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
 msgstr ""
 
 #: src/uagent/scheckgui_impl/main.py:236
@@ -6382,4 +6382,8 @@ msgstr ""
 
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
+msgstr ""
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
 msgstr ""

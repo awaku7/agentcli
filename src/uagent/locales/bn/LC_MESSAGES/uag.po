@@ -6353,8 +6353,8 @@ msgstr "অবৈধ স্যান্ডবক্স কনফিগারে�
 msgid "Install MXC Sandbox dependency?"
 msgstr "MXC স্যান্ডবক্সের নির্ভরতা ইনস্টল করবেন?"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "পিন করা MXC SDK (প্রায় 105 MB) আপনার ব্যবহারকারী প্রোফাইলে ইনস্টল করবেন?"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "পিন করা MXC SDK (প্রায় 190 MB) আপনার ব্যবহারকারী প্রোফাইলে ইনস্টল করবেন?"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "স্যান্ডবক্স নির্ভরতার ইনস্টলেশন প্রত্যাখ্যাত; চালু হওয়া থামানো হয়েছে।"
@@ -6644,3 +6644,7 @@ msgstr "জব অনুসরণ বন্ধ হয়েছে। জবট�
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] ওয়ার্কার প্রসেস শেষ হওয়ায় এই রুমের ব্যাকগ্রাউন্ড কমান্ডগুলো থামানো হয়েছে।"
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "Windows-এ এই MXC SDK স্যান্ডবক্স চালানোর ডায়াগনস্টিক ডেটা (শুরু ও শেষ, সময়কাল, প্রস্থান কোড, ত্রুটির ধরন) Microsoft-এ পাঠায়। এটি বন্ধ করার কোনো সেটিং নেই।"

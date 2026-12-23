@@ -6436,8 +6436,8 @@ msgstr "Nieprawidłowa konfiguracja piaskownicy: %(error)s"
 msgid "Install MXC Sandbox dependency?"
 msgstr "Zainstalować zależność piaskownicy MXC?"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "Zainstalować przypiętą wersję MXC SDK (około 105 MB) w profilu użytkownika?"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "Zainstalować przypiętą wersję MXC SDK (około 190 MB) w profilu użytkownika?"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "Odmówiono instalacji zależności piaskownicy; uruchamianie zatrzymane."
@@ -6727,3 +6727,7 @@ msgstr "Zakończono śledzenie zadania. Zadanie nadal działa."
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] Polecenia działające w tle w tym pokoju zostały zatrzymane, ponieważ jego proces roboczy się zakończył."
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "W systemie Windows ten pakiet MXC SDK wysyła do Microsoft dane diagnostyczne o uruchomieniach w piaskownicy (początek i koniec, czas trwania, kod wyjścia, typ błędu). Nie ma ustawienia, które to wyłącza."

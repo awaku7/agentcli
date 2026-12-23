@@ -19,6 +19,7 @@ from .. import tools
 from ..runtime import runtime_init as _runtime_init
 from ..runtime.logging_setup import log_event
 from ..runtime.sandbox_config import resolve_sandbox_mode as _resolve_sandbox_mode
+from ..runtime.sandbox_config import sandbox_data_notice
 from ..utils.paths import get_state_dir
 from ..welcome import get_welcome_message
 from . import state
@@ -222,10 +223,16 @@ def main():
 
         allow_install = False
         if sandbox_mode == "mxc" and not mxc_sdk_is_installed():
+            question = _(
+                "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+            )
+            data_notice = sandbox_data_notice()
+            if data_notice:
+                question += "\n\n" + data_notice
             answer = QtWidgets.QMessageBox.question(
                 None,
                 _("Install MXC Sandbox dependency?"),
-                _("Install the pinned MXC SDK (about 105 MB) in your user profile?"),
+                question,
                 QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
                 QtWidgets.QMessageBox.No,
             )

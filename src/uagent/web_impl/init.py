@@ -161,6 +161,7 @@ def _initialize_web_sandbox_on_console(parser, *, sandbox_mode: str):
         install_session_manager,
         mxc_sdk_is_installed,
     )
+    from ..runtime.sandbox_config import sandbox_data_notice
 
     allow_install = False
     if sandbox_mode == "mxc" and not mxc_sdk_is_installed():
@@ -181,9 +182,12 @@ def _initialize_web_sandbox_on_console(parser, *, sandbox_mode: str):
                     "after reviewing the dependency prompt."
                 )
             )
+        data_notice = sandbox_data_notice()
+        if data_notice:
+            print(data_notice, file=sys.stderr)
         try:
             answer = input(
-                "Install the pinned MXC SDK (about 105 MB) in your user profile? [y/N] "
+                "Install the pinned MXC SDK (about 190 MB) in your user profile? [y/N] "
             )
         except (EOFError, KeyboardInterrupt):
             answer = ""

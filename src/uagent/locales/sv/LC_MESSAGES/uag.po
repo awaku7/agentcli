@@ -6354,8 +6354,8 @@ msgstr "Ogiltig sandlådekonfiguration: %(error)s"
 msgid "Install MXC Sandbox dependency?"
 msgstr "Installera beroendet för MXC-sandlådan?"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "Installera den fastlåsta MXC SDK:n (cirka 105 MB) i din användarprofil?"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "Installera den fastlåsta MXC SDK:n (cirka 190 MB) i din användarprofil?"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "Installationen av sandlådeberoendet nekades; starten stoppades."
@@ -6645,3 +6645,7 @@ msgstr "Följer inte längre jobbet. Jobbet körs fortfarande."
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] Bakgrundskommandon i det här rummet stoppades eftersom dess arbetsprocess avslutades."
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "I Windows skickar denna MXC SDK diagnostikdata om sandlådekörningar (start och slut, varaktighet, avslutningskod, feltyp) till Microsoft. Det finns ingen inställning för att stänga av detta."

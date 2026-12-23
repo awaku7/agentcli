@@ -6426,8 +6426,8 @@ msgstr "Érvénytelen homokozó-konfiguráció: %(error)s"
 msgid "Install MXC Sandbox dependency?"
 msgstr "Telepíted az MXC homokozó függőségét?"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "Telepíted a rögzített MXC SDK-t (kb. 105 MB) a felhasználói profilodba?"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "Telepíted a rögzített MXC SDK-t (kb. 190 MB) a felhasználói profilodba?"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "A homokozó függőségének telepítése elutasítva; az indítás leállt."
@@ -6717,3 +6717,7 @@ msgstr "A feladat követése leállt. A feladat továbbra is fut."
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] A szoba háttérparancsai leálltak, mert a munkafolyamata befejeződött."
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "Windows rendszeren ez az MXC SDK diagnosztikai adatokat küld a Microsoftnak a homokozóbeli futtatásokról (kezdet és vég, időtartam, kilépési kód, hibatípus). Nincs beállítás a kikapcsolásához."

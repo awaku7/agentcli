@@ -6469,8 +6469,8 @@ msgstr "Μη έγκυρη ρύθμιση sandbox: %(error)s"
 msgid "Install MXC Sandbox dependency?"
 msgstr "Εγκατάσταση της εξάρτησης του MXC sandbox;"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "Εγκατάσταση του καθορισμένου MXC SDK (περίπου 105 MB) στο προφίλ χρήστη σας;"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "Εγκατάσταση του καθορισμένου MXC SDK (περίπου 190 MB) στο προφίλ χρήστη σας;"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "Η εγκατάσταση της εξάρτησης του sandbox απορρίφθηκε· η εκκίνηση σταμάτησε."
@@ -6760,3 +6760,7 @@ msgstr "Η παρακολούθηση της εργασίας σταμάτησε
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] Οι εντολές παρασκηνίου σε αυτό το δωμάτιο σταμάτησαν, επειδή τερματίστηκε η διεργασία του."
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "Στα Windows, αυτό το MXC SDK στέλνει στη Microsoft διαγνωστικά δεδομένα για τις εκτελέσεις στο sandbox (έναρξη και λήξη, διάρκεια, κωδικός εξόδου, τύπος σφάλματος). Δεν υπάρχει ρύθμιση για την απενεργοποίησή του."

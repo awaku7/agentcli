@@ -6409,8 +6409,8 @@ msgstr "Sandbox-ийн тохиргоо буруу: %(error)s"
 msgid "Install MXC Sandbox dependency?"
 msgstr "MXC Sandbox-ийн хамаарлыг суулгах уу?"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "Тогтоосон хувилбарын MXC SDK-г (ойролцоогоор 105 MB) хэрэглэгчийн профайлдаа суулгах уу?"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "Тогтоосон хувилбарын MXC SDK-г (ойролцоогоор 190 MB) хэрэглэгчийн профайлдаа суулгах уу?"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "Sandbox-ийн хамаарлыг суулгахаас татгалзсан; эхлүүлэлтийг зогсоолоо."
@@ -6700,3 +6700,7 @@ msgstr "Ажлыг дагахаа зогсоолоо. Ажил үргэлжил�
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] Ажилчин процесс дууссан тул энэ өрөөний арын командуудыг зогсоолоо."
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "Windows дээр энэ MXC SDK нь sandbox ажиллагааны оношилгооны өгөгдлийг (эхлэл ба төгсгөл, үргэлжлэх хугацаа, гаралтын код, алдааны төрөл) Microsoft руу илгээдэг. Үүнийг унтраах тохиргоо байхгүй."

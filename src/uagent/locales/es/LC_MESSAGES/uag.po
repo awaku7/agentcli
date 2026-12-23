@@ -6454,8 +6454,8 @@ msgstr "Configuración del sandbox no válida: %(error)s"
 msgid "Install MXC Sandbox dependency?"
 msgstr "¿Instalar la dependencia del sandbox MXC?"
 
-msgid "Install the pinned MXC SDK (about 105 MB) in your user profile?"
-msgstr "¿Instalar el SDK de MXC fijado (unos 105 MB) en tu perfil de usuario?"
+msgid "Install the pinned MXC SDK (about 190 MB) in your user profile?"
+msgstr "¿Instalar el SDK de MXC fijado (unos 190 MB) en tu perfil de usuario?"
 
 msgid "Sandbox dependency installation was declined; startup stopped."
 msgstr "Se rechazó la instalación de la dependencia del sandbox; inicio detenido."
@@ -6745,3 +6745,7 @@ msgstr "Se dejó de seguir el trabajo. El trabajo sigue en ejecución."
 #: src/uagent/web_impl/process_workers.py
 msgid "[WARN] Background commands in this room were stopped because its worker process ended."
 msgstr "[WARN] Se detuvieron los comandos en segundo plano de esta sala porque finalizó su proceso de trabajo."
+
+#: src/uagent/runtime/sandbox_config.py
+msgid "On Windows, this MXC SDK sends diagnostic data about sandbox runs (start and end, duration, exit code, error type) to Microsoft. There is no setting to turn this off."
+msgstr "En Windows, este MXC SDK envía a Microsoft datos de diagnóstico sobre las ejecuciones en el entorno aislado (inicio y fin, duración, código de salida, tipo de error). No hay ningún ajuste para desactivarlo."

@@ -31,7 +31,7 @@ from .execution_broker import (
     TrustedSandboxScope,
 )
 
-SDK_VERSION = "1.0.1"
+SDK_VERSION = "1.3.0"
 NODE_MINIMUM = (24, 21, 0)
 PROBE_TIMEOUT_SECONDS = 15
 MAX_FRAME_BYTES = 1_100_000
@@ -1358,8 +1358,8 @@ def prepare_mxc_runtime(*, allow_install: bool = False) -> tuple[Path, Path]:
     if sdk_version != SDK_VERSION:
         if not allow_install:
             raise RuntimeError(
-                "The pinned MXC SDK is not installed. Re-run with --sandbox mxc interactively "
-                "to review and install the per-user dependency (about 105 MB), or provision "
+                f"MXC SDK {SDK_VERSION} is not installed. Re-run with --sandbox mxc interactively "
+                "to review and install the per-user dependency (about 190 MB), or provision "
                 "the runtime with npm ci in UAGENT_MXC_RUNTIME_DIR."
             )
         npm = _npm_command(node)
