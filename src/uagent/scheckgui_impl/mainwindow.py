@@ -557,6 +557,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._fs_stamp = ""
 
         self._sidebar = Sidebar(lambda: getattr(core, "session_store", None))
+        self._sidebar.sig_new.connect(self._new_session)
         self._sidebar.sig_resume.connect(self._resume_session)
         self._sidebar.sig_export.connect(self._export_session)
         self._sidebar.sig_delete.connect(self._delete_session)
@@ -995,9 +996,18 @@ class MainWindow(QtWidgets.QMainWindow):
     def _update_ui_from_log(self):
         try:
             with state._log_lock:
+                session_start = state.take_session_log_start()
+                if session_start is not None:
+                    self._log_pos = session_start
                 state._log_buffer.seek(self._log_pos)
                 new_data = state._log_buffer.read()
                 self._log_pos = state._log_buffer.tell()
+
+            if session_start is not None:
+                self._output.clear()
+                self._line_styler = LineStyler()
+                self._append_ansi_text(f"--- {_('New session')} ---\n\n")
+                self._scroll_output_to_end()
 
             if new_data:
                 clean_text = self._ansi_re.sub("", new_data)
@@ -1229,9 +1239,16 @@ class MainWindow(QtWidgets.QMainWindow):
         if dialog.exec() and dialog.command():
             self._run_command(dialog.command())
 
+    def _new_session(self) -> None:
+        self._resuming_id = ""
+        self._switch_session(":sessions new")
+
     def _resume_session(self, session_id: str) -> None:
         self._resuming_id = session_id
-        self._run_command(f":sessions load {session_id}")
+        self._switch_session(f":sessions load {session_id}")
+
+    def _switch_session(self, command: str) -> None:
+        self._run_command(command)
         if getattr(core, "status_busy", False):
             self.statusBar().showMessage(
                 _("The session will open when the current response finishes."), 5000

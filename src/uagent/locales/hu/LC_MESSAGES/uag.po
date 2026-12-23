@@ -6173,6 +6173,7 @@ msgstr "Kilistázza az aktuális workdir munkameneteit, a legújabbakkal kezdve.
 msgid ""
 "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
 ":sessions list             List stored sessions.\n"
+":sessions new              New session.\n"
 ":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
@@ -6185,6 +6186,7 @@ msgid ""
 msgstr ""
 "A munkamenetek mentése a UAGENT_SESSION_STORE=1 beállítással kapcsolható be.\n"
 ":sessions list             Mentett munkamenetek listázása.\n"
+":sessions new              Új munkamenet.\n"
 ":sessions load [<index|id>]  Mentett munkamenet betöltése (ugyanaz a nézet, mint a :load).\n"
 ":sessions search <query>  Keresés a mentett üzenetekben (alapértelmezés: legújabb, majd találatszám; használd: --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Egy munkamenet törlése.\n"
@@ -6833,3 +6835,19 @@ msgstr "A betűtípusok letöltése nem sikerült: %(err)s"
 #: src/uagent/scheckgui_impl
 msgid "Download the Noto fonts for the interface (%(size)s MB)?"
 msgstr "Letölti a Noto betűtípusokat a felülethez (%(size)s MB)?"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session"
+msgstr "Új munkamenet"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session started."
+msgstr "Új munkamenet indult."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "This session is still empty."
+msgstr "Ez a munkamenet még üres."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "In the Web UI, use the New session button."
+msgstr "A webes felületen használja az Új munkamenet gombot."

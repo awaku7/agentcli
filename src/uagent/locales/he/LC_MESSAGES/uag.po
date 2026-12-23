@@ -6007,6 +6007,7 @@ msgstr "מציג את ההפעלות של ה-workdir הנוכחי, החדשות 
 msgid ""
 "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
 ":sessions list             List stored sessions.\n"
+":sessions new              New session.\n"
 ":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
@@ -6019,6 +6020,7 @@ msgid ""
 msgstr ""
 "שמירת הפעלות מופעלת באמצעות UAGENT_SESSION_STORE=1.\n"
 ":sessions list             הצגת ההפעלות השמורות.\n"
+":sessions new              הפעלה חדשה.\n"
 ":sessions load [<index|id>]  טעינת הפעלה שמורה (אותה תצוגה כמו :load).\n"
 ":sessions search <query>  חיפוש בהודעות השמורות (ברירת מחדל: החדשות ביותר, ואז מספר ההתאמות; השתמש ב---sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  מחיקת הפעלה אחת.\n"
@@ -6667,3 +6669,19 @@ msgstr "לא ניתן להוריד את הגופנים: %(err)s"
 #: src/uagent/scheckgui_impl
 msgid "Download the Noto fonts for the interface (%(size)s MB)?"
 msgstr "להוריד את גופני Noto עבור הממשק (%(size)s MB)?"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session"
+msgstr "הפעלה חדשה"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session started."
+msgstr "התחילה שיחה חדשה."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "This session is still empty."
+msgstr "השיחה הזו עדיין ריקה."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "In the Web UI, use the New session button."
+msgstr "בממשק האינטרנט, השתמש בלחצן הפעלה חדשה."

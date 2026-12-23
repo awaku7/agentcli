@@ -5902,6 +5902,7 @@ msgstr "Inililista ang mga session ng kasalukuyang workdir, pinakabago muna. Sa 
 msgid ""
 "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
 ":sessions list             List stored sessions.\n"
+":sessions new              New session.\n"
 ":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
@@ -5914,6 +5915,7 @@ msgid ""
 msgstr ""
 "Ini-enable ang pag-iimbak ng session gamit ang UAGENT_SESSION_STORE=1.\n"
 ":sessions list             Ilista ang mga naka-save na session.\n"
+":sessions new              Bagong session.\n"
 ":sessions load [<index|id>]  Mag-load ng naka-save na session (kaparehong view ng :load).\n"
 ":sessions search <query>  Maghanap sa mga naka-save na mensahe (default: pinakabago, saka bilang ng tugma; gamitin ang --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Burahin ang isang session.\n"
@@ -6562,3 +6564,19 @@ msgstr "Hindi ma-download ang mga font: %(err)s"
 #: src/uagent/scheckgui_impl
 msgid "Download the Noto fonts for the interface (%(size)s MB)?"
 msgstr "I-download ang mga Noto font para sa interface (%(size)s MB)?"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session"
+msgstr "Bagong session"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session started."
+msgstr "Nagsimula na ang bagong session."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "This session is still empty."
+msgstr "Wala pang laman ang session na ito."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "In the Web UI, use the New session button."
+msgstr "Sa Web UI, gamitin ang button na Bagong session."

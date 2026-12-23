@@ -5893,6 +5893,7 @@ msgstr "依由新到舊的順序列出目前 workdir 的工作階段。SQLite �
 msgid ""
 "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
 ":sessions list             List stored sessions.\n"
+":sessions new              New session.\n"
 ":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
@@ -5905,6 +5906,7 @@ msgid ""
 msgstr ""
 "工作階段保存需透過 UAGENT_SESSION_STORE=1 啟用。\n"
 ":sessions list             列出已儲存的工作階段。\n"
+":sessions new              新工作階段。\n"
 ":sessions load [<index|id>]  載入已儲存的工作階段 (與 :load 相同的檢視)。\n"
 ":sessions search <query>  搜尋已保存的訊息 (預設: 先依最新，再依符合數；可用 --sort date|matches|date,matches)。\n"
 ":sessions delete <id> --yes  刪除一個工作階段。\n"
@@ -6553,3 +6555,19 @@ msgstr "無法下載字型: %(err)s"
 #: src/uagent/scheckgui_impl
 msgid "Download the Noto fonts for the interface (%(size)s MB)?"
 msgstr "要下載用於介面的 Noto 字型嗎(%(size)s MB)?"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session"
+msgstr "新工作階段"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session started."
+msgstr "已開始新的工作階段。"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "This session is still empty."
+msgstr "此工作階段仍是空的。"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "In the Web UI, use the New session button."
+msgstr "在 Web 介面中，請使用「新工作階段」按鈕。"

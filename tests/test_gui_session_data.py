@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import io
+
 import pytest
 
 from uagent.runtime.session_store import SessionStore
-from uagent.scheckgui_impl import session_data
+from uagent.scheckgui_impl import session_data, state
 from uagent.scheckgui_impl.fonts import text_font_families
 from uagent.scheckgui_impl.line_style import LineStyler
 from uagent.scheckgui_impl.session_data import (
@@ -122,3 +124,17 @@ def test_noto_sans_comes_first_with_the_right_han_variant(lang, expected) -> Non
         f"Noto Sans CJK {expected}",
     ]
     assert "Segoe UI" in families
+
+
+def test_new_session_mark_points_behind_everything_written(monkeypatch) -> None:
+    buffer = io.StringIO()
+    monkeypatch.setattr(state, "_log_buffer", buffer)
+    buffer.write("old output")
+    buffer.seek(3)  # where the window last stopped reading
+    state.mark_new_session_output()
+    buffer.write("new output")
+
+    start = state.take_session_log_start()
+    buffer.seek(start)
+    assert buffer.read() == "new output"
+    assert state.take_session_log_start() is None

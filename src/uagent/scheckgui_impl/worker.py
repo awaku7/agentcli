@@ -50,7 +50,7 @@ from ..providers.util_providers import make_client as util_make_client
 from ..tools.context import ToolCallbacks, get_callbacks
 from ..tools.skill_history import make_finish_skill_handler
 from .config import GuiConfig
-from .state import _log_buffer, _log_lock
+from .state import _log_buffer, _log_lock, mark_new_session_output
 
 
 def _run_lifecycle(fn, *args, **kwargs):
@@ -596,6 +596,7 @@ class ScheckWorker(QtCore.QObject):
                             run_gui_command_with_session_transition_guard,
                         )
 
+                        previous_session = getattr(core, "session_id", None)
                         command_executed, result, lingering = (
                             run_gui_command_with_session_transition_guard(
                                 core,
@@ -615,6 +616,11 @@ class ScheckWorker(QtCore.QObject):
                                 "are still running: " + ", ".join(lingering)
                             )
                             continue
+                        if (
+                            command_text.lower().split()[1:2] == ["new"]
+                            and getattr(core, "session_id", None) != previous_session
+                        ):
+                            mark_new_session_output()
                         if not result:
                             self._stop.set()
                             break

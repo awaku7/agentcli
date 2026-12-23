@@ -66,6 +66,7 @@ class _SessionDelegate(QtWidgets.QStyledItemDelegate):
 
 
 class Sidebar(QtWidgets.QWidget):
+    sig_new = QtCore.Signal()
     sig_resume = QtCore.Signal(str)
     sig_export = QtCore.Signal(str, str)  # session id, title
     sig_delete = QtCore.Signal(str)
@@ -81,6 +82,17 @@ class Sidebar(QtWidgets.QWidget):
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
+
+        self.new_button = QtWidgets.QPushButton("+  " + _("New session"))
+        self.new_button.setObjectName("newSession")
+        self.new_button.setShortcut(QtGui.QKeySequence.New)
+        self.new_button.setToolTip(
+            QtGui.QKeySequence(QtGui.QKeySequence.New).toString(
+                QtGui.QKeySequence.NativeText
+            )
+        )
+        self.new_button.clicked.connect(lambda: self.sig_new.emit())
+        layout.addWidget(self.new_button)
 
         heading = QtWidgets.QHBoxLayout()
         title = QtWidgets.QLabel(_("Session history"))

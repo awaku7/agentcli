@@ -107,6 +107,8 @@ def is_session_transition_command(line: str) -> bool:
     if command == "load":
         return len(parts) > 1
     if command in {"session", "sessions"}:
+        if len(parts) > 1 and parts[1].lower() == "new":
+            return True
         return (
             len(parts) > 2
             and parts[1].lower() in {"load", "resume"}

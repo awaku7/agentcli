@@ -6188,6 +6188,7 @@ msgstr "Показывает сеансы текущего workdir, сначал
 msgid ""
 "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
 ":sessions list             List stored sessions.\n"
+":sessions new              New session.\n"
 ":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
@@ -6200,6 +6201,7 @@ msgid ""
 msgstr ""
 "Сохранение сеансов включается через UAGENT_SESSION_STORE=1.\n"
 ":sessions list             Показать сохранённые сеансы.\n"
+":sessions new              Новый сеанс.\n"
 ":sessions load [<index|id>]  Загрузить сохранённый сеанс (тот же вид, что и :load).\n"
 ":sessions search <query>  Искать в сохранённых сообщениях (по умолчанию: сначала новые, затем по числу совпадений; используйте --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Удалить один сеанс.\n"
@@ -6848,3 +6850,19 @@ msgstr "Не удалось загрузить шрифты: %(err)s"
 #: src/uagent/scheckgui_impl
 msgid "Download the Noto fonts for the interface (%(size)s MB)?"
 msgstr "Загрузить шрифты Noto для интерфейса (%(size)s MB)?"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session"
+msgstr "Новый сеанс"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session started."
+msgstr "Начат новый сеанс."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "This session is still empty."
+msgstr "Этот сеанс пока пуст."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "In the Web UI, use the New session button."
+msgstr "В веб-интерфейсе используйте кнопку «Новый сеанс»."

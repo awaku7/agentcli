@@ -236,6 +236,17 @@ _GUI_STYLESHEET = """
     #sessionList::item:selected {
         background-color: #dcebea;
     }
+    #newSession {
+        color: #2f6f73;
+        background-color: #dcebea;
+        border: 1px solid #2f6f73;
+        border-radius: 8px;
+        padding: 6px 12px;
+        text-align: left;
+    }
+    #newSession:hover {
+        background-color: #cbe0df;
+    }
     #commandButton {
         color: #5c6466;
         background-color: #f6f6f3;

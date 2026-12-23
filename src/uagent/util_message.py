@@ -462,6 +462,7 @@ def build_initial_messages(
     use_responses_api: bool | None = None,
     defer_instruction_prompt: bool = False,
     skip_instruction_prompt: bool = False,
+    reuse_instruction_selection: bool = False,
 ) -> list[dict[str, Any]]:
     messages: list[dict[str, Any]] = []
 
@@ -483,6 +484,8 @@ def build_initial_messages(
         pass
 
     if role_prompt:
+        # Kept so that a session started later has the same role.
+        core._role_prompt = role_prompt
         role_msg = {
             "role": "system",
             "content": (
@@ -510,6 +513,7 @@ def build_initial_messages(
         instructions = _instructions.load_project_instruction_files(
             defer_prompt=defer_instruction_prompt,
             skip_prompt=skip_instruction_prompt,
+            reuse_selection=reuse_instruction_selection,
         )
         _startup_timing_detail(
             "messages.instructions", time.perf_counter() - _timing_started

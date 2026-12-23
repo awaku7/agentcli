@@ -6183,6 +6183,7 @@ msgstr "Wyświetla sesje bieżącego workdir, od najnowszych. W trybie SQLite u�
 msgid ""
 "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
 ":sessions list             List stored sessions.\n"
+":sessions new              New session.\n"
 ":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
@@ -6195,6 +6196,7 @@ msgid ""
 msgstr ""
 "Zapisywanie sesji włącza się przez UAGENT_SESSION_STORE=1.\n"
 ":sessions list             Wyświetl zapisane sesje.\n"
+":sessions new              Nowa sesja.\n"
 ":sessions load [<index|id>]  Wczytaj zapisaną sesję (ten sam widok co :load).\n"
 ":sessions search <query>  Przeszukaj zapisane wiadomości (domyślnie: najnowsze, potem liczba trafień; użyj --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Usuń jedną sesję.\n"
@@ -6843,3 +6845,19 @@ msgstr "Nie udało się pobrać czcionek: %(err)s"
 #: src/uagent/scheckgui_impl
 msgid "Download the Noto fonts for the interface (%(size)s MB)?"
 msgstr "Pobrać czcionki Noto dla interfejsu (%(size)s MB)?"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session"
+msgstr "Nowa sesja"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session started."
+msgstr "Rozpoczęto nową sesję."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "This session is still empty."
+msgstr "Ta sesja jest jeszcze pusta."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "In the Web UI, use the New session button."
+msgstr "W interfejsie WWW użyj przycisku Nowa sesja."
