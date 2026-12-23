@@ -188,8 +188,8 @@ def test_linux_mxc_bubblewrap_denies_host_file_and_loopback_and_reaps_children(
 
 
 _PYTHON_FEATURES = """
-import asyncio, concurrent.futures, multiprocessing, os, socket, sqlite3
-import subprocess, sys, tempfile, threading
+import asyncio, concurrent.futures, multiprocessing, socket, sqlite3
+import subprocess, sys, threading
 
 
 def square(value):
@@ -238,7 +238,7 @@ def sockets():
     left, right = socket.socketpair()
     left.sendall(b"x")
     assert right.recv(1) == b"x"
-    path = os.path.join(tempfile.mkdtemp(dir="."), "s")
+    path = "check.sock"  # relative: socket paths are limited to 107 bytes
     server = socket.socket(socket.AF_UNIX)
     server.bind(path)
     server.listen(1)
