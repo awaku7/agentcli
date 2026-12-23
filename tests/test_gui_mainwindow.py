@@ -365,12 +365,20 @@ def test_new_session_button(app, sessions, window, monkeypatch) -> None:
     assert core.event_queue.get_nowait()["text"] == ":sessions new"
     assert "old output" in window._output.toPlainText()
 
+    # Output written between two refreshes: the old session's end, then the new
+    # session's first answer, already stored by the time the window looks.
+    state._log_buffer.write("last old line\n")
     fresh = store.create_session(project="demo", entry_point="gui")
-    monkeypatch.setattr(core, "session_id", fresh.session_id)  # as the worker does
-    window._update_ui_from_log()
+    monkeypatch.setattr(core, "session_id", fresh.session_id)
+    state.mark_new_session_output()
+    store.append_message(fresh.session_id, "user", "first question")
+    _log(app, window, "first answer\n")
     text = window._output.toPlainText()
-    assert "old output" not in text
-    assert "New session" in text
+    assert "old" not in text
+    assert "New session" in text and "first answer" in text
+
+    _log(app, window, "second answer\n")
+    assert "first answer" in window._output.toPlainText()
 
 
 def test_new_session_shortcut(app, window) -> None:
