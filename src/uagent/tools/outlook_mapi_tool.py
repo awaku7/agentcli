@@ -9,13 +9,17 @@ from .response_util import make_std_response
 _ = make_tool_translator(__file__)
 
 BUSY_LABEL = False
+_TOOL_AVAILABLE = os.name == "nt"
+LOAD_DISABLED_REASON = (
+    "" if _TOOL_AVAILABLE else "This tool is available on Windows only."
+)
 STATUS_LABEL = "tool:outlook_mapi"
 
 TOOL_SPEC: dict[str, Any] = {
     "external_data": True,
     "load_order": -1,
     "type": "function",
-    "tool_level": 1,
+    "tool_level": 1 if _TOOL_AVAILABLE else -1,
     "std": 1,
     "x_parallel_safe": False,
     "function": {
