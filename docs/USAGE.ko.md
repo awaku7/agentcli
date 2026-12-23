@@ -9,7 +9,7 @@ ______________________________________________________________________
 | 명령어 | 파이썬 모듈 | 인터페이스 |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI (stdin 루프) |
-| `uagg` | `python -m uagent.gui` | GUI (tkinter) |
+| `uagg` | `python -m uagent.gui` | GUI (PySide6) |
 | `uagw` | `python -m uagent.web` | 웹 서버 (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | A2A HTTP 서버 |
 

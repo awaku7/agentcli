@@ -9,7 +9,7 @@ ______________________________________________________________________
 | Perintah | Modul Python | Antarmuka |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI (loop stdin) |
-| `uagg` | `python -m uagent.gui` | GUI (tkinter) |
+| `uagg` | `python -m uagent.gui` | GUI (PySide6) |
 | `uagw` | `python -m uagent.web` | Server web (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | server A2A HTTP |
 

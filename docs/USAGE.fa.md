@@ -9,7 +9,7 @@ ______________________________________________________________________
 | فرمان | ماژول پایتون | رابط |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI (حلقه stdin) |
-| `uagg` | `python -m uagent.gui` | رابط کاربری گرافیکی (tkinter) |
+| `uagg` | `python -m uagent.gui` | رابط کاربری گرافیکی (PySide6) |
 | `uagw` | `python -m uagent.web` | سرور وب (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | سرور A2A HTTP |
 

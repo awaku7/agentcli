@@ -9,7 +9,7 @@ ______________________________________________________________________
 | Příkaz | Modul Pythonu | Rozhraní |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI (smyčka stdin) |
-| `uagg` | `python -m uagent.gui` | GUI (tkinter) |
+| `uagg` | `python -m uagent.gui` | GUI (PySide6) |
 | `uagw` | `python -m uagent.web` | Webový server (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | Server A2A HTTP |
 

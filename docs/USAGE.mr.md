@@ -9,7 +9,7 @@ ______________________________________________________________________
 | कमांड | पायथन मॉड्यूल | इंटरफेस |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI (stdin लूप) |
-| `uagg` | `python -m uagent.gui` | GUI (tkinter) |
+| `uagg` | `python -m uagent.gui` | GUI (PySide6) |
 | `uagw` | `python -m uagent.web` | वेब सर्व्हर (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | A2A HTTP server |
 

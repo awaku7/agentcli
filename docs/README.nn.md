@@ -11,200 +11,195 @@
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/awaku7/agentcli?style=flat-square" alt="License"></a>
   <a href="https://pepy.tech/projects/uag"><img src="https://static.pepy.tech/personalized-badge/uag?period=total&units=INTERNATIONAL_SYSTEM&left_color=grey&right_color=green&left_text=downloads" alt="Downloads"></a>
 </p>
-<p align="center"><a href="../README.md">English</a> · <a href="README.translations.md">Andre språk</a></p>
+
+<p align="center">
+  <a href="#kom-raskt-i-gang">Kom raskt i gang</a> ·
+  <a href="#grensesnitt">Grensesnitt</a> ·
+  <a href="#tryggleik-og-dine-data">Tryggleik</a> ·
+  <a href="#kva-uag-kan-gjere">Funksjonar</a> ·
+  <a href="#dokumentasjon">Dokumentasjon</a> ·
+  <a href="../README.md">English</a> ·
+  <a href="README.translations.md">Andre språk</a>
+</p>
 
 ---
 
-**UAG er ei open og lokalorientert køyretid for KI-agentar.** Ho koplar språkmodellen du vel, til verktøya og systema du nyttar. Arbeid med kode, filer, nettlesarar, tenester og einingar frå eitt samla grensesnitt utan å binde arbeidsflyten til éin modellleverandør.
+**UAG er ein KI-agent med open kjeldekode som køyrer på di eiga maskin.** Du vel språkmodellen; UAG gir han verktøy for å arbeide med filene dine, kode, nettlesar, tilkopla tenester og einingar. Du kan byte modell utan å endre verktøy eller arbeidsmåte.
 
-| **Vel din eigen modell** | **Kopla til verktøy** | **Ha kontrollen sjølv** |
-| :--- | :--- | :--- |
-| Skybaserte og lokale modellar som OpenAI, Claude, Gemini, Grok, Bedrock og Ollama | Filer, kode, nett, MCP, Agent Skills, programtillegg, skytenester og IoT | Lokal køyring, stadfesting frå menneske, trygg lagring av påloggingsopplysningar og tilpassbare retningsliner |
+- **Modellen du vil ha.** Over 30 leverandørar, frå OpenAI, Claude og Gemini til lokale modellar via Ollama, llama.cpp eller LM Studio.
+- **Ekte verktøy.** Over 200 er innebygde, i tillegg til MCP-tenarar, Agent Skills og programtillegg.
+- **Éin agent, fleire grensesnitt.** Terminal, skrivebordsapp, nettlesar eller ein annan agent.
 
-> UAG er **eit køyrelag for agentar, ikkje ein modellleverandør**. Kall til eksterne modellar og tilkopla tenester kjem an på oppsettet. Lokal-først tyder ikkje at alt verkar utan nett eller at alle verktøy er isolerte som standard.
+UAG leverer ikkje med ein modell. Du treng ein API-nøkkel til ein skyleverandør eller ein modell som køyrer lokalt.
 
 ## Kom raskt i gang
 <!-- README-SYNC:quick-start -->
 
-Du treng **Python 3.11 eller nyare**. Installer frå [PyPI](https://pypi.org/project/uag/) og start den interaktive kommandolinja:
+Du treng **Python 3.11 eller nyare**. Installer UAG frå [PyPI](https://pypi.org/project/uag/), og start det i mappa du vil arbeide i:
 
-~~~bash
+```bash
 python -m pip install --upgrade uag
 uag
-~~~
+```
 
-Ved første oppstart hjelper rettleiaren deg med å velje leverandør og oppgje legitimasjon. Du kan òg bruke miljøvariablar eller eit trygt lager. For å installere fleire avhengnader til leverandørar og verktøy på førehand:
+Dersom ingen leverandør er konfigurert enno, startar `uag` ein oppsettsvegvisar. Slik opnar du oppsettet sjølv:
 
-~~~bash
+| Kommando | Opnar |
+| :--- | :--- |
+| `uag setup` | Eit oppsettsvindauge. Som standard blir innstillingane lagra i den krypterte fila `.env.sec`. |
+| `uag setup --cli` | Det same oppsettet i terminalen. |
+
+Be deretter om noko:
+
+```text
+> Kva er endra i dette Git-repositoriet? Oppsummer risikoane.
+> Finn migreringsrettleiinga for dette biblioteket, og list opp stega som gjeld oss.
+> Les filene i denne mappa, og skriv ein rapport på éi side.
+```
+
+Skriv `:help` for å sjå kommandoar og `:exit` for å avslutte. Trykk på **F12** for å stoppe eit svar.
+
+**Pakkar blir installerte ved første gongs bruk.** Grunnpakken er liten, så UAG køyrer `pip` for å leggje til ein valfri pakke når ein funksjon treng han. Set `UAGENT_AUTO_INSTALL=prompt` for å bli spurd først, eller `off` for å hindre det. Slik installerer du hovudgruppene på førehand:
+
+```bash
 python -m pip install "uag[core,providers,tools]"
-~~~
+```
 
-Prøv deretter desse førespurnadene:
-
-~~~text
-> Kva har endra seg i dette Git-repositoriet? Oppsummer risikoen.
-> Finn den nyaste dokumentasjonen for biblioteket og forklar migreringa.
-> Undersøk desse filene og lag ein kort rapport.
-> :help
-~~~
-
-Nye brukarar kan lese Windows-rettleiinga med Git og virtuelle miljø, og referansen for oppsett: [Quickstart (Windows)](QUICKSTART.md) · [Environment](ENVIRONMENT.md).
+For Windows går [installasjonsrettleiinga](QUICKSTART.md) gjennom kvart steg, også det virtuelle miljøet.
 
 ## Grensesnitt
 <!-- README-SYNC:interfaces -->
 
-Alle grensesnitta nyttar den same agentkøyretida og det same verktøyregisteret.
+Alle bruker den same agenten og dei same verktøya.
 
-| Grensesnitt | Start | Høver for |
+| Grensesnitt | Start med | Merknader |
 | :--- | :--- | :--- |
-| **CLI** | `uag` | Terminal og automatisering |
-| **Desktop** | `uagg` | Samtalar i skrivebordsprogram |
-| **Web** | `uagw` | Samtalar og rom i nettlesaren |
-| **A2A** | `uaga` | Samspel mellom agentar, med valfri UPnP-oppdaging av UAG-agentar på det lokale nettverket |
-| **VS Code** | [Rettleiing for utvidinga](VSCODE.md) | Arbeid med kjeldekode |
+| **CLI** | `uag` | Arbeid i terminalen, skript og automatisering |
+| **Skrivebord** | `uagg` | Eige vindauge |
+| **Web** | `uagw` | Chat og rom i nettlesaren, som standard berre på denne maskina |
+| **A2A-tenar** | `uaga` | Lèt andre agentar kalle UAG; krev `UAGENT_A2A_TOKEN` |
+| **VS Code** | [Rettleiing for utvidinga](VSCODE.md) (japansk) | Blir bygd frå dette repositoriet |
 
-Desktop og Web treng ekstra avhengnader som ikkje er med i `uag[core,providers,tools]`:
+Konfigurer ein leverandør før du startar noko anna enn CLI. Skrivebords- og nettgrensesnittet treng ekstra pakkar:
 
-~~~bash
-# Desktop GUI (PySide6 and platform integrations)
+```bash
+# Skrivebord
 python -m pip install "uag[platform]"
 
-# Web UI (authentication dependencies, FastAPI, and Uvicorn)
+# Web
 python -m pip install "uag[web]" fastapi uvicorn
-~~~
+```
 
-Webtenaren kan prøve å installere FastAPI og Uvicorn ved oppstart. Installerer du dei på førehand, slepp du å stole på automatisk installasjon. Sjå: [CLI usage](USAGE.md) · [Environment](ENVIRONMENT.md).
+Sjå [oppstartsval](USAGE.nn.md) og [hurtigtastar](KEYBOARD.md).
 
-## Dette kan du byggje med UAG
+## Tryggleik og dine data
+<!-- README-SYNC:safety -->
+
+UAG kan endre filer, køyre kommandoar og kalle eksterne tenester. Kjenn til desse standardinnstillingane før du gir det arbeid:
+
+- **Verktøy køyrer med dine løyve.** CLI, skrivebordsappen, nettgrensesnittet på denne maskina og A2A-tenaren køyrer **som standard ikkje i ein sandkasse**.
+- **Dataa dine blir sende til modellen du vel.** Det du skriv, og filinnhaldet og verktøyresultata agenten les, blir sende til leverandøren. Med ein lokal modell blir dei verande på maskina di, med mindre eit verktøy kallar ei ekstern teneste.
+- **Følsame handlingar kan spørje først.** Verktøy bruker `human_ask` for å be om stadfesting. Auto-pilot hoppar over spørsmåla, med mindre du set eit verktøy til [stadfest alltid](auto-pilot-absconfirm.md) (japansk).
+- **Påloggingsinformasjon kan krypterast**, i `.env.sec` eller i operativsystemet si handtering av påloggingsinformasjon.
+- **OpenTelemetry er av** til du slår det på.
+
+Når du opnar nettgrensesnittet mot eit nettverk, blir MXC-sandkassen slått på; er han ikkje tilgjengeleg, køyrer ikkje verktøya. A2A-tenaren lyttar som standard på alle nettverksgrensesnitt og bruker berre ein sandkasse dersom du vel ein. Les dette før du gjer nokon av dei tilgjengelege:
+
+- [Standardinnstillingar for sandkassen for eksternt nett og A2A](REMOTE_MXC_DEFAULT.md)
+- [Støtte for sandkassen per plattform](SANDBOX_MXC.md)
+- [Nettpålogging og rom](WEB_IDENTITY_MEMORY.md)
+- [Retningslinjer for organisasjonar](ENTERPRISE_POLICY.md)
+
+## Kva UAG kan gjere
 <!-- README-SYNC:capabilities -->
 
-| Eigenskap | Kva UAG tilbyr |
+| Område | Døme |
 | :--- | :--- |
-| **Modelluavhengige arbeidsflytar** | Byt mellom lokale og skybaserte leverandørar med `UAGENT_PROVIDER` utan å skrive om verktøya |
-| **Kode og filer** | Navigering i repositorium, Git-kontroll, linting, testar, filoperasjonar og nettlesarautomatisering |
-| **Utvidbare verktøy** | Over 200 verktøy, dynamisk søk med `tool_catalog` / `tool_load`, eigne Python- og Rust-verktøy |
-| **Samanbundne agentar** | MCP, A2A, Claude Code-kompatible tillegg, Agent Skills og underagentar |
-| **Langvarige oppgåver** | Autopilot, parallelle uavhengige lesingar, tidsplanar, attoppretting og lagra økter |
-| **Meir enn terminal** | Sky, kommunikasjon, dokument, medium, tale i sanntid og støtta IoT-protokollar |
+| **Kode** | Søkje i eit repositorium, sjå på Git-historikk, redigere filer, køyre linterar og testar |
+| **Dokument og medium** | Lese og skrive Office-filer og PDF-ar, analysere og lage bilete, transkribere lyd |
+| **Nett** | Søkje, hente sider og automatisere ein nettlesar |
+| **Tenester** | Skyplattformer, meldingstenester og alle MCP-tenarar |
+| **Einingar** | SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP, OPC UA |
+| **Tale** | Samtale i sanntid (valfritt) |
 
-### Éi køyretid, mange integrasjonar
-<!-- README-SYNC:integrations -->
+### Modellar og leverandørar
+<!-- README-SYNC:providers -->
 
-~~~mermaid
-flowchart LR
-    UI["CLI · Desktop · Web · VS Code · A2A"] --> UAG["UAG agent runtime"]
-    UAG --> MODELS["Hosted & local models"]
-    UAG --> TOOLS["Tools & extensions"]
-    UAG --> STATE["Sessions & context"]
-    TOOLS --> SYSTEMS["Files · Code · Web · MCP · Cloud · IoT"]
-    POLICY["Confirmation · Credentials · Policy"] -.-> UAG
-~~~
+Set `UAGENT_PROVIDER` for å byte leverandør; verktøya dine er dei same.
 
-**Døme på modellleverandørar som er støtta** finn du nedanfor; innstillingar står i miljørettleiinga.
+- **Sky:** OpenAI, Claude, Gemini, Vertex AI, Azure OpenAI, Amazon Bedrock, Grok, DeepSeek, Qwen, OpenRouter, med fleire
+- **Lokalt:** Ollama, llama.cpp, LM Studio, Microsoft Foundry Local, vLLM
 
-**OpenAI · Anthropic · Gemini · Vertex AI · Azure OpenAI · Amazon Bedrock · Grok · DeepSeek · OpenRouter · Ollama · llama.cpp · LM Studio**
+Sjå [alle leverandørinnstillingar](ENVIRONMENT.md).
 
-[ENVIRONMENT.md](ENVIRONMENT.md)
-
-### Tilpass med ferdigheiter og programtillegg
+### Verktøy, skills og programtillegg
 <!-- README-SYNC:extensions -->
 
-Utvid UAG utan å endre kjernen. Installer Agent Skills frå SkillsMP eller ClawHub, kopla til MCP-tenarar eller last inn Claude Code-kompatible tillegg med verktøy, ferdigheiter, agentar og hooks.
+Agenten finn verktøy med `tool_catalog` og lastar dei med `tool_load`, slik at ein stor katalog ikkje fyller konteksten til modellen. Du kan leggje til fleire utan å endre sjølve UAG:
 
-~~~text
-:skills mp_search browser automation
-:skills <name> [request]
-:plugin list
-:plugin install <source>
-:plugin marketplace list
-~~~
+| Legg til | Byrj med |
+| :--- | :--- |
+| Agent Skills frå SkillsMP eller ClawHub | `:skills mp_search <søkjeord>` |
+| Programtillegg som er kompatible med Claude Code | `:plugin install <kjelde>` |
+| MCP-tenarar | [Rettleiing for MCP og OAuth](MCP_OAUTH_PROXY_GUIDE.md) |
+| Eigne verktøy i Python eller Rust | [Rettleiing for å lage verktøy](TOOL_CREATOR_GUIDE.nn.md) |
 
-Eigne verktøy kan tilby `TOOL_SPEC` og `run_tool()`; Rust-baserte verktøy er òg støtta. Sjå rettleiingane: [Tool Creator Guide](../TOOL_CREATOR_GUIDE.md) · [Plugin Development Guide](../src/uagent/docs/DEVELOP_PLUGIN.md) · [MCP OAuth / Proxy](MCP_OAUTH_PROXY_GUIDE.md).
+Programtillegg og eigne verktøy er kode som køyrer på maskina di. Installer berre dei du stoler på.
 
-## For verkelege arbeidsoppgåver
-<!-- README-SYNC:workflows -->
-
-### Kontekst og minne
-<!-- README-SYNC:context-memory -->
-
-Store verktøyresultat kan lagrast som **artefaktar** i staden for å fylle den aktive konteksten til modellen. Agenten kan seinare hente berre det aktuelle utdraget med `artifact_read`. Økter blir som standard lagra i SQLite, med historikksøk og tydeleg minnegjennomgang.
-
-- [Context compression](CONTEXT_COMPRESSION.nn.md)
-- [Memory](MEMORY.md)
-- [Session portability](SESSION_PORTABILITY.md)
-
-### Automatisering og samarbeid
+### Lange oppgåver og automatisering
 <!-- README-SYNC:automation -->
 
-UAG støttar parallelle uavhengige leseoperasjonar, samordning av fleire agentar, attoppretting av økter og autopilot for oppgåver over fleire rundar. Start med `:auto`; trykk **F12** for å avbryte svaret og be autopiloten stoppe.
+- **[Auto-pilot](README_AUTO.md):** `:auto <mål>` arbeider vidare i fleire rundar til målet er nådd. **F12** stoppar han.
+- **[Underagentar](MULTI_AGENT_RUNTIME.md):** deler arbeidet mellom agentar, parallelt der det er mogleg.
+- **[Planlagde oppgåver](SET_TIMER.md):** køyrer ein instruksjon seinare, også når UAG ikkje køyrer.
 
-- [Auto-pilot](README_AUTO.md)
-- [Timers and scheduled tasks](SET_TIMER.md)
-- [Multi-agent runtime](MULTI_AGENT_RUNTIME.md)
+### Økter og minne
+<!-- README-SYNC:context-memory -->
 
-### Tryggleik og observerbarheit
-<!-- README-SYNC:security -->
+- **Økter** blir lagra i SQLite, slik at du kan søkje i og ta opp att tidlegare arbeid.
+- **[Minnet](MEMORY.md)** tek vare på det du vil at UAG skal hugse mellom økter.
+- **[Lange resultat](CONTEXT_COMPRESSION.nn.md)** blir lagra som filer. Agenten les berre den delen han treng med `artifact_read`.
 
-Sensitive handlingar kan krevje stadfesting med `human_ask`. Legitimasjon kan lagrast i operativsystemet sitt sikre lager eller ei kryptert fil. Webgrensesnittet støttar konfigurert OIDC-innlogging og tilgangskontroll. OpenTelemetry-sporing og målingar er **valfrie**.
-
-- [Enterprise policies](ENTERPRISE_POLICY.md)
-- [MXC sandbox](SANDBOX_MXC.md)
-- [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
-- [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
-- [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
-
-Tiltaka kan stillast inn, men **garanterer ikkje** at alle verktøy blir køyrde isolert i ei sandkasse. Les rettleiingane om utrulling og retningsliner før UAG blir opna for ikkje-trudde brukarar eller nettverk.
-
-### Språk, einingar og tale
+### Språk
 <!-- README-SYNC:languages -->
 
-UAG har ressursar for **38 språkvariantar** (engelsk og 37 omsetjingar), valfri tovegs tale og verktøy for SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP og OPC UA.
-
-**Morsmål, heile vegen.** Lokaliseringa gjeld ikkje berre grensesnittet.
-Også det modellen ser — systemprompten, verktøyskildringane og søkjeorda i
-katalogen — er omsett.
-
-- [Translations](README.translations.md)
-- [IoT use cases](IOT_USECASE.md)
-- [Communication tools](COMMUNICATION.md)
+UAG finst på 38 språk. Omsetjinga dekkjer både grensesnittet og det modellen les: systemprompten, verktøyskildringar og søkjeord for verktøy.
 
 ## Dokumentasjon
 <!-- README-SYNC:documentation -->
 
-Begynn med desse rettleiingane, og les vidare ved behov:
-
-| Begynn her | Meir informasjon |
+| Oppsett og bruk | Utviding og utvikling |
 | :--- | :--- |
-| [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
-| [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
-| [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
-| [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
-| [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
+| [Hurtigstart for Windows](QUICKSTART.md) | [Rettleiing for å lage verktøy](TOOL_CREATOR_GUIDE.nn.md) |
+| [Oppstartsval og kommandoar](USAGE.nn.md) | [Utvikling av programtillegg](../src/uagent/docs/DEVELOP_PLUGIN.md) (japansk) |
+| [Innstillingar og leverandørar](ENVIRONMENT.md) | [Arkitektur](ARCHITECTURE.md) |
+| [Meldingsverktøy](COMMUNICATION.md) | [Utviklarrettleiing](../src/uagent/docs/DEVELOP.md) |
+| [IoT-einingar](IOT_USECASE.md) | [Observerbarheit](../src/uagent/docs/DEVELOP_OBSERVABILITY.md) |
 
-Sjå òg resten av dokumentasjonen og omsetjingane: [Documentation](INDEX.md) · [Other languages](README.translations.md).
+[Dokumentasjonsindeksen](INDEX.md) viser alt. Denne README-fila finst også på [andre språk](README.translations.md).
 
-## Utvikling og bidrag
+## Bidra
 <!-- README-SYNC:contributing -->
 
-~~~bash
+Saker, rettingar i dokumentasjonen, omsetjingar, verktøy og avgrensa pull requests er velkomne. Slik set du opp ein utviklingskopi:
+
+```bash
 git clone https://github.com/awaku7/agentcli.git
 cd agentcli
-python -m pip install -e ".[core,providers,test]"
-~~~
+python -m pip install -e ".[core,providers,test,quality]"
+```
 
-Før ein pull request som endrar **Python-kode**, køyr relevante testar og prosjektkontrollar:
+Køyr kontrollane og testane som gjeld endringa di, før du sender ein pull request som endrar Python-kode:
 
-~~~bash
+```bash
 python -m ruff check src tests
 python -m black --check src tests
-python -m pytest -q .
-~~~
+python -m pytest -q tests/test_example.py
+```
 
-Bidragsreglar og utviklarrettleiing står nedanfor. Feilrapportar, dokumentasjonsbetringar, verktøy, omsetjingar og avgrensa pull requests er velkomne: [AGENTS.md](../AGENTS.md) · [Developer guide](../src/uagent/docs/DEVELOP.md).
+[AGENTS.md](../AGENTS.md) og [utviklarrettleiinga](../src/uagent/docs/DEVELOP.md) har detaljane.
 
 ## Lisens
 <!-- README-SYNC:license -->
 
-UAG blir distribuert under lisensen: [Apache License 2.0](../LICENSE).
+UAG er utgjeve under [Apache License 2.0](../LICENSE). Lisensar for avhengnader og medfølgjande data står i [LICENSE-THIRD-PARTY.md](../LICENSE-THIRD-PARTY.md).

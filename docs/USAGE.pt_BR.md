@@ -9,7 +9,7 @@ ______________________________________________________________________
 | Comando | Módulo Python | Interface |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI (loop de stdin) |
-| `uagg` | `python -m uagent.gui` | GUI (tkinter) |
+| `uagg` | `python -m uagent.gui` | GUI (PySide6) |
 | `uagw` | `python -m uagent.web` | Servidor web (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | servidor A2A HTTP |
 

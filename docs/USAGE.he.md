@@ -9,7 +9,7 @@ ______________________________________________________________________
 | פקודה | מודול Python | ממשק |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI (לולאת stdin) |
-| `uagg` | `python -m uagent.gui` | GUI (tkinter) |
+| `uagg` | `python -m uagent.gui` | GUI (PySide6) |
 | `uagw` | `python -m uagent.web` | שרת אינטרנט (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | שרת A2A HTTP |
 

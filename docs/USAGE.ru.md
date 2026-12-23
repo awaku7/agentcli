@@ -9,7 +9,7 @@ ______________________________________________________________________
 | Команда | Модуль Python | Интерфейс |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI (цикл stdin) |
-| `uagg` | `python -m uagent.gui` | GUI (tkinter) |
+| `uagg` | `python -m uagent.gui` | GUI (PySide6) |
 | `uagw` | `python -m uagent.web` | Веб-сервер (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | сервер A2A HTTP |
 

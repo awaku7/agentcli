@@ -9,7 +9,7 @@ ______________________________________________________________________
 | Amri | Moduli ya Python | Kiolesura |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI (mzunguko wa stdin) |
-| `uagg` | `python -m uagent.gui` | GUI (tkinter) |
+| `uagg` | `python -m uagent.gui` | GUI (PySide6) |
 | `uagw` | `python -m uagent.web` | Seva ya wavuti (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | A2A HTTP seva |
 

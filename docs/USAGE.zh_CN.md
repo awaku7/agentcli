@@ -9,7 +9,7 @@ ______________________________________________________________________
 | 命令 | Python 模块 | 接口 |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI（标准输入循环） |
-| `uagg` | `python -m uagent.gui` | GUI（tkinter）|
+| `uagg` | `python -m uagent.gui` | GUI（PySide6）|
 | `uagw` | `python -m uagent.web` | Web 服务器 (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | A2A HTTP 服务器 |
 

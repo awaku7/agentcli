@@ -11,200 +11,195 @@
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/awaku7/agentcli?style=flat-square" alt="License"></a>
   <a href="https://pepy.tech/projects/uag"><img src="https://static.pepy.tech/personalized-badge/uag?period=total&units=INTERNATIONAL_SYSTEM&left_color=grey&right_color=green&left_text=downloads" alt="Downloads"></a>
 </p>
-<p align="center"><a href="../README.md">English</a> · <a href="README.translations.md">Lugha nyingine</a></p>
+
+<p align="center">
+  <a href="#anza-haraka">Anza haraka</a> ·
+  <a href="#violesura">Violesura</a> ·
+  <a href="#usalama-na-data-yako">Usalama</a> ·
+  <a href="#uag-inaweza-kufanya-nini">Uwezo</a> ·
+  <a href="#nyaraka">Nyaraka</a> ·
+  <a href="../README.md">English</a> ·
+  <a href="README.translations.md">Lugha nyingine</a>
+</p>
 
 ---
 
-**UAG ni mazingira huria ya kuendesha mawakala wa AI yanayotanguliza utekelezaji wa ndani.** Huunganisha modeli ya lugha unayoichagua na zana na mifumo unayotumia. Shughulikia msimbo, faili, vivinjari, huduma na vifaa kupitia kiolesura kimoja, bila kutegemea mtoa huduma mmoja wa modeli.
+**UAG ni wakala wa AI wa chanzo huria anayeendesha kazi kwenye kompyuta yako mwenyewe.** Wewe unachagua modeli ya lugha; UAG inaipa zana za kufanya kazi na faili, msimbo, kivinjari, huduma zilizounganishwa na vifaa vyako. Unaweza kubadilisha modeli bila kubadilisha zana au namna unavyofanya kazi.
 
-| **Chagua modeli yako** | **Unganisha zana halisi** | **Dumisha udhibiti** |
-| :--- | :--- | :--- |
-| Modeli za wingu na za ndani kama OpenAI, Claude, Gemini, Grok, Bedrock na Ollama | Faili, msimbo, wavuti, MCP, Agent Skills, programu-jalizi, wingu na IoT | Utekelezaji wa ndani, uthibitisho wa binadamu, kuhifadhi taarifa za kuingia na sera zinazoweza kusanidiwa |
+- **Modeli yoyote.** Watoa huduma zaidi ya 30, kuanzia OpenAI, Claude na Gemini hadi modeli za ndani kupitia Ollama, llama.cpp au LM Studio.
+- **Zana halisi.** Zaidi ya 200 zimejengewa ndani, pamoja na seva za MCP, Agent Skills na programu-jalizi.
+- **Wakala mmoja, violesura kadhaa.** Terminal, programu ya kompyuta, kivinjari au wakala mwingine.
 
-> UAG ni **safu ya kutekeleza mawakala, si mtoa huduma wa modeli**. Miito kwa modeli na huduma za nje hutegemea mipangilio. Kutanguliza kazi za ndani hakumaanishi kufanya kazi nje ya mtandao kabisa au kutenga zana zote moja kwa moja.
+UAG haiji na modeli. Unahitaji ufunguo wa API wa mtoa huduma wa wingu, au modeli inayoendeshwa kwenye kompyuta yako.
 
-## Anza kwa haraka
+## Anza haraka
 <!-- README-SYNC:quick-start -->
 
-Unahitaji **Python 3.11 au mpya zaidi**. Sakinisha UAG kutoka [PyPI](https://pypi.org/project/uag/) na uanzishe CLI shirikishi:
+Unahitaji **Python 3.11 au toleo jipya zaidi**. Sakinisha UAG kutoka [PyPI](https://pypi.org/project/uag/) na uianzishe kwenye folda unayotaka kufanyia kazi:
 
-~~~bash
+```bash
 python -m pip install --upgrade uag
 uag
-~~~
+```
 
-Unapoanza kwa mara ya kwanza, mwongozo wa usanidi hukusaidia kuchagua mtoa huduma wa modeli na kuweka taarifa za uthibitisho. Unaweza pia kutumia vigeu vya mazingira au hifadhi salama. Kusakinisha mapema vitegemezi zaidi vya modeli na zana:
+Ikiwa hakuna mtoa huduma aliyesanidiwa bado, `uag` hufungua msaidizi wa usanidi. Ili kufungua usanidi mwenyewe:
 
-~~~bash
+| Amri | Hufungua |
+| :--- | :--- |
+| `uag setup` | Dirisha la usanidi. Kwa chaguo-msingi, huhifadhi mipangilio kwenye faili iliyosimbwa `.env.sec`. |
+| `uag setup --cli` | Usanidi uleule kwenye terminal. |
+
+Kisha omba jambo:
+
+```text
+> Nini kimebadilika kwenye hazina hii ya Git? Fupisha hatari zilizopo.
+> Tafuta mwongozo wa kuhamia toleo jipya la maktaba hii na uorodheshe hatua zinazotuhusu.
+> Soma faili kwenye folda hii na uandike ripoti ya ukurasa mmoja.
+```
+
+Andika `:help` kuona amri na `:exit` kutoka. Bonyeza **F12** kusimamisha jibu.
+
+**Vifurushi husakinishwa vinapotumiwa mara ya kwanza.** Kifurushi cha msingi ni kidogo, kwa hiyo UAG huendesha `pip` kuongeza kifurushi cha hiari kipengele kinapokihitaji. Weka `UAGENT_AUTO_INSTALL=prompt` ili uulizwe kwanza, au `off` ili kuzuia. Ili kusakinisha makundi makuu mapema:
+
+```bash
 python -m pip install "uag[core,providers,tools]"
-~~~
+```
 
-Kisha jaribu maombi haya:
+Kwa Windows, [mwongozo wa usakinishaji](QUICKSTART.md) unaeleza kila hatua, pamoja na mazingira pepe.
 
-~~~text
-> Ni nini kimebadilika katika hazina hii ya Git? Fupisha hatari.
-> Tafuta nyaraka mpya zaidi za maktaba hii na ueleze hatua za uhamishaji.
-> Kagua faili hizi na uandike ripoti fupi.
-> :help
-~~~
-
-Watumiaji wapya wanaweza kusoma mwongozo wa Windows wenye maelezo ya Git na mazingira pepe, pamoja na rejea ya usanidi: [Quickstart (Windows)](QUICKSTART.md) · [Environment](ENVIRONMENT.md).
-
-## Miingiliano
+## Violesura
 <!-- README-SYNC:interfaces -->
 
-Miingiliano yote hutumia mazingira yale yale ya wakala na orodha moja ya zana.
+Vyote hutumia wakala uleule na zana zilezile.
 
-| Kiolesura | Anza kwa | Kinafaa kwa |
+| Kiolesura | Kuanzisha | Maelezo |
 | :--- | :--- | :--- |
-| **CLI** | `uag` | Kazi za terminali na uendeshaji otomatiki |
-| **Desktop** | `uagg` | Mazungumzo katika programu ya kompyuta |
-| **Web** | `uagw` | Mazungumzo na vyumba kwenye kivinjari |
-| **A2A** | `uaga` | Ushirikiano kati ya mawakala, ikiwa na ugunduzi wa hiari wa UPnP wa mawakala wa UAG kwenye mtandao wa karibu |
-| **VS Code** | [Mwongozo wa kiendelezi](VSCODE.md) | Kufanya kazi pamoja na msimbo |
+| **CLI** | `uag` | Kazi za terminal, hati na uendeshaji otomatiki |
+| **Kompyuta** | `uagg` | Dirisha lake lenyewe |
+| **Web** | `uagw` | Mazungumzo na vyumba kwenye kivinjari, kwa chaguo-msingi kwenye kompyuta hii pekee |
+| **Seva ya A2A** | `uaga` | Huruhusu mawakala wengine kuita UAG; inahitaji `UAGENT_A2A_TOKEN` |
+| **VS Code** | [Mwongozo wa kiendelezi](VSCODE.md) (Kijapani) | Hujengwa kutoka hazina hii |
 
-Desktop na Web zinahitaji vitegemezi vya ziada ambavyo havipo kwenye usakinishaji wa `uag[core,providers,tools]`:
+Sanidi mtoa huduma kabla ya kuanzisha kiolesura chochote isipokuwa CLI. Violesura vya kompyuta na Web vinahitaji vifurushi vya ziada:
 
-~~~bash
-# Desktop GUI (PySide6 and platform integrations)
+```bash
+# Kompyuta
 python -m pip install "uag[platform]"
 
-# Web UI (authentication dependencies, FastAPI, and Uvicorn)
+# Web
 python -m pip install "uag[web]" fastapi uvicorn
-~~~
+```
 
-Seva ya Web inaweza kujaribu kusakinisha FastAPI na Uvicorn inapoanza. Kuzisakinisha mapema huondoa utegemezi wa usakinishaji wa kiotomatiki. Maelezo: [CLI usage](USAGE.md) · [Environment](ENVIRONMENT.md).
+Tazama [chaguo za kuanzisha](USAGE.sw.md) na [njia za mkato za kibodi](KEYBOARD.md).
 
-## Unachoweza kufanya kwa UAG
+## Usalama na data yako
+<!-- README-SYNC:safety -->
+
+UAG inaweza kubadilisha faili, kuendesha amri na kuita huduma za nje. Fahamu mipangilio hii ya chaguo-msingi kabla ya kuipa kazi:
+
+- **Zana huendeshwa kwa ruhusa zako.** CLI, programu ya kompyuta, kiolesura cha Web kwenye kompyuta hii na seva ya A2A **haviendeshwi ndani ya sandbox kwa chaguo-msingi**.
+- **Data yako hutumwa kwa modeli unayochagua.** Maombi yako, pamoja na maudhui ya faili na matokeo ya zana anayosoma wakala, hutumwa kwa mtoa huduma huyo. Ukitumia modeli ya ndani, hubaki kwenye kompyuta yako, isipokuwa zana iite huduma ya nje.
+- **Shughuli nyeti zinaweza kuuliza kwanza.** Zana hutumia `human_ask` kuomba uthibitisho. Auto-pilot huruka maswali haya, isipokuwa uweke zana kwenye [thibitisha kila mara](auto-pilot-absconfirm.md) (Kijapani).
+- **Vitambulisho vinaweza kusimbwa**, kwenye `.env.sec` au kidhibiti cha vitambulisho cha mfumo wako wa uendeshaji.
+- **OpenTelemetry imezimwa** hadi utakapoiwasha.
+
+Kufungua kiolesura cha Web kwa mtandao huwasha sandbox ya MXC; ikiwa haipatikani, zana haziendeshwi. Seva ya A2A husikiliza kwenye violesura vyote vya mtandao kwa chaguo-msingi na hutumia sandbox ukiichagua tu. Kabla ya kufungua mojawapo, soma:
+
+- [Mipangilio ya msingi ya sandbox kwa Web ya mbali na A2A](REMOTE_MXC_DEFAULT.md)
+- [Usaidizi wa sandbox kwa kila jukwaa](SANDBOX_MXC.md)
+- [Kuingia kwenye Web na vyumba](WEB_IDENTITY_MEMORY.md)
+- [Sera kwa mashirika](ENTERPRISE_POLICY.md)
+
+## UAG inaweza kufanya nini
 <!-- README-SYNC:capabilities -->
 
-| Uwezo | UAG inachotoa |
+| Eneo | Mifano |
 | :--- | :--- |
-| **Kazi zisizofungwa kwa modeli** | Badili watoa huduma wa wingu na wa ndani kupitia `UAGENT_PROVIDER` bila kuandika upya zana |
-| **Msimbo na faili** | Kuchunguza hazina, kukagua Git, lint, majaribio, shughuli za faili na uendeshaji otomatiki wa kivinjari |
-| **Zana zinazopanuka** | Zaidi ya zana 200, ugunduzi wa moja kwa moja kwa `tool_catalog` / `tool_load`, zana maalumu za Python na Rust |
-| **Mawakala waliounganishwa** | MCP, A2A, programu-jalizi zinazoendana na Claude Code, Agent Skills na mawakala wadogo |
-| **Kazi za muda mrefu** | Autopilot, usomaji huru sambamba, ratiba, urejeshaji na vikao vinavyohifadhiwa |
-| **Zaidi ya terminali** | Wingu, mawasiliano, nyaraka, media, sauti ya wakati halisi na itifaki za IoT zinazotumika |
+| **Msimbo** | Kutafuta kwenye hazina, kukagua historia ya Git, kuhariri faili, kuendesha linter na majaribio |
+| **Nyaraka na media** | Kusoma na kuandika faili za Office na PDF, kuchambua na kutengeneza picha, kunukuu sauti |
+| **Web** | Kutafuta, kupata kurasa na kuendesha kivinjari kiotomatiki |
+| **Huduma** | Majukwaa ya wingu, ujumbe na seva yoyote ya MCP |
+| **Vifaa** | SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP, OPC UA |
+| **Sauti** | Mazungumzo ya wakati halisi (hiari) |
 
-### Mazingira moja ya utekelezaji, miunganisho mingi
-<!-- README-SYNC:integrations -->
+### Modeli na watoa huduma
+<!-- README-SYNC:providers -->
 
-~~~mermaid
-flowchart LR
-    UI["CLI · Desktop · Web · VS Code · A2A"] --> UAG["UAG agent runtime"]
-    UAG --> MODELS["Hosted & local models"]
-    UAG --> TOOLS["Tools & extensions"]
-    UAG --> STATE["Sessions & context"]
-    TOOLS --> SYSTEMS["Files · Code · Web · MCP · Cloud · IoT"]
-    POLICY["Confirmation · Credentials · Policy"] -.-> UAG
-~~~
+Weka `UAGENT_PROVIDER` kubadilisha mtoa huduma; zana zako hubaki zilezile.
 
-**Mifano ya watoa huduma wa modeli wanaokubaliwa** ipo hapa chini. Mipangilio maalumu iko kwenye nyaraka za mazingira.
+- **Wingu:** OpenAI, Claude, Gemini, Vertex AI, Azure OpenAI, Amazon Bedrock, Grok, DeepSeek, Qwen, OpenRouter, na wengine
+- **Ndani:** Ollama, llama.cpp, LM Studio, Microsoft Foundry Local, vLLM
 
-**OpenAI · Anthropic · Gemini · Vertex AI · Azure OpenAI · Amazon Bedrock · Grok · DeepSeek · OpenRouter · Ollama · llama.cpp · LM Studio**
+Tazama [mipangilio yote ya watoa huduma](ENVIRONMENT.md).
 
-[ENVIRONMENT.md](ENVIRONMENT.md)
-
-### Binafsisha kwa ujuzi na programu-jalizi
+### Zana, skill na programu-jalizi
 <!-- README-SYNC:extensions -->
 
-Panua UAG bila kubadilisha kiini chake. Sakinisha Agent Skills kutoka SkillsMP au ClawHub, unganisha seva za MCP, au pakia programu-jalizi zinazoendana na Claude Code zenye zana, ujuzi, mawakala na hooks.
+Wakala hutafuta zana kwa `tool_catalog` na kuzipakia kwa `tool_load`, kwa hiyo orodha kubwa haijazi muktadha wa modeli. Unaweza kuongeza nyingine bila kubadilisha UAG yenyewe:
 
-~~~text
-:skills mp_search browser automation
-:skills <name> [request]
-:plugin list
-:plugin install <source>
-:plugin marketplace list
-~~~
+| Cha kuongeza | Anza na |
+| :--- | :--- |
+| Agent Skills kutoka SkillsMP au ClawHub | `:skills mp_search <maneno>` |
+| Programu-jalizi zinazooana na Claude Code | `:plugin install <chanzo>` |
+| Seva za MCP | [Mwongozo wa MCP na OAuth](MCP_OAUTH_PROXY_GUIDE.md) |
+| Zana zako mwenyewe kwa Python au Rust | [Mwongozo wa kutengeneza zana](TOOL_CREATOR_GUIDE.sw.md) |
 
-Zana maalumu zinaweza kutoa `TOOL_SPEC` na `run_tool()`; zana za Rust pia zinatumika. Soma miongozo: [Tool Creator Guide](../TOOL_CREATOR_GUIDE.md) · [Plugin Development Guide](../src/uagent/docs/DEVELOP_PLUGIN.md) · [MCP OAuth / Proxy](MCP_OAUTH_PROXY_GUIDE.md).
+Programu-jalizi na zana zako ni msimbo unaoendeshwa kwenye kompyuta yako. Sakinisha zile unazoziamini tu.
 
-## Kwa kazi za kweli
-<!-- README-SYNC:workflows -->
-
-### Muktadha na kumbukumbu
-<!-- README-SYNC:context-memory -->
-
-Matokeo makubwa ya zana yanaweza kuhifadhiwa kama **artifakti** badala ya kujaza muktadha hai wa modeli. Baadaye wakala huchukua sehemu inayohitajika kupitia `artifact_read`. Vikao huhifadhiwa kwenye SQLite kwa chaguomsingi, pamoja na utafutaji wa historia na mapitio ya kumbukumbu yaliyo wazi.
-
-- [Context compression](CONTEXT_COMPRESSION.sw.md)
-- [Memory](MEMORY.md)
-- [Session portability](SESSION_PORTABILITY.md)
-
-### Uendeshaji otomatiki na ushirikiano
+### Kazi ndefu na uendeshaji otomatiki
 <!-- README-SYNC:automation -->
 
-UAG inaunga mkono usomaji huru unaoenda sambamba, uratibu wa mawakala wengi, kurejesha vikao na Autopilot kwa kazi za hatua nyingi. Anza kwa `:auto`; bonyeza **F12** kukatiza jibu la sasa na kuomba Autopilot isimame.
+- **[Auto-pilot](README_AUTO.md):** `:auto <lengo>` huendelea kufanya kazi kwa raundi kadhaa hadi lengo litimie. **F12** huisimamisha.
+- **[Mawakala wasaidizi](MULTI_AGENT_RUNTIME.md):** hugawana kazi, kwa sambamba inapowezekana.
+- **[Kazi zilizoratibiwa](SET_TIMER.md):** hutekeleza ombi baadaye, hata UAG ikiwa haiendeshwi.
 
-- [Auto-pilot](README_AUTO.md)
-- [Timers and scheduled tasks](SET_TIMER.md)
-- [Multi-agent runtime](MULTI_AGENT_RUNTIME.md)
+### Vipindi na kumbukumbu
+<!-- README-SYNC:context-memory -->
 
-### Usalama na uangalizi
-<!-- README-SYNC:security -->
+- **Vipindi** huhifadhiwa kwenye SQLite, hivyo unaweza kutafuta na kuendelea na kazi ya awali.
+- **[Kumbukumbu](MEMORY.md)** huhifadhi mambo unayotaka UAG ikumbuke kati ya vipindi.
+- **[Matokeo marefu](CONTEXT_COMPRESSION.sw.md)** huhifadhiwa kama faili. Wakala husoma sehemu anayohitaji tu kwa `artifact_read`.
 
-Vitendo nyeti vinaweza kuhitaji idhini kupitia `human_ask`. Taarifa za uthibitisho zinaweza kuwekwa kwenye hifadhi ya mfumo wa uendeshaji au faili iliyosimbwa. Web inaunga mkono kuingia kwa OIDC na udhibiti wa ufikiaji baada ya usanidi. Ufuatiliaji na vipimo vya OpenTelemetry ni **hiari**.
-
-- [Enterprise policies](ENTERPRISE_POLICY.md)
-- [MXC sandbox](SANDBOX_MXC.md)
-- [Remote Web / A2A MXC defaults](REMOTE_MXC_DEFAULT.md)
-- [Web identity and rooms](WEB_IDENTITY_MEMORY.md)
-- [OpenTelemetry design](design/UAG_OPENTELEMETRY_DESIGN.md)
-- [Developer observability](../src/uagent/docs/DEVELOP_OBSERVABILITY.md)
-
-Vidhibiti hivi vinaweza kusanidiwa lakini **havihakikishi** kila zana inaendeshwa katika sandbox iliyotengwa. Soma miongozo ya uwekaji na sera kabla ya kufungua UAG kwa watumiaji au mitandao isiyoaminika.
-
-### Lugha, vifaa na sauti
+### Lugha
 <!-- README-SYNC:languages -->
 
-UAG ina rasilimali za **mipangilio 38 ya lugha** (Kiingereza na tafsiri 37), muunganisho wa sauti wa pande mbili wa hiari na zana za SwitchBot, Matter, ECHONET Lite, BACnet, Modbus TCP na OPC UA.
-
-**Lugha ya mama, mwanzo hadi mwisho.** Ujanibishaji hauhusu kiolesura pekee.
-Kile ambacho modeli huona — prompt ya mfumo, maelezo ya zana, na maneno ya
-utafutaji wa katalogi — pia kimetafsiriwa.
-
-- [Translations](README.translations.md)
-- [IoT use cases](IOT_USECASE.md)
-- [Communication tools](COMMUNICATION.md)
+UAG inapatikana kwa lugha 38. Tafsiri inajumuisha kiolesura na pia kile modeli inachosoma: maagizo ya mfumo, maelezo ya zana na maneno ya kutafutia zana.
 
 ## Nyaraka
 <!-- README-SYNC:documentation -->
 
-Anza na miongozo hii na uende kwa maelezo zaidi:
-
-| Anza hapa | Maelezo zaidi |
+| Kusanidi na kutumia | Kupanua na kuendeleza |
 | :--- | :--- |
-| [Quickstart (Windows)](QUICKSTART.md) | [Architecture](ARCHITECTURE.md) |
-| [CLI usage](USAGE.md) | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
-| [Environment and providers](ENVIRONMENT.md) | [Enterprise policy](ENTERPRISE_POLICY.md) |
-| [Agent Skills and plugins](../src/uagent/docs/DEVELOP_PLUGIN.md) | [Tool flow](../src/uagent/docs/TOOL_FLOW.md) |
-| [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
-| [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
+| [Anza haraka kwenye Windows](QUICKSTART.md) | [Mwongozo wa kutengeneza zana](TOOL_CREATOR_GUIDE.sw.md) |
+| [Chaguo za kuanzisha na amri](USAGE.sw.md) | [Uundaji wa programu-jalizi](../src/uagent/docs/DEVELOP_PLUGIN.md) (Kijapani) |
+| [Mipangilio na watoa huduma](ENVIRONMENT.md) | [Usanifu](ARCHITECTURE.md) |
+| [Zana za ujumbe](COMMUNICATION.md) | [Mwongozo wa msanidi](../src/uagent/docs/DEVELOP.md) |
+| [Vifaa vya IoT](IOT_USECASE.md) | [Ufuatiliaji wa mfumo](../src/uagent/docs/DEVELOP_OBSERVABILITY.md) |
 
-Unaweza pia kuona nyaraka zote na lugha nyingine: [Documentation](INDEX.md) · [Other languages](README.translations.md).
+[Faharasa ya nyaraka](INDEX.md) inaorodhesha kila kitu. README hii inapatikana pia kwa [lugha nyingine](README.translations.md).
 
-## Uendelezaji na michango
+## Kuchangia
 <!-- README-SYNC:contributing -->
 
-~~~bash
+Taarifa za matatizo, marekebisho ya nyaraka, tafsiri, zana na pull request zenye lengo mahususi zinakaribishwa. Ili kuandaa nakala ya uendelezaji:
+
+```bash
 git clone https://github.com/awaku7/agentcli.git
 cd agentcli
-python -m pip install -e ".[core,providers,test]"
-~~~
+python -m pip install -e ".[core,providers,test,quality]"
+```
 
-Kabla ya pull request inayobadili **msimbo wa Python**, endesha majaribio husika na ukaguzi wa mradi:
+Kabla ya pull request inayobadilisha msimbo wa Python, endesha ukaguzi na majaribio yanayohusiana na mabadiliko yako:
 
-~~~bash
+```bash
 python -m ruff check src tests
 python -m black --check src tests
-python -m pytest -q .
-~~~
+python -m pytest -q tests/test_example.py
+```
 
-Sheria za michango na mwongozo wa msanidi zipo hapa chini. Ripoti za hitilafu, uboreshaji wa nyaraka, zana, tafsiri na pull requests zenye lengo maalumu zinakaribishwa: [AGENTS.md](../AGENTS.md) · [Developer guide](../src/uagent/docs/DEVELOP.md).
+Maelezo yako kwenye [AGENTS.md](../AGENTS.md) na [mwongozo wa msanidi](../src/uagent/docs/DEVELOP.md).
 
 ## Leseni
 <!-- README-SYNC:license -->
 
-UAG inasambazwa chini ya leseni: [Apache License 2.0](../LICENSE).
+UAG inatolewa chini ya [Apache License 2.0](../LICENSE). Leseni za vitegemezi na data iliyojumuishwa zimeorodheshwa kwenye [LICENSE-THIRD-PARTY.md](../LICENSE-THIRD-PARTY.md).

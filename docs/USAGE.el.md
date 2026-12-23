@@ -9,7 +9,7 @@ ______________________________________________________________________
 | Εντολή | Μονάδα Python | Διεπαφή |
 |---|---|---|
 | `uag` | `python -m uagent` | CLI (βρόχος stdin) |
-| `uagg` | `python -m uagent.gui` | GUI (tkinter) |
+| `uagg` | `python -m uagent.gui` | GUI (PySide6) |
 | `uagw` | `python -m uagent.web` | Διακομιστής ιστού (FastAPI) |
 | `uaga` | `python -m uagent.a2a.server` | Διακομιστής A2A HTTP |
 
