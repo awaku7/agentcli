@@ -155,6 +155,7 @@ def test_web_room_shows_and_keeps_its_counts(web_room, monkeypatch) -> None:
     assert events == [{"type": "token_usage", "token_usage": expected}]
     assert web_room.token_usage == expected
 
+    web_room.loop = None  # closed by now
     monkeypatch.setenv("UAGENT_SHOW_USAGE", "0")
     with bind_usage_report(web_room.usage_report()):
         assert not display.record_token_usage(USAGE, _history(), model=MODEL)
