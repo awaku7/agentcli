@@ -32,6 +32,8 @@ print("SDK", SDK_VERSION, "installed" if mxc_sdk_is_installed() else "missing")
 print(sandbox_data_notice() or "(no notice)")
 """
 START = """
+from uagent.runtime.runtime_init import capture_startup_uagent_env_snapshot
+capture_startup_uagent_env_snapshot(force=True)  # makes UAGENT_MXC_NODE count
 from uagent.runtime.mxc_backend import MxcSessionManager, describe_probe
 manager, report = MxcSessionManager.initialize(allow_install=True)
 print("[sandbox] enabled:", describe_probe(report))
@@ -176,6 +178,8 @@ def check(log: Log, root: Path, given_node: str | None, facts: dict[str, str]) -
     }
     path_key = next((key for key in env if key.upper() == "PATH"), "PATH")
     env[path_key] = str(node.parent) + os.pathsep + env.get(path_key, "")
+    # UAG looks in other places before PATH; use exactly this one.
+    env["UAGENT_MXC_NODE"] = str(node)
     env["PYTHONUTF8"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
     env["PIP_DISABLE_PIP_VERSION_CHECK"] = "1"
