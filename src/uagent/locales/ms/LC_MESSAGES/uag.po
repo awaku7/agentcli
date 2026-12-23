@@ -6511,3 +6511,15 @@ msgstr "Sesi ini masih kosong."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "Dalam UI Web, gunakan butang Sesi baharu."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "Tema: ikut sistem"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "Tema: cerah"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "Tema: gelap"

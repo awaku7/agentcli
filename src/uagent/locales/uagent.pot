@@ -6516,3 +6516,15 @@ msgstr ""
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr ""

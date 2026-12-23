@@ -6733,3 +6733,15 @@ msgstr "این جلسه هنوز خالی است."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "در رابط وب از دکمه جلسه جدید استفاده کنید."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "پوسته: مطابق سیستم"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "پوسته: روشن"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "پوسته: تیره"

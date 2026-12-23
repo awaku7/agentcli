@@ -6748,3 +6748,15 @@ msgstr "हे सत्र अजून रिकामे आहे."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "वेब UI मध्ये नवीन सत्र बटण वापरा."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "थीम: सिस्टमनुसार"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "थीम: फिकट"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "थीम: गडद"

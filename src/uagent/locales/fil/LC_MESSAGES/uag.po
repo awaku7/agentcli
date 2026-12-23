@@ -6580,3 +6580,15 @@ msgstr "Wala pang laman ang session na ito."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "Sa Web UI, gamitin ang button na Bagong session."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "Tema: ayon sa system"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "Tema: maliwanag"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "Tema: madilim"

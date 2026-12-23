@@ -6894,3 +6894,15 @@ msgstr "Αυτή η συνεδρία είναι ακόμη κενή."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "Στο Web UI, χρησιμοποιήστε το κουμπί Νέα συνεδρία."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "Θέμα: του συστήματος"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "Θέμα: φωτεινό"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "Θέμα: σκούρο"

@@ -6591,3 +6591,15 @@ msgstr "이 세션은 아직 비어 있습니다."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "웹 UI에서는 새 세션 버튼을 사용하세요."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "테마: 시스템 설정에 맞춤"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "테마: 밝게"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "테마: 어둡게"

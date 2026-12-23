@@ -6821,3 +6821,15 @@ msgstr "Tämä istunto on vielä tyhjä."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "Käytä verkkokäyttöliittymässä Uusi istunto -painiketta."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "Teema: järjestelmän mukaan"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "Teema: vaalea"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "Teema: tumma"

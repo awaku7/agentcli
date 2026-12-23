@@ -6834,3 +6834,15 @@ msgstr "Энэ сесс хоосон хэвээр байна."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "Вэб интерфэйст Шинэ сесс товчийг ашиглана уу."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "Загвар: системийн дагуу"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "Загвар: цайвар"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "Загвар: бараан"

@@ -6769,3 +6769,15 @@ msgstr "Denne økten er fortsatt tom."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "Bruk knappen Ny økt i webgrensesnittet."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "Tema: følg systemet"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "Tema: lyst"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "Tema: mørkt"

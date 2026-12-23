@@ -31,10 +31,14 @@ def take_session_log_start() -> Optional[int]:
     return start
 
 
+# One of colors.MODES
+_THEME_MODE = "system"
+
 # Font size level: 0=small, 1=medium, 2=large
 _FONT_SIZE_LEVEL = 1
 _UI_FONT_SIZES = {0: 9, 1: 10, 2: 12}
 _MONO_FONT_SIZES = {0: 9, 1: 10, 2: 12}
 _UI_FONT_SIZES_MAC = {0: 11, 1: 13, 2: 15}
 _FONT_SIZE_NAMES = {0: "small", 1: "medium", 2: "large"}
+# Also holds the theme.
 _FONT_SIZE_CONFIG_FILE: Optional[str] = None

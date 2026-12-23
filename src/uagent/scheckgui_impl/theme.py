@@ -1,4 +1,4 @@
-"""GUI theme constants (split from scheckgui.py)."""
+"""Fonts and colours applied to the GUI (split from scheckgui.py)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,11 @@ import sys
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from ..i18n import detect_lang
+from .colors import DARK, LIGHT, Colors
 from .fonts import text_font_families
+
+_current = LIGHT
+_GUI_STYLESHEET = LIGHT.stylesheet()
 
 
 def _is_high_contrast() -> bool:
@@ -52,17 +56,83 @@ def _is_high_contrast() -> bool:
         return False
 
 
-def _is_dark_palette() -> bool:
-    """Tell whether the system palette puts light text on a dark window."""
+def system_is_dark() -> bool:
+    """Tell whether the system asks for light text on dark windows."""
+    style_hints = QtGui.QGuiApplication.styleHints()
+    scheme = style_hints.colorScheme()
+    if scheme != QtCore.Qt.ColorScheme.Unknown:
+        return scheme == QtCore.Qt.ColorScheme.Dark
+    # Some Linux desktops only tell through their colours.
     palette = QtWidgets.QApplication.palette()
     window = palette.color(QtGui.QPalette.Window)
     text = palette.color(QtGui.QPalette.WindowText)
     return window.lightness() < text.lightness()
 
 
-def should_use_stylesheet() -> bool:
-    """The stylesheet is light only, so dark and high-contrast systems keep theirs."""
-    return not _is_high_contrast() and not _is_dark_palette()
+def current() -> Colors:
+    """Return the colours in use."""
+    return _current
+
+
+def _palette(colors: Colors) -> QtGui.QPalette:
+    """Colours for everything the stylesheet leaves to the platform style."""
+    palette = QtGui.QPalette(QtGui.QColor(colors.window))
+    roles = QtGui.QPalette
+    for role, color in (
+        (roles.Window, colors.window),
+        (roles.WindowText, colors.text),
+        (roles.Base, colors.surface),
+        (roles.AlternateBase, colors.window),
+        (roles.Text, colors.text),
+        (roles.Button, colors.hover),
+        (roles.ButtonText, colors.text),
+        (roles.ToolTipBase, colors.surface),
+        (roles.ToolTipText, colors.text),
+        (roles.PlaceholderText, colors.hint),
+        (roles.Highlight, colors.button),
+        (roles.HighlightedText, "#ffffff"),
+        (roles.Accent, colors.accent),
+        (roles.Link, colors.accent),
+        (roles.LinkVisited, colors.accent),
+    ):
+        palette.setColor(role, QtGui.QColor(color))
+    for role in (roles.WindowText, roles.Text, roles.ButtonText):
+        palette.setColor(roles.Disabled, role, QtGui.QColor(colors.disabled))
+    return palette
+
+
+def apply_theme(app: QtWidgets.QApplication, mode: str) -> Colors:
+    """Colour the application for ``mode``, one of ``colors.MODES``.
+
+    High-contrast systems keep their own colours, whatever the mode.
+    """
+    global _current
+    contrast = _is_high_contrast()
+    scheme = {
+        "light": QtCore.Qt.ColorScheme.Light,
+        "dark": QtCore.Qt.ColorScheme.Dark,
+    }.get("system" if contrast else mode, QtCore.Qt.ColorScheme.Unknown)
+    # Also colours what the system draws, such as the title bar.
+    style_hints = QtGui.QGuiApplication.styleHints()
+    style_hints.setColorScheme(scheme)
+    app.setPalette(QtGui.QPalette())  # back to the system's, to read it
+    if scheme == QtCore.Qt.ColorScheme.Unknown:
+        dark = system_is_dark()
+    else:
+        dark = scheme == QtCore.Qt.ColorScheme.Dark
+    _current = DARK if dark else LIGHT
+    if contrast:
+        app.setStyleSheet("")
+    else:
+        palette = _palette(_current)
+        app.setPalette(palette)
+        if dark:
+            # Qt's own style draws these boxes with hardly any outline.
+            palette.setColor(QtGui.QPalette.Base, QtGui.QColor(_current.check_box))
+            app.setPalette(palette, "QCheckBox")
+            app.setPalette(palette, "QRadioButton")
+        app.setStyleSheet(_current.stylesheet())
+    return _current
 
 
 def text_font(point_size: int) -> QtGui.QFont:
@@ -79,184 +149,3 @@ def text_font(point_size: int) -> QtGui.QFont:
         font.setFamilies(families)
     font.setPointSize(point_size)
     return font
-
-
-_GUI_STYLESHEET = """
-    QMainWindow {
-        background-color: #f6f6f3;
-    }
-    QPlainTextEdit, QTextBrowser {
-        background-color: #ffffff;
-        border: 1px solid #d5d9d4;
-        border-radius: 6px;
-        padding: 8px;
-        selection-background-color: #2f6f73;
-        selection-color: #ffffff;
-    }
-    QPlainTextEdit:focus, QTextBrowser:focus {
-        border-color: #2f6f73;
-    }
-    QPushButton {
-        background-color: #2f6f73;
-        color: white;
-        border: none;
-        border-radius: 6px;
-        padding: 6px 16px;
-        font-weight: 600;
-        min-height: 24px;
-    }
-    QPushButton:hover {
-        background-color: #285f63;
-    }
-    QPushButton:pressed {
-        background-color: #214f52;
-    }
-    QPushButton:disabled {
-        background-color: #a9c4c5;
-        color: #f6f6f3;
-    }
-    QLineEdit {
-        border: 1px solid #d5d9d4;
-        border-radius: 6px;
-        padding: 6px 10px;
-        selection-background-color: #2f6f73;
-        selection-color: #ffffff;
-    }
-    QLineEdit:focus {
-        border-color: #2f6f73;
-    }
-    QListWidget {
-        background-color: #f6f6f3;
-        border: 1px solid #dfe2de;
-        border-radius: 6px;
-        padding: 4px;
-    }
-    QStatusBar {
-        background-color: #ecede9;
-        border-top: 1px solid #dfe2de;
-        padding: 2px 8px;
-        font-size: 11px;
-        color: #5c6466;
-    }
-    QMenuBar {
-        background-color: #f6f6f3;
-        border-bottom: 1px solid #dfe2de;
-        padding: 2px;
-    }
-    QMenuBar::item {
-        padding: 6px 16px;
-        border-radius: 4px;
-    }
-    QMenuBar::item:selected {
-        background-color: #dfe2de;
-    }
-    QMenu {
-        background-color: #ffffff;
-        border: 1px solid #dfe2de;
-        border-radius: 6px;
-        padding: 4px;
-    }
-    QMenu::item {
-        padding: 6px 24px;
-        border-radius: 4px;
-    }
-    QMenu::item:selected {
-        background-color: #2f6f73;
-        color: white;
-    }
-    QLabel {
-        color: #3a4244;
-    }
-    QToolButton {
-        color: #5c6466;
-        background-color: transparent;
-        border: none;
-        border-radius: 6px;
-        padding: 4px 8px;
-        font-size: 15px;
-    }
-    QToolButton:hover {
-        background-color: #ecede9;
-    }
-    QToolButton:disabled {
-        color: #b9bfba;
-    }
-    QToolButton::menu-indicator {
-        image: none;
-    }
-    #attachButton {
-        color: #2f6f73;
-        background-color: #ffffff;
-        border: 1px solid #d5d9d4;
-        font-size: 18px;
-        padding: 5px 0;
-    }
-    #attachButton:hover {
-        background-color: #ecede9;
-    }
-    #sidebar {
-        background-color: #ffffff;
-        border-right: 1px solid #dfe2de;
-    }
-    #sidebarHeading {
-        color: #5c6466;
-        font-weight: 700;
-    }
-    #headerBar {
-        background-color: #ffffff;
-        border: 1px solid #dfe2de;
-        border-radius: 10px;
-    }
-    #workdirLabel {
-        color: #2f6f73;
-    }
-    #statusPill {
-        color: #047857;
-        background-color: #d1fae5;
-        border-radius: 9px;
-        padding: 2px 10px;
-        font-weight: 600;
-    }
-    #statusPill[busy="true"] {
-        color: #b91c1c;
-        background-color: #fee2e2;
-    }
-    #sessionList {
-        background-color: #ffffff;
-        border: none;
-        padding: 0;
-    }
-    #sessionList::item {
-        color: #24292b;
-        border-radius: 8px;
-    }
-    #sessionList::item:hover {
-        background-color: #ecede9;
-    }
-    #sessionList::item:selected {
-        background-color: #dcebea;
-    }
-    #newSession {
-        color: #2f6f73;
-        background-color: #dcebea;
-        border: 1px solid #2f6f73;
-        border-radius: 8px;
-        padding: 6px 12px;
-        text-align: left;
-    }
-    #newSession:hover {
-        background-color: #cbe0df;
-    }
-    #commandButton {
-        color: #5c6466;
-        background-color: #f6f6f3;
-        border: 1px solid #dfe2de;
-        border-radius: 8px;
-        padding: 6px 8px;
-        text-align: left;
-    }
-    #commandButton:hover {
-        color: #24292b;
-        background-color: #ecede9;
-    }
-"""

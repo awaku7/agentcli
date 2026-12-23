@@ -6732,3 +6732,15 @@ msgstr "لا تزال هذه الجلسة فارغة."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "في واجهة الويب، استخدم زر الجلسة الجديدة."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "المظهر: حسب النظام"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "المظهر: فاتح"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "المظهر: داكن"

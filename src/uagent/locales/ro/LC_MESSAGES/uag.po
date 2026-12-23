@@ -6857,3 +6857,15 @@ msgstr "Această sesiune este încă goală."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "În interfața Web, folosiți butonul Sesiune nouă."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "Temă: a sistemului"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "Temă: luminoasă"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "Temă: întunecată"

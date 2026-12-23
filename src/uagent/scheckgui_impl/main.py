@@ -23,10 +23,10 @@ from ..runtime.sandbox_config import sandbox_data_notice
 from ..utils.paths import get_state_dir
 from ..welcome import get_welcome_message
 from . import state
-from .config import GuiConfig, _load_font_size_config
+from .config import GuiConfig, _load_font_size_config, _load_theme_config
 from .font_loader import FontDownloader, load_cached_fonts
 from .mainwindow import MainWindow
-from .theme import _GUI_STYLESHEET, should_use_stylesheet, text_font
+from .theme import apply_theme, text_font
 from .widgets import RedirectToLog
 
 
@@ -285,10 +285,10 @@ def main():
     except Exception:
         pass
 
-    # ---- Stylesheet (light only: dark and high contrast keep the system palette) ----
+    # ---- Colours (high contrast keeps the system's) ----
     try:
-        if should_use_stylesheet():
-            app.setStyleSheet(_GUI_STYLESHEET)
+        state._THEME_MODE = _load_theme_config()
+        apply_theme(app, state._THEME_MODE)
     except Exception:
         pass
 

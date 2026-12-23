@@ -6871,3 +6871,15 @@ msgstr "Questa sessione è ancora vuota."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "Nell’interfaccia Web, usa il pulsante Nuova sessione."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "Tema: di sistema"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "Tema: chiaro"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "Tema: scuro"
