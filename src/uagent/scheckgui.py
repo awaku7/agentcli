@@ -20,8 +20,10 @@ os.environ["QT_AUTO_SCREEN_SCALE_FACTOR"] = "1"
 
 # Auto-install / reinstall PySide6 if missing or broken
 from ._pip_auto import install_with_status as _install_pyside
+from ._pip_auto import relaunch_after_install as _relaunch_after_install
 
 if not _install_pyside("PySide6", "PySide6", verify_submodule="PySide6.QtCore"):
+    _relaunch_after_install("PySide6")
     from .i18n import _ as _i18n_early
 
     print(_i18n_early("PySide6 is required for GUI mode."), file=sys.stderr)
