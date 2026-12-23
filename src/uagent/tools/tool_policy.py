@@ -147,6 +147,11 @@ def _absolute_confirmation_required(tool_name: str, args: dict[str, Any]) -> boo
     )
 
 
+def _project_follows_workdir(turn: Any) -> bool:
+    """Whether the next turn gets another project once the directory changes."""
+    return turn is not None and turn.entry_point in {"cli", "gui"}
+
+
 def _confirmation_scope_key(tool_name: str) -> tuple[str, ...] | None:
     from ..runtime.identity_context import get_current_turn_context
 
@@ -156,9 +161,8 @@ def _confirmation_scope_key(tool_name: str) -> tuple[str, ...] | None:
         if not boundary:
             return None
         project = turn.project_id
-        if tool_name == "change_workdir" and turn.entry_point in {"cli", "gui"}:
-            # The project of a local turn follows the working directory, so this
-            # tool would revoke its own grant each time it is used.
+        if tool_name == "change_workdir" and _project_follows_workdir(turn):
+            # This tool would revoke its own grant each time it is used.
             project = ""
         return (turn.entry_point, turn.principal_id, project, boundary)
 
@@ -623,6 +627,16 @@ def default_confirmation_callback(
                 default="  - Type 'all' to allow this tool for the rest of the session\n",
             ).strip()
         )
+        from ..runtime.identity_context import get_current_turn_context as get_turn
+
+        if tool_name != "change_workdir" and _project_follows_workdir(get_turn()):
+            confirmation_message += "\n  " + _tool_(
+                "ui.all_yes_workdir",
+                default=(
+                    "After the working directory changes, it asks again "
+                    "from your next request."
+                ),
+            )
     from .human_ask_tool import confirmation_short_answer_hint
 
     confirmation_message += "\n" + confirmation_short_answer_hint(include_all=allow_all)
