@@ -37,8 +37,7 @@ end. The Language column links to every available version.
 | [Web identity and Memory](WEB_IDENTITY_MEMORY.md) | [English](WEB_IDENTITY_MEMORY.md) / [日本語](WEB_IDENTITY_MEMORY.ja.md) |
 | [Running several Web rooms at once](WEB_ROOM_CONCURRENCY.md) | [English](WEB_ROOM_CONCURRENCY.md) |
 | [Export and import sessions](SESSION_PORTABILITY.md) | [English](SESSION_PORTABILITY.md) |
-| [Memory evaluation gates](MEMORY_EVALUATION.md) | [English](MEMORY_EVALUATION.md) |
-| [Memory V2 acceptance contract](MEMORY_V2_ACCEPTANCE.md) | [English](MEMORY_V2_ACCEPTANCE.md) |
+| [Memory evaluation and acceptance](MEMORY_EVALUATION.md) | [English](MEMORY_EVALUATION.md) |
 
 ## Automation and agents
 
