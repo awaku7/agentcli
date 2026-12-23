@@ -251,6 +251,13 @@ def check(log: Log, root: Path, given_node: str | None, facts: dict[str, str]) -
         if re.search(r"\d+ (passed|failed|skipped|error)", line)
     ]
     facts["テスト"] = totals[-1] if totals else f"結果なし (終了コード {code})"
+    errors = {
+        line[1:].strip()[:400]
+        for line in text.splitlines()
+        if line.startswith("E  ") and "[sandbox error]" in line
+    }
+    if errors:
+        facts["サンドボックスのエラー"] = sorted(errors)[0]
     if code != 0 or "skipped" in facts["テスト"]:
         raise Stop("通らなかったテストがあります。")
 

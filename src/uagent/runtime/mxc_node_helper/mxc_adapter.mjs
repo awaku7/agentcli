@@ -208,7 +208,7 @@ async function probeHost() {
     timeoutMs: 10_000,
     filesystem: { readwritePaths: [], readonlyPaths: [path.join(windowsRoot, "System32")], deniedPaths: [] },
     network: { egress: { default: "deny" }, ingress: { default: "deny", hostLoopback: "deny" } },
-    ui: { disable: true },
+    ui: UI_POLICY,
     inheritDefaultEnvironment: false,
     environment: { SystemRoot: windowsRoot, WINDIR: windowsRoot, PATH: path.join(windowsRoot, "System32") },
   };
@@ -235,6 +235,14 @@ async function probeHost() {
   });
   if (!accepted) process.exitCode = 2;
 }
+
+// On Windows, `disable: true` blocks every Win32k call. USER32.dll then fails
+// to load, and with it Python's ssl module, Git and other ordinary programs.
+// Leave it loadable; the clipboard, input injection and the windows of other
+// processes stay blocked.
+const UI_POLICY = process.platform === "win32"
+  ? { disable: false, clipboard: "none", allowInputInjection: false }
+  : { disable: true };
 
 function createReplyQueue(stdout, processHandle) {
   let buffered = "";
@@ -964,7 +972,7 @@ async function serveWorker() {
       egress: { default: "allow" },
       ingress: { default: process.platform === "win32" ? "allow" : "deny", hostLoopback: "deny" },
     },
-    ui: { disable: true },
+    ui: UI_POLICY,
     inheritDefaultEnvironment: false,
     environment,
   };
@@ -983,7 +991,14 @@ async function serveWorker() {
     processHandle.dispose();
     throw new Error("MXC ProcessContainer did not provide all three IPC pipes");
   }
-  stderr.resume();
+  // Until the worker is ready, its error output is the only explanation of a
+  // failed start. Afterwards it is discarded.
+  let startupErrors = "";
+  let starting = true;
+  stderr.setEncoding("utf8");
+  stderr.on("data", (chunk) => {
+    if (starting) startupErrors = (startupErrors + chunk).slice(-4096);
+  });
   const nextReply = createReplyQueue(stdout, processHandle);
   const waitPromise = processHandle.wait();
   let closed = false;
@@ -998,9 +1013,18 @@ async function serveWorker() {
   try {
     startup = await nextReply(15_000);
     if (!startup || startup.ready !== true) throw new Error("sandbox worker failed its startup handshake");
+    starting = false;
+    startupErrors = "";
   } catch (error) {
+    const outcome = await Promise.race([
+      waitPromise.catch(() => null),
+      new Promise((resolve) => setTimeout(resolve, 2_000, null)),
+    ]);
     await stopWorker();
-    throw error;
+    // The last line names the error; the lines before it are host paths.
+    const reason = startupErrors.trim().split(/\r?\n/).at(-1)?.slice(0, 500);
+    const exit = Number.isInteger(outcome?.exitCode) ? ` (exit code ${outcome.exitCode})` : "";
+    throw new Error(`${error?.message || error}${exit}${reason ? `: ${reason}` : ""}`);
   }
   writeHost({
     ready: true,

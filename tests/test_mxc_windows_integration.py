@@ -10,7 +10,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from uagent.runtime.mxc_backend import MxcSessionManager, startup_scope
+from uagent.runtime.mxc_backend import (
+    MxcSessionManager,
+    _host_git_install,
+    startup_scope,
+)
 from uagent.runtime.runtime_init import capture_startup_uagent_env_snapshot
 
 pytestmark = pytest.mark.skipif(
@@ -505,3 +509,61 @@ def test_mxc_windows_session_isolation_and_cleanup(tmp_path):
         manager.close_scope(scope)
         manager.close_all()
         server.close()
+
+
+_UI_LIMITS = """
+import ctypes
+from ctypes import wintypes
+
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+flags = wintypes.DWORD()
+JOB_OBJECT_BASIC_UI_RESTRICTIONS = 4
+ok = kernel32.QueryInformationJobObject(
+    None, JOB_OBJECT_BASIC_UI_RESTRICTIONS, ctypes.byref(flags), 4, None
+)
+print(f"UI_LIMITS={flags.value if ok else -1}")
+"""
+
+
+def test_mxc_windows_runs_everyday_programs_without_desktop_access(tmp_path):
+    """USER32 must load for ssl and Git, with the desktop still out of reach."""
+    manager, _report = MxcSessionManager.initialize(allow_install=False)
+    scope = startup_scope(
+        entry_point="cli",
+        project_path=str(tmp_path),
+        session_id=f"pytest-everyday-{os.getpid()}-{time.time_ns()}",
+    )
+    manager.activate_scope(scope)
+    try:
+        https = _run_python(
+            manager,
+            scope,
+            "import ssl, urllib.request\n"
+            "with urllib.request.urlopen('https://example.com', timeout=15) as r:\n"
+            "    print('HTTPS', r.status)\n",
+        )
+        assert "HTTPS 200" in https["stdout"], https
+        child = json.loads(
+            manager.run_tool(
+                scope,
+                "command_exec",
+                {"argv": ["cmd.exe", "/d", "/c", "echo", "CHILD_OK"], "cwd": "."},
+            )
+        )
+        assert "CHILD_OK" in child["stdout"], child
+        if _host_git_install() is not None:
+            git = json.loads(
+                manager.run_tool(
+                    scope, "command_exec", {"argv": ["git", "--version"], "cwd": "."}
+                )
+            )
+            assert "git version" in git["stdout"], git
+
+        limits = _run_python(manager, scope, _UI_LIMITS)
+        assert "UI_LIMITS=" in limits["stdout"], limits
+        flags = int(limits["stdout"].split("UI_LIMITS=")[1].split()[0])
+        # Windows of other processes, clipboard read, clipboard write.
+        assert flags >= 0 and flags & 0x7 == 0x7, limits
+    finally:
+        manager.close_scope(scope)
+        manager.close_all()

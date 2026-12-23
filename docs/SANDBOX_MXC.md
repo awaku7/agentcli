@@ -280,6 +280,10 @@ completion marker is missing, execution is rejected; unverified cleanup tears
 down the session. Both probe and execution requests explicitly forbid MXC's
 host-DACL-mutation fallback.
 
+Win32k system calls are allowed, because USER32 does not load without them and
+Python's `ssl` module, Git and most other programs need it. The clipboard, input
+injection, and the windows of processes outside the Sandbox stay blocked.
+
 The worker receives a minimal environment, not the Host's `os.environ`. Its
 filesystem policy grants write access only to the session workspace and read
 access only to the Python runtime, adapter files, and Windows system runtime.
