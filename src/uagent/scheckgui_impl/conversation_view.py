@@ -8,16 +8,24 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from html import escape
 
 from PySide6 import QtGui, QtWidgets
 
 from ..i18n import detect_lang
-from .conversation_html import Style, reasoning_summary, tool_summary
+from .code_color import Highlighter, load_highlighter
+from .conversation_html import (
+    DARK,
+    LIGHT,
+    Style,
+    reasoning_summary,
+    tool_status,
+    tool_summary,
+)
 from .fonts import text_font_families
 
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
-_ANSI_RED = "\x1b[31m"
 _GAPS = {"user": 14, "answer": 10}
 _FOLD_GAP = 4
 
@@ -39,7 +47,7 @@ class _Block:
     start: int
     end: int | None = None
     text: str = ""
-    failed: bool = False
+    parts: list[tuple[str, str]] = field(default_factory=list)
     expanded: bool = False
 
 
@@ -60,6 +68,7 @@ class ConversationView:
         self._append_log = append_log
         self._reset_log_style = reset_log_style
         self._render: Callable[[str], str] | None = None
+        self._highlight: Highlighter | None = None
         self._open: _Block | None = None
         self._folds: dict[int, _Block] = {}
         self._closed: list[_Block] = []
@@ -73,6 +82,7 @@ class ConversationView:
         from ..tools.pdf_export_html import markdown_renderer
 
         self._render = markdown_renderer()
+        self._highlight = load_highlighter()
 
     def clear(self) -> None:
         self._open = None
@@ -83,6 +93,9 @@ class ConversationView:
 
     def feed(self, kind: str, text: str) -> None:
         """Add output of one kind; anything unknown is ordinary log text."""
+        part = kind
+        if kind.startswith("tool_"):
+            kind = "tool"
         if kind == "user":
             self.finish()
             self._insert_block("user", text)
@@ -93,7 +106,6 @@ class ConversationView:
             self.finish()
             self._append_log(text)
             return
-        failed = _ANSI_RED in text
         text = _ANSI.sub("", text)
         if self._open is not None and self._open.kind != kind:
             if not text.strip():
@@ -106,9 +118,11 @@ class ConversationView:
             self._open = self._new_block(kind)
         block = self._open
         block.text += text
-        block.failed = block.failed or failed
         if kind == "tool":
+            block.parts.append((part, text))
             self._draw(block)
+        elif kind == "reasoning":
+            self._append_log(f"\x1b[90m{text}\x1b[0m")
         else:
             self._append_log(text)
 
@@ -170,10 +184,20 @@ class ConversationView:
         if block.kind == "user":
             return style.user(block.text)
         if block.kind == "answer":
-            return style.answer(block.text, self._render) if self._render else None
-        summary = tool_summary if block.kind == "tool" else reasoning_summary
-        body = block.text.strip("\n") if block.expanded else None
-        return style.fold(block.block_id, summary(block.text), body, block.failed)
+            if self._render is None:
+                return None
+            return style.answer(block.text, self._render, self._highlight)
+        if block.kind == "tool":
+            calls = "".join(text for kind, text in block.parts if kind == "tool")
+            summary = tool_summary(calls or block.text)
+            status = tool_status([kind for kind, _text in block.parts])
+            body = style.trace(block.parts)
+        else:
+            summary, status = reasoning_summary(block.text), None
+            body = escape(block.text.strip("\n"))
+        return style.fold(
+            block.block_id, summary, body if block.expanded else None, status
+        )
 
     def _draw(self, block: _Block) -> None:
         html = self._html(block)
@@ -241,5 +265,5 @@ class ConversationView:
             border=_mix(base, text, 0.25),
             accent=accent.name(),
             message=_mix(base, accent, 0.16),
-            failure="#f08a7e" if dark else "#b91c1c",
+            colors=DARK if dark else LIGHT,
         )

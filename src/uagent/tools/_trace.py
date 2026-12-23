@@ -984,7 +984,7 @@ def _emit_trace_line(line: str, kind: str = "tool") -> None:
                 pass
         from ..runtime.output_kind import output_kind
 
-        with output_kind("tool"):
+        with output_kind(kind):
             print(line, flush=True)
 
 

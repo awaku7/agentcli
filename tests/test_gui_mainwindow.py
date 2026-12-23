@@ -455,6 +455,19 @@ def test_folds_open_and_close_in_place(app, window, markdown) -> None:
     assert window._output.toPlainText() == closed
 
 
+def test_fold_names_the_call_and_not_its_diff(app, window, markdown) -> None:
+    _log(app, window, "[TOOL] edit_file a.py\n", "tool")
+    _log(app, window, "- old\n", "tool_diff_del")
+    _log(app, window, "+ new\n", "tool_diff_add")
+    _log(app, window, "  \u2514 done\n", "tool_success")
+    text = window._output.toPlainText()
+    assert "[TOOL] edit_file a.py" in text
+    assert "new" not in text and "(+" not in text
+    (block_id,) = window._conversation._folds
+    window._handle_output_anchor(QtCore.QUrl(f"uag-fold:{block_id}"))
+    assert "- old\n+ new\n" in window._output.toPlainText()
+
+
 def test_sent_message_is_shown_as_text(app, window, monkeypatch) -> None:
     monkeypatch.setattr("sys.stdout", mainwindow_redirect())
     window._input.setPlainText("<b>hi</b>\nthere")

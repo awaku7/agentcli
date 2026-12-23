@@ -7,8 +7,10 @@ import pytest
 
 from uagent.runtime.output_kind import current_output_kind, output_kind
 from uagent.scheckgui_impl.conversation_html import (
+    LIGHT,
     Style,
     reasoning_summary,
+    tool_status,
     tool_summary,
 )
 from uagent.scheckgui_impl.log_buffer import LogBuffer, read_segments
@@ -22,7 +24,7 @@ STYLE = Style(
     border="#cccccc",
     accent="#2f6f73",
     message="#ddeeee",
-    failure="#b91c1c",
+    colors=LIGHT,
 )
 
 
@@ -118,10 +120,9 @@ def test_answer_html_uses_what_qt_understands() -> None:
 
 def test_user_and_fold_html_are_escaped() -> None:
     assert "&lt;b&gt;<br>two" in STYLE.user("<b>\ntwo\n")
-    closed = STYLE.fold(3, "<call>", None, False)
+    closed = STYLE.fold(3, "<call>", None, None)
     assert "uag-fold:3" in closed and "&lt;call&gt;" in closed
-    assert "#b91c1c" in STYLE.fold(3, "call", "<out>", True)
-    assert "&lt;out&gt;" in STYLE.fold(3, "call", "<out>", True)
+    assert LIGHT["removed"] in STYLE.fold(3, "call", None, "removed")
 
 
 def test_summaries() -> None:
@@ -130,3 +131,53 @@ def test_summaries() -> None:
     assert tool_summary("  only detail\n") == "only detail"
     assert reasoning_summary("a\nb") == "a b"
     assert reasoning_summary("x" * 500).endswith("\u2026")
+
+
+def test_tool_lines_are_coloured_by_kind() -> None:
+    html = STYLE.trace(
+        [
+            ("tool", "[TOOL] edit <a>\n"),
+            ("tool_diff_del", "- old\n"),
+            ("tool_diff_add", "+ new\n"),
+        ]
+    )
+    assert "edit &lt;a&gt;" in html
+    assert f'color: {LIGHT["removed"]};">- old' in html
+    assert f'color: {LIGHT["added"]};">+ new' in html
+
+
+def test_removed_diff_lines_are_not_a_failure() -> None:
+    assert tool_status(["tool", "tool_diff_del", "tool_success"]) == "added"
+    assert tool_status(["tool_success", "tool_failure"]) == "removed"
+    assert tool_status(["tool"]) is None
+
+
+def test_code_is_coloured_and_keeps_its_text() -> None:
+    pytest.importorskip("pygments")
+    import re
+    from html import unescape
+
+    from uagent.scheckgui_impl.code_color import highlight
+
+    code = "\n  def f(x):\n    return x < 1  # why\n"
+    html = highlight(code, "py", LIGHT)
+    assert html is not None
+    assert unescape(re.sub(r"<[^>]+>", "", html)) == code
+    assert LIGHT["keyword"] in html and LIGHT["comment"] in html
+    assert highlight(code, "no-such-language", LIGHT) is None
+    assert highlight(code, "", LIGHT) is None
+
+
+def test_answer_code_uses_the_highlighter() -> None:
+    pytest.importorskip("markdown_it")
+    pytest.importorskip("pygments")
+    from uagent.scheckgui_impl.code_color import highlight
+    from uagent.tools.pdf_export_html import markdown_renderer
+
+    html = STYLE.answer(
+        "```py\nreturn '<b>'\n```\n\n```\nplain <b>\n```\n",
+        markdown_renderer(),
+        highlight,
+    )
+    assert f'color: {LIGHT["keyword"]};">return</span>' in html
+    assert "plain &lt;b&gt;" in html and "<b>" not in html
