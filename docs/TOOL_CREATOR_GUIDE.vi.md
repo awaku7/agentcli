@@ -1,43 +1,41 @@
 # Hướng dẫn tạo công cụ
 
-Hướng dẫn này giải thích cách thêm các công cụ của riêng bạn vào uag **mà không sửa đổi chính uag**.
-Nếu bạn muốn thêm một công cụ trực tiếp vào cây nguồn uag, xem
-[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
+Hướng dẫn này giải thích cách thêm công cụ của riêng bạn vào uag **mà không cần sửa đổi chính uag**.
+Nếu bạn muốn thêm công cụ trực tiếp vào cây mã nguồn của uag, hãy xem [DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
 
 ______________________________________________________________________
 
 ## Mục lục
 
-0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-1. [Cấu trúc công cụ cơ bản](#1-cấu-trúc-công-cụ-cơ-bản)
+0. [Bắt đầu nhanh: Lệnh tạo khung](#0-bắt-đầu-nhanh-lệnh-tạo-khung)
+1. [Cấu trúc cơ bản của công cụ](#1-cấu-trúc-cơ-bản-của-công-cụ)
 1. [Tạo công cụ Python](#2-tạo-công-cụ-python)
-1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
-1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-1. [Internationalization (i18n)](#5-internationalization-i18n)
-1. [Testing and Debugging](#6-testing-and-debugging)
-1. [Reference Examples](#7-reference-examples)
+1. [Tạo công cụ Rust + Python](#3-tạo-công-cụ-rust--python)
+1. [Tham chiếu TOOL_SPEC](#4-tham-chiếu-tool_spec)
+1. [Quốc tế hóa (i18n)](#5-quốc-tế-hóa-i18n)
+1. [Kiểm thử và gỡ lỗi](#6-kiểm-thử-và-gỡ-lỗi)
+1. [Ví dụ tham khảo](#7-ví-dụ-tham-khảo)
 
 ______________________________________________________________________
 
-## 0. Quick Start: Scaffold Command
+## 0. Bắt đầu nhanh: Lệnh tạo khung
 
-The easiest way to create a new tool is to use the **`:tools create`** command
-from the CLI prompt. It generates the boilerplate files automatically.
+Cách dễ nhất để tạo công cụ mới là dùng lệnh **`:tools create`** tại dấu nhắc CLI. Lệnh này tự động tạo các tệp khung.
 
-### Usage
+### Cách dùng
 
 ```
 :tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
-| Argument | Required | Description |
+| Đối số | Bắt buộc | Mô tả |
 |----------|----------|-------------|
-| `<name>` | Yes | Tool name (e.g., `my_search`, `file_processor`) |
-| `--lang` | No | `python` (default) or `rust` |
-| `--description` | No | Short description of the tool |
-| `--output-dir` | No | Output directory (default: first path in `UAGENT_EXTERNAL_TOOLS_DIRS`, or current directory) |
+| `<name>` | Có | Tên công cụ (ví dụ: `my_search`, `file_processor`) |
+| `--lang` | Không | `python` (mặc định) hoặc `rust` |
+| `--description` | Không | Mô tả ngắn về công cụ |
+| `--output-dir` | Không | Thư mục đầu ra (mặc định: đường dẫn đầu tiên trong `UAGENT_EXTERNAL_TOOLS_DIRS`, hoặc thư mục hiện tại) |
 
-### Examples
+### Ví dụ
 
 ```text
 # Python tool
@@ -47,22 +45,21 @@ from the CLI prompt. It generates the boilerplate files automatically.
 :tools create heavy_processor --lang rust --description "Heavy data processor"
 ```
 
-### What Gets Generated
+### Những gì được tạo ra
 
 **Python (`--lang python`)**:
 
-- `<name>_tool.py` — Tool implementation with `TOOL_SPEC` and `run_tool()`
-- `<name>_tool.json` — i18n translation template
+- `<name>_tool.py` — Phần triển khai công cụ với `TOOL_SPEC` và `run_tool()`
+- `<name>_tool.json` — Mẫu bản dịch i18n
 
-Both files are ready to use. Place them in your `UAGENT_EXTERNAL_TOOLS_DIRS`
-and restart the agent (or run `system_reload`).
+Cả hai tệp đều sẵn sàng để sử dụng. Đặt chúng vào thư mục `UAGENT_EXTERNAL_TOOLS_DIRS` của bạn rồi khởi động lại tác nhân (hoặc chạy `system_reload`).
 
 **Rust (`--lang rust`)**:
 
-- `<name>/` — Cargo project directory with `Cargo.toml`, `pyproject.toml`, and `src/lib.rs`
-- `<name>_tool.py` — Python wrapper that loads the compiled `.pyd`
+- `<name>/` — Thư mục dự án Cargo có `Cargo.toml`, `pyproject.toml`, `src/lib.rs`
+- `<name>_tool.py` — Trình bao bọc Python để nạp tệp `.pyd` đã biên dịch
 
-After scaffolding, build and install:
+Sau khi tạo khung, hãy dựng và cài đặt:
 
 ```bash
 cd <name>
@@ -70,22 +67,21 @@ maturin build --release
 pip install target/wheels/*.whl
 ```
 
-Then place `<name>_tool.py` and the built `.pyd` in your
-`UAGENT_EXTERNAL_TOOLS_DIRS` and restart the agent.
+Sau đó đặt `<name>_tool.py` và tệp `.pyd` đã dựng vào thư mục `UAGENT_EXTERNAL_TOOLS_DIRS` của bạn rồi khởi động lại tác nhân.
 
 ______________________________________________________________________
 
-## 1. Cấu trúc công cụ cơ bản
+## 1. Cấu trúc cơ bản của công cụ
 
-Một công cụ bao gồm các phần tử sau:
+Một công cụ gồm các thành phần sau:
 
-| Yếu tố | Bắt buộc | Mô tả |
+| Thành phần | Bắt buộc | Mô tả |
 |---------|----------|-------------|
-| `TOOL_SPEC` | Có | Từ điển xác định tên, mô tả và tham số của công cụ |
-| `run_tool(args)` | Có | Chức năng được thực thi khi công cụ được gọi. Args là một lệnh, return là một chuỗi. |
-| i18n JSON | Được đề xuất | Tệp JSON dịch (cùng tên cơ sở, `<name>_tool.json`) |
+| `TOOL_SPEC` | Có | Từ điển xác định tên, mô tả và các tham số của công cụ |
+| `run_tool(args)` | Có | Hàm được thực thi khi công cụ được gọi. `args` là một dict, giá trị trả về là một chuỗi. |
+| i18n JSON | Nên có | Tệp JSON bản dịch (cùng tên cơ sở, `<name>_tool.json`) |
 
-### Công cụ Python tối thiểu
+### Công cụ Python tối giản
 
 ```python
 # my_tool.py
@@ -120,33 +116,32 @@ ______________________________________________________________________
 
 ### Các bước
 
-1. **Đặt biến môi trường `UAGENT_EXTERNAL_TOOLS_DIRS`** (nếu chưa được đặt)
+1. **Đặt biến môi trường `UAGENT_EXTERNAL_TOOLS_DIRS`** (nếu chưa đặt)
 
-Ví dụ:
+   Ví dụ:
 
-```bash
-  # Linux/macOS
-  export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
-  # Windows (cmd)
-  set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
-```
+   ```bash
+   # Linux/macOS
+   export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
+   # Windows (cmd)
+   set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
+   ```
 
-Multiple directories can be separated by `:` (Linux/macOS) or `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (singular) is also supported for backward compatibility.
+   Có thể phân tách nhiều thư mục bằng `:` (Linux/macOS) hoặc `;` (Windows). `UAGENT_EXTERNAL_TOOLS_DIR` (số ít) cũng được hỗ trợ để tương thích ngược.
 
-2. **Create a Python file**
+1. **Tạo tệp Python**
 
-   File name is free, but `<name>_tool.py` naming is recommended (e.g. `my_tool.py`).
+   Bạn có thể đặt tên tệp tùy ý, nhưng nên đặt theo dạng `<name>_tool.py` (ví dụ: `my_tool.py`).
 
-1. **Implement the required elements**
+1. **Triển khai các thành phần bắt buộc**
 
-   - `TOOL_SPEC` dictionary
-   - `run_tool(args)` function
-   - Optionally, an i18n JSON file
+   - Từ điển `TOOL_SPEC`
+   - Hàm `run_tool(args)`
+   - Tùy chọn: tệp JSON i18n
 
-1. **Restart the agent** (or run the `system_reload` tool)
+1. **Khởi động lại tác nhân** (hoặc chạy công cụ `system_reload`)
 
-### Full Template
+### Mẫu đầy đủ
 
 ```python
 from __future__ import annotations
@@ -191,18 +186,18 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-See [Section 5](#5-internationalization-i18n) for i18n details.
+Xem [Phần 5](#5-quốc-tế-hóa-i18n) để biết chi tiết về i18n.
 
 ______________________________________________________________________
 
-## 3. Creating a Rust + Python Tool
+## 3. Tạo công cụ Rust + Python
 
-Rust implementation is ideal for performance-critical tasks (heavy data processing, cryptography, file processing, etc.).
-uag can load pre-built `.pyd` files directly, so **end-users don't need `pip install`**.
+Triển khai bằng Rust rất phù hợp với các tác vụ cần hiệu năng cao (xử lý dữ liệu nặng, mật mã, xử lý tệp, v.v.).
+uag có thể nạp trực tiếp các tệp `.pyd` dựng sẵn, nên **người dùng cuối không cần `pip install`**.
 
-### Tool Structure
+### Cấu trúc công cụ
 
-A Rust tool consists of the following files:
+Một công cụ Rust gồm các tệp sau:
 
 ```
 my_rust_tool/
@@ -213,12 +208,11 @@ my_rust_tool/
 └── my_rust_tool.pyd    # Build artifact (ship with distribution)
 ```
 
-For distribution, place the `_tool.py` + `_tool.json` + `.pyd` files in
-`UAGENT_EXTERNAL_TOOLS_DIRS`.
+Khi phân phối, hãy đặt các tệp `_tool.py` + `_tool.json` + `.pyd` vào `UAGENT_EXTERNAL_TOOLS_DIRS`.
 
-### Steps
+### Các bước
 
-#### Step 1: Create the Rust project
+#### Bước 1: Tạo dự án Rust
 
 **Cargo.toml**
 
@@ -249,7 +243,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 ```
 
-#### Step 2: Rust implementation (src/lib.rs)
+#### Bước 2: Triển khai bằng Rust (src/lib.rs)
 
 ```rust
 use pyo3::prelude::*;
@@ -275,24 +269,24 @@ fn my_rust_tools(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 ```
 
-**Key points:**
+**Điểm chính:**
 
-- Expose functions with `#[pyfunction(name = "run_<name>")]`
-- Return type is `PyResult<String>`
-- The `#[pymodule]` function name must match the crate name (`my_rust_tools`)
+- Công khai hàm bằng `#[pyfunction(name = "run_<name>")]`
+- Kiểu trả về là `PyResult<String>`
+- Tên hàm `#[pymodule]` phải khớp với tên crate (`my_rust_tools`)
 
-#### Step 3: Build
+#### Bước 3: Dựng
 
 ```bash
 cd my_rust_tool
 cargo build --release
 ```
 
-Windows: rename `target/release/my_rust_tools.dll` to `my_rust_tools.pyd`
-Linux: rename `target/release/libmy_rust_tools.so` to `my_rust_tools.so`
-macOS: rename `target/release/libmy_rust_tools.dylib` to `my_rust_tools.so`
+Windows: đổi tên `target/release/my_rust_tools.dll` thành `my_rust_tools.pyd`
+Linux: đổi tên `target/release/libmy_rust_tools.so` thành `my_rust_tools.so`
+macOS: đổi tên `target/release/libmy_rust_tools.dylib` thành `my_rust_tools.so`
 
-Or using maturin:
+Hoặc dùng maturin:
 
 ```bash
 pip install maturin     # build-time only
@@ -300,9 +294,9 @@ maturin build --release
 # Extract .pyd/.so from target/wheels/*.whl
 ```
 
-#### Step 4: Create the Python wrapper
+#### Bước 4: Tạo trình bao bọc Python
 
-Create `my_rust_tool.py` in your `UAGENT_EXTERNAL_TOOLS_DIRS` directory:
+Tạo `my_rust_tool.py` trong thư mục `UAGENT_EXTERNAL_TOOLS_DIRS` của bạn:
 
 ```python
 from __future__ import annotations
@@ -339,14 +333,14 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-**`load_rust_pyd()` resolution order:**
+**Thứ tự tìm kiếm của `load_rust_pyd()`:**
 
-1. Look for `<module_name>.pyd` (or `.so`) in the same directory as the wrapper `.py`
-1. Fall back to a pip-installed module
+1. Tìm `<module_name>.pyd` (hoặc `.so`) trong cùng thư mục với tệp `.py` của trình bao bọc
+1. Nếu không có, dùng mô-đun đã cài bằng pip
 
-#### Step 5: Distribution
+#### Bước 5: Phân phối
 
-Only these 3 files are needed. End-users do **not** need any `pip install`.
+Chỉ cần 3 tệp này. Người dùng cuối **không** cần chạy `pip install`.
 
 ```
 my_rust_tool.py         # Python wrapper (TOOL_SPEC + run_tool)
@@ -354,20 +348,20 @@ my_rust_tool.json       # i18n translations (optional)
 my_rust_tools.pyd       # Pre-built native binary
 ```
 
-### Notes
+### Lưu ý
 
-- **Build-time only:** Rust toolchain and `maturin` are required
+- **Chỉ khi dựng:** cần có bộ công cụ Rust và `maturin`
   ```bash
   pip install maturin
   ```
-- The Rust crate name (`[lib] name` in `Cargo.toml`) must match the first argument of `load_rust_pyd()`
-- The wrapper file name and `.pyd` location are independent as long as they are in the same directory
+- Tên crate Rust (`[lib] name`, `Cargo.toml`) phải khớp với đối số đầu tiên của `load_rust_pyd()`
+- Tên tệp của trình bao bọc và tên tệp `.pyd` không cần giống nhau, miễn là chúng nằm trong cùng thư mục
 
 ______________________________________________________________________
 
-## 4. TOOL_SPEC Reference
+## 4. Tham chiếu TOOL_SPEC
 
-### Basic Structure
+### Cấu trúc cơ bản
 
 ```python
 TOOL_SPEC: dict[str, Any] = {
@@ -398,35 +392,34 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-### Properties
+### Thuộc tính
 
-| Field | Type | Description |
+| Trường | Kiểu | Mô tả |
 |-------|------|-------------|
-| `type` | str | Always `"function"` |
-| `x_build` | str | `"rust"` for Rust implementation (omit for Python) |
-| `tool_level` | int | 0=enabled, 1=conditional (default), -1=disabled |
-| `x_parallel_safe` | bool | Whether independent calls may run concurrently |
-| `function.name` | str | **Required**. Tool name (lowercase + digits + underscore) |
-| `function.description` | str | **Required**. Description |
-| `function.x_search_terms` | list[str] | i18n-aware search keywords (wrap with `_(...)`) |
-| `function.x_search_terms_en` | list[str] | Fixed English search keywords |
-| `function.parameters` | dict | Parameter definition (OpenAI function calling format) |
+| `type` | str | Luôn là `"function"` |
+| `x_build` | str | `"rust"` khi triển khai bằng Rust (bỏ qua với Python) |
+| `tool_level` | int | 0=bật, 1=có điều kiện (mặc định), -1=tắt |
+| `x_parallel_safe` | bool | Các lệnh gọi độc lập có được chạy đồng thời hay không |
+| `function.name` | str | **Bắt buộc**. Tên công cụ (chữ thường + chữ số + dấu gạch dưới) |
+| `function.description` | str | **Bắt buộc**. Mô tả |
+| `function.x_search_terms` | list[str] | Từ khóa tìm kiếm có hỗ trợ i18n (bọc bằng `_(...)`) |
+| `function.x_search_terms_en` | list[str] | Từ khóa tìm kiếm tiếng Anh cố định |
+| `function.parameters` | dict | Định nghĩa tham số (định dạng function calling của OpenAI) |
 
 ______________________________________________________________________
 
-## 5. Internationalization (i18n)
+## 5. Quốc tế hóa (i18n)
 
-### Translation Mechanism
+### Cơ chế dịch
 
-Calling `make_tool_translator(__file__)` loads translations from a `.json` file
-with the same basename in the same directory.
+Gọi `make_tool_translator(__file__)` sẽ nạp bản dịch từ tệp `.json` có cùng tên cơ sở trong cùng thư mục.
 
 ```python
 from uagent.tools.i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 ```
 
-### Using Translation Keys
+### Sử dụng khóa dịch
 
 ```python
 description = _(
@@ -435,7 +428,7 @@ description = _(
 )
 ```
 
-### JSON File Format
+### Định dạng tệp JSON
 
 ```json
 {
@@ -446,19 +439,19 @@ description = _(
 }
 ```
 
-Tool JSON stores non-English translations only. Python `default=` values are the canonical English source.
+JSON của công cụ chỉ lưu các bản dịch không phải tiếng Anh. Các giá trị `default=` trong Python là nguồn tiếng Anh chuẩn, còn `x_search_terms_en` lưu các từ khóa tìm kiếm tiếng Anh cố định. Xem các tệp JSON bản dịch hiện có để biết các mã ngôn ngữ được hỗ trợ.
 
 ______________________________________________________________________
 
-## 6. Testing and Debugging
+## 6. Kiểm thử và gỡ lỗi
 
-### Syntax Check
+### Kiểm tra cú pháp
 
 ```bash
 python -m py_compile my_tool.py
 ```
 
-### Verify Tool Loading
+### Xác nhận công cụ đã được nạp
 
 ```python
 from uagent.tools import _RUNNERS, reload_plugins
@@ -469,28 +462,27 @@ if "my_tool" in _RUNNERS:
     print(result)
 ```
 
-### Error Logs
+### Nhật ký lỗi
 
-Errors during tool loading are printed to stderr. If your tool isn't loaded,
-check the uag startup logs.
+Lỗi khi nạp công cụ được in ra stderr. Nếu công cụ của bạn không được nạp, hãy kiểm tra nhật ký khởi động của uag.
 
 ______________________________________________________________________
 
-## 7. Reference Examples
+## 7. Ví dụ tham khảo
 
-### Python Tool Examples
+### Ví dụ về công cụ Python
 
-- `date_calc_tool.py` (in `src/uagent/tools/`) — Date calculation. Copy externally and customize.
-- `calculator_tool.py` (in `src/uagent/tools/`) — Calculator.
+- `date_calc_tool.py` (`src/uagent/tools/`) — Tính toán ngày tháng. Sao chép ra thư mục bên ngoài rồi tùy chỉnh.
+- `calculator_tool.py` (`src/uagent/tools/`) — Máy tính.
 
-### Rust Tool Examples
+### Ví dụ về công cụ Rust
 
-- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — UUID generation
-- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — Slug conversion
+- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Tạo UUID
+- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Chuyển đổi sang slug
 
-Copy the `_tool.py` and `.pyd` files into `UAGENT_EXTERNAL_TOOLS_DIRS` to use them as external tools.
+Sao chép các tệp `_tool.py` và `.pyd` vào `UAGENT_EXTERNAL_TOOLS_DIRS` để dùng chúng làm công cụ bên ngoài.
 
-### Setting Up External Tool Directories
+### Thiết lập thư mục công cụ bên ngoài
 
 ```bash
 # Linux/macOS
@@ -503,5 +495,4 @@ set UAGENT_EXTERNAL_TOOLS_DIRS=C:\path\to\my\tools;C:\path\to\other\tools
 $env:UAGENT_EXTERNAL_TOOLS_DIRS = "C:\path\to\my\tools;C:\path\to\other\tools"
 ```
 
-Nhiều thư mục có thể được phân tách bằng `:` (Linux/macOS) hoặc `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (số ít) cũng được hỗ trợ để tương thích ngược.
+Có thể phân tách nhiều thư mục bằng `:` (Linux/macOS) hoặc `;` (Windows). `UAGENT_EXTERNAL_TOOLS_DIR` (số ít) cũng được hỗ trợ để tương thích ngược.

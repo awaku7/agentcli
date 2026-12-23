@@ -1,43 +1,41 @@
-# 도구 생성자 가이드
+# 도구 제작 가이드
 
-이 가이드는 **uag 자체를 수정하지 않고** uag에 자신만의 도구를 추가하는 방법을 설명합니다.
-uag 소스 트리에 직접 도구를 추가하려면,
-[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md)를 참조하세요.
+이 가이드는 **uag 자체를 수정하지 않고** 직접 만든 도구를 uag에 추가하는 방법을 설명합니다.
+uag 소스 트리에 도구를 직접 추가하려면 [DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md)를 참고하세요.
 
 ______________________________________________________________________
 
 ## 목차
 
-0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-1. [기본 도구 구조](#1-기본-도구-구조)
+0. [빠른 시작: 스캐폴드 명령](#0-빠른-시작-스캐폴드-명령)
+1. [도구의 기본 구조](#1-도구의-기본-구조)
 1. [Python 도구 만들기](#2-python-도구-만들기)
-1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
-1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-1. [Internationalization (i18n)](#5-internationalization-i18n)
-1. [Testing and Debugging](#6-testing-and-debugging)
-1. [Reference Examples](#7-reference-examples)
+1. [Rust + Python 도구 만들기](#3-rust--python-도구-만들기)
+1. [TOOL_SPEC 레퍼런스](#4-tool_spec-레퍼런스)
+1. [국제화 (i18n)](#5-국제화-i18n)
+1. [테스트와 디버깅](#6-테스트와-디버깅)
+1. [참고 예제](#7-참고-예제)
 
 ______________________________________________________________________
 
-## 0. Quick Start: Scaffold Command
+## 0. 빠른 시작: 스캐폴드 명령
 
-The easiest way to create a new tool is to use the **`:tools create`** command
-from the CLI prompt. It generates the boilerplate files automatically.
+새 도구를 만드는 가장 쉬운 방법은 CLI 프롬프트에서 **`:tools create`** 명령을 사용하는 것입니다. 기본 파일이 자동으로 생성됩니다.
 
-### Usage
+### 사용법
 
 ```
 :tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
-| Argument | Required | Description |
+| 인수 | 필수 | 설명 |
 |----------|----------|-------------|
-| `<name>` | Yes | Tool name (e.g., `my_search`, `file_processor`) |
-| `--lang` | No | `python` (default) or `rust` |
-| `--description` | No | Short description of the tool |
-| `--output-dir` | No | Output directory (default: first path in `UAGENT_EXTERNAL_TOOLS_DIRS`, or current directory) |
+| `<name>` | 예 | 도구 이름(예: `my_search`, `file_processor`) |
+| `--lang` | 아니요 | `python`(기본값) 또는 `rust` |
+| `--description` | 아니요 | 도구에 대한 짧은 설명 |
+| `--output-dir` | 아니요 | 출력 디렉터리(기본값: `UAGENT_EXTERNAL_TOOLS_DIRS`의 첫 번째 경로 또는 현재 디렉터리) |
 
-### Examples
+### 예시
 
 ```text
 # Python tool
@@ -47,22 +45,21 @@ from the CLI prompt. It generates the boilerplate files automatically.
 :tools create heavy_processor --lang rust --description "Heavy data processor"
 ```
 
-### What Gets Generated
+### 생성되는 파일
 
 **Python (`--lang python`)**:
 
-- `<name>_tool.py` — Tool implementation with `TOOL_SPEC` and `run_tool()`
-- `<name>_tool.json` — i18n translation template
+- `<name>_tool.py` — `TOOL_SPEC`와 `run_tool()`를 포함한 도구 구현
+- `<name>_tool.json` — i18n 번역 템플릿
 
-Both files are ready to use. Place them in your `UAGENT_EXTERNAL_TOOLS_DIRS`
-and restart the agent (or run `system_reload`).
+두 파일 모두 바로 사용할 수 있습니다. `UAGENT_EXTERNAL_TOOLS_DIRS`에 지정한 디렉터리에 넣고 에이전트를 다시 시작하세요(또는 `system_reload`를 실행하세요).
 
 **Rust (`--lang rust`)**:
 
-- `<name>/` — Cargo project directory with `Cargo.toml`, `pyproject.toml`, and `src/lib.rs`
-- `<name>_tool.py` — Python wrapper that loads the compiled `.pyd`
+- `<name>/` — `Cargo.toml`, `pyproject.toml`, `src/lib.rs`가 들어 있는 Cargo 프로젝트 디렉터리
+- `<name>_tool.py` — 컴파일된 `.pyd`를 불러오는 Python 래퍼
 
-After scaffolding, build and install:
+스캐폴드를 생성한 뒤 빌드하고 설치합니다.
 
 ```bash
 cd <name>
@@ -70,22 +67,21 @@ maturin build --release
 pip install target/wheels/*.whl
 ```
 
-Then place `<name>_tool.py` and the built `.pyd` in your
-`UAGENT_EXTERNAL_TOOLS_DIRS` and restart the agent.
+그런 다음 `<name>_tool.py`와 빌드된 `.pyd`를 `UAGENT_EXTERNAL_TOOLS_DIRS`에 지정한 디렉터리에 넣고 에이전트를 다시 시작하세요.
 
 ______________________________________________________________________
 
-## 1. 기본 도구 구조
+## 1. 도구의 기본 구조
 
 도구는 다음 요소로 구성됩니다.
 
 | 요소 | 필수 | 설명 |
-|---------|----------|------------|
-| '도구_사양' | 예 | 도구의 이름, 설명, 매개변수를 정의하는 사전 |
-| `run_tool(args)` | 예 | 도구가 호출될 때 실행되는 함수입니다. Args는 dict이고 return은 문자열입니다. |
-| i18n JSON | 추천 | JSON 파일 번역(동일한 기본 이름, `<name>_tool.json`) |
+|---------|----------|-------------|
+| `TOOL_SPEC` | 예 | 도구의 이름, 설명, 매개변수를 정의하는 딕셔너리 |
+| `run_tool(args)` | 예 | 도구가 호출될 때 실행되는 함수. `args`는 딕셔너리이고 반환값은 문자열입니다. |
+| i18n JSON | 권장 | 번역 JSON 파일(기본 이름은 같음, `<name>_tool.json`) |
 
-### 최소 Python 도구
+### 최소한의 Python 도구
 
 ```python
 # my_tool.py
@@ -120,33 +116,32 @@ ______________________________________________________________________
 
 ### 단계
 
-1. **`UAGENT_EXTERNAL_TOOLS_DIRS` 환경 변수를 설정합니다**(아직 설정되지 않은 경우)
+1. **환경 변수 `UAGENT_EXTERNAL_TOOLS_DIRS` 설정** (아직 설정하지 않은 경우)
 
-예:
+   예:
 
-```bash
-  # Linux/macOS
-  export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
-  # Windows (cmd)
-  set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
-```
+   ```bash
+   # Linux/macOS
+   export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
+   # Windows (cmd)
+   set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
+   ```
 
-Multiple directories can be separated by `:` (Linux/macOS) or `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (singular) is also supported for backward compatibility.
+   여러 디렉터리는 `:`(Linux/macOS) 또는 `;`(Windows)로 구분합니다. 이전 버전과의 호환을 위해 단수형인 `UAGENT_EXTERNAL_TOOLS_DIR`도 지원합니다.
 
-2. **Create a Python file**
+1. **Python 파일 만들기**
 
-   File name is free, but `<name>_tool.py` naming is recommended (e.g. `my_tool.py`).
+   파일 이름은 자유롭게 정할 수 있지만 `<name>_tool.py` 형식을 권장합니다(예: `my_tool.py`).
 
-1. **Implement the required elements**
+1. **필수 요소 구현**
 
-   - `TOOL_SPEC` dictionary
-   - `run_tool(args)` function
-   - Optionally, an i18n JSON file
+   - `TOOL_SPEC` 딕셔너리
+   - `run_tool(args)` 함수
+   - 필요하면 i18n JSON 파일
 
-1. **Restart the agent** (or run the `system_reload` tool)
+1. **에이전트 다시 시작** (또는 `system_reload` 도구 실행)
 
-### Full Template
+### 전체 템플릿
 
 ```python
 from __future__ import annotations
@@ -191,18 +186,18 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-See [Section 5](#5-internationalization-i18n) for i18n details.
+i18n에 대한 자세한 내용은 [5절](#5-국제화-i18n)을 참고하세요.
 
 ______________________________________________________________________
 
-## 3. Creating a Rust + Python Tool
+## 3. Rust + Python 도구 만들기
 
-Rust implementation is ideal for performance-critical tasks (heavy data processing, cryptography, file processing, etc.).
-uag can load pre-built `.pyd` files directly, so **end-users don't need `pip install`**.
+Rust 구현은 성능이 중요한 작업(대용량 데이터 처리, 암호화, 파일 처리 등)에 적합합니다.
+uag는 미리 빌드된 `.pyd` 파일을 직접 불러올 수 있으므로 **최종 사용자는 `pip install`을 실행할 필요가 없습니다**.
 
-### Tool Structure
+### 도구 구성
 
-A Rust tool consists of the following files:
+Rust 도구는 다음 파일로 구성됩니다.
 
 ```
 my_rust_tool/
@@ -213,12 +208,11 @@ my_rust_tool/
 └── my_rust_tool.pyd    # Build artifact (ship with distribution)
 ```
 
-For distribution, place the `_tool.py` + `_tool.json` + `.pyd` files in
-`UAGENT_EXTERNAL_TOOLS_DIRS`.
+배포할 때는 `_tool.py` + `_tool.json` + `.pyd` 파일을 `UAGENT_EXTERNAL_TOOLS_DIRS`에 지정한 디렉터리에 넣습니다.
 
-### Steps
+### 단계
 
-#### Step 1: Create the Rust project
+#### 1단계: Rust 프로젝트 만들기
 
 **Cargo.toml**
 
@@ -249,7 +243,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 ```
 
-#### Step 2: Rust implementation (src/lib.rs)
+#### 2단계: Rust 구현 (src/lib.rs)
 
 ```rust
 use pyo3::prelude::*;
@@ -275,24 +269,24 @@ fn my_rust_tools(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 ```
 
-**Key points:**
+**핵심 사항:**
 
-- Expose functions with `#[pyfunction(name = "run_<name>")]`
-- Return type is `PyResult<String>`
-- The `#[pymodule]` function name must match the crate name (`my_rust_tools`)
+- `#[pyfunction(name = "run_<name>")]`로 함수를 공개합니다
+- 반환 타입은 `PyResult<String>`입니다
+- `#[pymodule]` 함수 이름은 크레이트 이름(`my_rust_tools`)과 같아야 합니다
 
-#### Step 3: Build
+#### 3단계: 빌드
 
 ```bash
 cd my_rust_tool
 cargo build --release
 ```
 
-Windows: rename `target/release/my_rust_tools.dll` to `my_rust_tools.pyd`
-Linux: rename `target/release/libmy_rust_tools.so` to `my_rust_tools.so`
-macOS: rename `target/release/libmy_rust_tools.dylib` to `my_rust_tools.so`
+Windows: `target/release/my_rust_tools.dll`의 이름을 `my_rust_tools.pyd`로 바꿉니다
+Linux: `target/release/libmy_rust_tools.so`의 이름을 `my_rust_tools.so`로 바꿉니다
+macOS: `target/release/libmy_rust_tools.dylib`의 이름을 `my_rust_tools.so`로 바꿉니다
 
-Or using maturin:
+또는 maturin 사용:
 
 ```bash
 pip install maturin     # build-time only
@@ -300,9 +294,9 @@ maturin build --release
 # Extract .pyd/.so from target/wheels/*.whl
 ```
 
-#### Step 4: Create the Python wrapper
+#### 4단계: Python 래퍼 만들기
 
-Create `my_rust_tool.py` in your `UAGENT_EXTERNAL_TOOLS_DIRS` directory:
+`UAGENT_EXTERNAL_TOOLS_DIRS`에 지정한 디렉터리에 `my_rust_tool.py`를 만듭니다.
 
 ```python
 from __future__ import annotations
@@ -339,14 +333,14 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-**`load_rust_pyd()` resolution order:**
+**`load_rust_pyd()`의 탐색 순서:**
 
-1. Look for `<module_name>.pyd` (or `.so`) in the same directory as the wrapper `.py`
-1. Fall back to a pip-installed module
+1. 래퍼 `.py`와 같은 디렉터리에서 `<module_name>.pyd`(또는 `.so`)를 찾습니다
+1. 없으면 pip로 설치된 모듈을 사용합니다
 
-#### Step 5: Distribution
+#### 5단계: 배포
 
-Only these 3 files are needed. End-users do **not** need any `pip install`.
+다음 3개 파일만 있으면 됩니다. 최종 사용자는 `pip install`을 실행할 필요가 **없습니다**.
 
 ```
 my_rust_tool.py         # Python wrapper (TOOL_SPEC + run_tool)
@@ -354,20 +348,20 @@ my_rust_tool.json       # i18n translations (optional)
 my_rust_tools.pyd       # Pre-built native binary
 ```
 
-### Notes
+### 참고 사항
 
-- **Build-time only:** Rust toolchain and `maturin` are required
+- **빌드할 때만:** Rust 툴체인과 `maturin`이 필요합니다
   ```bash
   pip install maturin
   ```
-- The Rust crate name (`[lib] name` in `Cargo.toml`) must match the first argument of `load_rust_pyd()`
-- The wrapper file name and `.pyd` location are independent as long as they are in the same directory
+- Rust 크레이트 이름(`[lib] name`, `Cargo.toml`)은 `load_rust_pyd()`의 첫 번째 인수와 같아야 합니다
+- 래퍼와 `.pyd` 파일은 같은 디렉터리에 있기만 하면 이름이 서로 달라도 됩니다
 
 ______________________________________________________________________
 
-## 4. TOOL_SPEC Reference
+## 4. TOOL_SPEC 레퍼런스
 
-### Basic Structure
+### 기본 구조
 
 ```python
 TOOL_SPEC: dict[str, Any] = {
@@ -398,35 +392,34 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-### Properties
+### 속성
 
-| Field | Type | Description |
+| 필드 | 타입 | 설명 |
 |-------|------|-------------|
-| `type` | str | Always `"function"` |
-| `x_build` | str | `"rust"` for Rust implementation (omit for Python) |
-| `tool_level` | int | 0=enabled, 1=conditional (default), -1=disabled |
-| `x_parallel_safe` | bool | Whether independent calls may run concurrently |
-| `function.name` | str | **Required**. Tool name (lowercase + digits + underscore) |
-| `function.description` | str | **Required**. Description |
-| `function.x_search_terms` | list[str] | i18n-aware search keywords (wrap with `_(...)`) |
-| `function.x_search_terms_en` | list[str] | Fixed English search keywords |
-| `function.parameters` | dict | Parameter definition (OpenAI function calling format) |
+| `type` | str | 항상 `"function"` |
+| `x_build` | str | Rust 구현이면 `"rust"`(Python이면 생략) |
+| `tool_level` | int | 0=활성화, 1=조건부(기본값), -1=비활성화 |
+| `x_parallel_safe` | bool | 서로 독립적인 호출을 동시에 실행해도 되는지 여부 |
+| `function.name` | str | **필수**. 도구 이름(소문자 + 숫자 + 밑줄) |
+| `function.description` | str | **필수**. 설명 |
+| `function.x_search_terms` | list[str] | i18n을 지원하는 검색 키워드(`_(...)`로 감싸기) |
+| `function.x_search_terms_en` | list[str] | 고정된 영어 검색 키워드 |
+| `function.parameters` | dict | 매개변수 정의(OpenAI function calling 형식) |
 
 ______________________________________________________________________
 
-## 5. Internationalization (i18n)
+## 5. 국제화 (i18n)
 
-### Translation Mechanism
+### 번역 방식
 
-Calling `make_tool_translator(__file__)` loads translations from a `.json` file
-with the same basename in the same directory.
+`make_tool_translator(__file__)`를 호출하면 같은 디렉터리에 있는 같은 기본 이름의 `.json` 파일에서 번역을 불러옵니다.
 
 ```python
 from uagent.tools.i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 ```
 
-### Using Translation Keys
+### 번역 키 사용하기
 
 ```python
 description = _(
@@ -435,7 +428,7 @@ description = _(
 )
 ```
 
-### JSON File Format
+### JSON 파일 형식
 
 ```json
 {
@@ -446,19 +439,19 @@ description = _(
 }
 ```
 
-Tool JSON stores non-English translations only. Python `default=` values are the canonical English source.
+도구 JSON에는 영어가 아닌 번역만 저장합니다. 영어 원문의 기준은 Python의 `default=` 값이며, `x_search_terms_en`에는 고정된 영어 검색 키워드를 저장합니다. 지원되는 언어 코드는 기존 번역 JSON 파일을 참고하세요.
 
 ______________________________________________________________________
 
-## 6. Testing and Debugging
+## 6. 테스트와 디버깅
 
-### Syntax Check
+### 구문 검사
 
 ```bash
 python -m py_compile my_tool.py
 ```
 
-### Verify Tool Loading
+### 도구 로드 확인
 
 ```python
 from uagent.tools import _RUNNERS, reload_plugins
@@ -469,28 +462,27 @@ if "my_tool" in _RUNNERS:
     print(result)
 ```
 
-### Error Logs
+### 오류 로그
 
-Errors during tool loading are printed to stderr. If your tool isn't loaded,
-check the uag startup logs.
+도구를 불러오는 중 발생한 오류는 stderr에 출력됩니다. 도구가 로드되지 않으면 uag 시작 로그를 확인하세요.
 
 ______________________________________________________________________
 
-## 7. Reference Examples
+## 7. 참고 예제
 
-### Python Tool Examples
+### Python 도구 예제
 
-- `date_calc_tool.py` (in `src/uagent/tools/`) — Date calculation. Copy externally and customize.
-- `calculator_tool.py` (in `src/uagent/tools/`) — Calculator.
+- `date_calc_tool.py` (`src/uagent/tools/`) — 날짜 계산. 외부 디렉터리에 복사해 원하는 대로 수정하세요.
+- `calculator_tool.py` (`src/uagent/tools/`) — 계산기.
 
-### Rust Tool Examples
+### Rust 도구 예제
 
-- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — UUID generation
-- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — Slug conversion
+- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — UUID 생성
+- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — 슬러그 변환
 
-Copy the `_tool.py` and `.pyd` files into `UAGENT_EXTERNAL_TOOLS_DIRS` to use them as external tools.
+`_tool.py` 파일과 `.pyd` 파일을 `UAGENT_EXTERNAL_TOOLS_DIRS`에 지정한 디렉터리에 복사하면 외부 도구로 사용할 수 있습니다.
 
-### Setting Up External Tool Directories
+### 외부 도구 디렉터리 설정
 
 ```bash
 # Linux/macOS
@@ -503,5 +495,4 @@ set UAGENT_EXTERNAL_TOOLS_DIRS=C:\path\to\my\tools;C:\path\to\other\tools
 $env:UAGENT_EXTERNAL_TOOLS_DIRS = "C:\path\to\my\tools;C:\path\to\other\tools"
 ```
 
-여러 디렉터리는 `:`(Linux/macOS) 또는 `;`(Windows)으로 구분할 수 있습니다.
-`UAGENT_EXTERNAL_TOOLS_DIR`(단수)도 이전 버전과의 호환성을 위해 지원됩니다.
+여러 디렉터리는 `:`(Linux/macOS) 또는 `;`(Windows)로 구분합니다. 이전 버전과의 호환을 위해 단수형인 `UAGENT_EXTERNAL_TOOLS_DIR`도 지원합니다.

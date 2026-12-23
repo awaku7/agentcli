@@ -1,43 +1,41 @@
-# टूल क्रिएटर गाइड
+# टूल बनाने की मार्गदर्शिका
 
-यह गाइड बताता है कि यूएजी में अपने टूल कैसे जोड़ें **यूएजी को संशोधित किए बिना**।
-यदि आप सीधे यूएजी स्रोत ट्री में एक टूल जोड़ना चाहते हैं, देखें
-[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
+यह मार्गदर्शिका बताती है कि **uag में कोई बदलाव किए बिना** उसमें अपने टूल कैसे जोड़ें।
+अगर आप टूल को सीधे uag के सोर्स ट्री में जोड़ना चाहते हैं, तो [DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md) देखें।
 
 ______________________________________________________________________
 
 ## विषय-सूची
 
-0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-1. [मूल उपकरण संरचना](#1-मूल-उपकरण-संरचना)
-1. [एक पायथन टूल बनाना](#2-एक-पायथन-टूल-बनाना)
-1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
-1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-1. [Internationalization (i18n)](#5-internationalization-i18n)
-1. [Testing and Debugging](#6-testing-and-debugging)
-1. [Reference Examples](#7-reference-examples)
+0. [त्वरित शुरुआत: स्कैफ़ोल्ड कमांड](#0-त्वरित-शुरुआत-स्कैफ़ोल्ड-कमांड)
+1. [टूल की मूल संरचना](#1-टूल-की-मूल-संरचना)
+1. [Python टूल बनाना](#2-python-टूल-बनाना)
+1. [Rust + Python टूल बनाना](#3-rust--python-टूल-बनाना)
+1. [TOOL_SPEC संदर्भ](#4-tool_spec-संदर्भ)
+1. [अंतरराष्ट्रीयकरण (i18n)](#5-अंतरराष्ट्रीयकरण-i18n)
+1. [टेस्टिंग और डिबगिंग](#6-टेस्टिंग-और-डिबगिंग)
+1. [संदर्भ उदाहरण](#7-संदर्भ-उदाहरण)
 
 ______________________________________________________________________
 
-## 0. Quick Start: Scaffold Command
+## 0. त्वरित शुरुआत: स्कैफ़ोल्ड कमांड
 
-The easiest way to create a new tool is to use the **`:tools create`** command
-from the CLI prompt. It generates the boilerplate files automatically.
+नया टूल बनाने का सबसे आसान तरीका CLI प्रॉम्प्ट पर **`:tools create`** कमांड का उपयोग करना है। यह शुरुआती फ़ाइलें अपने आप बना देता है।
 
-### Usage
+### उपयोग
 
 ```
 :tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
-| Argument | Required | Description |
+| आर्ग्युमेंट | आवश्यक | विवरण |
 |----------|----------|-------------|
-| `<name>` | Yes | Tool name (e.g., `my_search`, `file_processor`) |
-| `--lang` | No | `python` (default) or `rust` |
-| `--description` | No | Short description of the tool |
-| `--output-dir` | No | Output directory (default: first path in `UAGENT_EXTERNAL_TOOLS_DIRS`, or current directory) |
+| `<name>` | हाँ | टूल का नाम (जैसे `my_search`, `file_processor`) |
+| `--lang` | नहीं | `python` (डिफ़ॉल्ट) या `rust` |
+| `--description` | नहीं | टूल का संक्षिप्त विवरण |
+| `--output-dir` | नहीं | आउटपुट डायरेक्टरी (डिफ़ॉल्ट: `UAGENT_EXTERNAL_TOOLS_DIRS` का पहला पाथ, या मौजूदा डायरेक्टरी) |
 
-### Examples
+### उदाहरण
 
 ```text
 # Python tool
@@ -47,22 +45,21 @@ from the CLI prompt. It generates the boilerplate files automatically.
 :tools create heavy_processor --lang rust --description "Heavy data processor"
 ```
 
-### What Gets Generated
+### क्या-क्या बनता है
 
 **Python (`--lang python`)**:
 
-- `<name>_tool.py` — Tool implementation with `TOOL_SPEC` and `run_tool()`
-- `<name>_tool.json` — i18n translation template
+- `<name>_tool.py` — `TOOL_SPEC` और `run_tool()` वाला टूल इम्प्लीमेंटेशन
+- `<name>_tool.json` — i18n अनुवाद का टेम्पलेट
 
-Both files are ready to use. Place them in your `UAGENT_EXTERNAL_TOOLS_DIRS`
-and restart the agent (or run `system_reload`).
+दोनों फ़ाइलें उपयोग के लिए तैयार हैं। उन्हें `UAGENT_EXTERNAL_TOOLS_DIRS` की किसी डायरेक्टरी में रखें और एजेंट को फिर से शुरू करें (या `system_reload` चलाएँ)।
 
 **Rust (`--lang rust`)**:
 
-- `<name>/` — Cargo project directory with `Cargo.toml`, `pyproject.toml`, and `src/lib.rs`
-- `<name>_tool.py` — Python wrapper that loads the compiled `.pyd`
+- `<name>/` — `Cargo.toml`, `pyproject.toml`, `src/lib.rs` वाली Cargo प्रोजेक्ट डायरेक्टरी
+- `<name>_tool.py` — कंपाइल की गई `.pyd` को लोड करने वाला Python रैपर
 
-After scaffolding, build and install:
+स्कैफ़ोल्ड बनने के बाद बिल्ड और इंस्टॉल करें:
 
 ```bash
 cd <name>
@@ -70,22 +67,21 @@ maturin build --release
 pip install target/wheels/*.whl
 ```
 
-Then place `<name>_tool.py` and the built `.pyd` in your
-`UAGENT_EXTERNAL_TOOLS_DIRS` and restart the agent.
+इसके बाद `<name>_tool.py` और बिल्ड की गई `.pyd` को `UAGENT_EXTERNAL_TOOLS_DIRS` की किसी डायरेक्टरी में रखें और एजेंट को फिर से शुरू करें।
 
 ______________________________________________________________________
 
-## 1. मूल उपकरण संरचना
+## 1. टूल की मूल संरचना
 
-एक उपकरण में निम्नलिखित तत्व होते हैं:
+टूल इन हिस्सों से बनता है:
 
-| तत्त्व | आवश्यक | विवरण |
-|---|--|---|
-| `टूल_स्पेक` | हाँ | टूल के नाम, विवरण और पैरामीटर को परिभाषित करने वाला शब्दकोश |
-| `run_tool(args)` | हाँ | टूल को कॉल करने पर फ़ंक्शन निष्पादित होता है। Args एक तानाशाही है, रिटर्न एक स्ट्रिंग है। |
-| i18n JSON | अनुशंसित | अनुवाद JSON फ़ाइल (समान बेसनाम, `<name>_tool.json`) |
+| हिस्सा | आवश्यक | विवरण |
+|---------|----------|-------------|
+| `TOOL_SPEC` | हाँ | टूल का नाम, विवरण और पैरामीटर तय करने वाली डिक्शनरी |
+| `run_tool(args)` | हाँ | टूल को कॉल करने पर चलने वाला फ़ंक्शन। `args` एक डिक्शनरी है और लौटाया गया मान स्ट्रिंग होता है। |
+| i18n JSON | अनुशंसित | अनुवाद की JSON फ़ाइल (वही मूल नाम, `<name>_tool.json`) |
 
-### न्यूनतम पायथन टूल
+### सबसे छोटा Python टूल
 
 ```python
 # my_tool.py
@@ -116,37 +112,36 @@ TOOL_SPEC: dict[str, Any] = {
 
 ______________________________________________________________________
 
-## 2. एक पायथन टूल बनाना
+## 2. Python टूल बनाना
 
 ### चरण
 
-1. **'UAGENT_EXTERNAL_TOOLS_DIRS\` पर्यावरण चर सेट करें** (यदि पहले से सेट नहीं है)
+1. **एनवायरनमेंट वेरिएबल `UAGENT_EXTERNAL_TOOLS_DIRS` सेट करें** (अगर पहले से सेट नहीं है)
 
-उदाहरण:
+   उदाहरण:
 
-```bash
-  # Linux/macOS
-  export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
-  # Windows (cmd)
-  set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
-```
+   ```bash
+   # Linux/macOS
+   export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
+   # Windows (cmd)
+   set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
+   ```
 
-Multiple directories can be separated by `:` (Linux/macOS) or `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (singular) is also supported for backward compatibility.
+   कई डायरेक्टरियों को `:` (Linux/macOS) या `;` (Windows) से अलग किया जा सकता है। पुराने संस्करणों से संगतता के लिए `UAGENT_EXTERNAL_TOOLS_DIR` (एकवचन) भी समर्थित है।
 
-2. **Create a Python file**
+1. **एक Python फ़ाइल बनाएँ**
 
-   File name is free, but `<name>_tool.py` naming is recommended (e.g. `my_tool.py`).
+   फ़ाइल का नाम कुछ भी हो सकता है, लेकिन `<name>_tool.py` जैसा नाम रखने की सलाह दी जाती है (जैसे `my_tool.py`)।
 
-1. **Implement the required elements**
+1. **आवश्यक हिस्से लिखें**
 
-   - `TOOL_SPEC` dictionary
-   - `run_tool(args)` function
-   - Optionally, an i18n JSON file
+   - `TOOL_SPEC` डिक्शनरी
+   - `run_tool(args)` फ़ंक्शन
+   - वैकल्पिक रूप से, i18n की JSON फ़ाइल
 
-1. **Restart the agent** (or run the `system_reload` tool)
+1. **एजेंट को फिर से शुरू करें** (या `system_reload` टूल चलाएँ)
 
-### Full Template
+### पूरा टेम्पलेट
 
 ```python
 from __future__ import annotations
@@ -191,18 +186,18 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-See [Section 5](#5-internationalization-i18n) for i18n details.
+i18n की जानकारी के लिए [अनुभाग 5](#5-अंतरराष्ट्रीयकरण-i18n) देखें।
 
 ______________________________________________________________________
 
-## 3. Creating a Rust + Python Tool
+## 3. Rust + Python टूल बनाना
 
-Rust implementation is ideal for performance-critical tasks (heavy data processing, cryptography, file processing, etc.).
-uag can load pre-built `.pyd` files directly, so **end-users don't need `pip install`**.
+Rust इम्प्लीमेंटेशन उन कामों के लिए बढ़िया है जिनमें परफ़ॉर्मेंस अहम हो (भारी डेटा प्रोसेसिंग, क्रिप्टोग्राफ़ी, फ़ाइल प्रोसेसिंग आदि)।
+uag पहले से बिल्ड की गई `.pyd` फ़ाइलें सीधे लोड कर सकता है, इसलिए **अंतिम उपयोगकर्ताओं को `pip install` की ज़रूरत नहीं होती**।
 
-### Tool Structure
+### टूल की संरचना
 
-A Rust tool consists of the following files:
+Rust टूल इन फ़ाइलों से बनता है:
 
 ```
 my_rust_tool/
@@ -213,12 +208,11 @@ my_rust_tool/
 └── my_rust_tool.pyd    # Build artifact (ship with distribution)
 ```
 
-For distribution, place the `_tool.py` + `_tool.json` + `.pyd` files in
-`UAGENT_EXTERNAL_TOOLS_DIRS`.
+वितरण के लिए `_tool.py` + `_tool.json` + `.pyd` फ़ाइलों को `UAGENT_EXTERNAL_TOOLS_DIRS` की किसी डायरेक्टरी में रखें।
 
-### Steps
+### चरण
 
-#### Step 1: Create the Rust project
+#### चरण 1: Rust प्रोजेक्ट बनाएँ
 
 **Cargo.toml**
 
@@ -249,7 +243,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 ```
 
-#### Step 2: Rust implementation (src/lib.rs)
+#### चरण 2: Rust इम्प्लीमेंटेशन (src/lib.rs)
 
 ```rust
 use pyo3::prelude::*;
@@ -275,24 +269,24 @@ fn my_rust_tools(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 ```
 
-**Key points:**
+**मुख्य बातें:**
 
-- Expose functions with `#[pyfunction(name = "run_<name>")]`
-- Return type is `PyResult<String>`
-- The `#[pymodule]` function name must match the crate name (`my_rust_tools`)
+- फ़ंक्शन को `#[pyfunction(name = "run_<name>")]` से उपलब्ध कराएँ
+- रिटर्न टाइप `PyResult<String>` है
+- `#[pymodule]` फ़ंक्शन का नाम crate के नाम (`my_rust_tools`) से मेल खाना चाहिए
 
-#### Step 3: Build
+#### चरण 3: बिल्ड करें
 
 ```bash
 cd my_rust_tool
 cargo build --release
 ```
 
-Windows: rename `target/release/my_rust_tools.dll` to `my_rust_tools.pyd`
-Linux: rename `target/release/libmy_rust_tools.so` to `my_rust_tools.so`
-macOS: rename `target/release/libmy_rust_tools.dylib` to `my_rust_tools.so`
+Windows: `target/release/my_rust_tools.dll` का नाम बदलकर `my_rust_tools.pyd` करें
+Linux: `target/release/libmy_rust_tools.so` का नाम बदलकर `my_rust_tools.so` करें
+macOS: `target/release/libmy_rust_tools.dylib` का नाम बदलकर `my_rust_tools.so` करें
 
-Or using maturin:
+या maturin का उपयोग करके:
 
 ```bash
 pip install maturin     # build-time only
@@ -300,9 +294,9 @@ maturin build --release
 # Extract .pyd/.so from target/wheels/*.whl
 ```
 
-#### Step 4: Create the Python wrapper
+#### चरण 4: Python रैपर बनाएँ
 
-Create `my_rust_tool.py` in your `UAGENT_EXTERNAL_TOOLS_DIRS` directory:
+`UAGENT_EXTERNAL_TOOLS_DIRS` की किसी डायरेक्टरी में `my_rust_tool.py` बनाएँ:
 
 ```python
 from __future__ import annotations
@@ -339,14 +333,14 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-**`load_rust_pyd()` resolution order:**
+**`load_rust_pyd()` के खोजने का क्रम:**
 
-1. Look for `<module_name>.pyd` (or `.so`) in the same directory as the wrapper `.py`
-1. Fall back to a pip-installed module
+1. रैपर की `.py` फ़ाइल वाली डायरेक्टरी में ही `<module_name>.pyd` (या `.so`) खोजता है
+1. न मिलने पर pip से इंस्टॉल किए गए मॉड्यूल का उपयोग करता है
 
-#### Step 5: Distribution
+#### चरण 5: वितरण
 
-Only these 3 files are needed. End-users do **not** need any `pip install`.
+केवल ये 3 फ़ाइलें चाहिए। अंतिम उपयोगकर्ताओं को किसी `pip install` की ज़रूरत **नहीं** होती।
 
 ```
 my_rust_tool.py         # Python wrapper (TOOL_SPEC + run_tool)
@@ -354,20 +348,20 @@ my_rust_tool.json       # i18n translations (optional)
 my_rust_tools.pyd       # Pre-built native binary
 ```
 
-### Notes
+### ध्यान दें
 
-- **Build-time only:** Rust toolchain and `maturin` are required
+- **केवल बिल्ड के समय:** Rust टूलचेन और `maturin` ज़रूरी हैं
   ```bash
   pip install maturin
   ```
-- The Rust crate name (`[lib] name` in `Cargo.toml`) must match the first argument of `load_rust_pyd()`
-- The wrapper file name and `.pyd` location are independent as long as they are in the same directory
+- Rust crate का नाम (`[lib] name`, `Cargo.toml`) `load_rust_pyd()` के पहले आर्ग्युमेंट से मेल खाना चाहिए
+- रैपर और `.pyd` फ़ाइल के नाम अलग हो सकते हैं, बशर्ते दोनों एक ही डायरेक्टरी में हों
 
 ______________________________________________________________________
 
-## 4. TOOL_SPEC Reference
+## 4. TOOL_SPEC संदर्भ
 
-### Basic Structure
+### मूल संरचना
 
 ```python
 TOOL_SPEC: dict[str, Any] = {
@@ -398,35 +392,34 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-### Properties
+### प्रॉपर्टी
 
-| Field | Type | Description |
+| फ़ील्ड | टाइप | विवरण |
 |-------|------|-------------|
-| `type` | str | Always `"function"` |
-| `x_build` | str | `"rust"` for Rust implementation (omit for Python) |
-| `tool_level` | int | 0=enabled, 1=conditional (default), -1=disabled |
-| `x_parallel_safe` | bool | Whether independent calls may run concurrently |
-| `function.name` | str | **Required**. Tool name (lowercase + digits + underscore) |
-| `function.description` | str | **Required**. Description |
-| `function.x_search_terms` | list[str] | i18n-aware search keywords (wrap with `_(...)`) |
-| `function.x_search_terms_en` | list[str] | Fixed English search keywords |
-| `function.parameters` | dict | Parameter definition (OpenAI function calling format) |
+| `type` | str | हमेशा `"function"` |
+| `x_build` | str | Rust इम्प्लीमेंटेशन के लिए `"rust"` (Python के लिए न लिखें) |
+| `tool_level` | int | 0=चालू, 1=सशर्त (डिफ़ॉल्ट), -1=बंद |
+| `x_parallel_safe` | bool | क्या स्वतंत्र कॉल एक साथ चल सकते हैं |
+| `function.name` | str | **आवश्यक**. टूल का नाम (छोटे अक्षर + अंक + अंडरस्कोर) |
+| `function.description` | str | **आवश्यक**. विवरण |
+| `function.x_search_terms` | list[str] | i18n समर्थित खोज कीवर्ड (`_(...)` में लपेटें) |
+| `function.x_search_terms_en` | list[str] | तय अंग्रेज़ी खोज कीवर्ड |
+| `function.parameters` | dict | पैरामीटर की परिभाषा (OpenAI function calling फ़ॉर्मैट) |
 
 ______________________________________________________________________
 
-## 5. Internationalization (i18n)
+## 5. अंतरराष्ट्रीयकरण (i18n)
 
-### Translation Mechanism
+### अनुवाद कैसे काम करता है
 
-Calling `make_tool_translator(__file__)` loads translations from a `.json` file
-with the same basename in the same directory.
+`make_tool_translator(__file__)` को कॉल करने पर उसी डायरेक्टरी में मौजूद, समान मूल नाम वाली `.json` फ़ाइल से अनुवाद लोड होते हैं।
 
 ```python
 from uagent.tools.i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 ```
 
-### Using Translation Keys
+### अनुवाद कुंजियों का उपयोग
 
 ```python
 description = _(
@@ -435,7 +428,7 @@ description = _(
 )
 ```
 
-### JSON File Format
+### JSON फ़ाइल का फ़ॉर्मैट
 
 ```json
 {
@@ -446,19 +439,19 @@ description = _(
 }
 ```
 
-Tool JSON stores non-English translations only. Python `default=` values are the canonical English source.
+टूल की JSON फ़ाइल में केवल अंग्रेज़ी के अलावा दूसरी भाषाओं के अनुवाद रखे जाते हैं। Python के `default=` मान अंग्रेज़ी का मूल स्रोत हैं, और `x_search_terms_en` में तय अंग्रेज़ी खोज कीवर्ड रखे जाते हैं। समर्थित भाषा कोड के लिए अनुवाद की मौजूदा JSON फ़ाइलें देखें।
 
 ______________________________________________________________________
 
-## 6. Testing and Debugging
+## 6. टेस्टिंग और डिबगिंग
 
-### Syntax Check
+### सिंटैक्स की जाँच
 
 ```bash
 python -m py_compile my_tool.py
 ```
 
-### Verify Tool Loading
+### टूल लोड होने की पुष्टि
 
 ```python
 from uagent.tools import _RUNNERS, reload_plugins
@@ -469,28 +462,27 @@ if "my_tool" in _RUNNERS:
     print(result)
 ```
 
-### Error Logs
+### त्रुटि लॉग
 
-Errors during tool loading are printed to stderr. If your tool isn't loaded,
-check the uag startup logs.
+टूल लोड होते समय आई त्रुटियाँ stderr पर दिखाई जाती हैं। अगर आपका टूल लोड नहीं होता, तो uag के स्टार्टअप लॉग देखें।
 
 ______________________________________________________________________
 
-## 7. Reference Examples
+## 7. संदर्भ उदाहरण
 
-### Python Tool Examples
+### Python टूल के उदाहरण
 
-- `date_calc_tool.py` (in `src/uagent/tools/`) — Date calculation. Copy externally and customize.
-- `calculator_tool.py` (in `src/uagent/tools/`) — Calculator.
+- `date_calc_tool.py` (`src/uagent/tools/`) — तारीख की गणना। किसी बाहरी डायरेक्टरी में कॉपी करके अपने हिसाब से बदलें।
+- `calculator_tool.py` (`src/uagent/tools/`) — कैलकुलेटर।
 
-### Rust Tool Examples
+### Rust टूल के उदाहरण
 
-- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — UUID generation
-- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — Slug conversion
+- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — UUID बनाना
+- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — slug में बदलना
 
-Copy the `_tool.py` and `.pyd` files into `UAGENT_EXTERNAL_TOOLS_DIRS` to use them as external tools.
+`_tool.py` और `.pyd` फ़ाइलों को बाहरी टूल की तरह इस्तेमाल करने के लिए `UAGENT_EXTERNAL_TOOLS_DIRS` की किसी डायरेक्टरी में कॉपी करें।
 
-### Setting Up External Tool Directories
+### बाहरी टूल की डायरेक्टरियाँ सेट करना
 
 ```bash
 # Linux/macOS
@@ -503,9 +495,4 @@ set UAGENT_EXTERNAL_TOOLS_DIRS=C:\path\to\my\tools;C:\path\to\other\tools
 $env:UAGENT_EXTERNAL_TOOLS_DIRS = "C:\path\to\my\tools;C:\path\to\other\tools"
 ```
 
-एकाधिक निर्देशिकाओं को `:` (Linux/macOS) या `;` (Windows) द्वारा अलग किया जा सकता है।
-`UAGENT_EXTERNAL_TOOLS_DIR` (एकवचन) पश्चगामी अनुकूलता के लिए भी समर्थित है।
-
-______________________________________________________________________
-
-*यह अनुवाद स्वचालित रूप से उत्पन्न हुआ था. सबसे सटीक और अद्यतन सामग्री के लिए, कृपया अंग्रेजी संस्करण देखें।*
+कई डायरेक्टरियों को `:` (Linux/macOS) या `;` (Windows) से अलग किया जा सकता है। पुराने संस्करणों से संगतता के लिए `UAGENT_EXTERNAL_TOOLS_DIR` (एकवचन) भी समर्थित है।

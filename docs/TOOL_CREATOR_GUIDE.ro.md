@@ -1,43 +1,41 @@
-# Ghid pentru creatorul de instrumente
+# Ghid pentru crearea instrumentelor
 
-Acest ghid explică cum să adăugați propriile instrumente la uag **fără a modifica uag în sine**.
-Dacă doriți să adăugați un instrument direct în arborele sursă uag, vezi
-[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
+Acest ghid explică cum poți adăuga propriile instrumente în uag **fără a modifica uag în sine**.
+Dacă vrei să adaugi un instrument direct în arborele surselor uag, consultă [DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
 
 ______________________________________________________________________
 
 ## Cuprins
 
-0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-1. [Structura de bază a instrumentului](#1-structura-de-bază-a-instrumentului)
+0. [Pornire rapidă: comanda de generare](#0-pornire-rapidă-comanda-de-generare)
+1. [Structura de bază a unui instrument](#1-structura-de-bază-a-unui-instrument)
 1. [Crearea unui instrument Python](#2-crearea-unui-instrument-python)
-1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
-1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-1. [Internationalization (i18n)](#5-internationalization-i18n)
-1. [Testing and Debugging](#6-testing-and-debugging)
-1. [Reference Examples](#7-reference-examples)
+1. [Crearea unui instrument Rust + Python](#3-crearea-unui-instrument-rust--python)
+1. [Referință TOOL_SPEC](#4-referință-tool_spec)
+1. [Internaționalizare (i18n)](#5-internaționalizare-i18n)
+1. [Testare și depanare](#6-testare-și-depanare)
+1. [Exemple de referință](#7-exemple-de-referință)
 
 ______________________________________________________________________
 
-## 0. Quick Start: Scaffold Command
+## 0. Pornire rapidă: comanda de generare
 
-The easiest way to create a new tool is to use the **`:tools create`** command
-from the CLI prompt. It generates the boilerplate files automatically.
+Cel mai simplu mod de a crea un instrument nou este comanda **`:tools create`** din promptul CLI. Aceasta generează automat fișierele de bază.
 
-### Usage
+### Utilizare
 
 ```
 :tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
-| Argument | Required | Description |
+| Argument | Obligatoriu | Descriere |
 |----------|----------|-------------|
-| `<name>` | Yes | Tool name (e.g., `my_search`, `file_processor`) |
-| `--lang` | No | `python` (default) or `rust` |
-| `--description` | No | Short description of the tool |
-| `--output-dir` | No | Output directory (default: first path in `UAGENT_EXTERNAL_TOOLS_DIRS`, or current directory) |
+| `<name>` | Da | Numele instrumentului (de ex. `my_search`, `file_processor`) |
+| `--lang` | Nu | `python` (implicit) sau `rust` |
+| `--description` | Nu | Scurtă descriere a instrumentului |
+| `--output-dir` | Nu | Directorul de ieșire (implicit: prima cale din `UAGENT_EXTERNAL_TOOLS_DIRS` sau directorul curent) |
 
-### Examples
+### Exemple
 
 ```text
 # Python tool
@@ -47,22 +45,21 @@ from the CLI prompt. It generates the boilerplate files automatically.
 :tools create heavy_processor --lang rust --description "Heavy data processor"
 ```
 
-### What Gets Generated
+### Ce se generează
 
 **Python (`--lang python`)**:
 
-- `<name>_tool.py` — Tool implementation with `TOOL_SPEC` and `run_tool()`
-- `<name>_tool.json` — i18n translation template
+- `<name>_tool.py` — Implementarea instrumentului cu `TOOL_SPEC` și `run_tool()`
+- `<name>_tool.json` — Șablon pentru traducerile i18n
 
-Both files are ready to use. Place them in your `UAGENT_EXTERNAL_TOOLS_DIRS`
-and restart the agent (or run `system_reload`).
+Ambele fișiere sunt gata de utilizare. Pune-le într-un director din `UAGENT_EXTERNAL_TOOLS_DIRS` și repornește agentul (sau rulează `system_reload`).
 
 **Rust (`--lang rust`)**:
 
-- `<name>/` — Cargo project directory with `Cargo.toml`, `pyproject.toml`, and `src/lib.rs`
-- `<name>_tool.py` — Python wrapper that loads the compiled `.pyd`
+- `<name>/` — Directorul proiectului Cargo cu `Cargo.toml`, `pyproject.toml`, `src/lib.rs`
+- `<name>_tool.py` — Wrapper Python care încarcă fișierul `.pyd` compilat
 
-After scaffolding, build and install:
+După generare, compilează și instalează:
 
 ```bash
 cd <name>
@@ -70,22 +67,21 @@ maturin build --release
 pip install target/wheels/*.whl
 ```
 
-Then place `<name>_tool.py` and the built `.pyd` in your
-`UAGENT_EXTERNAL_TOOLS_DIRS` and restart the agent.
+Apoi pune `<name>_tool.py` și fișierul `.pyd` compilat într-un director din `UAGENT_EXTERNAL_TOOLS_DIRS` și repornește agentul.
 
 ______________________________________________________________________
 
-## 1. Structura de bază a instrumentului
+## 1. Structura de bază a unui instrument
 
 Un instrument este format din următoarele elemente:
 
-| Element | Necesar | Descriere |
-|----------|----------|--------------|
-| `TOOL_SPEC` | Da | Dicționar care definește numele instrumentului, descrierea și parametrii |
-| `run_tool(args)` | Da | Funcție executată atunci când instrumentul este apelat. Args este un dict, return este un șir. |
-| i18n JSON | Recomandat | Traducere fișier JSON (același nume de bază, `<name>_tool.json`) |
+| Element | Obligatoriu | Descriere |
+|---------|----------|-------------|
+| `TOOL_SPEC` | Da | Dicționar care definește numele, descrierea și parametrii instrumentului |
+| `run_tool(args)` | Da | Funcție executată când instrumentul este apelat. `args` este un dicționar, iar valoarea returnată este un șir de caractere. |
+| i18n JSON | Recomandat | Fișier JSON cu traduceri (același nume de bază, `<name>_tool.json`) |
 
-### Minimal Python Tool
+### Instrument Python minimal
 
 ```python
 # my_tool.py
@@ -120,7 +116,7 @@ ______________________________________________________________________
 
 ### Pași
 
-1. **Setați variabila de mediu `UAGENT_EXTERNAL_TOOLS_DIRS`** (dacă nu este deja setată)
+1. **Setează variabila de mediu `UAGENT_EXTERNAL_TOOLS_DIRS`** (dacă nu este deja setată)
 
    Exemplu:
 
@@ -131,22 +127,21 @@ ______________________________________________________________________
    set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
    ```
 
-   Multiple directories can be separated by `:` (Linux/macOS) or `;` (Windows).
-   `UAGENT_EXTERNAL_TOOLS_DIR` (singular) is also supported for backward compatibility.
+   Mai multe directoare pot fi separate prin `:` (Linux/macOS) sau `;` (Windows). Pentru compatibilitate cu versiunile anterioare, este acceptată și `UAGENT_EXTERNAL_TOOLS_DIR` (la singular).
 
-1. **Create a Python file**
+1. **Creează un fișier Python**
 
-   File name is free, but `<name>_tool.py` naming is recommended (e.g. `my_tool.py`).
+   Numele fișierului este la alegere, dar se recomandă forma `<name>_tool.py` (de ex. `my_tool.py`).
 
-1. **Implement the required elements**
+1. **Implementează elementele obligatorii**
 
-   - `TOOL_SPEC` dictionary
-   - `run_tool(args)` function
-   - Optionally, an i18n JSON file
+   - Dicționarul `TOOL_SPEC`
+   - Funcția `run_tool(args)`
+   - Opțional, un fișier JSON i18n
 
-1. **Restart the agent** (or run the `system_reload` tool)
+1. **Repornește agentul** (sau rulează instrumentul `system_reload`)
 
-### Full Template
+### Șablon complet
 
 ```python
 from __future__ import annotations
@@ -191,18 +186,18 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-See [Section 5](#5-internationalization-i18n) for i18n details.
+Consultă [secțiunea 5](#5-internaționalizare-i18n) pentru detalii despre i18n.
 
 ______________________________________________________________________
 
-## 3. Creating a Rust + Python Tool
+## 3. Crearea unui instrument Rust + Python
 
-Rust implementation is ideal for performance-critical tasks (heavy data processing, cryptography, file processing, etc.).
-uag can load pre-built `.pyd` files directly, so **end-users don't need `pip install`**.
+O implementare în Rust este ideală pentru sarcini în care performanța este critică (prelucrare intensivă de date, criptografie, prelucrare de fișiere etc.).
+uag poate încărca direct fișiere `.pyd` precompilate, așa că **utilizatorii finali nu au nevoie de `pip install`**.
 
-### Tool Structure
+### Structura instrumentului
 
-A Rust tool consists of the following files:
+Un instrument Rust este format din următoarele fișiere:
 
 ```
 my_rust_tool/
@@ -213,12 +208,11 @@ my_rust_tool/
 └── my_rust_tool.pyd    # Build artifact (ship with distribution)
 ```
 
-For distribution, place the `_tool.py` + `_tool.json` + `.pyd` files in
-`UAGENT_EXTERNAL_TOOLS_DIRS`.
+Pentru distribuire, pune fișierele `_tool.py` + `_tool.json` + `.pyd` într-un director din `UAGENT_EXTERNAL_TOOLS_DIRS`.
 
-### Steps
+### Pași
 
-#### Step 1: Create the Rust project
+#### Pasul 1: Creează proiectul Rust
 
 **Cargo.toml**
 
@@ -249,7 +243,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 ```
 
-#### Step 2: Rust implementation (src/lib.rs)
+#### Pasul 2: Implementarea în Rust (src/lib.rs)
 
 ```rust
 use pyo3::prelude::*;
@@ -275,24 +269,24 @@ fn my_rust_tools(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 ```
 
-**Key points:**
+**Puncte cheie:**
 
-- Expose functions with `#[pyfunction(name = "run_<name>")]`
-- Return type is `PyResult<String>`
-- The `#[pymodule]` function name must match the crate name (`my_rust_tools`)
+- Expune funcțiile cu `#[pyfunction(name = "run_<name>")]`
+- Tipul returnat este `PyResult<String>`
+- Numele funcției `#[pymodule]` trebuie să coincidă cu numele crate-ului (`my_rust_tools`)
 
-#### Step 3: Build
+#### Pasul 3: Compilează
 
 ```bash
 cd my_rust_tool
 cargo build --release
 ```
 
-Windows: rename `target/release/my_rust_tools.dll` to `my_rust_tools.pyd`
-Linux: rename `target/release/libmy_rust_tools.so` to `my_rust_tools.so`
-macOS: rename `target/release/libmy_rust_tools.dylib` to `my_rust_tools.so`
+Windows: redenumește `target/release/my_rust_tools.dll` în `my_rust_tools.pyd`
+Linux: redenumește `target/release/libmy_rust_tools.so` în `my_rust_tools.so`
+macOS: redenumește `target/release/libmy_rust_tools.dylib` în `my_rust_tools.so`
 
-Or using maturin:
+Sau cu maturin:
 
 ```bash
 pip install maturin     # build-time only
@@ -300,9 +294,9 @@ maturin build --release
 # Extract .pyd/.so from target/wheels/*.whl
 ```
 
-#### Step 4: Create the Python wrapper
+#### Pasul 4: Creează wrapperul Python
 
-Create `my_rust_tool.py` in your `UAGENT_EXTERNAL_TOOLS_DIRS` directory:
+Creează `my_rust_tool.py` într-un director din `UAGENT_EXTERNAL_TOOLS_DIRS`:
 
 ```python
 from __future__ import annotations
@@ -339,14 +333,14 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-**`load_rust_pyd()` resolution order:**
+**Ordinea de căutare pentru `load_rust_pyd()`:**
 
-1. Look for `<module_name>.pyd` (or `.so`) in the same directory as the wrapper `.py`
-1. Fall back to a pip-installed module
+1. Caută `<module_name>.pyd` (sau `.so`) în același director cu fișierul `.py` al wrapperului
+1. Dacă nu îl găsește, folosește un modul instalat cu pip
 
-#### Step 5: Distribution
+#### Pasul 5: Distribuire
 
-Only these 3 files are needed. End-users do **not** need any `pip install`.
+Sunt necesare doar aceste 3 fișiere. Utilizatorii finali **nu** au nevoie de `pip install`.
 
 ```
 my_rust_tool.py         # Python wrapper (TOOL_SPEC + run_tool)
@@ -354,20 +348,20 @@ my_rust_tool.json       # i18n translations (optional)
 my_rust_tools.pyd       # Pre-built native binary
 ```
 
-### Notes
+### Observații
 
-- **Build-time only:** Rust toolchain and `maturin` are required
+- **Doar la compilare:** sunt necesare setul de instrumente Rust și `maturin`
   ```bash
   pip install maturin
   ```
-- The Rust crate name (`[lib] name` in `Cargo.toml`) must match the first argument of `load_rust_pyd()`
-- The wrapper file name and `.pyd` location are independent as long as they are in the same directory
+- Numele crate-ului Rust (`[lib] name`, `Cargo.toml`) trebuie să coincidă cu primul argument al `load_rust_pyd()`
+- Numele wrapperului și cel al fișierului `.pyd` pot fi diferite, cu condiția ca ambele fișiere să fie în același director
 
 ______________________________________________________________________
 
-## 4. TOOL_SPEC Reference
+## 4. Referință TOOL_SPEC
 
-### Basic Structure
+### Structura de bază
 
 ```python
 TOOL_SPEC: dict[str, Any] = {
@@ -398,35 +392,34 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-### Properties
+### Proprietăți
 
-| Field | Type | Description |
+| Câmp | Tip | Descriere |
 |-------|------|-------------|
-| `type` | str | Always `"function"` |
-| `x_build` | str | `"rust"` for Rust implementation (omit for Python) |
-| `tool_level` | int | 0=enabled, 1=conditional (default), -1=disabled |
-| `x_parallel_safe` | bool | Whether independent calls may run concurrently |
-| `function.name` | str | **Required**. Tool name (lowercase + digits + underscore) |
-| `function.description` | str | **Required**. Description |
-| `function.x_search_terms` | list[str] | i18n-aware search keywords (wrap with `_(...)`) |
-| `function.x_search_terms_en` | list[str] | Fixed English search keywords |
-| `function.parameters` | dict | Parameter definition (OpenAI function calling format) |
+| `type` | str | Întotdeauna `"function"` |
+| `x_build` | str | `"rust"` pentru implementarea în Rust (se omite pentru Python) |
+| `tool_level` | int | 0=activat, 1=condiționat (implicit), -1=dezactivat |
+| `x_parallel_safe` | bool | Dacă apelurile independente pot rula simultan |
+| `function.name` | str | **Obligatoriu**. Numele instrumentului (litere mici + cifre + liniuță de subliniere) |
+| `function.description` | str | **Obligatoriu**. Descriere |
+| `function.x_search_terms` | list[str] | Cuvinte cheie de căutare cu suport i18n (se încadrează în `_(...)`) |
+| `function.x_search_terms_en` | list[str] | Cuvinte cheie de căutare fixe în engleză |
+| `function.parameters` | dict | Definiția parametrilor (formatul function calling de la OpenAI) |
 
 ______________________________________________________________________
 
-## 5. Internationalization (i18n)
+## 5. Internaționalizare (i18n)
 
-### Translation Mechanism
+### Mecanismul de traducere
 
-Calling `make_tool_translator(__file__)` loads translations from a `.json` file
-with the same basename in the same directory.
+Apelul `make_tool_translator(__file__)` încarcă traducerile dintr-un fișier `.json` cu același nume de bază din același director.
 
 ```python
 from uagent.tools.i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 ```
 
-### Using Translation Keys
+### Utilizarea cheilor de traducere
 
 ```python
 description = _(
@@ -435,7 +428,7 @@ description = _(
 )
 ```
 
-### JSON File Format
+### Formatul fișierului JSON
 
 ```json
 {
@@ -446,19 +439,19 @@ description = _(
 }
 ```
 
-Tool JSON stores non-English translations only. Python `default=` values are the canonical English source.
+Fișierul JSON al instrumentului conține doar traduceri în alte limbi decât engleza. Valorile `default=` din Python sunt sursa oficială în engleză, iar `x_search_terms_en` conține cuvinte cheie de căutare fixe în engleză. Consultă fișierele JSON de traducere existente pentru codurile de limbă acceptate.
 
 ______________________________________________________________________
 
-## 6. Testing and Debugging
+## 6. Testare și depanare
 
-### Syntax Check
+### Verificarea sintaxei
 
 ```bash
 python -m py_compile my_tool.py
 ```
 
-### Verify Tool Loading
+### Verificarea încărcării instrumentului
 
 ```python
 from uagent.tools import _RUNNERS, reload_plugins
@@ -469,28 +462,27 @@ if "my_tool" in _RUNNERS:
     print(result)
 ```
 
-### Error Logs
+### Jurnale de erori
 
-Errors during tool loading are printed to stderr. If your tool isn't loaded,
-check the uag startup logs.
+Erorile apărute la încărcarea instrumentelor sunt afișate în stderr. Dacă instrumentul tău nu este încărcat, verifică jurnalele de pornire ale uag.
 
 ______________________________________________________________________
 
-## 7. Reference Examples
+## 7. Exemple de referință
 
-### Python Tool Examples
+### Exemple de instrumente Python
 
-- `date_calc_tool.py` (in `src/uagent/tools/`) — Date calculation. Copy externally and customize.
-- `calculator_tool.py` (in `src/uagent/tools/`) — Calculator.
+- `date_calc_tool.py` (`src/uagent/tools/`) — Calcul cu date calendaristice. Copiază-l într-un director extern și personalizează-l.
+- `calculator_tool.py` (`src/uagent/tools/`) — Calculator.
 
-### Rust Tool Examples
+### Exemple de instrumente Rust
 
-- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — UUID generation
-- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — Slug conversion
+- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Generare de UUID
+- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Conversie în slug
 
-Copy the `_tool.py` and `.pyd` files into `UAGENT_EXTERNAL_TOOLS_DIRS` to use them as external tools.
+Copiază fișierele `_tool.py` și `.pyd` într-un director din `UAGENT_EXTERNAL_TOOLS_DIRS` pentru a le folosi ca instrumente externe.
 
-### Setting Up External Tool Directories
+### Configurarea directoarelor pentru instrumente externe
 
 ```bash
 # Linux/macOS
@@ -503,9 +495,4 @@ set UAGENT_EXTERNAL_TOOLS_DIRS=C:\path\to\my\tools;C:\path\to\other\tools
 $env:UAGENT_EXTERNAL_TOOLS_DIRS = "C:\path\to\my\tools;C:\path\to\other\tools"
 ```
 
-Mai multe directoare pot fi separate prin `:` (Linux/macOS) sau `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (singular) este de asemenea acceptat pentru compatibilitate cu versiunea anterioară.
-
-______________________________________________________________________
-
-*Această traducere a fost generată automat. Pentru conținutul cel mai exact și actualizat, vă rugăm să consultați versiunea în limba engleză.*
+Mai multe directoare pot fi separate prin `:` (Linux/macOS) sau `;` (Windows). Pentru compatibilitate cu versiunile anterioare, este acceptată și `UAGENT_EXTERNAL_TOOLS_DIR` (la singular).

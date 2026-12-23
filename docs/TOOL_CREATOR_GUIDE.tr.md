@@ -1,43 +1,41 @@
 # Araç Oluşturma Kılavuzu
 
 Bu kılavuz, **uag'ın kendisini değiştirmeden** kendi araçlarınızı uag'a nasıl ekleyeceğinizi açıklar.
-Uag kaynak ağacına doğrudan bir araç eklemek istiyorsanız, bkz.
-[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
+Bir aracı doğrudan uag kaynak ağacına eklemek istiyorsanız [DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md) belgesine bakın.
 
 ______________________________________________________________________
 
 ## İçindekiler
 
-0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-1. [Temel Araç Yapısı](#1-temel-araç-yapısı)
+0. [Hızlı Başlangıç: İskelet Komutu](#0-hızlı-başlangıç-i̇skelet-komutu)
+1. [Bir Aracın Temel Yapısı](#1-bir-aracın-temel-yapısı)
 1. [Python Aracı Oluşturma](#2-python-aracı-oluşturma)
-1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
-1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-1. [Internationalization (i18n)](#5-internationalization-i18n)
-1. [Testing and Debugging](#6-testing-and-debugging)
-1. [Reference Examples](#7-reference-examples)
+1. [Rust + Python Aracı Oluşturma](#3-rust--python-aracı-oluşturma)
+1. [TOOL_SPEC Başvurusu](#4-tool_spec-başvurusu)
+1. [Uluslararasılaştırma (i18n)](#5-uluslararasılaştırma-i18n)
+1. [Test ve Hata Ayıklama](#6-test-ve-hata-ayıklama)
+1. [Başvuru Örnekleri](#7-başvuru-örnekleri)
 
 ______________________________________________________________________
 
-## 0. Quick Start: Scaffold Command
+## 0. Hızlı Başlangıç: İskelet Komutu
 
-The easiest way to create a new tool is to use the **`:tools create`** command
-from the CLI prompt. It generates the boilerplate files automatically.
+Yeni bir araç oluşturmanın en kolay yolu, CLI komut isteminde **`:tools create`** komutunu kullanmaktır. Bu komut temel dosyaları otomatik olarak oluşturur.
 
-### Usage
+### Kullanım
 
 ```
 :tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
-| Argument | Required | Description |
+| Argüman | Zorunlu | Açıklama |
 |----------|----------|-------------|
-| `<name>` | Yes | Tool name (e.g., `my_search`, `file_processor`) |
-| `--lang` | No | `python` (default) or `rust` |
-| `--description` | No | Short description of the tool |
-| `--output-dir` | No | Output directory (default: first path in `UAGENT_EXTERNAL_TOOLS_DIRS`, or current directory) |
+| `<name>` | Evet | Araç adı (ör. `my_search`, `file_processor`) |
+| `--lang` | Hayır | `python` (varsayılan) veya `rust` |
+| `--description` | Hayır | Aracın kısa açıklaması |
+| `--output-dir` | Hayır | Çıktı dizini (varsayılan: `UAGENT_EXTERNAL_TOOLS_DIRS` içindeki ilk yol veya geçerli dizin) |
 
-### Examples
+### Örnekler
 
 ```text
 # Python tool
@@ -47,22 +45,21 @@ from the CLI prompt. It generates the boilerplate files automatically.
 :tools create heavy_processor --lang rust --description "Heavy data processor"
 ```
 
-### What Gets Generated
+### Neler Oluşturulur
 
 **Python (`--lang python`)**:
 
-- `<name>_tool.py` — Tool implementation with `TOOL_SPEC` and `run_tool()`
-- `<name>_tool.json` — i18n translation template
+- `<name>_tool.py` — `TOOL_SPEC` ve `run_tool()` içeren araç uygulaması
+- `<name>_tool.json` — i18n çeviri şablonu
 
-Both files are ready to use. Place them in your `UAGENT_EXTERNAL_TOOLS_DIRS`
-and restart the agent (or run `system_reload`).
+Her iki dosya da kullanıma hazırdır. Bunları `UAGENT_EXTERNAL_TOOLS_DIRS` içindeki bir dizine yerleştirip aracıyı yeniden başlatın (veya `system_reload` çalıştırın).
 
 **Rust (`--lang rust`)**:
 
-- `<name>/` — Cargo project directory with `Cargo.toml`, `pyproject.toml`, and `src/lib.rs`
-- `<name>_tool.py` — Python wrapper that loads the compiled `.pyd`
+- `<name>/` — `Cargo.toml`, `pyproject.toml`, `src/lib.rs` içeren Cargo proje dizini
+- `<name>_tool.py` — Derlenmiş `.pyd` dosyasını yükleyen Python sarmalayıcısı
 
-After scaffolding, build and install:
+İskelet oluşturulduktan sonra derleyip yükleyin:
 
 ```bash
 cd <name>
@@ -70,22 +67,21 @@ maturin build --release
 pip install target/wheels/*.whl
 ```
 
-Then place `<name>_tool.py` and the built `.pyd` in your
-`UAGENT_EXTERNAL_TOOLS_DIRS` and restart the agent.
+Ardından `<name>_tool.py` ile derlenmiş `.pyd` dosyasını `UAGENT_EXTERNAL_TOOLS_DIRS` içindeki bir dizine yerleştirip aracıyı yeniden başlatın.
 
 ______________________________________________________________________
 
-## 1. Temel Araç Yapısı
+## 1. Bir Aracın Temel Yapısı
 
-Bir araç aşağıdaki öğelerden oluşur:
+Bir araç şu öğelerden oluşur:
 
-| Eleman | Gerekli | Açıklama |
-|-----------|----------|------------|
-| 'TOOL_SPEC' | Evet | Aracın adını, açıklamasını ve parametrelerini tanımlayan sözlük |
-| `run_tool(args)` | Evet | Araç çağrıldığında yürütülen işlev. Args bir diktedir, dönüş ise bir dizedir. |
-| i18n JSON | Önerilen | Çeviri JSON dosyası (aynı temel ad, `<name>_tool.json`) |
+| Öğe | Zorunlu | Açıklama |
+|---------|----------|-------------|
+| `TOOL_SPEC` | Evet | Aracın adını, açıklamasını ve parametrelerini tanımlayan sözlük |
+| `run_tool(args)` | Evet | Araç çağrıldığında çalıştırılan işlev. `args` bir sözlüktür, dönüş değeri ise bir dizedir. |
+| i18n JSON | Önerilir | Çeviri JSON dosyası (aynı temel ad, `<name>_tool.json`) |
 
-### Minimal Python Aracı
+### En Küçük Python Aracı
 
 ```python
 # my_tool.py
@@ -120,33 +116,32 @@ ______________________________________________________________________
 
 ### Adımlar
 
-1. **`UAGENT_EXTERNAL_TOOLS_DIRS` ortam değişkenini ayarlayın** (zaten ayarlanmamışsa)
+1. **`UAGENT_EXTERNAL_TOOLS_DIRS` ortam değişkenini ayarlayın** (henüz ayarlanmadıysa)
 
-Örnek:
+   Örnek:
 
-```bash
-  # Linux/macOS
-  export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
-  # Windows (cmd)
-  set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
-```
+   ```bash
+   # Linux/macOS
+   export UAGENT_EXTERNAL_TOOLS_DIRS=~/.uag/my_tools
+   # Windows (cmd)
+   set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
+   ```
 
-Multiple directories can be separated by `:` (Linux/macOS) or `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (singular) is also supported for backward compatibility.
+   Birden çok dizin `:` (Linux/macOS) veya `;` (Windows) ile ayrılabilir. Geriye dönük uyumluluk için tekil `UAGENT_EXTERNAL_TOOLS_DIR` de desteklenir.
 
-2. **Create a Python file**
+1. **Bir Python dosyası oluşturun**
 
-   File name is free, but `<name>_tool.py` naming is recommended (e.g. `my_tool.py`).
+   Dosya adını serbestçe seçebilirsiniz, ancak `<name>_tool.py` biçimi önerilir (ör. `my_tool.py`).
 
-1. **Implement the required elements**
+1. **Zorunlu öğeleri uygulayın**
 
-   - `TOOL_SPEC` dictionary
-   - `run_tool(args)` function
-   - Optionally, an i18n JSON file
+   - `TOOL_SPEC` sözlüğü
+   - `run_tool(args)` işlevi
+   - İsteğe bağlı olarak bir i18n JSON dosyası
 
-1. **Restart the agent** (or run the `system_reload` tool)
+1. **Aracıyı yeniden başlatın** (veya `system_reload` aracını çalıştırın)
 
-### Full Template
+### Tam Şablon
 
 ```python
 from __future__ import annotations
@@ -191,18 +186,18 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-See [Section 5](#5-internationalization-i18n) for i18n details.
+i18n ayrıntıları için [Bölüm 5](#5-uluslararasılaştırma-i18n) kısmına bakın.
 
 ______________________________________________________________________
 
-## 3. Creating a Rust + Python Tool
+## 3. Rust + Python Aracı Oluşturma
 
-Rust implementation is ideal for performance-critical tasks (heavy data processing, cryptography, file processing, etc.).
-uag can load pre-built `.pyd` files directly, so **end-users don't need `pip install`**.
+Rust ile uygulama, performansın kritik olduğu görevler (yoğun veri işleme, kriptografi, dosya işleme vb.) için idealdir.
+uag önceden derlenmiş `.pyd` dosyalarını doğrudan yükleyebilir; bu nedenle **son kullanıcıların `pip install` çalıştırması gerekmez**.
 
-### Tool Structure
+### Araç Yapısı
 
-A Rust tool consists of the following files:
+Bir Rust aracı şu dosyalardan oluşur:
 
 ```
 my_rust_tool/
@@ -213,12 +208,11 @@ my_rust_tool/
 └── my_rust_tool.pyd    # Build artifact (ship with distribution)
 ```
 
-For distribution, place the `_tool.py` + `_tool.json` + `.pyd` files in
-`UAGENT_EXTERNAL_TOOLS_DIRS`.
+Dağıtım için `_tool.py` + `_tool.json` + `.pyd` dosyalarını `UAGENT_EXTERNAL_TOOLS_DIRS` içindeki bir dizine yerleştirin.
 
-### Steps
+### Adımlar
 
-#### Step 1: Create the Rust project
+#### Adım 1: Rust projesini oluşturun
 
 **Cargo.toml**
 
@@ -249,7 +243,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 ```
 
-#### Step 2: Rust implementation (src/lib.rs)
+#### Adım 2: Rust uygulaması (src/lib.rs)
 
 ```rust
 use pyo3::prelude::*;
@@ -275,24 +269,24 @@ fn my_rust_tools(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 ```
 
-**Key points:**
+**Önemli noktalar:**
 
-- Expose functions with `#[pyfunction(name = "run_<name>")]`
-- Return type is `PyResult<String>`
-- The `#[pymodule]` function name must match the crate name (`my_rust_tools`)
+- İşlevleri `#[pyfunction(name = "run_<name>")]` ile dışa açın
+- Dönüş türü `PyResult<String>` olmalıdır
+- `#[pymodule]` işlevinin adı crate adıyla (`my_rust_tools`) aynı olmalıdır
 
-#### Step 3: Build
+#### Adım 3: Derleyin
 
 ```bash
 cd my_rust_tool
 cargo build --release
 ```
 
-Windows: rename `target/release/my_rust_tools.dll` to `my_rust_tools.pyd`
-Linux: rename `target/release/libmy_rust_tools.so` to `my_rust_tools.so`
-macOS: rename `target/release/libmy_rust_tools.dylib` to `my_rust_tools.so`
+Windows: `target/release/my_rust_tools.dll` dosyasının adını `my_rust_tools.pyd` olarak değiştirin
+Linux: `target/release/libmy_rust_tools.so` dosyasının adını `my_rust_tools.so` olarak değiştirin
+macOS: `target/release/libmy_rust_tools.dylib` dosyasının adını `my_rust_tools.so` olarak değiştirin
 
-Or using maturin:
+Veya maturin kullanarak:
 
 ```bash
 pip install maturin     # build-time only
@@ -300,9 +294,9 @@ maturin build --release
 # Extract .pyd/.so from target/wheels/*.whl
 ```
 
-#### Step 4: Create the Python wrapper
+#### Adım 4: Python sarmalayıcısını oluşturun
 
-Create `my_rust_tool.py` in your `UAGENT_EXTERNAL_TOOLS_DIRS` directory:
+`UAGENT_EXTERNAL_TOOLS_DIRS` içindeki bir dizinde `my_rust_tool.py` dosyasını oluşturun:
 
 ```python
 from __future__ import annotations
@@ -339,14 +333,14 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-**`load_rust_pyd()` resolution order:**
+**`load_rust_pyd()` arama sırası:**
 
-1. Look for `<module_name>.pyd` (or `.so`) in the same directory as the wrapper `.py`
-1. Fall back to a pip-installed module
+1. Sarmalayıcının `.py` dosyasıyla aynı dizinde `<module_name>.pyd` (veya `.so`) dosyasını arar
+1. Bulamazsa pip ile yüklenmiş modülü kullanır
 
-#### Step 5: Distribution
+#### Adım 5: Dağıtım
 
-Only these 3 files are needed. End-users do **not** need any `pip install`.
+Yalnızca bu 3 dosya gereklidir. Son kullanıcıların `pip install` çalıştırması **gerekmez**.
 
 ```
 my_rust_tool.py         # Python wrapper (TOOL_SPEC + run_tool)
@@ -354,20 +348,20 @@ my_rust_tool.json       # i18n translations (optional)
 my_rust_tools.pyd       # Pre-built native binary
 ```
 
-### Notes
+### Notlar
 
-- **Build-time only:** Rust toolchain and `maturin` are required
+- **Yalnızca derleme sırasında:** Rust araç zinciri ve `maturin` gereklidir
   ```bash
   pip install maturin
   ```
-- The Rust crate name (`[lib] name` in `Cargo.toml`) must match the first argument of `load_rust_pyd()`
-- The wrapper file name and `.pyd` location are independent as long as they are in the same directory
+- Rust crate adı (`[lib] name`, `Cargo.toml`), `load_rust_pyd()` işlevinin ilk argümanıyla aynı olmalıdır
+- Aynı dizinde oldukları sürece sarmalayıcı ile `.pyd` dosyasının adları farklı olabilir
 
 ______________________________________________________________________
 
-## 4. TOOL_SPEC Reference
+## 4. TOOL_SPEC Başvurusu
 
-### Basic Structure
+### Temel Yapı
 
 ```python
 TOOL_SPEC: dict[str, Any] = {
@@ -398,35 +392,34 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-### Properties
+### Özellikler
 
-| Field | Type | Description |
+| Alan | Tür | Açıklama |
 |-------|------|-------------|
-| `type` | str | Always `"function"` |
-| `x_build` | str | `"rust"` for Rust implementation (omit for Python) |
-| `tool_level` | int | 0=enabled, 1=conditional (default), -1=disabled |
-| `x_parallel_safe` | bool | Whether independent calls may run concurrently |
-| `function.name` | str | **Required**. Tool name (lowercase + digits + underscore) |
-| `function.description` | str | **Required**. Description |
-| `function.x_search_terms` | list[str] | i18n-aware search keywords (wrap with `_(...)`) |
-| `function.x_search_terms_en` | list[str] | Fixed English search keywords |
-| `function.parameters` | dict | Parameter definition (OpenAI function calling format) |
+| `type` | str | Her zaman `"function"` |
+| `x_build` | str | Rust uygulaması için `"rust"` (Python için atlanır) |
+| `tool_level` | int | 0=etkin, 1=koşullu (varsayılan), -1=devre dışı |
+| `x_parallel_safe` | bool | Birbirinden bağımsız çağrıların aynı anda çalışıp çalışamayacağı |
+| `function.name` | str | **Zorunlu**. Araç adı (küçük harfler + rakamlar + alt çizgi) |
+| `function.description` | str | **Zorunlu**. Açıklama |
+| `function.x_search_terms` | list[str] | i18n destekli arama anahtar sözcükleri (`_(...)` içine alın) |
+| `function.x_search_terms_en` | list[str] | Sabit İngilizce arama anahtar sözcükleri |
+| `function.parameters` | dict | Parametre tanımı (OpenAI function calling biçimi) |
 
 ______________________________________________________________________
 
-## 5. Internationalization (i18n)
+## 5. Uluslararasılaştırma (i18n)
 
-### Translation Mechanism
+### Çeviri Mekanizması
 
-Calling `make_tool_translator(__file__)` loads translations from a `.json` file
-with the same basename in the same directory.
+`make_tool_translator(__file__)` çağrısı, çevirileri aynı dizindeki aynı temel ada sahip `.json` dosyasından yükler.
 
 ```python
 from uagent.tools.i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 ```
 
-### Using Translation Keys
+### Çeviri Anahtarlarını Kullanma
 
 ```python
 description = _(
@@ -435,7 +428,7 @@ description = _(
 )
 ```
 
-### JSON File Format
+### JSON Dosya Biçimi
 
 ```json
 {
@@ -446,19 +439,19 @@ description = _(
 }
 ```
 
-Tool JSON stores non-English translations only. Python `default=` values are the canonical English source.
+Araç JSON dosyası yalnızca İngilizce dışındaki çevirileri içerir. Python'daki `default=` değerleri esas İngilizce kaynaktır; `x_search_terms_en` ise sabit İngilizce arama anahtar sözcüklerini içerir. Desteklenen dil kodları için mevcut çeviri JSON dosyalarına bakın.
 
 ______________________________________________________________________
 
-## 6. Testing and Debugging
+## 6. Test ve Hata Ayıklama
 
-### Syntax Check
+### Söz Dizimi Denetimi
 
 ```bash
 python -m py_compile my_tool.py
 ```
 
-### Verify Tool Loading
+### Aracın Yüklendiğini Doğrulama
 
 ```python
 from uagent.tools import _RUNNERS, reload_plugins
@@ -469,28 +462,27 @@ if "my_tool" in _RUNNERS:
     print(result)
 ```
 
-### Error Logs
+### Hata Günlükleri
 
-Errors during tool loading are printed to stderr. If your tool isn't loaded,
-check the uag startup logs.
+Araçlar yüklenirken oluşan hatalar stderr'e yazdırılır. Aracınız yüklenmezse uag başlangıç günlüklerini inceleyin.
 
 ______________________________________________________________________
 
-## 7. Reference Examples
+## 7. Başvuru Örnekleri
 
-### Python Tool Examples
+### Python Aracı Örnekleri
 
-- `date_calc_tool.py` (in `src/uagent/tools/`) — Date calculation. Copy externally and customize.
-- `calculator_tool.py` (in `src/uagent/tools/`) — Calculator.
+- `date_calc_tool.py` (`src/uagent/tools/`) — Tarih hesaplama. Harici bir dizine kopyalayıp özelleştirin.
+- `calculator_tool.py` (`src/uagent/tools/`) — Hesap makinesi.
 
-### Rust Tool Examples
+### Rust Aracı Örnekleri
 
-- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — UUID generation
-- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — Slug conversion
+- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — UUID oluşturma
+- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Slug'a dönüştürme
 
-Copy the `_tool.py` and `.pyd` files into `UAGENT_EXTERNAL_TOOLS_DIRS` to use them as external tools.
+`_tool.py` ve `.pyd` dosyalarını harici araç olarak kullanmak için `UAGENT_EXTERNAL_TOOLS_DIRS` içindeki bir dizine kopyalayın.
 
-### Setting Up External Tool Directories
+### Harici Araç Dizinlerini Ayarlama
 
 ```bash
 # Linux/macOS
@@ -503,5 +495,4 @@ set UAGENT_EXTERNAL_TOOLS_DIRS=C:\path\to\my\tools;C:\path\to\other\tools
 $env:UAGENT_EXTERNAL_TOOLS_DIRS = "C:\path\to\my\tools;C:\path\to\other\tools"
 ```
 
-Birden çok dizin `:` (Linux/macOS) veya `;` (Windows) ile ayrılabilir.
-`UAGENT_EXTERNAL_TOOLS_DIR` (tekil) de geriye dönük uyumluluk için desteklenir.
+Birden çok dizin `:` (Linux/macOS) veya `;` (Windows) ile ayrılabilir. Geriye dönük uyumluluk için tekil `UAGENT_EXTERNAL_TOOLS_DIR` de desteklenir.

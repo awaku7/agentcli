@@ -1,43 +1,41 @@
-# Mwongozo wa Waundaji Zana
+# Mwongozo wa Kuunda Zana
 
-Mwongozo huu unaelezea jinsi ya kuongeza zana zako mwenyewe kwenye uag **bila kurekebisha uag yenyewe**.
-Kama ungependa kuongeza zana moja kwa moja kwenye mti chanzo cha uag, ona
-[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
+Mwongozo huu unaeleza jinsi ya kuongeza zana zako mwenyewe kwenye uag **bila kubadilisha uag yenyewe**.
+Ukitaka kuongeza zana moja kwa moja kwenye msimbo chanzo wa uag, angalia [DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
 
 ______________________________________________________________________
 
 ## Yaliyomo
 
-0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
-1. [Muundo wa Zana Msingi](#1-muundo-wa-zana-msingi)
+0. [Kuanza Haraka: Amri ya Kuunda Kiunzi](#0-kuanza-haraka-amri-ya-kuunda-kiunzi)
+1. [Muundo wa Msingi wa Zana](#1-muundo-wa-msingi-wa-zana)
 1. [Kuunda Zana ya Python](#2-kuunda-zana-ya-python)
-1. [Creating a Rust + Python Tool](#3-creating-a-rust--python-tool)
-1. [TOOL_SPEC Reference](#4-tool_spec-reference)
-1. [Internationalization (i18n)](#5-internationalization-i18n)
-1. [Testing and Debugging](#6-testing-and-debugging)
-1. [Reference Examples](#7-reference-examples)
+1. [Kuunda Zana ya Rust + Python](#3-kuunda-zana-ya-rust--python)
+1. [Marejeleo ya TOOL_SPEC](#4-marejeleo-ya-tool_spec)
+1. [Utayarishaji wa Lugha Nyingi (i18n)](#5-utayarishaji-wa-lugha-nyingi-i18n)
+1. [Majaribio na Utatuzi](#6-majaribio-na-utatuzi)
+1. [Mifano ya Marejeleo](#7-mifano-ya-marejeleo)
 
 ______________________________________________________________________
 
-## 0. Quick Start: Scaffold Command
+## 0. Kuanza Haraka: Amri ya Kuunda Kiunzi
 
-The easiest way to create a new tool is to use the **`:tools create`** command
-from the CLI prompt. It generates the boilerplate files automatically.
+Njia rahisi zaidi ya kuunda zana mpya ni kutumia amri ya **`:tools create`** kwenye kidokezo cha CLI. Amri hii huunda faili za msingi kiotomatiki.
 
-### Usage
+### Matumizi
 
 ```
 :tools create <name> --lang python|rust [--description '...'] [--output-dir <dir>]
 ```
 
-| Argument | Required | Description |
+| Hoja | Inahitajika | Maelezo |
 |----------|----------|-------------|
-| `<name>` | Yes | Tool name (e.g., `my_search`, `file_processor`) |
-| `--lang` | No | `python` (default) or `rust` |
-| `--description` | No | Short description of the tool |
-| `--output-dir` | No | Output directory (default: first path in `UAGENT_EXTERNAL_TOOLS_DIRS`, or current directory) |
+| `<name>` | Ndiyo | Jina la zana (k.m. `my_search`, `file_processor`) |
+| `--lang` | Hapana | `python` (chaguo-msingi) au `rust` |
+| `--description` | Hapana | Maelezo mafupi ya zana |
+| `--output-dir` | Hapana | Saraka ya matokeo (chaguo-msingi: njia ya kwanza katika `UAGENT_EXTERNAL_TOOLS_DIRS`, au saraka ya sasa) |
 
-### Examples
+### Mifano
 
 ```text
 # Python tool
@@ -47,22 +45,21 @@ from the CLI prompt. It generates the boilerplate files automatically.
 :tools create heavy_processor --lang rust --description "Heavy data processor"
 ```
 
-### What Gets Generated
+### Kinachoundwa
 
 **Python (`--lang python`)**:
 
-- `<name>_tool.py` — Tool implementation with `TOOL_SPEC` and `run_tool()`
-- `<name>_tool.json` — i18n translation template
+- `<name>_tool.py` — Utekelezaji wa zana wenye `TOOL_SPEC` na `run_tool()`
+- `<name>_tool.json` — Kiolezo cha tafsiri za i18n
 
-Both files are ready to use. Place them in your `UAGENT_EXTERNAL_TOOLS_DIRS`
-and restart the agent (or run `system_reload`).
+Faili zote mbili ziko tayari kutumika. Ziweke kwenye mojawapo ya saraka za `UAGENT_EXTERNAL_TOOLS_DIRS` kisha uanzishe wakala upya (au endesha `system_reload`).
 
 **Rust (`--lang rust`)**:
 
-- `<name>/` — Cargo project directory with `Cargo.toml`, `pyproject.toml`, and `src/lib.rs`
-- `<name>_tool.py` — Python wrapper that loads the compiled `.pyd`
+- `<name>/` — Saraka ya mradi wa Cargo yenye `Cargo.toml`, `pyproject.toml`, `src/lib.rs`
+- `<name>_tool.py` — Kifungashio cha Python kinachopakia `.pyd` iliyokompailiwa
 
-After scaffolding, build and install:
+Baada ya kuunda kiunzi, jenga na usakinishe:
 
 ```bash
 cd <name>
@@ -70,22 +67,21 @@ maturin build --release
 pip install target/wheels/*.whl
 ```
 
-Then place `<name>_tool.py` and the built `.pyd` in your
-`UAGENT_EXTERNAL_TOOLS_DIRS` and restart the agent.
+Kisha weka `<name>_tool.py` na `.pyd` iliyojengwa kwenye mojawapo ya saraka za `UAGENT_EXTERNAL_TOOLS_DIRS` na uanzishe wakala upya.
 
 ______________________________________________________________________
 
-## 1. Muundo wa Zana Msingi
+## 1. Muundo wa Msingi wa Zana
 
 Zana ina vipengele vifuatavyo:
 
 | Kipengele | Inahitajika | Maelezo |
 |---------|----------|-------------|
-| `TOOL_SPEC` | Ndiyo | Kamusi inayofafanua jina la zana, maelezo na vigezo |
-| `run_tool(args)` | Ndiyo | Kazi inayotekelezwa wakati zinaitwa. Args ni dict, kurudi ni kamba. |
-| i18n JSON | Imependekezwa | Faili ya tafsiri ya JSON (jina la msingi sawa, `<jina>_tool.json`) |
+| `TOOL_SPEC` | Ndiyo | Kamusi inayobainisha jina, maelezo na vigezo vya zana |
+| `run_tool(args)` | Ndiyo | Chaguo la kukokotoa linaloendeshwa zana inapoitwa. `args` ni kamusi, na thamani inayorudishwa ni mfuatano wa herufi. |
+| i18n JSON | Inapendekezwa | Faili ya JSON ya tafsiri (jina la msingi lilelile, `<name>_tool.json`) |
 
-### Zana Ndogo ya Python
+### Zana Ndogo Kabisa ya Python
 
 ```python
 # my_tool.py
@@ -120,7 +116,7 @@ ______________________________________________________________________
 
 ### Hatua
 
-1. **Weka kigezo cha mazingira `UAGENT_EXTERNAL_TOOLS_DIRS`** (kama hakijawekwa tayari)
+1. **Weka kigezo cha mazingira `UAGENT_EXTERNAL_TOOLS_DIRS`** (ikiwa bado hakijawekwa)
 
    Mfano:
 
@@ -131,22 +127,21 @@ ______________________________________________________________________
    set UAGENT_EXTERNAL_TOOLS_DIRS=%USERPROFILE%\.uag\my_tools
    ```
 
-   Multiple directories can be separated by `:` (Linux/macOS) or `;` (Windows).
-   `UAGENT_EXTERNAL_TOOLS_DIR` (singular) is also supported for backward compatibility.
+   Saraka nyingi zinaweza kutenganishwa kwa `:` (Linux/macOS) au `;` (Windows). `UAGENT_EXTERNAL_TOOLS_DIR` (umoja) pia inatumika kwa ajili ya uoanifu na matoleo ya awali.
 
-1. **Create a Python file**
+1. **Unda faili ya Python**
 
-   File name is free, but `<name>_tool.py` naming is recommended (e.g. `my_tool.py`).
+   Unaweza kuchagua jina lolote la faili, lakini muundo wa `<name>_tool.py` unapendekezwa (k.m. `my_tool.py`).
 
-1. **Implement the required elements**
+1. **Tekeleza vipengele vinavyohitajika**
 
-   - `TOOL_SPEC` dictionary
-   - `run_tool(args)` function
-   - Optionally, an i18n JSON file
+   - Kamusi ya `TOOL_SPEC`
+   - Chaguo la kukokotoa la `run_tool(args)`
+   - Kwa hiari, faili ya JSON ya i18n
 
-1. **Restart the agent** (or run the `system_reload` tool)
+1. **Anzisha wakala upya** (au endesha zana ya `system_reload`)
 
-### Full Template
+### Kiolezo Kamili
 
 ```python
 from __future__ import annotations
@@ -191,18 +186,18 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-See [Section 5](#5-internationalization-i18n) for i18n details.
+Angalia [Sehemu ya 5](#5-utayarishaji-wa-lugha-nyingi-i18n) kwa maelezo zaidi kuhusu i18n.
 
 ______________________________________________________________________
 
-## 3. Creating a Rust + Python Tool
+## 3. Kuunda Zana ya Rust + Python
 
-Rust implementation is ideal for performance-critical tasks (heavy data processing, cryptography, file processing, etc.).
-uag can load pre-built `.pyd` files directly, so **end-users don't need `pip install`**.
+Utekelezaji wa Rust unafaa sana kwa kazi zinazohitaji utendaji wa juu (uchakataji mzito wa data, kriptografia, uchakataji wa faili, n.k.).
+uag inaweza kupakia moja kwa moja faili za `.pyd` zilizojengwa awali, kwa hivyo **watumiaji wa mwisho hawahitaji `pip install`**.
 
-### Tool Structure
+### Muundo wa Zana
 
-A Rust tool consists of the following files:
+Zana ya Rust ina faili zifuatazo:
 
 ```
 my_rust_tool/
@@ -213,12 +208,11 @@ my_rust_tool/
 └── my_rust_tool.pyd    # Build artifact (ship with distribution)
 ```
 
-For distribution, place the `_tool.py` + `_tool.json` + `.pyd` files in
-`UAGENT_EXTERNAL_TOOLS_DIRS`.
+Kwa usambazaji, weka faili za `_tool.py` + `_tool.json` + `.pyd` kwenye mojawapo ya saraka za `UAGENT_EXTERNAL_TOOLS_DIRS`.
 
-### Steps
+### Hatua
 
-#### Step 1: Create the Rust project
+#### Hatua ya 1: Unda mradi wa Rust
 
 **Cargo.toml**
 
@@ -249,7 +243,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 ```
 
-#### Step 2: Rust implementation (src/lib.rs)
+#### Hatua ya 2: Utekelezaji wa Rust (src/lib.rs)
 
 ```rust
 use pyo3::prelude::*;
@@ -275,24 +269,24 @@ fn my_rust_tools(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 ```
 
-**Key points:**
+**Mambo muhimu:**
 
-- Expose functions with `#[pyfunction(name = "run_<name>")]`
-- Return type is `PyResult<String>`
-- The `#[pymodule]` function name must match the crate name (`my_rust_tools`)
+- Weka wazi chaguo za kukokotoa kwa `#[pyfunction(name = "run_<name>")]`
+- Aina ya thamani inayorudishwa ni `PyResult<String>`
+- Jina la chaguo la kukokotoa la `#[pymodule]` lazima lilingane na jina la crate (`my_rust_tools`)
 
-#### Step 3: Build
+#### Hatua ya 3: Jenga
 
 ```bash
 cd my_rust_tool
 cargo build --release
 ```
 
-Windows: rename `target/release/my_rust_tools.dll` to `my_rust_tools.pyd`
-Linux: rename `target/release/libmy_rust_tools.so` to `my_rust_tools.so`
-macOS: rename `target/release/libmy_rust_tools.dylib` to `my_rust_tools.so`
+Windows: badilisha jina la `target/release/my_rust_tools.dll` liwe `my_rust_tools.pyd`
+Linux: badilisha jina la `target/release/libmy_rust_tools.so` liwe `my_rust_tools.so`
+macOS: badilisha jina la `target/release/libmy_rust_tools.dylib` liwe `my_rust_tools.so`
 
-Or using maturin:
+Au kwa kutumia maturin:
 
 ```bash
 pip install maturin     # build-time only
@@ -300,9 +294,9 @@ maturin build --release
 # Extract .pyd/.so from target/wheels/*.whl
 ```
 
-#### Step 4: Create the Python wrapper
+#### Hatua ya 4: Unda kifungashio cha Python
 
-Create `my_rust_tool.py` in your `UAGENT_EXTERNAL_TOOLS_DIRS` directory:
+Unda `my_rust_tool.py` kwenye mojawapo ya saraka za `UAGENT_EXTERNAL_TOOLS_DIRS`:
 
 ```python
 from __future__ import annotations
@@ -339,14 +333,14 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-**`load_rust_pyd()` resolution order:**
+**Mpangilio wa utafutaji wa `load_rust_pyd()`:**
 
-1. Look for `<module_name>.pyd` (or `.so`) in the same directory as the wrapper `.py`
-1. Fall back to a pip-installed module
+1. Hutafuta `<module_name>.pyd` (au `.so`) katika saraka ileile yenye faili ya `.py` ya kifungashio
+1. Isipopatikana, hutumia moduli iliyosakinishwa kwa pip
 
-#### Step 5: Distribution
+#### Hatua ya 5: Usambazaji
 
-Only these 3 files are needed. End-users do **not** need any `pip install`.
+Ni faili hizi 3 pekee zinazohitajika. Watumiaji wa mwisho **hawahitaji** `pip install` yoyote.
 
 ```
 my_rust_tool.py         # Python wrapper (TOOL_SPEC + run_tool)
@@ -354,20 +348,20 @@ my_rust_tool.json       # i18n translations (optional)
 my_rust_tools.pyd       # Pre-built native binary
 ```
 
-### Notes
+### Vidokezo
 
-- **Build-time only:** Rust toolchain and `maturin` are required
+- **Wakati wa kujenga pekee:** zana za Rust na `maturin` zinahitajika
   ```bash
   pip install maturin
   ```
-- The Rust crate name (`[lib] name` in `Cargo.toml`) must match the first argument of `load_rust_pyd()`
-- The wrapper file name and `.pyd` location are independent as long as they are in the same directory
+- Jina la crate ya Rust (`[lib] name`, `Cargo.toml`) lazima lilingane na hoja ya kwanza ya `load_rust_pyd()`
+- Majina ya kifungashio na faili ya `.pyd` yanaweza kutofautiana, mradi zote ziko katika saraka moja
 
 ______________________________________________________________________
 
-## 4. TOOL_SPEC Reference
+## 4. Marejeleo ya TOOL_SPEC
 
-### Basic Structure
+### Muundo wa Msingi
 
 ```python
 TOOL_SPEC: dict[str, Any] = {
@@ -398,35 +392,34 @@ TOOL_SPEC: dict[str, Any] = {
 }
 ```
 
-### Properties
+### Sifa
 
-| Field | Type | Description |
+| Sehemu | Aina | Maelezo |
 |-------|------|-------------|
-| `type` | str | Always `"function"` |
-| `x_build` | str | `"rust"` for Rust implementation (omit for Python) |
-| `tool_level` | int | 0=enabled, 1=conditional (default), -1=disabled |
-| `x_parallel_safe` | bool | Whether independent calls may run concurrently |
-| `function.name` | str | **Required**. Tool name (lowercase + digits + underscore) |
-| `function.description` | str | **Required**. Description |
-| `function.x_search_terms` | list[str] | i18n-aware search keywords (wrap with `_(...)`) |
-| `function.x_search_terms_en` | list[str] | Fixed English search keywords |
-| `function.parameters` | dict | Parameter definition (OpenAI function calling format) |
+| `type` | str | Daima `"function"` |
+| `x_build` | str | `"rust"` kwa utekelezaji wa Rust (iache kwa Python) |
+| `tool_level` | int | 0=imewashwa, 1=kwa masharti (chaguo-msingi), -1=imezimwa |
+| `x_parallel_safe` | bool | Iwapo miito isiyotegemeana inaweza kuendeshwa kwa wakati mmoja |
+| `function.name` | str | **Inahitajika**. Jina la zana (herufi ndogo + tarakimu + mstari wa chini) |
+| `function.description` | str | **Inahitajika**. Maelezo |
+| `function.x_search_terms` | list[str] | Maneno muhimu ya utafutaji yanayotumia i18n (yazungushie `_(...)`) |
+| `function.x_search_terms_en` | list[str] | Maneno muhimu ya utafutaji yasiyobadilika ya Kiingereza |
+| `function.parameters` | dict | Ufafanuzi wa vigezo (muundo wa function calling wa OpenAI) |
 
 ______________________________________________________________________
 
-## 5. Internationalization (i18n)
+## 5. Utayarishaji wa Lugha Nyingi (i18n)
 
-### Translation Mechanism
+### Jinsi Tafsiri Inavyofanya Kazi
 
-Calling `make_tool_translator(__file__)` loads translations from a `.json` file
-with the same basename in the same directory.
+Kuita `make_tool_translator(__file__)` hupakia tafsiri kutoka kwenye faili ya `.json` yenye jina la msingi lilelile katika saraka ileile.
 
 ```python
 from uagent.tools.i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 ```
 
-### Using Translation Keys
+### Kutumia Funguo za Tafsiri
 
 ```python
 description = _(
@@ -435,7 +428,7 @@ description = _(
 )
 ```
 
-### JSON File Format
+### Muundo wa Faili ya JSON
 
 ```json
 {
@@ -446,19 +439,19 @@ description = _(
 }
 ```
 
-Tool JSON stores non-English translations only. Python `default=` values are the canonical English source.
+JSON ya zana huhifadhi tafsiri za lugha zisizo za Kiingereza pekee. Thamani za `default=` katika Python ndizo chanzo rasmi cha Kiingereza, na `x_search_terms_en` huhifadhi maneno muhimu ya utafutaji yasiyobadilika ya Kiingereza. Angalia faili za JSON za tafsiri zilizopo ili kuona misimbo ya lugha inayotumika.
 
 ______________________________________________________________________
 
-## 6. Testing and Debugging
+## 6. Majaribio na Utatuzi
 
-### Syntax Check
+### Ukaguzi wa Sintaksia
 
 ```bash
 python -m py_compile my_tool.py
 ```
 
-### Verify Tool Loading
+### Kuthibitisha Kuwa Zana Imepakiwa
 
 ```python
 from uagent.tools import _RUNNERS, reload_plugins
@@ -469,28 +462,27 @@ if "my_tool" in _RUNNERS:
     print(result)
 ```
 
-### Error Logs
+### Kumbukumbu za Hitilafu
 
-Errors during tool loading are printed to stderr. If your tool isn't loaded,
-check the uag startup logs.
+Hitilafu zinazotokea wakati wa kupakia zana huonyeshwa kwenye stderr. Ikiwa zana yako haipakiwi, angalia kumbukumbu za kuanza za uag.
 
 ______________________________________________________________________
 
-## 7. Reference Examples
+## 7. Mifano ya Marejeleo
 
-### Python Tool Examples
+### Mifano ya Zana za Python
 
-- `date_calc_tool.py` (in `src/uagent/tools/`) — Date calculation. Copy externally and customize.
-- `calculator_tool.py` (in `src/uagent/tools/`) — Calculator.
+- `date_calc_tool.py` (`src/uagent/tools/`) — Ukokotoaji wa tarehe. Nakili kwenye saraka ya nje kisha uibadilishe upendavyo.
+- `calculator_tool.py` (`src/uagent/tools/`) — Kikokotoo.
 
-### Rust Tool Examples
+### Mifano ya Zana za Rust
 
-- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — UUID generation
-- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (in `src/uagent/tools_rust/`) — Slug conversion
+- `rust_uuid_gen_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Kuunda UUID
+- `rust_slugify_tool.py` + `uag_tools_rust.pyd` (`src/uagent/tools_rust/`) — Kubadilisha kuwa slug
 
-Copy the `_tool.py` and `.pyd` files into `UAGENT_EXTERNAL_TOOLS_DIRS` to use them as external tools.
+Nakili faili za `_tool.py` na `.pyd` kwenye mojawapo ya saraka za `UAGENT_EXTERNAL_TOOLS_DIRS` ili kuzitumia kama zana za nje.
 
-### Setting Up External Tool Directories
+### Kuweka Saraka za Zana za Nje
 
 ```bash
 # Linux/macOS
@@ -503,9 +495,4 @@ set UAGENT_EXTERNAL_TOOLS_DIRS=C:\path\to\my\tools;C:\path\to\other\tools
 $env:UAGENT_EXTERNAL_TOOLS_DIRS = "C:\path\to\my\tools;C:\path\to\other\tools"
 ```
 
-Saraka nyingi zinaweza kutengwa kwa `:` (Linux/macOS) au `;` (Windows).
-`UAGENT_EXTERNAL_TOOLS_DIR` (umoja) pia inatumika kwa upatanifu wa nyuma.
-
-______________________________________________________________________
-
-*Tafsiri hii imetolewa kiotomatiki. Kwa maudhui sahihi na ya kisasa zaidi, tafadhali rejelea toleo la Kiingereza.*
+Saraka nyingi zinaweza kutenganishwa kwa `:` (Linux/macOS) au `;` (Windows). `UAGENT_EXTERNAL_TOOLS_DIR` (umoja) pia inatumika kwa ajili ya uoanifu na matoleo ya awali.
