@@ -33,7 +33,9 @@ from .execution_broker import (
 
 SDK_VERSION = "1.3.0"
 NODE_MINIMUM = (24, 21, 0)
-PROBE_TIMEOUT_SECONDS = 15
+# The Windows SDK alone may wait 10 seconds for DISM and 5 for its own probe, and
+# the macOS smoke check 30, so a slow machine needs more than their sum.
+PROBE_TIMEOUT_SECONDS = 60
 MAX_FRAME_BYTES = 1_100_000
 MAX_STDERR_BYTES = 16_384
 JOB_MEMORY_LIMIT_BYTES = 1_073_741_824
@@ -1545,6 +1547,7 @@ def _run_probe(node: Path, runtime: Path) -> dict[str, Any]:
             else:
                 stdout, stderr = proc.communicate(timeout=PROBE_TIMEOUT_SECONDS)
         except subprocess.TimeoutExpired as exc:
+            stderr = ""
             if linux_scope is not None:
                 linux_scope.close()
             elif mac_scope is not None:
@@ -1557,8 +1560,10 @@ def _run_probe(node: Path, runtime: Path) -> dict[str, Any]:
                 except subprocess.TimeoutExpired:
                     proc.kill()
                     stdout, stderr = proc.communicate()
+            reached = str(stderr).strip().splitlines()[-1:]
             raise RuntimeError(
-                "MXC host probe exceeded the 15-second deadline"
+                f"MXC host probe exceeded the {PROBE_TIMEOUT_SECONDS}-second deadline"
+                + (f" (last step: {reached[0][:200]})" if reached else "")
             ) from exc
     finally:
         if linux_scope is not None:

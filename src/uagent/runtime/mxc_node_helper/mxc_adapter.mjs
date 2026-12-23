@@ -197,8 +197,15 @@ async function probeHost() {
     process.exitCode = 2;
     return;
   }
+  // The SDK runs DISM and its own probe program here, which can take seconds.
+  // Say what was reached, so that a timeout can name the slow step.
+  const started = Date.now();
+  const step = (name) => process.stderr.write(`[${Date.now() - started} ms] ${name}\n`);
+  step("loading the MXC SDK");
   const { getAvailableBackends, getPlatformSupport, probe } = await import("@microsoft/mxc-sdk/v1");
+  step("checking Windows features");
   const support = getPlatformSupport();
+  step("listing backends");
   const backends = getAvailableBackends();
   const windowsRoot = process.env.SystemRoot || path.win32.join(process.env.SystemDrive || "C:", "Windows");
   const request = {
@@ -212,7 +219,9 @@ async function probeHost() {
     inheritDefaultEnvironment: false,
     environment: { SystemRoot: windowsRoot, WINDIR: windowsRoot, PATH: path.join(windowsRoot, "System32") },
   };
+  step("checking the sandbox policy");
   const result = probe(request);
+  step("done");
   const accepted = Boolean(
     support.isSupported &&
     support.availableMethods?.includes("processcontainer") &&
