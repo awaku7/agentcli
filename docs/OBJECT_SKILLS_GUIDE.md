@@ -1,6 +1,6 @@
 # オブジェクト指向スキル 利用ガイド
 
-従来のスキルに「メソッド」と「状態」を持たせる仕組みの使い方です。設計そのものは [UAG Object-Oriented Agent Skills 設計書](unimplemented/UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md) にあります。この文書は、使う側の流れと、従来スキルを移す手順だけを扱います。
+従来のスキルに「メソッド」と「状態」を持たせる仕組みの使い方です。設計そのものは [UAG Object-Oriented Agent Skills 設計書](design/UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md) にあります。この文書は、使う側の流れと、従来スキルを移す手順だけを扱います。
 
 ## この機能は何か
 

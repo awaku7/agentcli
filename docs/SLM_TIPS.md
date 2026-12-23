@@ -107,7 +107,7 @@ ______________________________________________________________________
 
 ### 4.1 Ollama
 
-Set `UAGENT_OLLAMA_MODEL` to your model name (e.g. `llama3.2:3b`, `qwen2.5:7b`). Some Ollama models do not advertise tool support. If tool calls are silently ignored, try `--no-use-tool`.
+Set `UAGENT_OLLAMA_DEPNAME` to your model name (e.g. `llama3.2:3b`, `qwen2.5:7b`). Some Ollama models do not advertise tool support. If tool calls are silently ignored, try `--no-use-tool`.
 
 ### 4.2 Other local backends
 

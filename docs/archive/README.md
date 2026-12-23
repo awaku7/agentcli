@@ -12,3 +12,8 @@
 - [スキル実行を利用者メッセージとして扱う設計](SKILL_INVOCATION_MESSAGE_DESIGN.md) — #665 で実装済み。現行の動作は [DEVELOP](../../src/uagent/docs/DEVELOP.md) を参照。
 - [xAI サーバー側圧縮の設計](XAI_SERVER_COMPACTION_DESIGN.md) — #661 で実装済み。現行の動作は [DEVELOP](../../src/uagent/docs/DEVELOP.md) を参照。
 - [長期記憶の保存を確実にする設計](UAG_MEMORY_SAVING_DESIGN.md) — 3段階とも実装済み。現行の動作は [Memory](../MEMORY.ja.md) を参照。
+- [ラウンドループのレビューと修正記録](UAG_ROUND_LOOP_REVIEW_20261124.md) — RL-01〜06 は完了。
+- [巨大ファイル分割の方針](UAG_SPEED_FIRST_SPLIT_PLAN_20261125.md) — P0〜P2 は完了。
+- [割り込みの計測と修正の記録](UAG_INTERRUPT_REVIEW_20261125.md) — INT-01〜05 は完了。現行の動作は [Interrupt](../INTERRUPT.md) を参照。
+- [vLLM の推論トークン上限の計画](VLLM_REASONING_BUDGET.md) — #292・#293 で実装済み。現行の設定は [vLLM](../VLLM.ja.md) を参照。
+- [Memory / Session 検索の改善計画](UAG_MEMORY_RETRIEVAL_HARDENING_20261026.md) — #282 で実装済み。残る測定は [実装ロードマップ](../plans/IMPLEMENTATION_ROADMAP.md) を参照。

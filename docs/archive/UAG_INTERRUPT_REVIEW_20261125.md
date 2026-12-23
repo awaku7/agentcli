@@ -2,7 +2,7 @@
 
 - Status: registry/interrupt fixes complete; CLI / Web / GUI stop paths reviewed; Web registry stream bridging fixed in follow-up.
 - Priority: P1
-- Source: [`IMPLEMENTATION_ROADMAP.md`](IMPLEMENTATION_ROADMAP.md) の「P1: Auto-Pilot / Interrupt の残課題」、[`docs/INTERRUPT.md`](../INTERRUPT.md)
+- Source: [`IMPLEMENTATION_ROADMAP.md`](../plans/IMPLEMENTATION_ROADMAP.md) の「P1: Auto-Pilot / Interrupt の残課題」、[`docs/INTERRUPT.md`](../INTERRUPT.md)
 - 確認基準: `main` = `3dfca2816`（PR #470 マージ後）
 
 ## 目的

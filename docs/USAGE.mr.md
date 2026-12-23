@@ -206,7 +206,7 @@ uag
 
 ```
 set UAGENT_PROVIDER=ollama
-set UAGENT_OLLAMA_MODEL=qwen2.5:7b
+set UAGENT_OLLAMA_DEPNAME=qwen2.5:7b
 uag
 ```
 

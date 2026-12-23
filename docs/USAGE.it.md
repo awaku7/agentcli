@@ -200,15 +200,15 @@ uag
 ### Ollama locale con solo strumenti di base
 
 ```
-imposta UAGENT_PROVIDER=ollama
-imposta UAGENT_OLLAMA_MODEL=qwen2.5:7b
+set UAGENT_PROVIDER=ollama
+set UAGENT_OLLAMA_DEPNAME=qwen2.5:7b
 uag
 ```
 
 ### Server web su tutte le interfacce
 
 ```
-imposta UAGENT_WEB_HOST=0.0.0.0
+set UAGENT_WEB_HOST=0.0.0.0
 uagw
 ```
 

@@ -118,9 +118,12 @@ end. The Language column links to every available version.
 | [Context management](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) | [日本語](design/UAG_CONTEXT_MANAGEMENT_DESIGN.md) |
 | [Structured compaction](design/UAG_STRUCTURED_COMPACTION_DESIGN.md) | [日本語](design/UAG_STRUCTURED_COMPACTION_DESIGN.md) |
 | [Structured compaction: implementation record](design/UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md) | [日本語](design/UAG_STRUCTURED_COMPACTION_IMPLEMENTATION.md) |
+| [Structured compaction: memory fidelity](design/UAG_STRUCTURED_COMPACTION_MEMORY_FIDELITY_DESIGN.md) | [日本語](design/UAG_STRUCTURED_COMPACTION_MEMORY_FIDELITY_DESIGN.md) |
 | [Memory V3 architecture](design/UAG_MEMORY_ARCHITECTURE_V3.md) | [日本語](design/UAG_MEMORY_ARCHITECTURE_V3.md) |
 | [Memory V3 security hardening](design/UAG_MEMORY_V3_SECURITY_HARDENING.md) | [English](design/UAG_MEMORY_V3_SECURITY_HARDENING.md) |
 | [Per-tool context store](design/TOOL_CONTEXT_STORE.md) | [日本語](design/TOOL_CONTEXT_STORE.md) |
+| [Object-oriented skills](design/UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md) | [日本語](design/UAG_OBJECT_ORIENTED_SKILLS_DESIGN.md) |
+| [Object-oriented skills: rationale](design/UAG_OBJECT_ORIENTED_SKILLS_RATIONALE.md) | [日本語](design/UAG_OBJECT_ORIENTED_SKILLS_RATIONALE.md) |
 | [Sub-agent tool](design/subagent.md) | [日本語](design/subagent.md) |
 | [Decision Provider](design/DECISION_PROVIDER_DESIGN.md) | [English](design/DECISION_PROVIDER_DESIGN.md) |
 | [Decision Provider as the auto-pilot reviewer](design/AUTO_PILOT_DECISION_PROVIDER_DESIGN.md) | [English](design/AUTO_PILOT_DECISION_PROVIDER_DESIGN.md) |
