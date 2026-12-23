@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from html import escape
 
-from PySide6 import QtGui, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 from ..i18n import detect_lang
 from .code_color import Highlighter, load_highlighter
@@ -143,6 +143,43 @@ class ConversationView:
         if block is not None:
             block.expanded = not block.expanded
             self._draw(block)
+
+    def recolor(self, translate: Callable[[str], str]) -> None:
+        """Draw everything again after a theme change.
+
+        ``translate`` gives the new colour of text outside the parts drawn here.
+        """
+        bar = self._browser.verticalScrollBar()
+        position = bar.value()
+        document = self._browser.document()
+        changes = []
+        paragraph = document.begin()
+        while paragraph.isValid():
+            pieces = paragraph.begin()
+            while not pieces.atEnd():
+                piece = pieces.fragment()
+                brush = piece.charFormat().foreground()
+                if brush.style() != QtCore.Qt.NoBrush:
+                    color = brush.color().name()
+                    if translate(color) != color:
+                        changes.append(
+                            (piece.position(), piece.length(), translate(color))
+                        )
+                pieces += 1
+            paragraph = paragraph.next()
+        cursor = QtGui.QTextCursor(document)
+        cursor.beginEditBlock()
+        for start, length, color in changes:
+            cursor.setPosition(start)
+            cursor.setPosition(start + length, QtGui.QTextCursor.KeepAnchor)
+            changed = QtGui.QTextCharFormat()
+            changed.setForeground(QtGui.QColor(color))
+            cursor.mergeCharFormat(changed)
+        for block in [*self._closed, self._open]:
+            if block is not None and (block.end is not None or block.kind == "tool"):
+                self._draw(block)
+        cursor.endEditBlock()
+        bar.setValue(position)
 
     # -- drawing --------------------------------------------------------
 

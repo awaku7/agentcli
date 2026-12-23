@@ -6875,3 +6875,15 @@ msgstr "Diese Sitzung ist noch leer."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "Verwenden Sie in der Weboberfläche die Schaltfläche „Neue Sitzung“."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "Design: wie System"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "Design: hell"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "Design: dunkel"

@@ -42,6 +42,7 @@ from ..image_output import (
     image_mime as _image_mime,
     normalize_output_format as _normalize_output_format,
 )
+from ..image_stream import read_image_stream
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
@@ -775,68 +776,18 @@ def _run_openai_images(
     items: list[dict[str, Any]] = []
 
     if stream:
-        partial_b64_list: list[str] = []
-        stream_usage = None
-        for event in resp:
-            payload = event if isinstance(event, dict) else {}
-            if not payload and hasattr(event, "model_dump"):
-                payload = event.model_dump()
-            if isinstance(payload, dict) and payload.get("usage") is not None:
-                stream_usage = payload["usage"]
-            candidate = payload.get("b64_json") if isinstance(payload, dict) else None
-            if not candidate and isinstance(payload, dict):
-                data = payload.get("data")
-                if isinstance(data, dict):
-                    candidate = data.get("b64_json")
-                elif isinstance(data, list):
-                    candidate = next(
-                        (
-                            item.get("b64_json")
-                            for item in data
-                            if isinstance(item, dict)
-                        ),
-                        None,
-                    )
-            if candidate:
-                event_type = (
-                    str(payload.get("type", "")).lower()
-                    if isinstance(payload, dict)
-                    else ""
-                )
-                target = partial_b64_list if "partial" in event_type else b64_list
-                is_partial = "partial" in event_type
-                target.append(str(candidate))
-                items.append(
-                    {
-                        "index": len(target),
-                        "stream": True,
-                        "partial": is_partial,
-                    }
-                )
-                image_event = getattr(get_callbacks(), "image_event", None)
-                if image_event is not None:
-                    try:
-                        image_event(
-                            {
-                                "event": (
-                                    "image_generation.partial_image"
-                                    if is_partial
-                                    else "image_generation.completed"
-                                ),
-                                "index": len(target),
-                                "mime": _image_mime(output_format),
-                                "data_base64": str(candidate),
-                                "is_final": not is_partial,
-                            }
-                        )
-                    except Exception:
-                        pass
-        record_image_usage(stream_usage)
+        streamed = read_image_stream(
+            resp,
+            event_prefix="image_generation",
+            mime=_image_mime(output_format),
+            image_event=getattr(get_callbacks(), "image_event", None),
+        )
+        record_image_usage(streamed["usage"])
         return {
-            "b64_list": b64_list,
-            "partial_b64_list": partial_b64_list,
+            "b64_list": streamed["b64_list"],
+            "partial_b64_list": streamed["partial_b64_list"],
             "url_list": [],
-            "items": items,
+            "items": streamed["items"],
         }
 
     record_image_response_usage(resp)

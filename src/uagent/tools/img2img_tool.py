@@ -14,6 +14,8 @@ Notes:
 - Designed as a lightweight img2img wrapper for OpenAI / Azure OpenAI image edit APIs.
 - Gemini / Vertex AI are supported for image+prompt editing.
 - Mask editing is supported only for OpenAI / Azure OpenAI in this tool.
+- Streaming is supported only for OpenAI / Azure OpenAI in this tool. Other
+  providers edit without streaming and report that in the result's warnings.
 """
 
 from __future__ import annotations
@@ -36,6 +38,7 @@ from ..image_output import (
     image_mime as _image_mime,
     normalize_output_format as _normalize_output_format,
 )
+from ..image_stream import read_image_stream
 from ..runtime.tool_execution_result import ToolExecutionText
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
@@ -887,8 +890,16 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     ts = time.strftime("%Y%m%d_%H%M%S")
     spinner = _StatusSpinner(cb, STATUS_LABEL)
     saved: list[str] = []
+    partial_saved: list[str] = []
     url_list: list[str] = []
+    warnings: list[str] = []
     api_mode = "legacy"
+
+    if stream and provider in ("meta", "gemini", "vertexai"):
+        warnings.append(
+            "stream=true was ignored: this tool does not support streaming image "
+            f"edits for provider={provider}. The edit ran without streaming."
+        )
 
     try:
         spinner.start()
@@ -945,6 +956,10 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                     gen_kwargs["background"] = bg
             else:
                 gen_kwargs["response_format"] = "b64_json"
+            if stream:
+                gen_kwargs["stream"] = True
+                if partial_images is not None:
+                    gen_kwargs["partial_images"] = partial_images
 
             with src.open("rb") as image_fp:
                 gen_kwargs["image"] = image_fp
@@ -955,8 +970,28 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                 else:
                     resp = client.images.edit(**gen_kwargs)
 
-            _record_response_usage(resp)
-            b64_list, url_list, _items = _extract_image_items(resp)
+            if stream:
+                streamed = read_image_stream(
+                    resp,
+                    event_prefix="image_edit",
+                    mime=_image_mime(save_format),
+                    image_event=getattr(cb, "image_event", None),
+                )
+                _record_response_usage(streamed)
+                b64_list = streamed["b64_list"]
+                if streamed["partial_b64_list"]:
+                    partial_saved.extend(
+                        _save_many(
+                            _ensure_dir(os.path.join(outdir, "partials")),
+                            f"{file_prefix}_partial",
+                            ts,
+                            streamed["partial_b64_list"],
+                            save_format,
+                        )
+                    )
+            else:
+                _record_response_usage(resp)
+                b64_list, url_list, _items = _extract_image_items(resp)
             if b64_list:
                 saved.extend(_save_many(outdir, file_prefix, ts, b64_list, save_format))
             if url_list:
@@ -1018,8 +1053,22 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             saved,
             metadata={"provider": provider, "model": image_model, "prompt": prompt},
         )
+        partial_artifacts = (
+            register_artifacts(
+                partial_saved,
+                metadata={
+                    "provider": provider,
+                    "model": image_model,
+                    "prompt": prompt,
+                    "partial": True,
+                },
+            )
+            if partial_saved
+            else []
+        )
     except Exception:
         artifacts = []
+        partial_artifacts = []
 
     data: dict[str, Any] = {
         "provider": provider,
@@ -1035,6 +1084,11 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         "saved_files": saved,
         "attachments": attachments,
     }
+    if stream:
+        data["partial_files"] = partial_saved
+        data["partial_artifacts"] = partial_artifacts
+    if warnings:
+        data["warnings"] = warnings
 
     return make_std_response(True, _msg("ok.generated", "[OK] generated"), data)
 

@@ -6685,3 +6685,15 @@ msgstr "השיחה הזו עדיין ריקה."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "בממשק האינטרנט, השתמש בלחצן הפעלה חדשה."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "ערכת נושא: לפי המערכת"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "ערכת נושא: בהירה"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "ערכת נושא: כהה"

@@ -6744,3 +6744,15 @@ msgstr "เซสชันนี้ยังว่างอยู่"
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "ใน Web UI ให้ใช้ปุ่มเซสชันใหม่"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "ธีม: ตามระบบ"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "ธีม: สว่าง"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "ธีม: มืด"

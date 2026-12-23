@@ -6779,3 +6779,15 @@ msgstr "Den här sessionen är fortfarande tom."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "Använd knappen Ny session i webbgränssnittet."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "Tema: följ systemet"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "Tema: ljust"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "Tema: mörkt"

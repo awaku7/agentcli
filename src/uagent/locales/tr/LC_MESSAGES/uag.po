@@ -6819,3 +6819,15 @@ msgstr "Bu oturum henüz boş."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "Web arayüzünde Yeni oturum düğmesini kullanın."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "Tema: sistem"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "Tema: açık"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "Tema: koyu"

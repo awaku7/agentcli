@@ -6828,3 +6828,15 @@ msgstr "Deze sessie is nog leeg."
 #: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
 msgid "In the Web UI, use the New session button."
 msgstr "Gebruik in de webinterface de knop Nieuwe sessie."
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: system"
+msgstr "Thema: systeem volgen"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: light"
+msgstr "Thema: licht"
+
+#: src/uagent/scheckgui_impl
+msgid "Theme: dark"
+msgstr "Thema: donker"
