@@ -183,7 +183,7 @@ Kezdje ezekkel a leírásokkal, majd tekintse át a részleteket:
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-További dokumentumok és nyelvek is elérhetők: [Documentation](./) · [Other languages](README.translations.md).
+További dokumentumok és nyelvek is elérhetők: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## Fejlesztés és közreműködés
 <!-- README-SYNC:contributing -->

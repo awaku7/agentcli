@@ -183,7 +183,7 @@ UAG-এ **৩৮টি ভাষা-লোকেলের** (ইংরেজি 
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-সম্পূর্ণ নথিপত্র ও অন্য ভাষাগুলোও দেখতে পারেন: [Documentation](./) · [Other languages](README.translations.md).
+সম্পূর্ণ নথিপত্র ও অন্য ভাষাগুলোও দেখতে পারেন: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## উন্নয়ন ও অবদান
 <!-- README-SYNC:contributing -->

@@ -183,7 +183,7 @@ Begynn med desse rettleiingane, og les vidare ved behov:
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-Sjå òg resten av dokumentasjonen og omsetjingane: [Documentation](./) · [Other languages](README.translations.md).
+Sjå òg resten av dokumentasjonen og omsetjingane: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## Utvikling og bidrag
 <!-- README-SYNC:contributing -->

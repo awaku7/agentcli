@@ -183,7 +183,7 @@ UAG містить ресурси для **38 мовних локалей** (а�
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-Перегляньте також усю документацію та інші переклади: [Documentation](./) · [Other languages](README.translations.md).
+Перегляньте також усю документацію та інші переклади: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## Розробка та внесок
 <!-- README-SYNC:contributing -->

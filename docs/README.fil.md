@@ -183,7 +183,7 @@ Magsimula sa mga gabay na ito at basahin ang mga mas detalyadong paksa:
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-Maaari ring tingnan ang buong dokumentasyon at ibang wika: [Documentation](./) · [Other languages](README.translations.md).
+Maaari ring tingnan ang buong dokumentasyon at ibang wika: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## Pag-develop at kontribusyon
 <!-- README-SYNC:contributing -->

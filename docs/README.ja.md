@@ -221,7 +221,7 @@ ECHONET Lite、BACnet、Modbus TCP、OPC UAなどのIoTシステム向けツー�
 | [MCPとOAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code拡張機能](VSCODE.md) | [開発者ガイド](../src/uagent/docs/DEVELOP.md) |
 
-[ドキュメントディレクトリ](./)、[英語README](../README.md)、
+[ドキュメントの目次](INDEX.ja.md)、[英語README](../README.md)、
 [その他の翻訳README](README.translations.md)も参照してください。
 
 ## 開発と貢献

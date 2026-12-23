@@ -34,4 +34,4 @@ legacy path. `UAGENT_REASONING=auto` is handled by the registry with one
 budgeted quality retry when its initial effort produces an unusable answer.
 
 For the current integration state and the remaining work, see
-[UAG Registry Handoff](./uag-registry-handoff.md).
+[UAG refactoring candidates](uag-refactoring-proposals.md).

@@ -183,7 +183,7 @@ Beginnen Sie mit den folgenden Anleitungen und vertiefen Sie anschließend die j
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-Weitere Anleitungen finden Sie im Dokumentationsverzeichnis und in den Übersetzungen: [Documentation](./) · [Other languages](README.translations.md).
+Weitere Anleitungen finden Sie im Dokumentationsverzeichnis und in den Übersetzungen: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## Entwicklung und Beiträge
 <!-- README-SYNC:contributing -->

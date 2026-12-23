@@ -234,7 +234,7 @@ just the interface.
 | [MCP and OAuth](docs/MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](docs/COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](docs/VSCODE.md) | [Developer guide](src/uagent/docs/DEVELOP.md) |
 
-Browse the [documentation directory](docs/) or read the
+Browse the [documentation index](docs/INDEX.md) or read the
 [Japanese README](docs/README.ja.md) and
 [other translations](docs/README.translations.md).
 

@@ -182,7 +182,7 @@ UAG는 **38개 로케일**(영어와 37개 번역)의 언어 리소스, 선택�
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-문서 디렉터리 전체와 다른 언어 버전도 살펴볼 수 있습니다: [Documentation](./) · [Other languages](README.translations.md).
+문서 디렉터리 전체와 다른 언어 버전도 살펴볼 수 있습니다: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## 개발 및 기여
 <!-- README-SYNC:contributing -->

@@ -2,9 +2,13 @@
 
 Ang gabay na ito ay nagpapaliwanag kung paano idagdag ang sarili mong mga tool sa uag **nang hindi binabago ang uag mismo**.
 Kung gusto mong magdagdag ng tool nang direkta sa uag source tree, tingnan ang
-[DEVELOP_TOOL.md](src/uagent/docs/DEVELOP_TOOL.md##________________).
-\_\_\_\_\_\_\_\_\_\_\_\_\_\_ ng Content. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
+[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
 
+______________________________________________________________________
+
+## Talaan ng Nilalaman
+
+0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
 1. [Basic Tool Structure](#1-basic-tool-structure)
 1. [Paggawa ng Python Tool](#2-creating-a-python-tool)
 1. [Paggawa ng Rust + Python Tool](#3-creating-a-rust--python-tool)

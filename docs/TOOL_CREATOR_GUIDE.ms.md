@@ -2,10 +2,13 @@
 
 Panduan ini menerangkan cara menambahkan alatan anda sendiri pada uag **tanpa mengubah suai uag itu sendiri**.
 Jika anda ingin menambah alat terus pada pepohon sumber uag, lihat
-\[DEVELOP_TOOL.md\](src/uagent/docs/DEVELOP_TOOL.md##\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ Jadual Kandungan
-\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_).
-. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
+[DEVELOP_TOOL.md](../src/uagent/docs/DEVELOP_TOOL.md).
 
+______________________________________________________________________
+
+## Jadual Kandungan
+
+0. [Quick Start: Scaffold Command](#0-quick-start-scaffold-command)
 1. [Struktur Alat Asas](#1-struktur-alat-asas)
 1. [Mencipta Alat Python](#2-creating-a-python-tool)
 1. [Mencipta Alat Rust + Python](#3-creating-a-rust--python-tool)

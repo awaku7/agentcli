@@ -183,7 +183,7 @@ Börja med följande guider och läs vidare inom valda områden:
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-Du kan också bläddra i hela dokumentationen och övriga översättningar: [Documentation](./) · [Other languages](README.translations.md).
+Du kan också bläddra i hela dokumentationen och övriga översättningar: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## Utveckling och bidrag
 <!-- README-SYNC:contributing -->

@@ -183,7 +183,7 @@ Bắt đầu từ các tài liệu sau rồi tìm hiểu sâu hơn:
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-Bạn cũng có thể duyệt toàn bộ tài liệu và các bản dịch: [Documentation](./) · [Other languages](README.translations.md).
+Bạn cũng có thể duyệt toàn bộ tài liệu và các bản dịch: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## Phát triển và đóng góp
 <!-- README-SYNC:contributing -->

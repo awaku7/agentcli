@@ -183,7 +183,7 @@ Anza na miongozo hii na uende kwa maelezo zaidi:
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-Unaweza pia kuona nyaraka zote na lugha nyingine: [Documentation](./) · [Other languages](README.translations.md).
+Unaweza pia kuona nyaraka zote na lugha nyingine: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## Uendelezaji na michango
 <!-- README-SYNC:contributing -->

@@ -182,7 +182,7 @@ UAG מספקת משאבים ל-**38 הגדרות שפה** (אנגלית ו-37 ת
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-ניתן לעיין גם בכל התיעוד ובשפות האחרות: [Documentation](./) · [Other languages](README.translations.md).
+ניתן לעיין גם בכל התיעוד ובשפות האחרות: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## פיתוח ותרומה
 <!-- README-SYNC:contributing -->

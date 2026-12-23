@@ -183,7 +183,7 @@ UAG में **38 भाषा-क्षेत्रों** (अंग्र�
 | [MCP and OAuth](MCP_OAUTH_PROXY_GUIDE.md) | [Computer Use](COMPUTER_USE_IMPLEMENTATION.md) |
 | [VS Code extension](VSCODE.md) | [Developer guide](../src/uagent/docs/DEVELOP.md) |
 
-पूरा दस्तावेज़ संग्रह और अन्य भाषाएँ भी देखें: [Documentation](./) · [Other languages](README.translations.md).
+पूरा दस्तावेज़ संग्रह और अन्य भाषाएँ भी देखें: [Documentation](INDEX.md) · [Other languages](README.translations.md).
 
 ## विकास और योगदान
 <!-- README-SYNC:contributing -->
