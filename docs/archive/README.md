@@ -17,3 +17,7 @@
 - [割り込みの計測と修正の記録](UAG_INTERRUPT_REVIEW_20261125.md) — INT-01〜05 は完了。現行の動作は [Interrupt](../INTERRUPT.md) を参照。
 - [vLLM の推論トークン上限の計画](VLLM_REASONING_BUDGET.md) — #292・#293 で実装済み。現行の設定は [vLLM](../VLLM.ja.md) を参照。
 - [Memory / Session 検索の改善計画](UAG_MEMORY_RETRIEVAL_HARDENING_20261026.md) — #282 で実装済み。残る測定は [実装ロードマップ](../plans/IMPLEMENTATION_ROADMAP.md) を参照。
+- [Network Toolkit 統合前の設計資料](NETWORK_TOOLKIT_PRE_MERGE.md) — 現行の仕様は [Network Toolkit](../network-toolkit.md) を参照。
+- [`:auto` の旧提案と設計記録](AUTO_REVIEW_HISTORY.md) — 現行の実装は [AUTO_REVIEW](../../src/uagent/docs/AUTO_REVIEW.md) を参照。
+- [Sub-Agent の旧設計と実装計画](SUBAGENT_DESIGN_HISTORY.md) — 現行の仕様は [Sub-Agent](../design/subagent.md) を参照。
+- [pybitchat の監査と Android 調査の記録](BITCHAT_AUDIT.md) — 残課題は [BITCHAT_DEVELOP](../../src/uagent/docs/BITCHAT_DEVELOP.md) を参照。
