@@ -47,7 +47,7 @@ Pokud ještě není nastaven žádný poskytovatel, `uag` spustí průvodce nast
 | Příkaz | Otevře |
 | :--- | :--- |
 | `uag setup` | Okno nastavení. Nastavení se ve výchozím stavu ukládá do šifrovaného souboru `.env.sec`. |
-| `uag setup --cli` | Stejné nastavení v terminálu. |
+| `uag setup --cli` | Průvodce v terminálu, kterého `uag` otevře při prvním spuštění. Také ukládá nastavení šifrovaně do `.env.sec`. |
 
 Pak o něco požádejte:
 

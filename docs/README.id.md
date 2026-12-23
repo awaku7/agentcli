@@ -47,7 +47,7 @@ Jika belum ada penyedia yang dikonfigurasi, `uag` akan membuka panduan penyiapan
 | Perintah | Membuka |
 | :--- | :--- |
 | `uag setup` | Jendela penyiapan. Secara bawaan, pengaturan disimpan di berkas terenkripsi `.env.sec`. |
-| `uag setup --cli` | Penyiapan yang sama di terminal. |
+| `uag setup --cli` | Panduan di terminal yang dibuka `uag` saat pertama dijalankan. Panduan ini juga menyimpan pengaturan secara terenkripsi di `.env.sec`. |
 
 Lalu mintalah sesuatu:
 

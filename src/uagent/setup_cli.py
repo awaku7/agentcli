@@ -4,12 +4,14 @@
 Interactive setup wizard for end users (installed via pip/wheel).
 
 Purpose:
-- Generate a `.env` file in the current working directory.
+- Generate an encrypted `.env.sec` file in the current working directory.
 - Optionally generate shell helper scripts: `env.sh`, `env.ps1`, `env.bat`.
 
 Notes:
 - This wizard is intentionally standalone (does not rely on repo `samples/`).
 - It only writes to the selected output files in the current directory.
+- Settings are always encrypted. A plain `.env` is never written, and an existing
+  one is removed once its replacement `.env.sec` has been saved.
 """
 
 from __future__ import annotations
@@ -1224,11 +1226,12 @@ def _ask_outputs(allow_back: bool = True) -> tuple[str, set[str]]:
     # Returns selected kinds: {"env","sh","ps1","bat"}
     print()
     print(_("Select output files to generate in the current directory"))
-    print(_("  1. .env only"))
-    print(_("  2. .env + env.sh"))
-    print(_("  3. .env + env.ps1"))
-    print(_("  4. .env + env.bat"))
-    print(_("  5. .env + all (sh/ps1/bat)"))
+    print(_("  1. .env.sec only"))
+    print(_("  2. .env.sec + env.sh"))
+    print(_("  3. .env.sec + env.ps1"))
+    print(_("  4. .env.sec + env.bat"))
+    print(_("  5. .env.sec + all (sh/ps1/bat)"))
+    print(_("Note: env.sh, env.ps1, and env.bat store API keys as plain text."))
     if allow_back:
         print(_("  b. back"))
     print(_("  q. quit"))
@@ -2288,20 +2291,22 @@ def _env_lines_from_state(st: _WizardState) -> list[str]:
     return out
 
 
-def _ask_encrypt_env() -> tuple[bool, str]:
-    yn = _menu_choice(
-        _("Encrypt the generated .env file?"),
-        [_("No"), _("Yes")],
-        default_index=1,
-        allow_back=False,
-    )
-    if yn == "2":
-        return True, _("Encrypted file will be written as %(path)s")
-    return False, ""
+def _write_encrypted_env(out_dir: Path, env_text: str) -> Path:
+    """Encrypt the settings and save them as ``.env.sec`` atomically."""
+    ensure_key_file()
+    payload = encrypt_env_document(env_text)
+    target = out_dir / f".env{DEFAULT_SEC_SUFFIX}"
+    temp_path = target.with_name(target.name + ".tmp")
+    try:
+        temp_path.write_text(payload, encoding="utf-8", newline="\n")
+        temp_path.replace(target)
+    finally:
+        temp_path.unlink(missing_ok=True)
+    return target
 
 
 def _load_existing_env() -> dict[str, str]:
-    """Try to load existing .env or .env.sec file and return key-value pairs."""
+    """Load existing settings; ``.env.sec`` wins over ``.env``, as at startup."""
     result: dict[str, str] = {}
     env_path = Path.cwd() / ".env"
     if env_path.exists():
@@ -2315,7 +2320,7 @@ def _load_existing_env() -> dict[str, str]:
         except Exception:
             pass
     sec_path = env_path.with_suffix(env_path.suffix + ".sec")
-    if sec_path.exists() and not result:
+    if sec_path.exists():
         try:
             sec_text = sec_path.read_text(encoding="utf-8").strip()
             decrypted = decrypt_text(sec_text)
@@ -2670,13 +2675,17 @@ def main() -> int:
 
     out_dir = Path.cwd().resolve()
     paths: dict[str, Path] = {
-        "env": out_dir / ".env",
+        "env": out_dir / f".env{DEFAULT_SEC_SUFFIX}",
         "sh": out_dir / "env.sh",
         "ps1": out_dir / "env.ps1",
         "bat": out_dir / "env.bat",
     }
 
     targets = [paths[k] for k in ("env", "sh", "ps1", "bat") if k in outputs]
+    plain_env = out_dir / ".env"
+    if "env" in outputs:
+        # Replaced by the encrypted file below.
+        targets.append(plain_env)
     existing = [p for p in targets if p.exists()]
     if existing:
         print()
@@ -2694,22 +2703,19 @@ def main() -> int:
 
     if "env" in outputs:
         env_text = "\n".join(env_lines).rstrip() + "\n"
-        paths["env"].write_text(env_text, encoding="utf-8", newline="\n")
-
-        encrypt_choice, encrypt_msg = _ask_encrypt_env()
-        if encrypt_choice:
-            ensure_key_file()
-            sec_path = paths["env"].with_suffix(
-                paths["env"].suffix + DEFAULT_SEC_SUFFIX
+        try:
+            _write_encrypted_env(out_dir, env_text)
+        except Exception as e:
+            # Never fall back to a plain file.
+            print(
+                _("Encryption failed. No settings were saved: %(error)s") % {"error": e}
             )
-            sec_text = encrypt_env_document(env_text)
-            sec_path.write_text(sec_text, encoding="utf-8", newline="\n")
-            print(encrypt_msg % {"path": sec_path})
-            # Remove plain .env after encryption
+            return 1
+        if plain_env.exists():
             try:
-                paths["env"].unlink()
+                plain_env.unlink()
                 print(_("Plain .env file removed after encryption."))
-            except Exception as e:
+            except OSError as e:
                 print(
                     _("Warning: Failed to remove plain .env: %(error)s") % {"error": e}
                 )

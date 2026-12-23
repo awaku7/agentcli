@@ -1714,20 +1714,24 @@ msgstr ""
 msgid "Select output files to generate in the current directory"
 msgstr "Select output files to generate in the current directory"
 
-msgid "  1. .env only"
-msgstr "  1. .env only"
+msgid "  1. .env.sec only"
+msgstr "  1. .env.sec only"
 
-msgid "  2. .env + env.sh"
-msgstr "  2. .env + env.sh"
+msgid "  2. .env.sec + env.sh"
+msgstr "  2. .env.sec + env.sh"
 
-msgid "  3. .env + env.ps1"
-msgstr "  3. .env + env.ps1"
+msgid "  3. .env.sec + env.ps1"
+msgstr "  3. .env.sec + env.ps1"
 
-msgid "  4. .env + env.bat"
-msgstr "  4. .env + env.bat"
+msgid "  4. .env.sec + env.bat"
+msgstr "  4. .env.sec + env.bat"
 
-msgid "  5. .env + all (sh/ps1/bat)"
-msgstr "  5. .env + all (sh/ps1/bat)"
+msgid "  5. .env.sec + all (sh/ps1/bat)"
+msgstr "  5. .env.sec + all (sh/ps1/bat)"
+
+#: src/uagent/setup_cli.py
+msgid "Note: env.sh, env.ps1, and env.bat store API keys as plain text."
+msgstr "Note: env.sh, env.ps1, and env.bat store API keys as plain text."
 
 msgid "  b. back"
 msgstr "  b. back"
@@ -1891,12 +1895,9 @@ msgstr "Optional image / embedding / audio settings"
 msgid "Optional specialized sub-agent settings"
 msgstr "Optional specialized sub-agent settings"
 
-msgid "Encrypt the generated .env file?"
-msgstr "Encrypt the generated .env file?"
-
 #, python-format
-msgid "Encrypted file will be written as %(path)s"
-msgstr "Encrypted file will be written as %(path)s"
+msgid "Encryption failed. No settings were saved: %(error)s"
+msgstr "Encryption failed. No settings were saved: %(error)s"
 
 msgid "Select provider"
 msgstr "Select provider"

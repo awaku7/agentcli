@@ -47,7 +47,7 @@ Se ainda não houver um fornecedor configurado, o `uag` abre um assistente de co
 | Comando | Abre |
 | :--- | :--- |
 | `uag setup` | Uma janela de configuração. Por predefinição, guarda as definições no ficheiro cifrado `.env.sec`. |
-| `uag setup --cli` | A mesma configuração no terminal. |
+| `uag setup --cli` | O assistente no terminal, que o `uag` abre no primeiro arranque. Também guarda as definições cifradas em `.env.sec`. |
 
 Depois, peça alguma coisa:
 

@@ -61,7 +61,7 @@ yourself:
 | Command | Opens |
 | :--- | :--- |
 | `uag setup` | A setup window. It saves your settings to the encrypted file `.env.sec` by default. |
-| `uag setup --cli` | The same setup in the terminal. |
+| `uag setup --cli` | The terminal wizard that `uag` starts on first run. It also saves your settings encrypted in `.env.sec`. |
 
 Then ask for something:
 

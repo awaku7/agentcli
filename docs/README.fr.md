@@ -47,7 +47,7 @@ Si aucun fournisseur n'est encore configuré, `uag` lance un assistant de config
 | Commande | Ouvre |
 | :--- | :--- |
 | `uag setup` | Une fenêtre de configuration. Par défaut, vos réglages sont enregistrés dans le fichier chiffré `.env.sec`. |
-| `uag setup --cli` | La même configuration dans le terminal. |
+| `uag setup --cli` | L'assistant du terminal, que `uag` ouvre au premier lancement. Il enregistre lui aussi les réglages, chiffrés, dans `.env.sec`. |
 
 Demandez ensuite quelque chose :
 

@@ -2141,24 +2141,28 @@ msgid "Select output files to generate in the current directory"
 msgstr "Selecione os arquivos de saída a serem gerados no diretório atual"
 
 #: src/uagent/setup_cli.py:729
-msgid "  1. .env only"
-msgstr "  1. apenas .env"
+msgid "  1. .env.sec only"
+msgstr "  1. Apenas .env.sec"
 
 #: src/uagent/setup_cli.py:730
-msgid "  2. .env + env.sh"
-msgstr "  2. .env + env.sh (Unix/Linux)"
+msgid "  2. .env.sec + env.sh"
+msgstr "  2. .env.sec + env.sh"
 
 #: src/uagent/setup_cli.py:731
-msgid "  3. .env + env.ps1"
-msgstr "  3. .env + env.ps1 (PowerShell)"
+msgid "  3. .env.sec + env.ps1"
+msgstr "  3. .env.sec + env.ps1"
 
 #: src/uagent/setup_cli.py:732
-msgid "  4. .env + env.bat"
-msgstr "  4. .env + env.bat (Windows)"
+msgid "  4. .env.sec + env.bat"
+msgstr "  4. .env.sec + env.bat"
 
 #: src/uagent/setup_cli.py:733
-msgid "  5. .env + all (sh/ps1/bat)"
-msgstr "  5. .env + todos (sh/ps1/bat)"
+msgid "  5. .env.sec + all (sh/ps1/bat)"
+msgstr "  5. .env.sec + todos (sh/ps1/bat)"
+
+#: src/uagent/setup_cli.py
+msgid "Note: env.sh, env.ps1, and env.bat store API keys as plain text."
+msgstr "Observação: env.sh, env.ps1 e env.bat guardam as chaves de API em texto simples."
 
 #: src/uagent/setup_cli.py:735
 msgid "  b. back"
@@ -2386,14 +2390,10 @@ msgstr "Configurações opcionais de imagem / embedding"
 msgid "Optional specialized sub-agent settings"
 msgstr "Configurações opcionais de subagentes especializados"
 
-#: src/uagent/setup_cli.py:1561
-msgid "Encrypt the generated .env file?"
-msgstr "Criptografar o arquivo .env gerado?"
-
 #: src/uagent/setup_cli.py:1567
 #, python-format
-msgid "Encrypted file will be written as %(path)s"
-msgstr "O arquivo criptografado será salvo em %(path)s"
+msgid "Encryption failed. No settings were saved: %(error)s"
+msgstr "A criptografia falhou. Nenhuma configuração foi salva: %(error)s"
 
 #: src/uagent/setup_cli.py:1640
 msgid "Select provider"

@@ -2036,24 +2036,28 @@ msgid "Select output files to generate in the current directory"
 msgstr "Vælg outputfiler, der skal genereres i den aktuelle mappe"
 
 #: src/uagent/setup_cli.py:729
-msgid "  1. .env only"
-msgstr "  1. Kun .env"
+msgid "  1. .env.sec only"
+msgstr "  1. Kun .env.sec"
 
 #: src/uagent/setup_cli.py:730
-msgid "  2. .env + env.sh"
-msgstr "  2. .env + env.sh"
+msgid "  2. .env.sec + env.sh"
+msgstr "  2. .env.sec + env.sh"
 
 #: src/uagent/setup_cli.py:731
-msgid "  3. .env + env.ps1"
-msgstr "  3. .env + env.ps1"
+msgid "  3. .env.sec + env.ps1"
+msgstr "  3. .env.sec + env.ps1"
 
 #: src/uagent/setup_cli.py:732
-msgid "  4. .env + env.bat"
-msgstr "  4. .env + env.bat"
+msgid "  4. .env.sec + env.bat"
+msgstr "  4. .env.sec + env.bat"
 
 #: src/uagent/setup_cli.py:733
-msgid "  5. .env + all (sh/ps1/bat)"
-msgstr "  5. .env + alle (sh/ps1/bat)"
+msgid "  5. .env.sec + all (sh/ps1/bat)"
+msgstr "  5. .env.sec + alle (sh/ps1/bat)"
+
+#: src/uagent/setup_cli.py
+msgid "Note: env.sh, env.ps1, and env.bat store API keys as plain text."
+msgstr "Bemærk: env.sh, env.ps1 og env.bat gemmer API-nøgler som klartekst."
 
 #: src/uagent/setup_cli.py:735
 msgid "  b. back"
@@ -2279,13 +2283,9 @@ msgstr "Valgfri billed-/indlejring/lydindstillinger"
 msgid "Optional specialized sub-agent settings"
 msgstr "Valgfri specialiserede underagentindstillinger"
 
-#: src/uagent/setup_cli.py:1561
-msgid "Encrypt the generated .env file?"
-msgstr "Kryptere den genererede .env-fil?"
-
 #: src/uagent/setup_cli.py:1567
-msgid "Encrypted file will be written as %(path)s"
-msgstr "Krypteret fil vil blive skrevet som %(path)s"
+msgid "Encryption failed. No settings were saved: %(error)s"
+msgstr "Krypteringen mislykkedes. Ingen indstillinger blev gemt: %(error)s"
 
 #: src/uagent/setup_cli.py:1640
 msgid "Select provider"

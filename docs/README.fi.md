@@ -47,7 +47,7 @@ Jos palveluntarjoajaa ei ole vielä määritetty, `uag` avaa ohjatun asennuksen.
 | Komento | Avaa |
 | :--- | :--- |
 | `uag setup` | Asetusikkunan. Asetukset tallennetaan oletuksena salattuun tiedostoon `.env.sec`. |
-| `uag setup --cli` | Samat asetukset päätteessä. |
+| `uag setup --cli` | Päätteen ohjattu asennus, jonka `uag` avaa ensimmäisellä kerralla. Sekin tallentaa asetukset salattuina tiedostoon `.env.sec`. |
 
 Pyydä sitten jotakin:
 

@@ -2167,24 +2167,28 @@ msgid "Select output files to generate in the current directory"
 msgstr "Выберите выходные файлы для создания в текущем каталоге"
 
 #: src/uagent/setup_cli.py:729
-msgid "  1. .env only"
-msgstr "  1. только .env"
+msgid "  1. .env.sec only"
+msgstr "  1. только .env.sec"
 
 #: src/uagent/setup_cli.py:730
-msgid "  2. .env + env.sh"
-msgstr "  2. .env и env.sh"
+msgid "  2. .env.sec + env.sh"
+msgstr "  2. .env.sec + env.sh"
 
 #: src/uagent/setup_cli.py:731
-msgid "  3. .env + env.ps1"
-msgstr "  3. .env и env.ps1"
+msgid "  3. .env.sec + env.ps1"
+msgstr "  3. .env.sec + env.ps1"
 
 #: src/uagent/setup_cli.py:732
-msgid "  4. .env + env.bat"
-msgstr "  4. .env и env.bat"
+msgid "  4. .env.sec + env.bat"
+msgstr "  4. .env.sec + env.bat"
 
 #: src/uagent/setup_cli.py:733
-msgid "  5. .env + all (sh/ps1/bat)"
-msgstr "  5. .env + всё (sh/ps1/bat)"
+msgid "  5. .env.sec + all (sh/ps1/bat)"
+msgstr "  5. .env.sec + все (sh/ps1/bat)"
+
+#: src/uagent/setup_cli.py
+msgid "Note: env.sh, env.ps1, and env.bat store API keys as plain text."
+msgstr "Примечание: в env.sh, env.ps1 и env.bat ключи API хранятся открытым текстом."
 
 #: src/uagent/setup_cli.py:735
 msgid "  b. back"
@@ -2410,14 +2414,10 @@ msgstr "Дополнительные настройки изображения /
 msgid "Optional specialized sub-agent settings"
 msgstr "Дополнительные настройки специализированных субагентов"
 
-#: src/uagent/setup_cli.py:1561
-msgid "Encrypt the generated .env file?"
-msgstr "Зашифровать созданный .env-файл?"
-
 #: src/uagent/setup_cli.py:1567
 #, python-format
-msgid "Encrypted file will be written as %(path)s"
-msgstr "Зашифрованный файл будет записан как %(path)s"
+msgid "Encryption failed. No settings were saved: %(error)s"
+msgstr "Не удалось выполнить шифрование. Настройки не сохранены: %(error)s"
 
 #: src/uagent/setup_cli.py:1640
 msgid "Select provider"

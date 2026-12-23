@@ -47,7 +47,7 @@ Jeśli żaden dostawca nie jest jeszcze skonfigurowany, `uag` uruchamia kreator 
 | Polecenie | Otwiera |
 | :--- | :--- |
 | `uag setup` | Okno konfiguracji. Domyślnie zapisuje ustawienia w zaszyfrowanym pliku `.env.sec`. |
-| `uag setup --cli` | Tę samą konfigurację w terminalu. |
+| `uag setup --cli` | Kreator w terminalu, który `uag` otwiera przy pierwszym uruchomieniu. On także zapisuje ustawienia w postaci zaszyfrowanej w `.env.sec`. |
 
 Następnie poproś o coś:
 

@@ -1636,24 +1636,28 @@ msgid "Select output files to generate in the current directory"
 msgstr "現在のディレクトリに生成する出力ファイルを選択"
 
 #: src/uagent/setup_cli.py:744
-msgid "  1. .env only"
-msgstr "  1. .env のみ"
+msgid "  1. .env.sec only"
+msgstr "  1. .env.sec のみ"
 
 #: src/uagent/setup_cli.py:745
-msgid "  2. .env + env.sh"
-msgstr "  2. .env と env.sh"
+msgid "  2. .env.sec + env.sh"
+msgstr "  2. .env.sec + env.sh"
 
 #: src/uagent/setup_cli.py:746
-msgid "  3. .env + env.ps1"
-msgstr "  3. .env と env.ps1"
+msgid "  3. .env.sec + env.ps1"
+msgstr "  3. .env.sec + env.ps1"
 
 #: src/uagent/setup_cli.py:747
-msgid "  4. .env + env.bat"
-msgstr "  4. .env と env.bat"
+msgid "  4. .env.sec + env.bat"
+msgstr "  4. .env.sec + env.bat"
 
 #: src/uagent/setup_cli.py:748
-msgid "  5. .env + all (sh/ps1/bat)"
-msgstr "  5. .env + すべて（sh/ps1/bat）"
+msgid "  5. .env.sec + all (sh/ps1/bat)"
+msgstr "  5. .env.sec + すべて (sh/ps1/bat)"
+
+#: src/uagent/setup_cli.py
+msgid "Note: env.sh, env.ps1, and env.bat store API keys as plain text."
+msgstr "注意: env.sh、env.ps1、env.bat には、APIキーが平文で保存されます。"
 
 #: src/uagent/setup_cli.py:750
 msgid "  b. back"
@@ -1879,14 +1883,10 @@ msgstr "画像・埋め込み・音声の追加設定"
 msgid "Optional specialized sub-agent settings"
 msgstr "専門サブエージェントの追加設定"
 
-#: src/uagent/setup_cli.py:1576
-msgid "Encrypt the generated .env file?"
-msgstr "生成された .env ファイルを暗号化しますか？"
-
 #: src/uagent/setup_cli.py:1582
 #, python-format
-msgid "Encrypted file will be written as %(path)s"
-msgstr "暗号化されたファイルは %(path)s として保存されます"
+msgid "Encryption failed. No settings were saved: %(error)s"
+msgstr "暗号化に失敗しました。設定は保存されていません: %(error)s"
 
 #: src/uagent/setup_cli.py:1655
 msgid "Select provider"

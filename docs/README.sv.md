@@ -47,7 +47,7 @@ Om ingen leverantör är konfigurerad startar `uag` en installationsguide. Så h
 | Kommando | Öppnar |
 | :--- | :--- |
 | `uag setup` | Ett inställningsfönster. Som standard sparas inställningarna i den krypterade filen `.env.sec`. |
-| `uag setup --cli` | Samma inställningar i terminalen. |
+| `uag setup --cli` | Guiden i terminalen, som `uag` öppnar vid första starten. Även den sparar inställningarna krypterade i `.env.sec`. |
 
 Be sedan om något:
 

@@ -47,7 +47,7 @@ Kung wala pang naka-configure na provider, magbubukas ang `uag` ng setup wizard.
 | Command | Binubuksan |
 | :--- | :--- |
 | `uag setup` | Isang setup window. Bilang default, sine-save nito ang mga setting sa naka-encrypt na file na `.env.sec`. |
-| `uag setup --cli` | Ang parehong setup sa terminal. |
+| `uag setup --cli` | Ang wizard sa terminal na binubuksan ng `uag` sa unang pagsisimula. Naka-encrypt din nitong sine-save ang mga setting sa `.env.sec`. |
 
 Pagkatapos, humiling ng gagawin:
 
