@@ -4,6 +4,7 @@ import pytest
 
 from uagent.runtime.session_store import SessionStore
 from uagent.scheckgui_impl import session_data
+from uagent.scheckgui_impl.fonts import text_font_families
 from uagent.scheckgui_impl.line_style import LineStyler
 from uagent.scheckgui_impl.session_data import (
     list_commands,
@@ -106,3 +107,17 @@ def test_streamed_pieces_of_a_line_keep_its_type() -> None:
         styler.feed(piece) for piece in ("Use ", "[INFO] tags", "\n", "[WARN]", " y\n")
     ]
     assert [part[0][1] for part in parts] == [False, False, False, True, True]
+
+
+@pytest.mark.parametrize(
+    ("lang", "expected"),
+    [("ja", "JP"), ("en", "JP"), ("zh_CN", "SC"), ("zh-TW", "TC"), ("ko", "KR")],
+)
+def test_noto_sans_comes_first_with_the_right_han_variant(lang, expected) -> None:
+    families = text_font_families(lang, "win32")
+    assert families[:3] == [
+        "Noto Sans",
+        f"Noto Sans {expected}",
+        f"Noto Sans CJK {expected}",
+    ]
+    assert "Segoe UI" in families

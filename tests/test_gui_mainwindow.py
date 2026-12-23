@@ -314,9 +314,9 @@ def test_status_and_attachment_strip(app, window, monkeypatch, tmp_path) -> None
     assert not window._thumbs.isVisible()
 
 
-def test_prose_uses_the_reading_font_and_logs_do_not(app, window) -> None:
+def test_prose_uses_the_text_font_and_logs_do_not(app, window) -> None:
     _log(app, window, "Hello\n[INFO] log\n")
-    for text, reading in (("Hello", True), ("[INFO] log", False)):
+    for text, prose in (("Hello", True), ("[INFO] log", False)):
         cursor = window._output.document().find(text)
         families = cursor.charFormat().fontFamilies()
-        assert (list(families) == theme.READING_FONTS) is reading
+        assert (list(families) == theme.text_font(10).families()) is prose

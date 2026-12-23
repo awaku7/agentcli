@@ -6,6 +6,9 @@ import sys
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from ..i18n import detect_lang
+from .fonts import text_font_families
+
 
 def _is_high_contrast() -> bool:
     """Detect Windows high contrast mode (or equivalent accessibility setting)."""
@@ -62,17 +65,13 @@ def should_use_stylesheet() -> bool:
     return not _is_high_contrast() and not _is_dark_palette()
 
 
-# Reading type for the conversation; each platform uses the first one it has.
-READING_FONTS = [
-    "Source Serif 4",
-    "Noto Serif",
-    "Georgia",
-    "Noto Serif JP",
-    "Noto Serif CJK JP",
-    "Hiragino Mincho ProN",
-    "Yu Mincho",
-    "serif",
-]
+def text_font(point_size: int) -> QtGui.QFont:
+    """Return the font for the interface and for prose in the output pane."""
+    font = QtGui.QFont()
+    font.setFamilies(text_font_families(detect_lang()))
+    font.setPointSize(point_size)
+    return font
+
 
 _GUI_STYLESHEET = """
     QMainWindow {

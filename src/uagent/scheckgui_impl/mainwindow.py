@@ -56,7 +56,7 @@ from .line_style import LineStyler
 from .output_scroll import ScrollFollower
 from .session_data import pdf_file_name, recent_conversation
 from .sidebar import AutoPilotDialog, CommandDialog, PdfOptionsDialog, Sidebar
-from .theme import READING_FONTS
+from .theme import text_font
 from .widgets import DropInput, DropOutput, DropThumbs, _gui_norm_path
 from .worker import ScheckWorker
 
@@ -277,11 +277,12 @@ class MainWindow(QtWidgets.QMainWindow):
             return fmt
 
         fixed_fonts = self._output.font().families()
+        prose_fonts = text_font(10).families()
         size_step = QtGui.QTextFormat.FontSizeAdjustment
 
         def _insert_text(s: str, base_fmt: QtGui.QTextCharFormat) -> None:
             for part, fixed in self._line_styler.feed(s):
-                fonts = fixed_fonts if fixed else READING_FONTS
+                fonts = fixed_fonts if fixed else prose_fonts
                 base_fmt.setFontFamilies(fonts)
                 # Relative to the pane's font, so changing the font size still works.
                 base_fmt.setProperty(size_step, 0 if fixed else 1)
@@ -437,19 +438,7 @@ class MainWindow(QtWidgets.QMainWindow):
         app = QtWidgets.QApplication.instance()
         if app:
             try:
-                _fd = QtGui.QFontDatabase()
-                if sys.platform == "win32":
-                    _fn = "Segoe UI Variable"
-                    if not _fd.hasFamily(_fn):
-                        _fn = "Segoe UI"
-                    _f = QtGui.QFont(_fn, ui_size)
-                elif _is_mac:
-                    _fn = "SF Pro" if _fd.hasFamily("SF Pro") else "Helvetica Neue"
-                    _f = QtGui.QFont(_fn, ui_size)
-                else:
-                    _fn = "Noto Sans" if _fd.hasFamily("Noto Sans") else "sans-serif"
-                    _f = QtGui.QFont(_fn, ui_size)
-                app.setFont(_f)
+                app.setFont(text_font(ui_size))
             except Exception:
                 pass
 

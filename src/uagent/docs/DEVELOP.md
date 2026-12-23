@@ -275,7 +275,7 @@ Notes:
 - Startup behavior is shared across entry points unless noted otherwise.
 - The CLI, GUI and Web UI share one input history file in prompt_toolkit's `FileHistory` format. The GUI and Web UI use `utils/input_history.py`, which keeps multi-line entries whole.
 - The GUI output pane follows new text only while the reader is at the bottom (`scheckgui_impl/output_scroll.py`). `tests/test_gui_mainwindow.py` runs with real Qt in the macOS CI job.
-- The GUI sidebar (`scheckgui_impl/sidebar.py`) lists past sessions and holds the command buttons, arranged like the Web UI's. It resumes a session by queueing `:sessions load`, so switching follows the same path as a typed command. Prose in the output pane uses a serif reading font; logs, tables and code stay fixed-width (`scheckgui_impl/line_style.py`).
+- The GUI sidebar (`scheckgui_impl/sidebar.py`) lists past sessions and holds the command buttons, arranged like the Web UI's. It resumes a session by queueing `:sessions load`, so switching follows the same path as a typed command. The interface and prose use Noto Sans when it is installed, else the platform sans-serif type (`scheckgui_impl/fonts.py`); logs, tables and code stay fixed-width (`scheckgui_impl/line_style.py`).
 - Plugin system: see [DEVELOP_PLUGIN.md](DEVELOP_PLUGIN.md) for full documentation.
 
 ______________________________________________________________________

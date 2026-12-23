@@ -1,4 +1,4 @@
-"""Choose reading or fixed-width type for output text. Free of Qt for testing."""
+"""Choose proportional or fixed-width type for output text. Free of Qt for testing."""
 
 from __future__ import annotations
 

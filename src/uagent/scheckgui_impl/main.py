@@ -7,7 +7,7 @@ import os
 import sys
 from pathlib import Path
 
-from PySide6 import QtCore, QtGui, QtWidgets
+from PySide6 import QtCore, QtWidgets
 
 from ..decision.settings import (
     add_decision_provider_argument,
@@ -25,7 +25,7 @@ from ..welcome import get_welcome_message
 from . import state
 from .config import GuiConfig, _load_font_size_config
 from .mainwindow import MainWindow
-from .theme import _GUI_STYLESHEET, should_use_stylesheet
+from .theme import _GUI_STYLESHEET, should_use_stylesheet, text_font
 from .widgets import RedirectToLog
 
 
@@ -276,22 +276,9 @@ def main():
 
     # ---- Modern font (base; _apply_font_size will fine-tune) ----
     try:
-        _fd = QtGui.QFontDatabase()
         _is_mac = sys.platform == "darwin"
         ui_sizes = state._UI_FONT_SIZES_MAC if _is_mac else state._UI_FONT_SIZES
-        _ui_size = ui_sizes[state._FONT_SIZE_LEVEL]
-        if sys.platform == "win32":
-            _font_name = "Segoe UI Variable"
-            if not _fd.hasFamily(_font_name):
-                _font_name = "Segoe UI"
-            _font = QtGui.QFont(_font_name, _ui_size)
-        elif _is_mac:
-            _font_name = "SF Pro" if _fd.hasFamily("SF Pro") else "Helvetica Neue"
-            _font = QtGui.QFont(_font_name, _ui_size)
-        else:
-            _font_name = "Noto Sans" if _fd.hasFamily("Noto Sans") else "sans-serif"
-            _font = QtGui.QFont(_font_name, _ui_size)
-        app.setFont(_font)
+        app.setFont(text_font(ui_sizes[state._FONT_SIZE_LEVEL]))
     except Exception:
         pass
 
