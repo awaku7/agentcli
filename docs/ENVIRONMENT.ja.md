@@ -94,6 +94,7 @@ SQLite-onlyでは `:logs`、`:load`、`:cont`、`:clean` もSQLiteセッショ�
 
 ```text
 :sessions list
+:sessions new
 :sessions search <query>
 :sessions summarize [session_id] [--force]
 :sessions prune --keep <N> [--dry-run|--yes]

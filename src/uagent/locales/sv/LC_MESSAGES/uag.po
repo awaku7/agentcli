@@ -6101,6 +6101,7 @@ msgstr "Listar sessionerna i aktuell workdir, nyaste först. I SQLite-läge anv�
 msgid ""
 "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
 ":sessions list             List stored sessions.\n"
+":sessions new              New session.\n"
 ":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
@@ -6113,6 +6114,7 @@ msgid ""
 msgstr ""
 "Sessionslagring aktiveras med UAGENT_SESSION_STORE=1.\n"
 ":sessions list             Lista sparade sessioner.\n"
+":sessions new              Ny session.\n"
 ":sessions load [<index|id>]  Läs in en sparad session (samma vy som :load).\n"
 ":sessions search <query>  Sök i sparade meddelanden (standard: nyaste, sedan antal träffar; använd --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Ta bort en session.\n"
@@ -6761,3 +6763,19 @@ msgstr "Teckensnitten kunde inte hämtas: %(err)s"
 #: src/uagent/scheckgui_impl
 msgid "Download the Noto fonts for the interface (%(size)s MB)?"
 msgstr "Hämta Noto-teckensnitten för gränssnittet (%(size)s MB)?"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session"
+msgstr "Ny session"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session started."
+msgstr "Ny session startad."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "This session is still empty."
+msgstr "Den här sessionen är fortfarande tom."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "In the Web UI, use the New session button."
+msgstr "Använd knappen Ny session i webbgränssnittet."

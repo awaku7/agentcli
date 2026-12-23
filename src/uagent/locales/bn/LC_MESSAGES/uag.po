@@ -6100,6 +6100,7 @@ msgstr "বর্তমান workdir-এর সেশনগুলো নতু�
 msgid ""
 "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
 ":sessions list             List stored sessions.\n"
+":sessions new              New session.\n"
 ":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
@@ -6112,6 +6113,7 @@ msgid ""
 msgstr ""
 "সেশন সংরক্ষণ UAGENT_SESSION_STORE=1 দিয়ে চালু হয়।\n"
 ":sessions list             সংরক্ষিত সেশনের তালিকা।\n"
+":sessions new              নতুন সেশন.\n"
 ":sessions load [<index|id>]  সংরক্ষিত সেশন লোড করুন (:load-এর মতোই দৃশ্য)।\n"
 ":sessions search <query>  সংরক্ষিত বার্তায় অনুসন্ধান করুন (ডিফল্ট: নতুনতম, তারপর মিলের সংখ্যা; --sort date|matches|date,matches ব্যবহার করুন)।\n"
 ":sessions delete <id> --yes  একটি সেশন মুছুন।\n"
@@ -6760,3 +6762,19 @@ msgstr "ফন্ট ডাউনলোড করা যায়নি: %(err)s
 #: src/uagent/scheckgui_impl
 msgid "Download the Noto fonts for the interface (%(size)s MB)?"
 msgstr "ইন্টারফেসের জন্য Noto ফন্ট ডাউনলোড করবেন (%(size)s MB)?"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session"
+msgstr "নতুন সেশন"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session started."
+msgstr "নতুন সেশন শুরু হয়েছে।"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "This session is still empty."
+msgstr "এই সেশনটি এখনও খালি।"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "In the Web UI, use the New session button."
+msgstr "ওয়েব UI-তে নতুন সেশন বোতামটি ব্যবহার করুন।"

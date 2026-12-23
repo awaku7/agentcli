@@ -355,3 +355,24 @@ def test_font_download_follows_the_install_policy(
     assert bool(questions) is (policy == "prompt")
     assert bool(requested) is (policy == "allow")
     assert bool(applied) is (policy == "allow")
+
+
+def test_new_session_button(app, sessions, window, monkeypatch) -> None:
+    store, _ids = sessions
+    window._update_ui_from_log()
+    _log(app, window, "old output\n")
+    window._sidebar.new_button.click()
+    assert core.event_queue.get_nowait()["text"] == ":sessions new"
+    assert "old output" in window._output.toPlainText()
+
+    fresh = store.create_session(project="demo", entry_point="gui")
+    monkeypatch.setattr(core, "session_id", fresh.session_id)  # as the worker does
+    window._update_ui_from_log()
+    text = window._output.toPlainText()
+    assert "old output" not in text
+    assert "New session" in text
+
+
+def test_new_session_shortcut(app, window) -> None:
+    shortcut = window._sidebar.new_button.shortcut()
+    assert shortcut == QtGui.QKeySequence(QtGui.QKeySequence.New)

@@ -6070,6 +6070,7 @@ msgstr "सध्याच्या workdir ची सत्रे नवीन�
 msgid ""
 "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
 ":sessions list             List stored sessions.\n"
+":sessions new              New session.\n"
 ":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
@@ -6082,6 +6083,7 @@ msgid ""
 msgstr ""
 "सत्र जतन UAGENT_SESSION_STORE=1 ने चालू होते.\n"
 ":sessions list             जतन केलेल्या सत्रांची यादी.\n"
+":sessions new              नवीन सत्र.\n"
 ":sessions load [<index|id>]  जतन केलेले सत्र लोड करा (:load सारखेच दृश्य).\n"
 ":sessions search <query>  जतन केलेल्या संदेशांमध्ये शोधा (डीफॉल्ट: नवीनतम, नंतर जुळण्यांची संख्या; --sort date|matches|date,matches वापरा).\n"
 ":sessions delete <id> --yes  एक सत्र हटवा.\n"
@@ -6730,3 +6732,19 @@ msgstr "फॉन्ट डाउनलोड करता आले नाह�
 #: src/uagent/scheckgui_impl
 msgid "Download the Noto fonts for the interface (%(size)s MB)?"
 msgstr "इंटरफेससाठी Noto फॉन्ट डाउनलोड करायचे (%(size)s MB)?"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session"
+msgstr "नवीन सत्र"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session started."
+msgstr "नवीन सत्र सुरू झाले."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "This session is still empty."
+msgstr "हे सत्र अजून रिकामे आहे."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "In the Web UI, use the New session button."
+msgstr "वेब UI मध्ये नवीन सत्र बटण वापरा."

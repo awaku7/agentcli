@@ -6012,6 +6012,7 @@ msgstr "Inaorodhesha vipindi vya workdir ya sasa, vipya kwanza. Katika hali ya S
 msgid ""
 "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
 ":sessions list             List stored sessions.\n"
+":sessions new              New session.\n"
 ":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
@@ -6024,6 +6025,7 @@ msgid ""
 msgstr ""
 "Uhifadhi wa vipindi huwashwa kwa UAGENT_SESSION_STORE=1.\n"
 ":sessions list             Orodhesha vipindi vilivyohifadhiwa.\n"
+":sessions new              Kikao kipya.\n"
 ":sessions load [<index|id>]  Pakia kipindi kilichohifadhiwa (mwonekano uleule wa :load).\n"
 ":sessions search <query>  Tafuta kwenye ujumbe uliohifadhiwa (chaguomsingi: vipya zaidi, kisha idadi ya mechi; tumia --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Futa kipindi kimoja.\n"
@@ -6672,3 +6674,19 @@ msgstr "Fonti hazikuweza kupakuliwa: %(err)s"
 #: src/uagent/scheckgui_impl
 msgid "Download the Noto fonts for the interface (%(size)s MB)?"
 msgstr "Ungependa kupakua fonti za Noto za kiolesura (%(size)s MB)?"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session"
+msgstr "Kikao kipya"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session started."
+msgstr "Kikao kipya kimeanza."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "This session is still empty."
+msgstr "Kikao hiki bado ni tupu."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "In the Web UI, use the New session button."
+msgstr "Katika UI ya Wavuti, tumia kitufe cha Kikao kipya."

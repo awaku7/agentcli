@@ -6141,6 +6141,7 @@ msgstr "Geçerli workdir dizinindeki oturumları en yeniden başlayarak listeler
 msgid ""
 "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
 ":sessions list             List stored sessions.\n"
+":sessions new              New session.\n"
 ":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
@@ -6153,6 +6154,7 @@ msgid ""
 msgstr ""
 "Oturum kalıcılığı UAGENT_SESSION_STORE=1 ile etkinleştirilir.\n"
 ":sessions list             Kayıtlı oturumları listele.\n"
+":sessions new              Yeni oturum.\n"
 ":sessions load [<index|id>]  Kayıtlı bir oturumu yükle (:load ile aynı görünüm).\n"
 ":sessions search <query>  Kayıtlı mesajlarda ara (varsayılan: en yeni, sonra eşleşme sayısı; --sort date|matches|date,matches kullanın).\n"
 ":sessions delete <id> --yes  Bir oturumu sil.\n"
@@ -6801,3 +6803,19 @@ msgstr "Yazı tipleri indirilemedi: %(err)s"
 #: src/uagent/scheckgui_impl
 msgid "Download the Noto fonts for the interface (%(size)s MB)?"
 msgstr "Arayüz için Noto yazı tipleri indirilsin mi (%(size)s MB)?"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session"
+msgstr "Yeni oturum"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session started."
+msgstr "Yeni oturum başlatıldı."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "This session is still empty."
+msgstr "Bu oturum henüz boş."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "In the Web UI, use the New session button."
+msgstr "Web arayüzünde Yeni oturum düğmesini kullanın."

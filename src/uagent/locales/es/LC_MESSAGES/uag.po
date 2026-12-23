@@ -6201,6 +6201,7 @@ msgstr "Lista las sesiones del workdir actual, primero las más recientes. En mo
 msgid ""
 "Session persistence is opt-in via UAGENT_SESSION_STORE=1.\n"
 ":sessions list             List stored sessions.\n"
+":sessions new              New session.\n"
 ":sessions load [<index|id>]  Load a stored session (same view as :load).\n"
 ":sessions search <query>  Search persisted messages (default: newest, then match count; use --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Delete one session.\n"
@@ -6213,6 +6214,7 @@ msgid ""
 msgstr ""
 "La persistencia de sesiones se activa con UAGENT_SESSION_STORE=1.\n"
 ":sessions list             Listar las sesiones guardadas.\n"
+":sessions new              Nueva sesión.\n"
 ":sessions load [<index|id>]  Cargar una sesión guardada (la misma vista que :load).\n"
 ":sessions search <query>  Buscar en los mensajes guardados (predeterminado: más recientes y luego número de coincidencias; usa --sort date|matches|date,matches).\n"
 ":sessions delete <id> --yes  Eliminar una sesión.\n"
@@ -6861,3 +6863,19 @@ msgstr "No se pudieron descargar las fuentes: %(err)s"
 #: src/uagent/scheckgui_impl
 msgid "Download the Noto fonts for the interface (%(size)s MB)?"
 msgstr "¿Descargar las fuentes Noto para la interfaz (%(size)s MB)?"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session"
+msgstr "Nueva sesión"
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "New session started."
+msgstr "Se inició una sesión nueva."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "This session is still empty."
+msgstr "Esta sesión todavía está vacía."
+
+#: src/uagent/util_cmd_session.py, src/uagent/scheckgui_impl
+msgid "In the Web UI, use the New session button."
+msgstr "En la interfaz web, usa el botón Nueva sesión."

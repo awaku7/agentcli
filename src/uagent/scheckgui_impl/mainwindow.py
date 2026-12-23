@@ -557,6 +557,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._fs_stamp = ""
 
         self._sidebar = Sidebar(lambda: getattr(core, "session_store", None))
+        self._sidebar.sig_new.connect(self._new_session)
         self._sidebar.sig_resume.connect(self._resume_session)
         self._sidebar.sig_export.connect(self._export_session)
         self._sidebar.sig_delete.connect(self._delete_session)
@@ -1205,6 +1206,7 @@ class MainWindow(QtWidgets.QMainWindow):
         """Refresh the list when the session changes or a response finishes."""
         session_id = str(getattr(core, "session_id", "") or "")
         changed = session_id != self._shown_session_id
+        switched = changed and bool(self._shown_session_id)
         if changed or (self._was_busy and not busy):
             self._shown_session_id = session_id
             self._sidebar.refresh(session_id)
@@ -1212,6 +1214,11 @@ class MainWindow(QtWidgets.QMainWindow):
         if session_id and session_id == self._resuming_id:
             self._resuming_id = ""
             self._show_resumed_conversation(session_id)
+        elif switched and self._is_empty_session(session_id):
+            self._output.clear()
+            self._line_styler = LineStyler()
+            self._append_ansi_text(f"--- {_('New session')} ---\n\n")
+            self._scroll_output_to_end()
 
     def _run_command(self, command: str) -> None:
         self._scroll_output_to_end()
@@ -1229,9 +1236,23 @@ class MainWindow(QtWidgets.QMainWindow):
         if dialog.exec() and dialog.command():
             self._run_command(dialog.command())
 
+    @staticmethod
+    def _is_empty_session(session_id: str) -> bool:
+        try:
+            return not recent_conversation(core.session_store, session_id, limit=1)
+        except Exception:
+            return False
+
+    def _new_session(self) -> None:
+        self._resuming_id = ""
+        self._switch_session(":sessions new")
+
     def _resume_session(self, session_id: str) -> None:
         self._resuming_id = session_id
-        self._run_command(f":sessions load {session_id}")
+        self._switch_session(f":sessions load {session_id}")
+
+    def _switch_session(self, command: str) -> None:
+        self._run_command(command)
         if getattr(core, "status_busy", False):
             self.statusBar().showMessage(
                 _("The session will open when the current response finishes."), 5000

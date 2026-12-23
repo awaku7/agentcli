@@ -612,6 +612,7 @@ def load_project_instruction_files(
     workdir: str | None = None,
     defer_prompt: bool = False,
     skip_prompt: bool = False,
+    reuse_selection: bool = False,
 ) -> list[str]:
     """Discover and load project instruction files.
 
@@ -629,6 +630,10 @@ def load_project_instruction_files(
     with no local user to ask (such as the A2A server, whose process
     may still have a terminal attached) pass this so a task can never
     block waiting for console input.
+
+    With ``reuse_selection``, only files already loaded in this process
+    are loaded again, without asking. A new session started in a running
+    host keeps the choice the user made at startup this way.
     """
     global _pending_candidates, _pending_workdir, _deferral_armed, _resolved_contents
     # Non-interactive runs are deliberately independent of repository-local instructions.
@@ -658,6 +663,11 @@ def load_project_instruction_files(
     candidates = _find_instruction_files(workdir, stop_at=stop_at, confine_to=stop_at)
     if not candidates:
         return []
+
+    if reuse_selection:
+        return _build_contents(
+            [item for item in candidates if item.path in _loaded_paths], workdir
+        )
 
     # Web must never use server-console input(); ask in the browser instead.
     is_web = False

@@ -1938,6 +1938,87 @@ def _prepend_loaded_log_to_current(
         return
 
 
+def _start_new_session(
+    messages_ref: list[dict[str, Any]], *, core: Any, store: Any, depname: str
+) -> str:
+    """Switch the host to a fresh session and return its id.
+
+    The conversation so far stays stored under the old id. The new one gets the
+    messages a freshly started host would build, except that instruction files the
+    user already chose are kept without asking again.
+    """
+    from .runtime.agent_state import AgentStateManager
+    from .runtime.runtime_memory import append_long_memory_system_messages
+    from .runtime.session_command_service import SessionRestorePlan
+    from .runtime.session_store import project_id_from_path
+    from .util_message import build_initial_messages, build_long_memory_system_message
+
+    outgoing = _capture_outgoing_session(messages_ref, core=core)
+    old_id = str(getattr(core, "session_id", "") or "")
+    try:
+        entry_point = str(store.get_session(old_id).get("entry_point") or "cli")
+    except Exception:
+        entry_point = "cli"
+    workdir = os.getcwd()
+    new_id = store.create_session(
+        project=project_id_from_path(workdir),
+        project_path=workdir,
+        entry_point=entry_point,
+    ).session_id
+    # Bind first: building the messages also logs them to the active session.
+    bind_session(core, new_id, store)
+    try:
+        fresh = build_initial_messages(
+            core=core,
+            role_prompt=getattr(core, "_role_prompt", None),
+            depname=depname or None,
+            reuse_instruction_selection=True,
+        )
+        append_long_memory_system_messages(
+            core=core,
+            messages=fresh,
+            build_long_memory_system_message_fn=build_long_memory_system_message,
+            personal_long_memory_mod=personal_long_memory,
+        )
+    except Exception:
+        bind_session(core, old_id, store)
+        store.delete_session(new_id)
+        raise
+    _clear_session_skills()
+    apply_persisted_state(core, SessionRestorePlan(new_id, fresh, {}, None))
+    core.agent_state_manager = AgentStateManager()
+    core.mcp_request_generation = 0
+    # The hosts keep references to this list, so change it in place.
+    messages_ref[:] = fresh
+    _inject_session_start_hooks(messages_ref, core=core)
+    _consolidate_captured_session(outgoing, core=core)
+    return new_id
+
+
+def _inject_session_start_hooks(messages: list[dict[str, Any]], *, core: Any) -> None:
+    """Run SessionStart hooks for a session started in a running host."""
+    if getattr(core, "_sandbox_enabled", False):
+        # Startup runs hooks under the sandbox's own profile, which is not
+        # available here; do not run them with other rights.
+        return
+    try:
+        from .hooks_engine import (
+            fire_session_start,
+            inject_hook_context,
+            take_pending_session_hook_texts,
+        )
+
+        inject_hook_context(
+            messages,
+            fire_session_start(),
+            event_name="SessionStart",
+            replace_event=False,
+        )
+        take_pending_session_hook_texts()
+    except Exception:
+        pass
+
+
 def _handle_cmd_sessions(
     arg: str,
     *,
@@ -2329,6 +2410,26 @@ def _handle_cmd_sessions(
         except Exception as exc:
             print(_("[sessions] Import failed: " + str(exc)))
         return True
+    if command == "new":
+        if store is None:
+            print(_("[sessions] Session store is not enabled."))
+        elif _session_selection_owner(core) is not core or getattr(
+            core, "_is_web", False
+        ):
+            # A Web room is bound to its session; the UI opens another room.
+            print("[sessions] " + _("In the Web UI, use the New session button."))
+        elif not any(item.get("role") == "user" for item in messages_ref or []):
+            print("[sessions] " + _("This session is still empty."))
+        else:
+            try:
+                new_id = _start_new_session(
+                    messages_ref, core=core, store=store, depname=depname
+                )
+                print("[sessions] " + _("New session started."))
+                print(_tr("  id: %(id)s") % {"id": new_id})
+            except Exception as exc:
+                print(f"[sessions] {exc}")
+        return True
     if command == "load":
         if store is None:
             print(_("[sessions] Session store is not enabled."))
@@ -2507,7 +2608,7 @@ def _handle_cmd_sessions(
         return True
     if command != "search":
         print(
-            ":sessions list [--verbose] | load [<index|session_id>] | search <query> | delete <session_id> --yes | vacuum | pdf <session_id> [output.pdf] [--max N|all] [--full] | import <jsonl_path>"
+            ":sessions list [--verbose] | new | load [<index|session_id>] | search <query> | delete <session_id> --yes | vacuum | pdf <session_id> [output.pdf] [--max N|all] [--full] | import <jsonl_path>"
         )
         return True
     query_parts = parts[1:]
