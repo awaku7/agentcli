@@ -336,9 +336,12 @@ def test_zz_screenshot(app, sessions, window, monkeypatch, capsys) -> None:
         )
         store.append_message(x.session_id, "user", t)
     app.setStyleSheet(theme._GUI_STYLESHEET)
+    window._sidebar.show()
     window._output.clear()
     window.resize(1100, 760)
     window._sidebar.refresh(ids[0])
+    window._sidebar.list.setCurrentRow(1)
+    window._thumbs.clear()
     _log(
         app,
         window,

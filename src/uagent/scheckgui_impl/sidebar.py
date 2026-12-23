@@ -8,13 +8,60 @@ from __future__ import annotations
 import os
 from typing import Any, Callable
 
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 from ..i18n import _
 from .session_data import SessionItem, list_commands, list_session_items
 
 _ID_ROLE = QtCore.Qt.UserRole
 _ITEM_ROLE = QtCore.Qt.UserRole + 1
+
+
+class _SessionDelegate(QtWidgets.QStyledItemDelegate):
+    """Draw a title over a smaller, dimmed line, each shortened on its own."""
+
+    _MARGIN = 9
+
+    def _meta_font(self, font: QtGui.QFont) -> QtGui.QFont:
+        small = QtGui.QFont(font)
+        small.setBold(False)
+        small.setPointSizeF(max(7.0, font.pointSizeF() * 0.85))
+        return small
+
+    def sizeHint(self, option, index):
+        self.initStyleOption(option, index)
+        height = (
+            QtGui.QFontMetrics(option.font).height()
+            + QtGui.QFontMetrics(self._meta_font(option.font)).height()
+            + 2 * self._MARGIN
+        )
+        return QtCore.QSize(0, height)
+
+    def paint(self, painter, option, index):
+        self.initStyleOption(option, index)
+        title, _separator, meta = option.text.partition("\n")
+        option.text = ""
+        style = option.widget.style()
+        style.drawControl(
+            QtWidgets.QStyle.CE_ItemViewItem, option, painter, option.widget
+        )
+        area = option.rect.adjusted(
+            self._MARGIN, self._MARGIN, -self._MARGIN, -self._MARGIN
+        )
+        color = QtGui.QColor(option.palette.color(QtGui.QPalette.Text))
+        painter.save()
+        for text, font, alignment, opacity in (
+            (title, option.font, QtCore.Qt.AlignTop, 1.0),
+            (meta, self._meta_font(option.font), QtCore.Qt.AlignBottom, 0.65),
+        ):
+            color.setAlphaF(opacity)
+            painter.setPen(color)
+            painter.setFont(font)
+            shown = QtGui.QFontMetrics(font).elidedText(
+                text, QtCore.Qt.ElideRight, area.width()
+            )
+            painter.drawText(area, alignment | QtCore.Qt.AlignLeading, shown)
+        painter.restore()
 
 
 class Sidebar(QtWidgets.QWidget):
@@ -54,7 +101,7 @@ class Sidebar(QtWidgets.QWidget):
 
         self.list = QtWidgets.QListWidget()
         self.list.setObjectName("sessionList")
-        self.list.setTextElideMode(QtCore.Qt.ElideRight)
+        self.list.setItemDelegate(_SessionDelegate(self.list))
         self.list.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
         self.list.setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
         self.list.customContextMenuRequested.connect(self._show_menu)

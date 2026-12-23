@@ -45,13 +45,11 @@ from .config import (
     _save_font_size_config,
 )
 from .icons import (
-    _make_attach_icon,
     _make_close_icon,
     _make_detail_icon,
     _make_font_icon,
     _make_help_icon,
     _make_reasoning_icon,
-    _make_send_icon,
     _make_stop_icon,
 )
 from .line_style import LineStyler
@@ -279,11 +277,14 @@ class MainWindow(QtWidgets.QMainWindow):
             return fmt
 
         fixed_fonts = self._output.font().families()
+        size_step = QtGui.QTextFormat.FontSizeAdjustment
 
         def _insert_text(s: str, base_fmt: QtGui.QTextCharFormat) -> None:
             for part, fixed in self._line_styler.feed(s):
                 fonts = fixed_fonts if fixed else READING_FONTS
                 base_fmt.setFontFamilies(fonts)
+                # Relative to the pane's font, so changing the font size still works.
+                base_fmt.setProperty(size_step, 0 if fixed else 1)
                 _insert_with_links(part, base_fmt, fonts)
 
         def _insert_with_links(
@@ -305,6 +306,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 link_fmt.setFontWeight(base_fmt.fontWeight())
                 link_fmt.setFontItalic(base_fmt.fontItalic())
                 link_fmt.setFontFamilies(fonts)
+                link_fmt.setProperty(size_step, base_fmt.intProperty(size_step))
                 cursor.insertText(raw, link_fmt)
                 cur = mm.end()
             if cur < len(s or ""):
@@ -559,10 +561,6 @@ class MainWindow(QtWidgets.QMainWindow):
         self._audio_current_path = ""
         self._fs_stamp = ""
 
-        # Pre-create painter-drawn icons for buttons
-        self._attach_icon = _make_attach_icon(22)
-        self._send_icon = _make_send_icon(22)
-
         self._sidebar = Sidebar(lambda: getattr(core, "session_store", None))
         self._sidebar.sig_resume.connect(self._resume_session)
         self._sidebar.sig_export.connect(self._export_session)
@@ -681,9 +679,9 @@ class MainWindow(QtWidgets.QMainWindow):
         button_column.setSpacing(6)
         button_column.addStretch(1)
 
-        self._attach_btn = QtWidgets.QPushButton()
-        self._attach_btn.setIcon(self._attach_icon)
-        self._attach_btn.setIconSize(QtCore.QSize(22, 22))
+        self._attach_btn = QtWidgets.QPushButton("+")
+        self._attach_btn.setObjectName("attachButton")
+        self._attach_btn.setAccessibleName(_("Attach files"))
         self._attach_btn.setMinimumWidth(96)
         self._attach_btn.setFixedHeight(36)
         self._attach_btn.setToolTip(_("Attach files"))
@@ -706,8 +704,6 @@ class MainWindow(QtWidgets.QMainWindow):
         button_column.addWidget(self._stop_btn)
 
         self._btn = QtWidgets.QPushButton(_("Send"))
-        self._btn.setIcon(self._send_icon)
-        self._btn.setIconSize(QtCore.QSize(22, 22))
         self._btn.setMinimumWidth(96)
         self._btn.setFixedHeight(36)
         self._btn.setToolTip(_("Send"))
@@ -761,7 +757,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._auto_stop_btn.setFixedHeight(22)
         self._auto_stop_btn.setToolTip(_("Stop auto-pilot"))
         self._auto_stop_btn.setStyleSheet(
-            "QPushButton { color: white; background-color: #f97316; border-radius: 4px; font-weight: bold; font-size: 11px; }"
+            "QPushButton { color: white; background-color: #f97316; border-radius: 4px; font-weight: bold; font-size: 11px; padding: 0; min-height: 0; }"
             "QPushButton:hover { background-color: #ea580c; }"
         )
         self._auto_stop_btn.hide()
@@ -971,13 +967,13 @@ class MainWindow(QtWidgets.QMainWindow):
         if enabled:
             self._display_reasoning_btn.setText("🧠")
             self._display_reasoning_btn.setStyleSheet(
-                "QPushButton { color: white; background-color: #2f6f73; border-radius: 4px; font-weight: bold; font-size: 11px; }"
+                "QPushButton { color: white; background-color: #2f6f73; border-radius: 4px; font-weight: bold; font-size: 11px; padding: 0; min-height: 0; }"
                 "QPushButton:hover { background-color: #285f63; }"
             )
         else:
             self._display_reasoning_btn.setText("🧠")
             self._display_reasoning_btn.setStyleSheet(
-                "QPushButton { color: #9ca3af; background-color: #374151; border-radius: 4px; font-weight: bold; font-size: 11px; }"
+                "QPushButton { color: #9ca3af; background-color: #374151; border-radius: 4px; font-weight: bold; font-size: 11px; padding: 0; min-height: 0; }"
                 "QPushButton:hover { background-color: #4b5563; }"
             )
 

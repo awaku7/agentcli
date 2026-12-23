@@ -160,6 +160,33 @@ _GUI_STYLESHEET = """
     QLabel {
         color: #3a4244;
     }
+    QToolButton {
+        color: #5c6466;
+        background-color: transparent;
+        border: none;
+        border-radius: 6px;
+        padding: 4px 8px;
+        font-size: 15px;
+    }
+    QToolButton:hover {
+        background-color: #ecede9;
+    }
+    QToolButton:disabled {
+        color: #b9bfba;
+    }
+    QToolButton::menu-indicator {
+        image: none;
+    }
+    #attachButton {
+        color: #2f6f73;
+        background-color: #ffffff;
+        border: 1px solid #d5d9d4;
+        font-size: 18px;
+        padding: 0;
+    }
+    #attachButton:hover {
+        background-color: #ecede9;
+    }
     #sidebar {
         background-color: #ffffff;
         border-right: 1px solid #dfe2de;
@@ -195,7 +222,6 @@ _GUI_STYLESHEET = """
     #sessionList::item {
         color: #24292b;
         border-radius: 8px;
-        padding: 7px 8px;
     }
     #sessionList::item:hover {
         background-color: #ecede9;
