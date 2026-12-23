@@ -556,6 +556,16 @@ PDF・スクリーンショット・MCP バイナリのインラインデータ�
   ワーカーが入れ替わるときは、そのコマンドを止めてルームに表示します。
   常駐ワーカーがない場合（`UAGENT_WEB_WARM_WORKERS=0`、ルームワーカーが
   1 つ、サンドボックス）と A2A では、従来どおり終了を待ちます。
+- A2A では、`background: true` で始めたコマンドは会話（contextId。AG-UI
+  では threadId。`a2a/background_commands.py`）に属します。ターンは会話を
+  通知の届け先として結び付けます（`exec_background.bind_notice_sink`）。
+  実行中にコマンドが終わると、実行を締める前にもう 1 ターン動かし、
+  LLM へ通知します。まだ動いているコマンドは、終わらないサーバーかも
+  しれないので待ちません。その終了は、同じ会話の次の実行の始めに LLM へ
+  伝えます。AG-UI のクライアントには、コマンドが終わると
+  `background_command` という CUSTOM イベントが届きます（実行中でなければ
+  次の実行の始め）。まだ動いているコマンドは、RUN_FINISHED の
+  `backgroundCommands` に入ります。
 
 フォアグラウンド実行中は、新しい出力行がツールトレースの下にも表示
 されます（末尾行のみ、ANSI 除去）。この表示は `tools/_trace.py` 経由の

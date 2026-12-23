@@ -14,6 +14,7 @@ from typing import Any
 from ..runtime.input_request import current_slot as _current_input_slot
 from ..runtime.input_request import input_requested as _input_requested
 from ..env_utils import env_get
+from ..tools.exec_background import current_notice_sink
 from ..i18n import _
 from .run_identity import (
     A2ARunIdentityError,
@@ -382,6 +383,8 @@ def _apply_structured_output(
 # on purpose: the cap is a safety property of the run, not a tuning
 # knob, and a client that could raise it could loop a run forever.
 _STOP_CONTINUE_LIMIT = 3
+# Extra turns per run for background commands that ended during it.
+_BACKGROUND_NOTICE_LIMIT = 3
 
 
 def _apply_stop_continuations(
@@ -458,6 +461,41 @@ def _apply_stop_continuations(
                 log_message=log_message,
             )
     return None
+
+
+def _apply_background_notices(
+    messages: list,
+    run_turn: Any,
+    *,
+    commands: Any,
+    stop_reason: Any,
+    cancelled: Any,
+    log_message: Any = None,
+) -> None:
+    """Continue a finished turn whose background commands have ended.
+
+    Like the CLI, which hands a completion notice to the model as its next
+    input. Commands still running are not waited for: they may be servers
+    that never end. Their notices go to the conversation's next run.
+    """
+    for _round in range(_BACKGROUND_NOTICE_LIMIT):
+        # A spent budget, a failure, or an interruption ends the run as it is.
+        if stop_reason() or cancelled():
+            return
+        text = commands.take_model_text()
+        if not text:
+            return
+        _close_streamed_answer()
+        note = {"role": "user", "content": text}
+        messages.append(note)
+        if log_message is not None:
+            try:
+                log_message(note)
+            except Exception:
+                pass
+        run_turn()
+        if _input_requested():
+            return
 
 
 def run_once_uag(
@@ -658,6 +696,12 @@ def run_once_uag(
             content = str(prior.get("content") or "")
             if role in ("user", "assistant") and content:
                 messages.append({"role": role, "content": content})
+        background_commands = current_notice_sink()
+        if background_commands is not None:
+            # Commands of earlier runs that ended in the meantime.
+            _ended_text = background_commands.take_model_text()
+            if _ended_text:
+                _append_context_message(_ended_text)
         # The prompt is being submitted: a declared
         # UserPromptSubmit hook may add context, which rides as a
         # system message immediately before the user's own words
@@ -772,6 +816,20 @@ def run_once_uag(
                 )
 
             _run_turn()
+            if background_commands is not None and not _input_requested():
+                _apply_background_notices(
+                    messages,
+                    _run_turn,
+                    commands=background_commands,
+                    # Ordinary A2A requests have no run scope.
+                    stop_reason=lambda: (
+                        run_scope.stop_reason
+                        if run_scope is not None
+                        else str(getattr(core, "_last_round_reason", "") or "")
+                    ),
+                    cancelled=_a2a_task_cancelled_while_waiting,
+                    log_message=core.log_message,
+                )
             if _input_requested():
                 # The turn asked the requester a question: it ends as
                 # it is, without the structured-output pass or Stop

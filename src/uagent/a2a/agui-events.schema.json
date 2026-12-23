@@ -571,6 +571,13 @@
     "RunFinishedEvent": {
       "additionalProperties": false,
       "properties": {
+        "backgroundCommands": {
+          "$comment": "Commands still running when the run ended. The thread's next run reports their end.",
+          "items": {
+            "$ref": "#/$defs/BackgroundCommand"
+          },
+          "type": "array"
+        },
         "context": {
           "$ref": "#/$defs/ContextUsage"
         },
@@ -1172,6 +1179,95 @@
         "kind"
       ],
       "type": "object"
+    },
+    "BackgroundCommand": {
+      "$comment": "A command the model started in the background. label is its command line, shortened and with secrets masked.",
+      "additionalProperties": false,
+      "properties": {
+        "execId": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "toolName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "execId",
+        "toolName",
+        "label"
+      ],
+      "type": "object"
+    },
+    "BackgroundCommandCustomEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "name": {
+          "const": "background_command"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "CUSTOM"
+        },
+        "value": {
+          "$ref": "#/$defs/BackgroundCommandValue"
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "value",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "BackgroundCommandValue": {
+      "$comment": "A background command of this thread ended. It may have been started by an earlier run. The output is not included: the model reads it and answers in the same run. exitCode is absent when unknown.",
+      "additionalProperties": false,
+      "properties": {
+        "elapsedSeconds": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "execId": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "kind": {
+          "const": "background_command"
+        },
+        "label": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "completed",
+            "failed",
+            "killed"
+          ]
+        },
+        "toolName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "execId",
+        "toolName",
+        "label",
+        "state"
+      ],
+      "type": "object"
     }
   },
   "$id": "https://github.com/awaku7/agentcli/blob/main/src/uagent/a2a/agui-events.schema.json",
@@ -1242,6 +1338,9 @@
     },
     {
       "$ref": "#/$defs/TokenUsageCustomEvent"
+    },
+    {
+      "$ref": "#/$defs/BackgroundCommandCustomEvent"
     }
   ],
   "title": "UAG AG-UI event stream"

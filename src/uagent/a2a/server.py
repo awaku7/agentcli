@@ -112,6 +112,7 @@ from .errors import (
 )
 from .versioning import negotiate_a2a_version
 from . import tck_scenarios
+from .background_commands import ConversationCommands
 from .models import (
     REPLAY_KEY,
     ROLE_AGENT,
@@ -135,6 +136,7 @@ from .task_store import (
     _now_iso,
 )
 from ..runtime.execution import lifecycle_execution
+from ..tools.exec_background import bind_notice_sink
 from ..runtime.input_request import InputRequestSlot, collect_input_request
 from ..runtime.lifecycle import InvalidLifecycleTransition
 from ..runtime.sub_agent_job_access import bind_a2a_job_runtime_context
@@ -715,6 +717,8 @@ def build_app(
             job_manager = SubAgentJobManager(settings)
             app.state.sub_agent_job_manager = job_manager
         return job_manager
+
+    conversation_commands = ConversationCommands()
 
     def _task_job_owner(task_id: str) -> SubAgentJobOwner:
         task = str(task_id or "").strip()
@@ -1348,6 +1352,18 @@ def build_app(
                             run_kwargs["attachments"] = attachments
                         if staged:
                             run_kwargs["workspace_files"] = staged
+
+                        conversation = str(stored_input.get("contextId") or "")
+
+                        def _run(**kwargs: Any) -> Any:
+                            with (
+                                conversation_commands.use(
+                                    conversation or f"task:{task_id}"
+                                ) as commands,
+                                bind_notice_sink(commands),
+                            ):
+                                return run_once(**kwargs)
+
                         if scenario is not None:
                             assistant_msg, err = await _scripted_output(scenario)
                         elif input_requests:
@@ -1355,14 +1371,14 @@ def build_app(
 
                             def _run_collecting(**kwargs: Any) -> Any:
                                 with collect_input_request(slot):
-                                    return run_once(**kwargs)
+                                    return _run(**kwargs)
 
                             assistant_msg, err = await asyncio.to_thread(
                                 ctx.run, _run_collecting, **run_kwargs
                             )
                         else:
                             assistant_msg, err = await asyncio.to_thread(
-                                ctx.run, run_once, **run_kwargs
+                                ctx.run, _run, **run_kwargs
                             )
                     if err is None:
                         child_jobs, jobs_truncated = await _wait_for_owned_jobs(
@@ -2239,6 +2255,9 @@ def build_app(
             pump.start()
             watcher = HumanAskWatcher(run)
             watcher.start()
+            commands_scope = conversation_commands.use(run.thread_id)
+            commands = commands_scope.__enter__()
+            commands.attach(run.on_background_command)
             try:
                 # The bindings are set in this coroutine's own context
                 # so the copy_context() inside _execute_task captures
@@ -2275,6 +2294,10 @@ def build_app(
                 watcher.stop()
                 pump_stop.set()
                 pump.join(timeout=2.0)
+                # From here on the end of a command waits for the thread's
+                # next run: nothing may follow the terminal event.
+                run.running_commands = commands.detach(run.on_background_command)
+                commands_scope.__exit__(None, None, None)
                 rec = store.get(task_id)
                 if rec is not None and rec.status == TaskStatus.SUCCEEDED.value:
                     result_text = ""
