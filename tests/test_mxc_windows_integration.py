@@ -514,17 +514,36 @@ def test_mxc_windows_session_isolation_and_cleanup(tmp_path):
         server.close()
 
 
+# The venv launcher puts Python in a job of its own, which has no UI limits and
+# hides the sandbox's job. Children leave the launcher's job, so ask from one.
 _UI_LIMITS = """
-import ctypes
-from ctypes import wintypes
+import subprocess, sys
 
-kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-flags = wintypes.DWORD()
+QUERY = '''
+import ctypes
+
+flags = ctypes.c_uint32()
 JOB_OBJECT_BASIC_UI_RESTRICTIONS = 4
-ok = kernel32.QueryInformationJobObject(
+ok = ctypes.WinDLL("kernel32").QueryInformationJobObject(
     None, JOB_OBJECT_BASIC_UI_RESTRICTIONS, ctypes.byref(flags), 4, None
 )
-print(f"UI_LIMITS={flags.value if ok else -1}")
+print(flags.value if ok else -1)
+
+# Says only whether text could be read, never the text itself.
+CF_UNICODETEXT = 13
+user32 = ctypes.WinDLL("user32")
+user32.GetClipboardData.restype = ctypes.c_void_p
+opened = bool(user32.OpenClipboard(None))
+present = bool(user32.IsClipboardFormatAvailable(CF_UNICODETEXT))
+readable = opened and bool(user32.GetClipboardData(CF_UNICODETEXT))
+if opened:
+    user32.CloseClipboard()
+print(f"clipboard: opened={opened} text={present} readable={readable}")
+'''
+done = subprocess.run(
+    [sys._base_executable, "-I", "-c", QUERY], capture_output=True, text=True
+)
+print("UI_LIMITS=" + (done.stdout.strip() or "-1"), done.stderr)
 """
 
 
@@ -601,6 +620,8 @@ def test_mxc_windows_runs_everyday_programs_without_desktop_access(tmp_path):
         flags = int(limits["stdout"].split("UI_LIMITS=")[1].split()[0])
         # Windows of other processes, clipboard read, clipboard write.
         assert flags >= 0 and flags & 0x7 == 0x7, limits
+        assert "readable=False" in limits["stdout"], limits
+        print(limits["stdout"])
     finally:
         manager.close_scope(scope)
         manager.close_all()
