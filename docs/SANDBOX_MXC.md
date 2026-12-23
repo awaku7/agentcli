@@ -29,6 +29,11 @@ UAG pins one SDK version. After an update that changes it, the Sandbox needs
 the new version: `--sandbox mxc` asks to install it, while `auto`, Remote Web
 and A2A refuse to start the Sandbox until it is installed.
 
+CI runs the real sandbox on Linux and macOS only. Before merging a change to the
+SDK version or the adapter, run `py scripts/mxc_windows_check.py` on a supported
+Windows machine. It installs the SDK after asking, starts the Sandbox, runs
+`tests/test_mxc_windows_integration.py`, and prints a summary.
+
 ## Usage
 
 ### Quick start: local CLI and private Git
