@@ -210,3 +210,41 @@ def test_registry_retries_low_quality_auto_reasoning_once(
     # A low-quality first attempt is rejected and retried; streaming it would
     # leave its text merged with the accepted answer in the host display.
     assert emitted == []
+
+
+def test_registry_round_drops_the_items_of_an_earlier_response(
+    monkeypatch, tmp_path
+) -> None:
+    # A legacy fallback round leaves its raw items on the core. The OpenAI
+    # registry path returns none, so they would stay for the whole session.
+    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "openai")
+    monkeypatch.setenv("UAGENT_REASONING", "off")
+    monkeypatch.setattr(
+        "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
+        lambda: DeterministicTestWorkspaceKeyProvider(),
+    )
+    response = SimpleNamespace(id="resp_2", output=[], output_text="answer", usage=None)
+    core = SimpleNamespace(
+        workdir=str(tmp_path),
+        cancellation_token=None,
+        _last_responses_output_items=[
+            {"type": "tool_search_call", "execution": "server"}
+        ],
+    )
+
+    result = _try_registry_simple_chat_round(
+        provider="openai",
+        client=SimpleNamespace(
+            responses=SimpleNamespace(create=lambda **_kwargs: response)
+        ),
+        depname="gpt-test",
+        call_messages=[{"role": "user", "content": "hello"}],
+        core=core,
+        use_responses_api=True,
+        stream_responses=False,
+        send_tools_this_round=False,
+        round_count=1,
+    )
+
+    assert result is not None and result[1] == "answer"
+    assert core._last_responses_output_items is None

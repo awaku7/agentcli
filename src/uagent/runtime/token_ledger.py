@@ -212,8 +212,12 @@ class TokenLedger:
         model: str = "",
         session_id: str | None = None,
         output_items: Any = None,
-    ) -> None:
-        """Book one response. *messages* already contains its reply."""
+    ) -> int | None:
+        """Book one response. *messages* already contains its reply.
+
+        Returns how many messages, up to and including the reply, the reported
+        size covers; None when the response gave no trustworthy size.
+        """
         counts = {
             key: value
             for key in _TOTAL_KEYS
@@ -236,7 +240,7 @@ class TokenLedger:
                 None,
             )
             if reply_index is None:
-                return
+                return None
             reply = messages[reply_index]
             tokens = context_after_response(usage)
             if tokens is None or (
@@ -244,9 +248,10 @@ class TokenLedger:
                 and (ran_hosted_tools(output_items) or _message_ran_hosted_tools(reply))
             ):
                 # Not a trustworthy size: keep the older balance.
-                return
+                return None
             self._balance = _Balance(tokens, model, reply_index + 1, reply)
             self._compare_by_value = False
+            return reply_index + 1
 
     def context(
         self,

@@ -119,16 +119,22 @@ def record_token_usage(
 
     Returns whether the user sees them; otherwise the caller prints the
     ``[USAGE]`` fallback. A response without usage keeps the totals.
+
+    The context is shown as the response reported it. The round's tool results
+    are already in *messages*, but estimating them here would keep the count
+    estimated for a whole tool loop; the next response reports them exactly.
     """
     if usage:
         ledger, session_id = _ledger_and_session(_core)
-        ledger.record(
+        measured = ledger.record(
             usage,
             messages,
             model=model,
             session_id=session_id,
             output_items=getattr(_core, "_last_responses_output_items", None),
         )
+        if measured is not None:
+            messages = messages[:measured]
     return refresh_token_status(messages, model=model)
 
 

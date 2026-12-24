@@ -252,6 +252,21 @@ def test_missing_usage_keeps_the_totals(cli):
     assert "Session: in 1,000 / out 50" in cli[-1][0]
 
 
+def test_a_tool_loop_shows_the_reported_size(cli):
+    messages = [{"role": "user", "content": "go"}]
+    for call, size in enumerate((1_000, 3_000)):
+        messages += [
+            {"role": "assistant", "content": "", "tool_calls": [{"id": f"c{call}"}]},
+            {"role": "tool", "tool_call_id": f"c{call}", "content": "x" * 5_000},
+        ]
+        display.record_token_usage(_usage(input_tokens=size), messages, model=MODEL)
+    assert [lines[0].split("/")[0] for lines in cli] == ["ctx 1,050", "ctx 3,050"]
+
+    # A turn that stops here has tool results no response has counted yet.
+    display.record_token_usage(None, messages, model=MODEL)
+    assert cli[-1][0].startswith("ctx ~4,5")
+
+
 def test_status_line_can_be_hidden_but_tokens_still_answers(cli, monkeypatch, capsys):
     monkeypatch.setenv("UAGENT_SHOW_USAGE", "0")
     messages = _history("a")
