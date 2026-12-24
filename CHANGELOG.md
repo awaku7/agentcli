@@ -1,3 +1,9 @@
+## [0.8.39] - 2026-12-24
+
+### Fixed
+
+- Prevent A2A from continuing a response that belongs to a different conversation.
+
 ## [0.8.38] - 2026-12-24
 
 ### Added
