@@ -639,7 +639,7 @@ def load_project_instruction_files(
 
     Returns a list of content strings to inject as system messages. Every file
     is loaded without asking, unless ``UAGENT_INSTRUCTIONS_SKIP_PROMPT`` is
-    ``0``; the options below matter only then.
+    ``0``; ``defer_prompt`` and ``skip_prompt`` matter only then.
 
     With ``defer_prompt``, an interactive host's selection prompt is
     not shown here: the candidates are stashed (see
