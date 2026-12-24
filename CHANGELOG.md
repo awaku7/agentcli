@@ -1,3 +1,10 @@
+## [0.8.38] - 2026-12-24
+
+### Added
+
+- Load project instruction files automatically without prompting, and clarify which loader options depend on the prompt.
+- Allow switching GUI sessions while a question is open.
+
 ## [0.8.37] - 2026-12-24
 
 ### Fixed
