@@ -991,6 +991,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
             "registry_route": registry_route,
             "tool_discovery": registry_discovery,
             "recovery": registry_recovery,
+            "call_maybe_thread_fn": _call_maybe_thread_fn,
             "adopt_client_fn": partial(setattr, ctx, "client"),
         },
         legacy_kwargs={

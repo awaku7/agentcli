@@ -11,6 +11,7 @@ import os
 from .env_utils import env_get
 from .llm_helpers import _auto_low_quality, _bump_effort, _env_default_on
 from .llm_message_helpers import _get_shrink_max_tokens
+from .providers.provider_caps import COLLECTED_CHAT_PROVIDERS
 from .providers.responses_runtime import _responses_session_generation
 from .runtime.context_plan_builder import context_plan_matches
 from .runtime.round_contracts import RoundTransportSelection
@@ -422,6 +423,7 @@ def _registry_attempt(
     tool_discovery: Any | None = None,
     attempt: _RegistryAttempt,
     video_files: dict[tuple[str, str], str] | None = None,
+    call_maybe_thread_fn: Any = None,
 ) -> tuple[bool, str, str, list[dict[str, Any]]] | None:
     """Send one request on the default-on registry path.
 
@@ -432,6 +434,9 @@ def _registry_attempt(
     if transport_selection is not None:
         use_responses_api = transport_selection.use_responses_api
         stream_responses = transport_selection.streaming
+    collected_chat = provider in COLLECTED_CHAT_PROVIDERS and not use_responses_api
+    if collected_chat:
+        stream_responses = False
     discovery = tool_discovery
     if discovery is None:
         discovery = resolve_tool_discovery(
@@ -525,9 +530,11 @@ def _registry_attempt(
             )
             from . import tools as _tools
 
-            tool_specs = tuple(
-                _limit_chat_completion_tools(list(tool_specs), call_messages)
-            )
+            if not collected_chat:
+                # The tool-count limit is OpenAI's.
+                tool_specs = tuple(
+                    _limit_chat_completion_tools(list(tool_specs), call_messages)
+                )
             _tools.log_tools_being_sent(tool_specs, where="registry_chatcompletions")
         prepared_plan = getattr(core, "context_plan", None)
         if context_plan_matches(
@@ -601,6 +608,7 @@ def _registry_attempt(
             transport_selection=transport_selection,
             core=core,
             options=options,
+            call_maybe_thread_fn=call_maybe_thread_fn,
         )
         runtime = registry.resolve(provider)
         foundry_progress_observer: Any = None
@@ -854,7 +862,11 @@ def _registry_attempt(
                 core._last_responses_usage = usage_snapshot
             except (AttributeError, TypeError):
                 pass
-        if use_responses_api and result.tool_calls and result.reasoning_text:
+        if (
+            (use_responses_api or collected_chat)
+            and result.tool_calls
+            and result.reasoning_text
+        ):
             # Registry rounds collect stream events instead of displaying them
             # during execution. Preserve the reasoning summary on tool turns,
             # which do not reach the final-answer renderer.

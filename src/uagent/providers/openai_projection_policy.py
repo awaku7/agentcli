@@ -23,7 +23,7 @@ from ..runtime.capability_resolver import (
     native_structured_output_request_for_runtime,
 )
 from .llm_muse_inference import muse_inference_effort
-from .provider_caps import temperature_env_name
+from .provider_caps import COLLECTED_CHAT_PROVIDERS, temperature_env_name
 
 
 @dataclass(frozen=True)
@@ -481,6 +481,9 @@ def build_openai_projection(
     elif effort_used:
         if use_responses_api:
             options["reasoning"] = {"effort": effort_used}
+        elif provider_key in COLLECTED_CHAT_PROVIDERS:
+            # No effort is sent, so there is none to raise after a weak answer.
+            effort_used = None
         elif provider_key not in {"foundry_local", "sarashina"}:
             # These Chat Completions surfaces do not document reasoning_effort.
             # Let the model/runtime own reasoning rather than sending an
@@ -492,6 +495,9 @@ def build_openai_projection(
     )
     if provider_key == "muse_inference":
         # The model supports JSON output, but this server rejects the field.
+        response_format = None
+    if provider_key in COLLECTED_CHAT_PROVIDERS:
+        # llama.cpp takes it in extra_body; the others have no wire for it.
         response_format = None
     if response_format is not None:
         if use_responses_api:
@@ -544,6 +550,8 @@ def build_openai_projection(
 
     if use_responses_api:
         token_key = "max_output_tokens"
+    elif provider_key in COLLECTED_CHAT_PROVIDERS:
+        token_key = "max_tokens"
     elif provider_key == "sarashina" or str(model or "").lower().startswith(
         ("gpt-5", "o1", "o2", "o3", "o4")
     ):
@@ -578,7 +586,10 @@ def build_openai_projection(
         if not temperature.strip():
             temperature = env_get("UAGENT_TEMPERATURE", "") or ""
         default_temperature = 0.75 if provider_key == "inception" else 0.2
-        provider_has_default = provider_key in {"inception", "vllm"}
+        provider_has_default = (
+            provider_key in {"inception", "vllm"}
+            or provider_key in COLLECTED_CHAT_PROVIDERS
+        )
         resolved_temperature: float | None = None
         if temperature.strip():
             try:
