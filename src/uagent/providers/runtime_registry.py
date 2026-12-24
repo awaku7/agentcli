@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Mapping
 
 from ..env_utils import env_get
-from .provider_caps import canonical_provider_name
+from .provider_caps import COLLECTED_CHAT_PROVIDERS, canonical_provider_name
 
 if TYPE_CHECKING:
     from ..runtime.capability_resolver import CapabilityResolverPort
@@ -15,13 +15,14 @@ from ..runtime.round_contracts import (
     RoundIdentifiers,
     RoundTransportSelection,
 )
+from .collected_chat_runtime import CollectedChatRuntime
 from .foundry_local_runtime import FoundryLocalRuntime
 from .grok_runtime import GrokGrpcProviderRuntime
 from .inception_runtime import InceptionProviderRuntime
 from .openai_compatible_runtime import OpenAICompatibleRuntime
 from .pfn_runtime import PfnProviderRuntime
 
-_SUPPORTED = frozenset(
+_SUPPORTED = COLLECTED_CHAT_PROVIDERS | frozenset(
     {
         "inception",
         "openai",
@@ -81,6 +82,7 @@ def build_provider_runtime_registry(
     capability_resolver: CapabilityResolverPort | None = None,
     transport_selection: RoundTransportSelection | None = None,
     core: Any = None,
+    call_maybe_thread_fn: Any = None,
 ) -> ProviderRuntimeRegistry:
     """Build a registry for one migrated provider family.
 
@@ -139,6 +141,17 @@ def build_provider_runtime_registry(
             streaming=streaming,
             options=_foundry_local_options(options),
             capability_resolver=capability_resolver,
+        )
+    elif provider_key in COLLECTED_CHAT_PROVIDERS:
+        runtime = CollectedChatRuntime(
+            client=client,
+            provider=provider_key,
+            model=model,
+            identifiers=identifiers,
+            transport="chat_completions",
+            options=options,
+            capability_resolver=capability_resolver,
+            call_maybe_thread_fn=call_maybe_thread_fn,
         )
     else:
         runtime = OpenAICompatibleRuntime(

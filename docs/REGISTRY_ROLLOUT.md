@@ -20,11 +20,18 @@ The registry also projects the existing OpenAI/Azure generation options:
 - OpenAI-only `UAGENT_OPENAI_FAST_MODE` (`service_tier=fast`);
 - Responses `context_management` compaction and explicit `tool_choice=auto`.
 
+Hugging Face, llama.cpp, MiniMax and Sakura use `CollectedChatRuntime`. As on
+the legacy path, it asks for one complete reply instead of a stream, sends no
+`reasoning_effort` (llama.cpp gets its own thinking switch), defaults the
+temperature to 0.2, and passes malformed tool arguments on so the model can
+correct them. `tests/test_registry_chat_parity.py` compares its requests and
+results with the legacy path.
+
 Use these opt-out switches to return a specific path to the legacy executor:
 
 | Variable | Set to `0` / `off` to disable |
 |---|---|
-| `UAGENT_PROVIDER_REGISTRY` | All registry routing for OpenAI and Azure |
+| `UAGENT_PROVIDER_REGISTRY` | All registry routing |
 | `UAGENT_PROVIDER_REGISTRY_RESPONSES` | Responses API registry routing only |
 | `UAGENT_PROVIDER_REGISTRY_TOOLS` | Tool-call registry routing only |
 | `UAGENT_PROVIDER_REGISTRY_INCEPTION` | Inception event-adapter routing only |
@@ -54,8 +61,8 @@ when the registry's own code fails. The second case is logged as
 
 ## Remaining migration
 
-1. OpenAI-compatible providers without a runtime: DeepSeek, Hugging Face,
-   llama.cpp, MiMo, MiniMax, Novita, Sakura, Together, Vercel and Z.AI.
+1. OpenAI-compatible providers without a runtime: DeepSeek, MiMo, Novita,
+   Together, Vercel and Z.AI.
 1. Claude, Gemini and Vertex AI.
 1. Modes that bypass the registry: the Messages and Converse APIs, the LM Studio
    SDK, native tool search with a replayed history, and judgment rounds.

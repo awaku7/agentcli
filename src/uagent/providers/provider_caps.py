@@ -100,6 +100,13 @@ def supports_generate_image_continuation(provider: str) -> bool:
     return (provider or "").strip().lower() in _GENERATE_IMAGE_CONTINUATION_PROVIDERS
 
 
+# Chat Completions providers without extensions of their own. UAG asks them for
+# one complete reply (no streaming) and sends no reasoning_effort.
+COLLECTED_CHAT_PROVIDERS: frozenset[str] = frozenset(
+    {"hf", "llama_cpp", "minimax", "sakura"}
+)
+
+
 # Provider-specific sampling overrides are metadata, not orchestration logic.
 # Keep the environment-variable mapping here so the round runner does not
 # need a provider-name if/elif chain.

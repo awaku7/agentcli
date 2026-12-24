@@ -80,6 +80,29 @@ def _llama_cpp_output_format(
     return None
 
 
+def apply_llama_cpp_reasoning(chat_kwargs: dict[str, Any]) -> None:
+    """Map the shared reasoning preference to llama.cpp chat-template kwargs.
+
+    llama-server's Qwen-style templates use ``enable_thinking`` rather than
+    provider-neutral reasoning effort values.  Leave unset/``auto`` alone so
+    the model/template default remains in control.  This is llama.cpp-only;
+    Ollama has a separate, model-dependent thinking API.
+    """
+    # These are llama-server fields, not parameters declared by the OpenAI
+    # Python SDK. Put them in extra_body so Completions.create does not reject
+    # the request before it reaches llama-server (notably with Qwen).
+    extra_body = chat_kwargs.get("extra_body")
+    if not isinstance(extra_body, dict):
+        extra_body = {}
+    extra_body["reasoning_format"] = "deepseek"
+    reasoning = (env_get("UAGENT_REASONING") or "").strip().lower()
+    if reasoning == "off":
+        extra_body["chat_template_kwargs"] = {"enable_thinking": False}
+    elif reasoning in {"minimal", "low", "medium", "high", "xhigh", "max"}:
+        extra_body["chat_template_kwargs"] = {"enable_thinking": True}
+    chat_kwargs["extra_body"] = extra_body
+
+
 def apply_llama_cpp_extra_body(
     chat_kwargs: dict[str, Any],
     *,
