@@ -12,7 +12,40 @@ from dataclasses import dataclass
 from typing import Any
 
 from .memory_history_boundary import strip_derived_memory_context
-from .message_text import content_text
+from .message_text import content_text, portable_user_content
+
+
+def _model_takes_image_parts() -> bool:
+    try:
+        from ..llmcapa_util import current_provider
+        from ..util_image import provider_allows_chat_vision
+
+        provider = current_provider()
+        # Gemini reads images from attachments, not from the content.
+        return provider not in {"gemini", "vertexai"} and provider_allows_chat_vision(
+            provider
+        )
+    except Exception:
+        return False
+
+
+def _for_current_model(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Adapt user messages with images: the session may resume on another model."""
+    if not any(isinstance(message.get("content"), list) for message in messages):
+        return messages
+    images = _model_takes_image_parts()
+    return [
+        (
+            {
+                **message,
+                "content": portable_user_content(message["content"], images=images),
+            }
+            if message.get("role") == "user"
+            and isinstance(message.get("content"), list)
+            else message
+        )
+        for message in messages
+    ]
 
 
 @dataclass(frozen=True)
@@ -192,7 +225,7 @@ class SessionCommandService:
         state: SessionContextState | None = None,
     ) -> SessionRestorePlan:
         """Prepare loaded messages and persisted state without host mutation."""
-        restored_messages = strip_derived_memory_context(messages)
+        restored_messages = _for_current_model(strip_derived_memory_context(messages))
         if system_prompt and not any(
             isinstance(message, dict) and message.get("role") == "system"
             for message in restored_messages
