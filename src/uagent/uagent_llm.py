@@ -1102,15 +1102,16 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
                 ctx.assistant_text,
             )
         reasoning_fields = reasoning_history_fields(ctx.provider, ctx.reasoning_content)
+        # The text that comes with tool calls is shown and stored as well.
+        ctx.assistant_text = _translate_assistant_if_needed(
+            assistant_text=ctx.assistant_text,
+            tr_cfg=tr_cfg,
+            use_responses_api=ctx.use_responses_api,
+            stream_responses=ctx.stream_responses,
+            stream_output_rendered=False,
+            core=ctx.core,
+        )
         if not ctx.round_supports_tool_continuation:
-            ctx.assistant_text = _translate_assistant_if_needed(
-                assistant_text=ctx.assistant_text,
-                tr_cfg=tr_cfg,
-                use_responses_api=ctx.use_responses_api,
-                stream_responses=ctx.stream_responses,
-                stream_output_rendered=False,
-                core=ctx.core,
-            )
             # Store the final answer in the conversation like the legacy path
             # does; without this the next turn never sees the reply.
             if _should_keep_assistant_message(ctx.assistant_text, ctx.tool_calls_list):

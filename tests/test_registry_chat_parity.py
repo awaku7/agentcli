@@ -373,6 +373,30 @@ def test_the_reply_is_read_the_same_way(turn, streaming, provider, reply):
 
 
 @pytest.mark.parametrize("provider", REASONING)
+def test_translated_replies_are_stored_the_same_way(
+    monkeypatch, turn, streaming, provider
+):
+    monkeypatch.setattr(
+        uagent_llm,
+        "load_translate_config",
+        lambda: SimpleNamespace(to_llm="", from_llm="ja"),
+    )
+    monkeypatch.setattr(
+        "uagent.llm_round_helpers.translate_text",
+        lambda text, **_kwargs: (f"<{text}>", ""),
+    )
+
+    def steps():
+        return (_reply("wait", tool_calls=[_call('{"a": "x"}')]), _reply("done"))
+
+    older, current = _both(turn, provider, steps)
+
+    assert _wire(current.history) == _wire(older.history)
+    replies = [m["content"] for m in current.history if m["role"] == "assistant"]
+    assert replies == ["<wait>", "<done>"]
+
+
+@pytest.mark.parametrize("provider", REASONING)
 def test_the_usage_is_counted_the_same_way(turn, streaming, provider):
     def steps():
         reply = _reply("answer")
