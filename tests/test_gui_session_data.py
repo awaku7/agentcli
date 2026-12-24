@@ -6,7 +6,7 @@ import pytest
 
 from uagent.runtime.session_store import SessionStore
 from uagent.scheckgui_impl import session_data, state
-from uagent.scheckgui_impl.fonts import text_font_families
+from uagent.scheckgui_impl.fonts import is_italic_only, text_font_families
 from uagent.scheckgui_impl.line_style import LineStyler
 from uagent.scheckgui_impl.session_data import (
     list_commands,
@@ -114,15 +114,17 @@ def test_streamed_pieces_of_a_line_keep_its_type() -> None:
 
 @pytest.mark.parametrize(
     ("lang", "expected"),
-    [("ja", "JP"), ("en", "JP"), ("zh_CN", "SC"), ("zh-TW", "TC"), ("ko", "KR")],
+    [
+        ("ja", ["Noto Sans JP", "Noto Sans CJK JP", "Noto Sans"]),
+        ("zh_CN", ["Noto Sans SC", "Noto Sans CJK SC", "Noto Sans"]),
+        ("zh-TW", ["Noto Sans TC", "Noto Sans CJK TC", "Noto Sans"]),
+        ("ko", ["Noto Sans KR", "Noto Sans CJK KR", "Noto Sans"]),
+        ("en", ["Noto Sans", "Noto Sans JP", "Noto Sans CJK JP"]),
+    ],
 )
-def test_noto_sans_comes_first_with_the_right_han_variant(lang, expected) -> None:
+def test_noto_font_of_the_language_comes_first(lang, expected) -> None:
     families = text_font_families(lang, "win32")
-    assert families[:3] == [
-        "Noto Sans",
-        f"Noto Sans {expected}",
-        f"Noto Sans CJK {expected}",
-    ]
+    assert families[:3] == expected
     assert "Segoe UI" in families
 
 
@@ -138,3 +140,25 @@ def test_new_session_mark_points_behind_everything_written(monkeypatch) -> None:
     buffer.seek(start)
     assert buffer.read() == "new output"
     assert state.take_session_log_start() is None
+
+
+@pytest.mark.parametrize(
+    ("styles", "expected"),
+    [
+        ({"Italic": True}, True),
+        ({"Regular": False, "Italic": True}, False),
+        ({"Regular": False}, False),
+        ({}, False),  # not installed
+    ],
+)
+def test_family_without_an_upright_style_is_recognized(styles, expected) -> None:
+    class Database:
+        @staticmethod
+        def styles(_family):
+            return list(styles)
+
+        @staticmethod
+        def italic(_family, style):
+            return styles[style]
+
+    assert is_italic_only(Database, "Noto Sans") is expected

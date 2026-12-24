@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 
 from PySide6 import QtCore, QtGui, QtMultimedia, QtWidgets
 
-from ..i18n import _, detect_lang
+from ..i18n import _
 from .. import core
 from ..utils.input_history import append_input_history, load_input_history
 from ..utils.paths import get_state_dir
@@ -48,7 +48,6 @@ from .config import (
     _save_theme_config,
 )
 from .conversation_view import ConversationView
-from .fonts import text_font_families
 from .icons import (
     _make_close_icon,
     _make_detail_icon,
@@ -62,7 +61,7 @@ from .log_buffer import read_segments
 from .output_scroll import ScrollFollower
 from .session_data import pdf_file_name, recent_conversation
 from .sidebar import AutoPilotDialog, CommandDialog, PdfOptionsDialog, Sidebar
-from .theme import apply_theme, system_is_dark, text_font
+from .theme import apply_theme, system_is_dark, text_families, text_font
 from .theme import current as current_theme
 from .widgets import (
     DropInput,
@@ -309,7 +308,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return fmt
 
         fixed_fonts = self._output.font().families()
-        prose_fonts = text_font_families(detect_lang())
+        prose_fonts = text_families()
         size_step = QtGui.QTextFormat.FontSizeAdjustment
 
         def _insert_text(s: str, base_fmt: QtGui.QTextCharFormat) -> None:

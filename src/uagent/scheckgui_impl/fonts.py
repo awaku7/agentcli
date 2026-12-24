@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from typing import Any
 
 EMOJI_FONT = "Noto Color Emoji"
 
@@ -17,17 +18,26 @@ def han_region(lang: str) -> str:
 
 
 def text_font_families(lang: str, platform: str = sys.platform) -> list[str]:
-    """Return Noto Sans families, then the platform's own sans-serif type."""
-    region = han_region(lang) or "JP"
+    """Return Noto Sans families, then the platform's own sans-serif type.
+
+    The Han releases have Latin letters too, so for those languages they come first.
+    """
+    region = han_region(lang)
+    han = [f"Noto Sans {region or 'JP'}", f"Noto Sans CJK {region or 'JP'}"]
+    noto = [*han, "Noto Sans"] if region else ["Noto Sans", *han]
     if platform == "win32":
         fallback = ["Segoe UI Variable", "Segoe UI", "Yu Gothic UI"]
     elif platform == "darwin":
         fallback = ["SF Pro", "Helvetica Neue", "Hiragino Sans"]
     else:
         fallback = ["sans-serif"]
-    return [
-        "Noto Sans",
-        f"Noto Sans {region}",
-        f"Noto Sans CJK {region}",
-        *fallback,
-    ]
+    return [*noto, *fallback]
+
+
+def is_italic_only(database: Any, family: str) -> bool:
+    """Tell whether ``family`` is installed without any upright style.
+
+    ``database`` is ``QFontDatabase``. Qt would draw all text of such a family slanted.
+    """
+    styles = database.styles(family)
+    return bool(styles) and all(database.italic(family, style) for style in styles)
