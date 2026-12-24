@@ -19,6 +19,7 @@ from fastapi.testclient import TestClient
 from uagent.a2a import server
 from uagent.a2a.client import A2AClient
 from uagent.a2a.task_store import InMemoryTaskStore, TaskRecord, TaskStatus
+from uagent.i18n import _
 from uagent.tools import a2a_send_tool, a2a_servers_tool
 
 
@@ -252,11 +253,8 @@ def test_server_skips_failed_turns_in_history(monkeypatch):
         assert seen[1] == []
 
 
-def test_engine_does_not_replay_history_reply_when_turn_produces_none(monkeypatch):
-    # A provider failure can end run_llm_rounds without appending a
-    # new assistant message; the engine must then report "No
-    # assistant message produced" instead of returning the replayed
-    # history's last reply as this turn's success.
+def _run_engine_turn(monkeypatch, rounds):
+    """One engine turn after an answered one, with ``rounds`` as the round loop."""
     from uagent import core
     import uagent.uagent_llm as uagent_llm
     import uagent.providers.util_providers as util_providers
@@ -278,19 +276,51 @@ def test_engine_does_not_replay_history_reply_when_turn_produces_none(monkeypatc
     )
     monkeypatch.setattr(util_tools, "build_initial_messages", lambda **_kw: [])
     monkeypatch.setattr(core, "log_message", lambda _message: None)
-    monkeypatch.setattr(uagent_llm, "run_llm_rounds", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(uagent_llm, "run_llm_rounds", rounds)
 
     history = [
         {"role": "user", "content": "first question"},
         {"role": "assistant", "content": "stale reply"},
     ]
     with lifecycle_execution():
-        message, error = run_once_uag(
+        return run_once_uag(
             user_text="follow-up", task_id="task-history-failure", history=history
         )
 
+
+def test_engine_does_not_replay_history_reply_when_turn_produces_none(monkeypatch):
+    # A round loop can end without appending a new assistant message;
+    # the engine must then report "No assistant message produced"
+    # instead of returning the replayed history's last reply as this
+    # turn's success.
+    message, error = _run_engine_turn(monkeypatch, lambda *_args, **_kwargs: None)
+
     assert message == {"role": "assistant", "content": ""}
     assert error is not None and error["code"] == "INTERNAL"
+    assert error["message"] == _("No assistant message produced.")
+
+
+def test_engine_reports_why_the_provider_failed(monkeypatch):
+    from uagent.runtime.llm_error_log import record_llm_error
+
+    secret = "sk" + "-secret-value"
+
+    def failing_rounds(*_args, **_kwargs):
+        for reason in ("retried", "The model `gpt-x` does not exist"):
+            record_llm_error(
+                core=None,
+                provider="openai",
+                model="gpt-x",
+                error=RuntimeError(reason + "\napi_" + "key=" + secret),
+                messages=[],
+            )
+
+    message, error = _run_engine_turn(monkeypatch, failing_rounds)
+
+    assert message == {"role": "assistant", "content": ""}
+    assert error is not None and error["code"] == "INTERNAL"
+    assert error["message"].startswith("The model `gpt-x` does not exist")
+    assert secret not in error["message"]
 
 
 # ---------------------------------------------------------------------------

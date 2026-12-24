@@ -11,14 +11,35 @@ Media tools (image generation/editing, vision analysis, speech
 synthesis, transcription) have no core; they record through
 ``record_tool_error``, which reaches the same table via the session
 store carried on the process-wide tool callbacks.
+
+A host that has to report why a turn produced no answer (the A2A
+server) collects the same redacted texts with ``capture_llm_errors``.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any
 
 from ..utils.secret_mask import mask_args
+
+_CAPTURED: ContextVar[list[str] | None] = ContextVar(
+    "uagent_captured_llm_errors", default=None
+)
+
+
+@contextmanager
+def capture_llm_errors() -> Iterator[list[str]]:
+    """Collect the redacted text of each LLM failure recorded in the block."""
+    errors: list[str] = []
+    token = _CAPTURED.set(errors)
+    try:
+        yield errors
+    finally:
+        _CAPTURED.reset(token)
 
 
 def _message_role_diagnostics(messages: Any) -> dict[str, Any]:
@@ -104,8 +125,15 @@ def record_llm_error(
     """Record a redacted LLM failure on the session attached to ``core``.
 
     Without an attached session store (or with session persistence
-    degraded for this run) nothing is recorded.
+    degraded for this run) nothing is stored; an enclosing
+    ``capture_llm_errors`` block receives the text either way.
     """
+    try:
+        captured = _CAPTURED.get()
+        if captured is not None:
+            captured.append(_redacted_error_text(error))
+    except Exception:
+        pass
     try:
         # The spinner's final line must not claim success after an error.
         from .spinner import mark_failed
@@ -189,4 +217,4 @@ def record_tool_error(
         return
 
 
-__all__ = ["record_llm_error", "record_tool_error"]
+__all__ = ["capture_llm_errors", "record_llm_error", "record_tool_error"]
