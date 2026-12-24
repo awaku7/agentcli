@@ -213,8 +213,8 @@ def test_the_declared_requirement_is_installed(monkeypatch) -> None:
     monkeypatch.setattr(
         _pip_auto,
         "declared_version_spec",
-        lambda name: ">=0.6.28" if name == "llmcapa" else None,
+        lambda name: ">=0.6.29" if name == "llmcapa" else None,
     )
 
     assert llmcapa_util.ensure_llmcapa_version()
-    assert calls == [("llmcapa", {"version_spec": ">=0.6.28", "confirm_install": None})]
+    assert calls == [("llmcapa", {"version_spec": ">=0.6.29", "confirm_install": None})]
