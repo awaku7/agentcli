@@ -18,7 +18,13 @@ pytest.importorskip("PySide6")
 from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
 from uagent import core  # noqa: E402
-from uagent.scheckgui_impl import font_loader, mainwindow, state, theme  # noqa: E402
+from uagent.scheckgui_impl import (  # noqa: E402
+    font_loader,
+    leave_turn,
+    mainwindow,
+    state,
+    theme,
+)
 from uagent.runtime.session_store import SessionStore  # noqa: E402
 from uagent.scheckgui_impl.colors import DARK, LIGHT  # noqa: E402
 from uagent.scheckgui_impl.config import GuiConfig  # noqa: E402
@@ -343,6 +349,26 @@ def test_sidebar_resumes_another_session(app, sessions, window, monkeypatch) -> 
     assert "older answer" in window._output.toPlainText()
     _select(window, older)
     assert not sidebar.resume_action.isEnabled()
+
+
+def test_resuming_while_asked_cancels_the_question(
+    app, sessions, window, monkeypatch
+) -> None:
+    _store, (_current, older) = sessions
+    window._update_ui_from_log()
+    answers: queue.Queue = queue.Queue()
+    monkeypatch.setattr(core, "human_ask_active", True)
+    monkeypatch.setattr(core, "human_ask_queue", answers)
+    monkeypatch.setattr(core, "interrupt_requested", False)
+
+    _select(window, older)
+    window._sidebar.resume_action.trigger()
+    event = core.event_queue.get_nowait()
+    assert event == {"kind": "command", "text": f":sessions load {older}"}
+    assert answers.get_nowait() == "cancel"
+    assert core.interrupt_requested
+    leave_turn.turn_left(core)  # as the worker does
+    assert not core.interrupt_requested
 
 
 def test_sidebar_search_and_delete(app, sessions, window, monkeypatch) -> None:
