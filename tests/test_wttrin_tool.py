@@ -61,6 +61,38 @@ def test_weather_allows_city_when_partial_coordinates_are_present(monkeypatch) -
     assert fetched_coordinates == [(35.6812, 139.7671)]
 
 
+def test_weather_uses_city_when_default_zero_coordinates_are_passed(monkeypatch) -> None:
+    monkeypatch.setenv("UAGENT_LANG", "en")
+    fetched_coordinates = []
+    monkeypatch.setattr(
+        wttrin_tool,
+        "_geocode_openmeteo",
+        lambda city: (34.6496, 135.7829, city),
+    )
+
+    def fetch_openmeteo(lat, lon):
+        fetched_coordinates.append((lat, lon))
+        return {
+            "current": {"temperature_2m": 11, "weather_code": 0},
+            "daily": {"time": []},
+        }
+
+    monkeypatch.setattr(wttrin_tool, "_fetch_openmeteo", fetch_openmeteo)
+
+    def fail_get(*args, **kwargs):
+        raise AssertionError("wttr.in must not be called when Open-Meteo succeeds")
+
+    monkeypatch.setattr(wttrin_tool.requests, "get", fail_get)
+
+    payload = json.loads(
+        wttrin_tool.run_tool({"city": "Yamatokoriyama", "lat": 0, "lon": 0})
+    )
+
+    assert payload["ok"] is True
+    assert "Yamatokoriyama" in payload["d"]["text"]
+    assert fetched_coordinates == [(34.6496, 135.7829)]
+
+
 def test_weather_uses_local_script_geocoder_before_wttr(monkeypatch) -> None:
     monkeypatch.setenv("UAGENT_LANG", "en")
     fetched_coordinates = []
