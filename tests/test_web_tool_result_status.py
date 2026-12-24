@@ -478,3 +478,14 @@ def test_projected_non_envelope_stays_unknown(
     plain = _projected_content(monkeypatch, "header\n" + "x" * 30000)
     assert "[tool result projected by ContextResultManager]" in plain
     assert _tool_result_ok(plain) is None
+
+
+def test_rebuilt_history_shows_messages_with_images_as_text():
+    parts = [
+        {"type": "text", "text": "what is this?"},
+        {"type": "image_url", "image_url": {"url": "data:image/png;base64,QUJD"}},
+    ]
+    # As kept in the room, and as read back from the session store.
+    for content in (parts, str(parts)):
+        shown = _rebuild_history_display_message({"role": "user", "content": content})
+        assert shown["content"] == "what is this?\n\n[Image]"

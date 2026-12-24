@@ -142,6 +142,46 @@ def test_new_session_mark_points_behind_everything_written(monkeypatch) -> None:
     assert state.take_session_log_start() is None
 
 
+def test_messages_stored_as_parts_are_listed_as_text(store, tmp_path) -> None:
+    # Messages with images are lists of parts, and older GUI versions stored
+    # every message that way. The store keeps the list as its repr.
+    image = {"type": "image_url", "image_url": {"url": "data:image/png;base64,QUJD"}}
+    here = tmp_path / "here"
+    here.mkdir()
+
+    def add(*messages) -> str:
+        session = store.create_session(
+            project="here", entry_point="gui", project_path=str(here)
+        )
+        for content in messages:
+            store.append_message(
+                session.session_id,
+                "user",
+                str(content),
+                payload={"role": "user", "content": content},
+            )
+        return session.session_id
+
+    text = add([{"type": "text", "text": 'it\'s a\n"test" 確認'}])
+    pictures = add([image], [{"type": "text", "text": "what is this?"}, image])
+    literal = add("[{'type': broken}]")
+    data_url = add([{"type": "text", "text": "data:text/plain;base64,SGVsbG8="}])
+
+    titles = {item.session_id: item.title for item in list_session_items(store)}
+    assert titles == {
+        text: 'it\'s a "test" 確認',
+        pictures: "[Image]",
+        literal: "[{'type': broken}]",
+        data_url: "data:text/plain;base64,SGVsbG8=",
+    }
+    assert recent_conversation(store, pictures) == [
+        ("user", "[Image]"),
+        ("user", "what is this?\n\n[Image]"),
+    ]
+    rows = {row["session_id"]: row for row in store.list_sessions()}
+    assert rows[pictures]["last_message"] == "what is this?\n\n[Image]"
+
+
 @pytest.mark.parametrize(
     ("styles", "expected"),
     [

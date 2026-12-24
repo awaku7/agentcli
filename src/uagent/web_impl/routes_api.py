@@ -27,6 +27,7 @@ from ..runtime.memory_access import (
     MemoryAccessError,
     ScopedMemoryStore,
 )
+from ..runtime.message_text import content_text
 from ..runtime.memory_store import MemoryStoreConflictError, open_memory_store
 from ..runtime.session_store import SessionStoreError, project_id_from_path
 from ..runtime.project_access import ProjectAccessPolicy, ProjectMemoryService
@@ -1693,7 +1694,7 @@ async def get_log_preview(index: int, request: Request):
         row = rows[index]
         messages = store.list_messages(row["session_id"])
         users = [
-            str(m.get("content") or "").strip()
+            content_text(m.get("content")).strip()
             for m in messages
             if m.get("role") == "user"
         ]

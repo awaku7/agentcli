@@ -20,6 +20,7 @@ from .. import core
 from ..env_utils import env_get
 from ..core_impl.display import usage_display_enabled
 from ..runtime import runtime_init as _runtime_init
+from ..runtime.message_text import content_text
 from ..runtime.token_ledger import TokenLedger, TokenUsage
 from ..runtime.usage_report import UsageReport
 from ..runtime.room_access import private_room_idle_ttl_seconds
@@ -190,10 +191,14 @@ def _rebuild_history_display_message(
     carried over, and a tool result's outcome is re-derived from its
     content so its color survives the rebuild.
     """
+    content = message.get("content", "")
+    if isinstance(content, list) or message.get("role") == "user":
+        # The browser shows a string; a message with images is a list of parts.
+        content = content_text(content)
     display_msg = _enrich_message_attachments(
         {
             "role": message.get("role"),
-            "content": message.get("content", ""),
+            "content": content,
             "name": message.get("name"),
             # No "tool_calls": raw unmasked arguments never leave the
             # server in a display payload (see _prepare_display_message).

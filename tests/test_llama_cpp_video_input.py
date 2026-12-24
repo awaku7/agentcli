@@ -34,4 +34,4 @@ def test_video_input_is_not_sent_to_other_providers(tmp_path: Path) -> None:
         use_responses_api=False,
     )
 
-    assert all(part.get("type") != "input_video" for part in msg["content"])
+    assert msg == {"role": "user", "content": "describe this"}

@@ -16,6 +16,7 @@ from ..i18n import _
 from ..utils.paths import get_state_dir
 from ..utils.secret_mask import mask_args
 from .compaction_record import SourceRef
+from .message_text import content_text
 from .tool_result_persistence import (
     sanitize_message_for_history,
 )
@@ -1509,7 +1510,12 @@ class SessionStore(
             + limit_sql,
             tuple(params),
         ).fetchall()
-        return [dict(row) for row in rows]
+        sessions = [dict(row) for row in rows]
+        for session in sessions:
+            for key in ("first_message", "last_message"):
+                if session[key]:
+                    session[key] = content_text(session[key])
+        return sessions
 
     @_db_locked
     def delete_session(self, session_id: str) -> None:
