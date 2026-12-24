@@ -1,3 +1,11 @@
+## [0.8.37] - 2026-12-24
+
+### Fixed
+
+- Preserve the original text and multimodal message content when restoring or resuming sessions, and display session titles as text rather than message parts.
+- Correct high-contrast focus and selected-session readability in the GUI.
+- Ignore default zero coordinates when a city is provided for weather lookup.
+
 ## [0.8.36] - 2026-12-24
 
 ### Added
