@@ -1420,8 +1420,18 @@ def _execute_round_tools(ctx: _RoundContext) -> _RoundOutcome:
             )
             return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
 
+        guarded_calls = fresh_tool_calls
+        if ctx.provider == "claude":
+            # Scrolling or taking a screenshot again is normal work on a screen.
+            # The computer-use policy limits the number of actions.
+            guarded_calls = [
+                tool_call
+                for tool_call in fresh_tool_calls
+                if (tool_call.get("function") or {}).get("name") != "computer"
+            ]
+
         # Exact tool+argument repeats are the narrowest loop signal.
-        blocked, blocked_name, blocked_count = check_general_tool_loop(fresh_tool_calls)
+        blocked, blocked_name, blocked_count = check_general_tool_loop(guarded_calls)
         if blocked:
             _block_tool_loop(
                 core=ctx.core,
@@ -1441,7 +1451,7 @@ def _execute_round_tools(ctx: _RoundContext) -> _RoundOutcome:
         # Match short, exact cycles such as search_web -> read_file repeated
         # three times. Only digests are retained; argument values are not logged.
         cycle_blocked, cycle_names, cycle_length = check_repeating_tool_round_cycle(
-            fresh_tool_calls,
+            guarded_calls,
             history=ctx.tool_round_history,
         )
         if cycle_blocked:
@@ -1469,7 +1479,7 @@ def _execute_round_tools(ctx: _RoundContext) -> _RoundOutcome:
         # Mixed-tool rounds reset it; UAGENT_MAX_TOOL_ROUNDS remains the final
         # limit.
         blocked, blocked_name, blocked_count = check_consecutive_tool_calls(
-            fresh_tool_calls, streak=ctx.consecutive_tool_streak
+            guarded_calls, streak=ctx.consecutive_tool_streak
         )
         if blocked:
             _block_tool_loop(

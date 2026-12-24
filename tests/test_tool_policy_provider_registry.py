@@ -180,6 +180,7 @@ def test_provider_registry_distinguishes_unknown_capability() -> None:
 
 def test_generate_image_continuation_is_provider_capability() -> None:
     assert supports_generate_image_continuation("meta")
+    assert supports_generate_image_continuation("claude")
     assert not supports_generate_image_continuation("openai")
     assert not supports_generate_image_continuation("future-provider")
 

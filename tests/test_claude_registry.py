@@ -465,6 +465,54 @@ def test_an_interrupted_wait_ends_the_turn(turn, capsys):
     assert len(current.calls) == 1
 
 
+def _repeated(times, **block):
+    return [_response(_tool_use(f"toolu_{i}", **block)) for i in range(times)]
+
+
+def test_claude_goes_on_after_an_image(turn, capsys):
+    def steps():
+        return _repeated(1, name="generate_image", input={"prompt": "a cat"})
+
+    _older, current = _both(turn, capsys, steps)
+
+    assert len(current.calls) == 2
+    assert current.history[-1]["content"] == "done"
+
+
+@pytest.mark.parametrize("cycle", [("scroll",), ("left_click", "screenshot")])
+def test_repeated_screen_actions_are_not_a_loop(turn, capsys, cycle):
+    def steps():
+        return [
+            _response(
+                _tool_use(
+                    f"toolu_{index}",
+                    name=cycle[index % len(cycle)],
+                    input={
+                        "coordinate": [1, 2],
+                        "scroll_direction": "down",
+                        "scroll_amount": 3,
+                    },
+                    toolset_name="computer",
+                )
+            )
+            for index in range(8)
+        ]
+
+    _older, current = _both(turn, capsys, steps)
+
+    assert len(current.calls) == 9
+
+
+def test_the_same_call_again_and_again_ends_the_turn(turn, capsys):
+    """The loop guards of the other providers did not reach Claude before."""
+    steps = _repeated(8, name="no_such_tool", input={"n": 1})
+
+    current = turn(*steps)
+
+    assert len(current.calls) == 4
+    assert current.core._last_round_reason == "loop_guard"
+
+
 def test_a_weak_auto_answer_is_not_repeated(monkeypatch, turn, capsys):
     monkeypatch.setenv("UAGENT_REASONING", "auto")
     messages = [{"role": "user", "content": "Analyze the root cause of this bug."}]
