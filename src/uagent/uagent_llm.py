@@ -957,10 +957,6 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
             registry_route = RegistryRoundRoute(False, "converse_api_selected")
     except Exception:
         pass
-    if openai_video_upload:
-        # The registry adapters do not upload files; only the
-        # OpenAI-compatible round does.
-        registry_route = RegistryRoundRoute(False, "openai_video_upload")
 
     # The registry retries provider failures itself, so a request that failed
     # there is not sent a second time through the older path.

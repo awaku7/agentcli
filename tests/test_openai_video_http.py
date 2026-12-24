@@ -16,6 +16,7 @@ import openai
 import pytest
 
 import uagent.core as core_mod
+from uagent import llm_errors, tools, uagent_llm
 from uagent.providers.responses_runtime import ResponsesRuntime
 from uagent.uagent_llm import run_llm_rounds
 from tests.test_round_integration_regressions import (
@@ -24,6 +25,14 @@ from tests.test_round_integration_regressions import (
 
 MODEL = "gpt-6.3-astra"
 SERVER_SIDE_TOOLS = {"video_read", "web_search", "file_search", "code_interpreter"}
+LOCAL_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "save_note",
+        "description": "Save a note.",
+        "parameters": {"type": "object", "properties": {}},
+    },
+}
 
 
 class _OpenAI:
@@ -34,6 +43,8 @@ class _OpenAI:
         self.uploads = 0
         self.requests: list[dict] = []
         self.refused: list[str] = []
+        # HTTP statuses to answer the next calls of an endpoint with.
+        self.failures: dict[str, list[int]] = {"files": [], "responses": []}
 
     def refusal(self, body: dict) -> str | None:
         tools = body.get("tools") or []
@@ -112,6 +123,10 @@ def _handler(api: _OpenAI):
 
         def do_POST(self):
             raw = self.rfile.read(int(self.headers["Content-Length"]))
+            failures = api.failures[self.path.rsplit("/", 1)[-1]]
+            if failures:
+                self._json(failures.pop(0), {"error": {"message": "failed"}})
+                return
             if self.path.endswith("/files"):
                 assert b'name="purpose"' in raw and b"user_data" in raw
                 name = re.search(rb'name="file"; filename="([^"]+)"', raw)
@@ -217,14 +232,17 @@ class _Core:
         return "tools"
 
 
-@pytest.mark.parametrize("streaming", ["0", "1"])
-def test_a_video_turn_follows_the_rules_of_the_api(
-    monkeypatch, tmp_path, api, streaming
-):
+@pytest.fixture
+def chat(monkeypatch, tmp_path, api):
+    """A conversation whose first message brings a video."""
     monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY", raising=False)
-    monkeypatch.setenv("UAGENT_STREAMING", streaming)
+    monkeypatch.setenv("UAGENT_STREAMING", "0")
     monkeypatch.setenv("UAGENT_RESPONSES", "1")
     monkeypatch.setattr(core_mod, "tools_enabled", True)
+    # A started app has every tool registered when the server searches them; the
+    # bare test process has only the management tools, which are not sent then.
+    monkeypatch.setattr(tools, "get_tool_specs", lambda: [dict(LOCAL_TOOL)])
+    monkeypatch.setattr(llm_errors.time, "sleep", lambda _seconds: None)
     monkeypatch.setattr(
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
         lambda: DeterministicTestWorkspaceKeyProvider(),
@@ -263,20 +281,95 @@ def test_a_video_turn_follows_the_rules_of_the_api(
             try_open_images_from_text_fn=lambda _text: None,
         )
 
-    run()
+    run.messages = messages
+    run.state = state
+    return run
+
+
+@pytest.fixture
+def registry_only(monkeypatch):
+    def older_round(**_kwargs):
+        pytest.fail("the request was sent through the older round")
+
+    monkeypatch.setattr(
+        uagent_llm, "call_legacy_openai_compatible_outcome", older_round
+    )
+
+
+@pytest.mark.parametrize("streaming", ["0", "1"])
+def test_a_video_turn_follows_the_rules_of_the_api(
+    monkeypatch, api, chat, registry_only, streaming
+):
+    monkeypatch.setenv("UAGENT_STREAMING", streaming)
+
+    chat()
 
     assert api.refused == []
-    assert messages[-1]["content"] == "A red square."
+    assert chat.messages[-1]["content"] == "A red square."
+    assert "_responses_output_items" not in chat.messages[-1]
     assert api.requests[0]["tools"] == [{"type": "video_read", "execution": "server"}]
+    assert "input_video_reference" in json.dumps(api.requests[0]["input"])
+    assert "video_read is the only tool" in api.requests[0]["instructions"]
     assert (api.uploads, api.files) == (1, {})
+    assert "previous_response_id" not in chat.state
 
     # The next question gets the local tools back: the video is not sent again,
     # and nothing refers to the deleted file.
-    messages.append({"role": "user", "content": "Save that to a file."})
-    run()
+    chat.messages.append({"role": "user", "content": "Save that to a file."})
+    chat()
 
     assert api.refused == []
-    assert messages[-1]["content"] == "A red square."
-    assert any(tool["type"] != "video_read" for tool in api.requests[-1]["tools"])
+    assert chat.messages[-1]["content"] == "A red square."
+    names = [tool.get("name") for tool in api.requests[-1]["tools"]]
+    assert "save_note" in names
     assert "file-1" not in json.dumps(api.requests[-1])
+    assert "previous_response_id" not in api.requests[-1]
     assert api.uploads == 1
+
+
+def test_a_repeated_request_uses_the_same_upload(api, chat, registry_only):
+    api.failures["responses"] = [429, 503]
+
+    chat()
+
+    assert chat.messages[-1]["content"] == "A red square."
+    assert (api.uploads, api.files) == (1, {})
+
+
+def test_a_failed_request_deletes_the_upload(api, chat, registry_only):
+    api.failures["responses"] = [400]
+
+    chat()
+
+    assert api.requests == []
+    assert chat.messages[-1]["role"] == "user"
+    assert (api.uploads, api.files) == (1, {})
+
+
+def test_a_rate_limited_upload_is_repeated(api, chat, registry_only):
+    api.failures["files"] = [429]
+
+    chat()
+
+    assert chat.messages[-1]["content"] == "A red square."
+    assert (api.uploads, api.files) == (1, {})
+
+
+def test_a_refused_upload_ends_the_round_without_a_request(api, chat, registry_only):
+    api.failures["files"] = [403]
+
+    chat()
+
+    # The question is not sent without its video.
+    assert api.requests == []
+    assert chat.messages[-1]["role"] == "user"
+
+
+def test_the_opt_out_still_uploads_through_the_older_round(monkeypatch, api, chat):
+    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "off")
+
+    chat()
+
+    assert api.refused == []
+    assert chat.messages[-1]["content"] == "A red square."
+    assert (api.uploads, api.files) == (1, {})

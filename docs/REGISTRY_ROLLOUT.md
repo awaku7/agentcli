@@ -54,8 +54,6 @@ when the registry's own code fails. The second case is logged as
 
 ## Remaining migration
 
-1. Upload OpenAI videos from the registry (`openai_video_upload` keeps those
-   rounds on the legacy path).
 1. OpenAI-compatible providers without a runtime: DeepSeek, Hugging Face,
    llama.cpp, MiMo, MiniMax, Novita, Sakura, Together, Vercel and Z.AI.
 1. Claude, Gemini and Vertex AI.

@@ -133,11 +133,7 @@ def needs_video_upload(
     model: str,
     use_responses_api: bool,
 ) -> bool:
-    """Whether this round must upload a video before its request.
-
-    Only the OpenAI-compatible round (``llm_round_helpers``) owns the upload
-    and its cleanup, so the round loop keeps such a round off the registry.
-    """
+    """Whether this round must upload a video before its request."""
     if not use_responses_api or str(provider or "").strip().lower() != "openai":
         return False
     if not openai_video_read_enabled(model):
@@ -153,11 +149,17 @@ def prepare_video_references(
     messages: list[dict[str, Any]],
     *,
     model: str,
+    uploaded_files: dict[tuple[str, str], str] | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Upload routed MP4s for this request and return temporary file IDs.
 
     The original conversation is not mutated. Callers must delete the returned
     IDs in a ``finally`` block after the Responses request finishes.
+
+    ``uploaded_files`` keeps the uploads of one round, so a repeated request
+    uses the same files. Its owner deletes them, also when this call fails;
+    without it a failed call deletes its own uploads. The error of the Files API
+    is raised as it is, so the round's retry rules can read its status.
     """
     if not openai_video_read_enabled(model):
         return messages, []
@@ -168,6 +170,11 @@ def prepare_video_references(
         for attachment in _turn_attachments(prepared):
             source = _pending_video(attachment, model)
             if source is None:
+                continue
+            known_id = (uploaded_files or {}).get(source)
+            if known_id:
+                uploaded_ids.append(known_id)
+                attachment["file_id"] = known_id
                 continue
             kind, value = source
             if kind == "data":
@@ -190,9 +197,12 @@ def prepare_video_references(
             file_id = file_id.strip()
             uploaded_ids.append(file_id)
             attachment["file_id"] = file_id
-    except Exception as exc:
-        delete_uploaded_video_files(client, uploaded_ids)
-        raise RuntimeError("Could not prepare an OpenAI video for Responses") from exc
+            if uploaded_files is not None:
+                uploaded_files[source] = file_id
+    except Exception:
+        if uploaded_files is None:
+            delete_uploaded_video_files(client, uploaded_ids)
+        raise
 
     return prepared, uploaded_ids
 
