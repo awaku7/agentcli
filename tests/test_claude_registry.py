@@ -58,6 +58,15 @@ def _response(*blocks, stop_reason="end_turn"):
     )
 
 
+def _specs(*names):
+    specs = []
+    for name in names:
+        spec = copy.deepcopy(SPEC)
+        spec["function"]["name"] = name
+        specs.append(spec)
+    return specs
+
+
 @pytest.fixture
 def turn(monkeypatch):
     monkeypatch.setenv("UAGENT_PROVIDER", "claude")
@@ -235,6 +244,195 @@ def test_computer_actions_keep_their_place_in_the_batch(turn, capsys):
     ]
     assert stored[1] == stored[0]
     assert [call["computer_batch_index"] for call in stored[0]] == [0, 1]
+
+
+@pytest.fixture
+def tool_search(monkeypatch, turn):
+    """Claude's own tool search, which is the default for current models."""
+    names = ("tool_catalog", "calculator", "read_file", "no_such_tool", "extra_tool")
+    monkeypatch.setattr(tools, "get_tool_specs", lambda: _specs(*names))
+    monkeypatch.setattr(
+        tool_discovery,
+        "anthropic_messages_tool_search_variant",
+        lambda *_args, **_kwargs: "regex",
+    )
+
+
+def test_native_tool_search_is_unchanged(tool_search, turn, capsys):
+    def steps():
+        return (
+            _response(
+                _block(
+                    "server_tool_use",
+                    id="srv_1",
+                    name="tool_search_tool_regex",
+                    input={"query": "no_such"},
+                ),
+                _block(
+                    "tool_search_tool_result",
+                    tool_use_id="srv_1",
+                    content={"type": "tool_search_tool_search_result"},
+                ),
+                _tool_use(),
+            ),
+        )
+
+    _older, current = _both(turn, capsys, steps)
+
+    offered = {tool["name"]: tool for tool in current.calls[0]["tools"]}
+    assert "tool_catalog" not in offered
+    assert any(tool.get("defer_loading") for tool in offered.values())
+    replayed = current.calls[1]["messages"][1]["content"]
+    assert [block["type"] for block in replayed] == [
+        "server_tool_use",
+        "tool_search_tool_result",
+        "tool_use",
+    ]
+
+
+def test_a_pdf_is_attached_once(turn, capsys):
+    messages = [
+        {
+            "role": "user",
+            "content": "Summarize it.",
+            "attachments": [
+                {
+                    "type": "file",
+                    "name": "a.pdf",
+                    "pages": 1,
+                    "mime": "application/pdf",
+                    "data_url": "data:application/pdf;base64,JVBERi0xLjQK",
+                }
+            ],
+        }
+    ]
+
+    _older, current = _both(turn, capsys, messages=messages)
+
+    content = current.calls[0]["messages"][0]["content"]
+    assert [block["type"] for block in content] == ["document", "text"]
+
+
+def test_a_stored_summary_is_reused(monkeypatch, turn, capsys):
+    monkeypatch.setenv("UAGENT_CLAUDE_SERVER_COMPACTION", "1")
+    history = [
+        {"role": "user", "content": "first"},
+        {"role": "assistant", "content": "reply"},
+        {"role": "user", "content": "second"},
+    ]
+    from uagent.providers.llm_claude import _claude_messages_fingerprint
+
+    prefix = [
+        {"role": "user", "content": [{"type": "text", "text": "first"}]},
+        {"role": "assistant", "content": [{"type": "text", "text": "reply"}]},
+    ]
+    state = {
+        "block": {"type": "compaction", "content": "Summary.", "signature": "s"},
+        "prefix_sha256": _claude_messages_fingerprint(prefix),
+        "prefix_count": 2,
+        "last_turn_at": 1.0,
+    }
+
+    def run(registry):
+        return turn(
+            registry=registry,
+            messages=history,
+            model="claude-sonnet-4-6",
+            session_id="session",
+            _claude_compaction_memo={
+                "session_id": "session",
+                "state": copy.deepcopy(state),
+            },
+        )
+
+    older, current = run(False), run(True)
+
+    assert current.calls == older.calls
+    assert "Summary." in str(current.calls[0]["messages"][0])
+    assert current.core._claude_compaction_memo["state"]["last_turn_at"] > 1.0
+
+
+def test_a_computer_tool_is_offered_the_same_way(turn, capsys):
+    native = {"type": "computer_toolset_20260801", "name": "computer"}
+
+    _older, current = _both(
+        turn,
+        capsys,
+        computer_use_native_tool=native,
+        computer_use_native_headers=["computer-use-beta"],
+    )
+
+    assert current.calls[0]["extra_headers"] == {"anthropic-beta": "computer-use-beta"}
+    assert native in current.calls[0]["tools"]
+
+
+def test_the_web_host_gets_the_same_messages(turn, capsys):
+    def logged(registry):
+        messages = []
+        turn(
+            _response(_thinking(), _text("wait"), _tool_use()),
+            registry=registry,
+            _is_web=True,
+            log_message=lambda message: messages.append(copy.deepcopy(message)),
+        )
+        return _wire(messages), _blocks(messages), [m.get("type") for m in messages]
+
+    assert logged(True) == logged(False)
+
+
+def test_an_overflow_is_repeated_with_a_valid_shorter_history(turn, capsys):
+    call = {
+        "id": "toolu_1",
+        "type": "function",
+        "function": {"name": "no_such_tool", "arguments": "{}"},
+    }
+    messages = [
+        {"role": "user", "content": "first"},
+        {"role": "assistant", "content": "reply"},
+        {"role": "user", "content": "second"},
+        {"role": "assistant", "content": "", "tool_calls": [call]},
+        {
+            "role": "tool",
+            "tool_call_id": "toolu_1",
+            "name": "no_such_tool",
+            "content": "x" * 5000,
+        },
+    ]
+
+    current = turn(
+        APIStatusError(400, "prompt is too long: 210000 tokens > 200000 maximum"),
+        messages=messages,
+    )
+
+    assert len(current.calls) == 2
+    sent = current.calls[1]["messages"]
+    assert "x" * 5000 not in str(sent)
+    assert sent[-1]["role"] == "user"
+    # Claude refuses a tool call without its result, and the other way round.
+    blocks = [block["type"] for message in sent for block in message["content"]]
+    assert blocks.count("tool_use") == blocks.count("tool_result")
+    assert "second" in str(sent[-1])
+    # The stored conversation keeps the result.
+    assert "x" * 5000 in str(current.history)
+
+
+def test_a_failure_of_our_own_code_is_not_paid_for_twice(turn, capsys):
+    unknown = _response(_tool_use(name="unknown_member", toolset_name="computer"))
+
+    current = turn(unknown)
+
+    assert len(current.calls) == 1
+    assert "unknown_member" in capsys.readouterr().out
+
+
+def test_a_lost_connection_is_tried_once_more(turn, capsys):
+    class APIConnectionError(Exception):
+        pass
+
+    lost = APIConnectionError("Connection error.")
+
+    assert len(turn(lost).calls) == 2
+    assert len(turn(lost, lost, lost).calls) == 2
 
 
 def test_a_busy_server_is_asked_again(turn, capsys):

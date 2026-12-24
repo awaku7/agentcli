@@ -73,6 +73,10 @@ class ClaudeRuntime(OpenAICompatibleRuntime):
     It also shows the thinking and keeps the reply's native blocks on ``core``.
     """
 
+    # The older round calls the same function: it could only repeat a failure of
+    # our own code, and pay for the reply again.
+    shares_older_adapter = True
+
     def __init__(self, *, core: Any = None, **kwargs: Any) -> None:
         kwargs["streaming"] = False
         super().__init__(**kwargs)

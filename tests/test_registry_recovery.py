@@ -446,3 +446,22 @@ def test_the_older_round_does_not_repeat_unexpected_errors():
     )
 
     assert decision.retry is False
+
+
+def test_a_cut_tool_result_takes_its_call_along():
+    from uagent.runtime.round_error_recovery import _without_cut_tool_rounds
+
+    def calling(*call_ids):
+        return {"role": "assistant", "tool_calls": [{"id": id_} for id_ in call_ids]}
+
+    def result(call_id):
+        return {"role": "tool", "tool_call_id": call_id}
+
+    user = {"role": "user", "content": "go on"}
+    whole = [user, calling("a", "b"), result("a"), result("b")]
+
+    assert _without_cut_tool_rounds(whole) == whole
+    # One of two results is gone, and a call has none at all.
+    assert _without_cut_tool_rounds(
+        [*whole, calling("c", "d"), result("c"), calling("e"), user]
+    ) == [*whole, user]

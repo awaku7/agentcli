@@ -135,6 +135,34 @@ def _without_unanswered_calls(
     return repaired if _repair_incomplete_tool_sequences(repaired) else None
 
 
+def _without_cut_tool_rounds(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Drop each tool call whose result was cut off, with its whole message.
+
+    Providers refuse a call without its result. The native blocks of the message
+    contain the call as well, so removing only ``tool_calls`` is not enough.
+    """
+    answered = {
+        message.get("tool_call_id")
+        for message in messages
+        if message.get("role") == "tool"
+    }
+    dropped: set[Any] = set()
+    kept: list[dict[str, Any]] = []
+    for message in messages:
+        call_ids = {
+            call.get("id")
+            for call in message.get("tool_calls") or []
+            if isinstance(call, dict)
+        }
+        if call_ids - answered:
+            dropped |= call_ids
+        elif message.get("role") != "tool" or (
+            message.get("tool_call_id") not in dropped
+        ):
+            kept.append(message)
+    return kept
+
+
 def is_adapter_defect(exc: BaseException) -> bool:
     """Whether ``exc`` comes from our own code rather than from a provider."""
     if _http_status(exc) is not None or is_openai_error(exc, "OpenAIError"):
@@ -452,7 +480,7 @@ class RoundErrorRecovery:
 
     def _may_repeat(self, exc: BaseException) -> bool:
         """Charge the one plain repeat, unless it can only fail again."""
-        if not self._retry_once:
+        if not self._retry_once or is_adapter_defect(exc):
             return False
         status = _http_status(exc)
         if status is not None and 400 <= status < 500 and status not in {408, 409}:
@@ -487,7 +515,7 @@ class RoundErrorRecovery:
         ):
             return None
         self._context_overflow_retried = True
-        return normalize_surrogates(messages)
+        return normalize_surrogates(_without_cut_tool_rounds(messages))
 
     def _retry_with_full_history(
         self, exc: BaseException, used_previous_response_id: bool
