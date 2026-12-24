@@ -768,6 +768,13 @@ def _call_openai_azure_round(
                     if _is_thinking_task(_auto_user_text):
                         _effort_used = _choose_auto_effort(_auto_user_text)
 
+                if provider == "deepseek" and (
+                    _thinking_disabled or _reasoning in ("off", "false", "none")
+                ):
+                    # Without the option DeepSeek reasons by default.
+                    _effort_used = None
+                    resp_kwargs["reasoning"] = {"effort": "none"}
+
                 if _effort_used in ("minimal", "low", "medium", "high", "xhigh"):
                     if _thinking_disabled:
                         # Model rejected thinking; skip reasoning params.

@@ -572,7 +572,9 @@ def build_openai_projection(
         )
         if effort_used:
             options["reasoning_effort"] = effort_used
-    elif provider_key == "deepseek" and disable_reasoning:
+    elif provider_key == "deepseek" and (
+        disable_reasoning or reasoning in {"off", "false", "none"}
+    ):
         # Without the option DeepSeek reasons by default.
         effort_used = None
         options["reasoning"] = {"effort": "none"}
