@@ -528,6 +528,7 @@ def run_once_uag(
     from .. import util_tools as tools_util
     from ..util_tools import build_initial_messages, image_file_to_data_url
     from ..runtime.identity_context import current_run_scope, hook_consultant
+    from ..runtime.llm_error_log import capture_llm_errors
     from ..runtime.session_store import (
         attach_opt_in_session_store,
         detach_opt_in_session_store,
@@ -783,12 +784,15 @@ def run_once_uag(
                 _stage_workspace_files(sandbox_manager, scope, workspace_files)
         elif host_execution and workspace_files:
             _stage_host_workspace_files(workspace_files)
-        with execution_profile(
-            SecurityProfile.REMOTE,
-            sandbox_enabled=sandbox_enabled,
-            scope=scope,
-            authorization_check=lambda: _a2a_task_authorization_is_current(scope),
-            remote_host_execution=host_execution,
+        with (
+            capture_llm_errors() as llm_errors,
+            execution_profile(
+                SecurityProfile.REMOTE,
+                sandbox_enabled=sandbox_enabled,
+                scope=scope,
+                authorization_check=lambda: _a2a_task_authorization_is_current(scope),
+                remote_host_execution=host_execution,
+            ),
         ):
             if _a2a_task_cancelled_while_waiting():
                 # Cancelled after the lock check above (for example
@@ -965,7 +969,11 @@ def run_once_uag(
             {"role": "assistant", "content": ""},
             {
                 "code": "INTERNAL",
-                "message": _(
+                # The provider's reason is otherwise only printed on
+                # the server's console, where the requester (or an SDK
+                # that launched the server) never sees it.
+                "message": (llm_errors[-1] if llm_errors else "")
+                or _(
                     "No assistant message produced.",
                     default="No assistant message produced.",
                 ),
