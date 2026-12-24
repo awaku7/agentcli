@@ -107,6 +107,29 @@ COLLECTED_CHAT_PROVIDERS: frozenset[str] = frozenset(
 )
 
 
+# Chat Completions providers whose adapter builds the request options itself.
+# Their replies are streamed and their reasoning is shown while it arrives.
+REASONING_CHAT_PROVIDERS: frozenset[str] = frozenset(
+    {"novita", "together", "vercel", "zai"}
+)
+
+
+def reasoning_history_fields(provider: str, reasoning: str) -> dict[str, str]:
+    """The fields that keep a reply's reasoning in the conversation.
+
+    Hosts show it when they redraw a conversation. Only Sarashina gets it back:
+    its reasoning is an opaque token that the next request must contain.
+    """
+    name = (provider or "").strip().lower()
+    if not reasoning:
+        return {}
+    if name == "sarashina":
+        return {"reasoning": reasoning}
+    if name in COLLECTED_CHAT_PROVIDERS or name in REASONING_CHAT_PROVIDERS:
+        return {"reasoning_content": reasoning}
+    return {}
+
+
 # Provider-specific sampling overrides are metadata, not orchestration logic.
 # Keep the environment-variable mapping here so the round runner does not
 # need a provider-name if/elif chain.

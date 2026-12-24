@@ -24,8 +24,18 @@ Hugging Face, llama.cpp, MiniMax and Sakura use `CollectedChatRuntime`. As on
 the legacy path, it asks for one complete reply instead of a stream, sends no
 `reasoning_effort` (llama.cpp gets its own thinking switch), defaults the
 temperature to 0.2, and passes malformed tool arguments on so the model can
-correct them. `tests/test_registry_chat_parity.py` compares its requests and
-results with the legacy path.
+correct them.
+
+Novita, Together, Vercel and Z.AI use `ReasoningChatRuntime`. Their adapters
+(`llm_novita.py`, `llm_together.py`, `llm_vercel.py`, `llm_zai.py`) still build
+the request options. Replies are streamed, reasoning is shown while it arrives,
+and `UAGENT_REASONING=auto` does not repeat a weak answer. With translation
+enabled the answer is not streamed, so only the translated text is shown.
+
+`tests/test_registry_chat_parity.py` compares the requests and results of both
+runtimes with the legacy path. Both read the stream or the reply in a thread, so
+Stop does not wait for a silent provider, and both keep the reasoning in the
+conversation, where Web and VS Code read it. It is not sent back to the provider.
 
 Use these opt-out switches to return a specific path to the legacy executor:
 
@@ -49,6 +59,7 @@ uses too:
 - context overflow: repeat once with less history;
 - a model without tools or reasoning, or without the requested Responses
   effort: repeat without it, or with the nearest effort;
+- tool calls without a result that the provider refuses: repeat without them;
 - a certificate error: recreate the client and repeat once;
 - a connection failure, a failure inside the stream, or an empty reply: repeat
   once.
@@ -61,8 +72,7 @@ when the registry's own code fails. The second case is logged as
 
 ## Remaining migration
 
-1. OpenAI-compatible providers without a runtime: DeepSeek, MiMo, Novita,
-   Together, Vercel and Z.AI.
+1. OpenAI-compatible providers without a runtime: DeepSeek and MiMo.
 1. Claude, Gemini and Vertex AI.
 1. Modes that bypass the registry: the Messages and Converse APIs, the LM Studio
    SDK, native tool search with a replayed history, and judgment rounds.

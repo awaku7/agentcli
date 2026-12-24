@@ -62,7 +62,10 @@ from .runtime.legacy_openai_round import call_legacy_openai_compatible_outcome
 from .runtime.legacy_round_registry import run_legacy_provider_outcome
 from .runtime.legacy_tool_continuation import execute_tool_continuation
 from .providers.llm_deepseek import build_assistant_message_with_reasoning
-from .providers.provider_caps import supports_generate_image_continuation
+from .providers.provider_caps import (
+    reasoning_history_fields,
+    supports_generate_image_continuation,
+)
 from .llm_flow_helpers import (
     _append_assistant_message,
     _emit_final_answer_if_any,
@@ -1098,6 +1101,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
                 _RS_CONTINUE if action == "continue" else _RS_BREAK,
                 ctx.assistant_text,
             )
+        reasoning_fields = reasoning_history_fields(ctx.provider, ctx.reasoning_content)
         if not ctx.round_supports_tool_continuation:
             ctx.assistant_text = _translate_assistant_if_needed(
                 assistant_text=ctx.assistant_text,
@@ -1116,6 +1120,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
                     assistant_text=ctx.assistant_text,
                     tool_calls_list=ctx.tool_calls_list,
                     responses_output_items=responses_output_items,
+                    reasoning_fields=reasoning_fields,
                 )
             if not ctx.judgment_mode:
                 _emit_final_answer_if_any(
@@ -1124,7 +1129,11 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
                     stream_responses=ctx.stream_responses,
                     append_result_to_outfile_fn=ctx.append_result_to_outfile_fn,
                     try_open_images_from_text_fn=ctx.try_open_images_from_text_fn,
-                    reasoning_content=ctx.reasoning_content,
+                    reasoning_content=(
+                        ""
+                        if getattr(ctx.core, "_registry_reasoning_rendered", False)
+                        else ctx.reasoning_content
+                    ),
                     # Registry text deltas have already been rendered by the
                     # event observer. Avoid printing the collected answer a
                     # second time, while still recording it and opening media.
@@ -1146,6 +1155,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
                 assistant_text=ctx.assistant_text,
                 tool_calls_list=ctx.tool_calls_list,
                 responses_output_items=responses_output_items,
+                reasoning_fields=reasoning_fields,
             )
         ctx.empty_no_tool_rounds = 0
 

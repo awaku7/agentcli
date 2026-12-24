@@ -9,6 +9,7 @@ to the user and the error record.
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass
 from typing import Any, Callable
 from urllib.error import URLError
@@ -108,6 +109,32 @@ def _grpc_status(exc: BaseException) -> str:
         return ""
 
 
+def _is_sdk_connection_error(exc: BaseException) -> bool:
+    """Whether a provider SDK (OpenAI, zai or Together) could not connect."""
+    return is_openai_error(exc, "APIConnectionError") or any(
+        cls.__name__ == "APIConnectionError" for cls in type(exc).__mro__
+    )
+
+
+def _is_bad_request(exc: BaseException) -> bool:
+    """Whether the provider refused the request itself, with any SDK."""
+    if is_openai_error(exc, "BadRequestError"):
+        return True
+    from ..llm_errors import _is_rate_limit_error
+
+    return _http_status(exc) == 400 and not _is_rate_limit_error(exc)
+
+
+def _without_unanswered_calls(
+    messages: list[dict[str, Any]],
+) -> list[dict[str, Any]] | None:
+    """The messages without tool calls that have no result, if there are any."""
+    from ..providers.llm_deepseek import _repair_incomplete_tool_sequences
+
+    repaired = copy.deepcopy(messages)
+    return repaired if _repair_incomplete_tool_sequences(repaired) else None
+
+
 def is_adapter_defect(exc: BaseException) -> bool:
     """Whether ``exc`` comes from our own code rather than from a provider."""
     if _http_status(exc) is not None or is_openai_error(exc, "OpenAIError"):
@@ -161,6 +188,7 @@ class RoundErrorRecovery:
         self._context_overflow_retried = False
         self._stale_retried = False
         self._proxy_retried = False
+        self._tool_calls_repaired = False
         self.coordinator = RoundRetryCoordinator(max_retries_429)
         if core is not None:
             self.coordinator.expose_budget(core)
@@ -264,7 +292,7 @@ class RoundErrorRecovery:
             )
             return retry()
 
-        is_bad_request = is_openai_error(exc, "BadRequestError")
+        is_bad_request = _is_bad_request(exc)
         text = error_text_of(exc)
         is_stale = any(m in text for m in _STALE_CONTINUATION_MARKERS) or (
             "response with id" in text and "not found" in text
@@ -313,6 +341,18 @@ class RoundErrorRecovery:
                     )
                 )
                 return retry(disable_reasoning=True)
+            if (
+                is_bad_request
+                and not self._tool_calls_repaired
+                and "insufficient tool messages" in text
+            ):
+                repaired = _without_unanswered_calls(call_messages)
+                if repaired is not None and self.authorize(
+                    "feature_fallback", "incomplete tool sequence"
+                ):
+                    self._tool_calls_repaired = True
+                    self._say(_("Repaired incomplete tool sequences, retrying..."))
+                    return retry(call_messages=repaired)
             # A Responses continuation can fail when the stored
             # previous_response_id is stale, incomplete, or unsupported
             # (e.g. OpenRouter expects null and may return invalid_prompt
@@ -334,7 +374,7 @@ class RoundErrorRecovery:
             )
             return fail()
 
-        is_connection_error = is_openai_error(exc, "APIConnectionError")
+        is_connection_error = _is_sdk_connection_error(exc)
         if is_connection_error or _grpc_status(exc) == "UNAVAILABLE":
             from ..providers.util_providers import (
                 is_ssl_cert_error,

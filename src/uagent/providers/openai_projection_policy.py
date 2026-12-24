@@ -23,7 +23,11 @@ from ..runtime.capability_resolver import (
     native_structured_output_request_for_runtime,
 )
 from .llm_muse_inference import muse_inference_effort
-from .provider_caps import COLLECTED_CHAT_PROVIDERS, temperature_env_name
+from .provider_caps import (
+    COLLECTED_CHAT_PROVIDERS,
+    REASONING_CHAT_PROVIDERS,
+    temperature_env_name,
+)
 
 
 @dataclass(frozen=True)
@@ -395,6 +399,66 @@ def sarashina_tool_schema_fields_by_tool(tool_specs: Any) -> dict[str, list[str]
     return dict(sorted(fields.items()))
 
 
+def _reasoning_chat_builder(provider: str) -> Any:
+    """The provider adapter's request builder."""
+    if provider == "zai":
+        from .llm_zai import build_zai_chat_kwargs
+
+        return build_zai_chat_kwargs
+    if provider == "novita":
+        from .llm_novita import build_novita_chat_kwargs
+
+        return build_novita_chat_kwargs
+    if provider == "together":
+        from .llm_together import build_together_chat_kwargs
+
+        return build_together_chat_kwargs
+    from .llm_vercel import build_vercel_chat_kwargs
+
+    return build_vercel_chat_kwargs
+
+
+def build_reasoning_chat_projection(
+    *,
+    provider: str,
+    model: str,
+    messages: list[dict[str, Any]],
+    send_tools: bool,
+    disable_reasoning: bool = False,
+) -> OpenAIProjection:
+    """Take the request options from the provider's own request builder."""
+    reasoning = (env_get("UAGENT_REASONING", "") or "").strip().lower()
+    if disable_reasoning:
+        reasoning = "off"
+    auto_user_text = _extract_latest_user_text(messages) if reasoning == "auto" else ""
+    request, effort_used = _reasoning_chat_builder(provider)(
+        depname=model,
+        # The runtime adds the messages and the tools; a placeholder tool makes
+        # the builder add the options that go with them.
+        call_messages=[],
+        send_tools=send_tools,
+        req_tools=[{}],
+        reasoning=reasoning,
+        auto_user_text=auto_user_text,
+    )
+    options = {
+        key: value
+        for key, value in request.items()
+        if key not in {"model", "messages", "tools"}
+    }
+    if provider == "zai" and native_structured_output_request_for_runtime(
+        messages, model_id=model, provider=provider
+    ):
+        # Z.AI documents JSON mode only; the system prompt carries the schema.
+        options["response_format"] = {"type": "json_object"}
+    return OpenAIProjection(
+        options=options,
+        reasoning=reasoning,
+        auto_user_text=auto_user_text,
+        effort_used=effort_used,
+    )
+
+
 def build_openai_projection(
     *,
     provider: str,
@@ -403,6 +467,7 @@ def build_openai_projection(
     messages: list[dict[str, Any]],
     send_tools: bool,
     compaction_threshold: int,
+    disable_reasoning: bool = False,
 ) -> OpenAIProjection:
     """Project environment and semantic request policy into native options.
 
@@ -411,6 +476,14 @@ def build_openai_projection(
     """
     use_responses_api = (transport or "").strip().lower() == "responses"
     provider_key = (provider or "").strip().lower()
+    if provider_key in REASONING_CHAT_PROVIDERS:
+        return build_reasoning_chat_projection(
+            provider=provider_key,
+            model=model,
+            messages=messages,
+            send_tools=send_tools,
+            disable_reasoning=disable_reasoning,
+        )
     vllm_budget_text = (
         (env_get("UAGENT_VLLM_THINKING_TOKEN_BUDGET", "") or "").strip()
         if provider_key == "vllm"
@@ -683,6 +756,7 @@ def build_openai_projection(
 __all__ = [
     "OpenAIProjection",
     "build_openai_projection",
+    "build_reasoning_chat_projection",
     "muse_inference_reasoning_effort",
     "sanitize_sarashina_messages",
     "sanitize_sarashina_tool_specs",

@@ -257,11 +257,13 @@ def _append_assistant_message(
     anthropic_content_blocks: list[dict[str, Any]] | None = None,
     converse_content_blocks: list[dict[str, Any]] | None = None,
     skip_log_when_web: bool = False,
+    reasoning_fields: dict[str, str] | None = None,
 ) -> None:
     assistant_msg: dict[str, Any] = {
         "role": "assistant",
         "content": assistant_text,
     }
+    assistant_msg.update(reasoning_fields or {})
     # Keep the server-side Responses API identifier on the assistant log
     # record itself. Previously it was only emitted as a separate
     # ``responses_state`` record, and only when the lifecycle callback ran.

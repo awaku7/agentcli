@@ -7,6 +7,8 @@ default, and compares the requests and the resulting conversation.
 from __future__ import annotations
 
 import copy
+import threading
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -14,14 +16,19 @@ import pytest
 import uagent.core as core_mod
 from uagent import llm_errors, tools, uagent_llm
 from uagent.llm_helpers import LLMWaitInterrupted
-from uagent.providers.provider_caps import COLLECTED_CHAT_PROVIDERS
+from uagent.providers.provider_caps import (
+    COLLECTED_CHAT_PROVIDERS,
+    REASONING_CHAT_PROVIDERS,
+)
 from uagent.providers.runtime_registry import supports_provider_runtime
 from uagent.uagent_llm import run_llm_rounds
 from tests.test_round_integration_regressions import (
     DeterministicTestWorkspaceKeyProvider,
 )
 
-PROVIDERS = sorted(COLLECTED_CHAT_PROVIDERS)
+COLLECTED = sorted(COLLECTED_CHAT_PROVIDERS)
+REASONING = sorted(REASONING_CHAT_PROVIDERS)
+PROVIDERS = COLLECTED + REASONING
 SPEC = {
     "type": "function",
     "function": {
@@ -43,9 +50,11 @@ class _Core:
 
     def __init__(self) -> None:
         self.responses_state: dict = {}
+        self.labels: list[str] = []
 
     def set_status(self, busy, label):
-        return None
+        if label.startswith("LLM:"):
+            self.labels.append(label)
 
     def log_message(self, msg):
         return None
@@ -75,12 +84,43 @@ def _reply(content="done", *, tool_calls=None, reasoning=None, choices=True):
     )
 
 
-def _call(arguments, *, call_id="call_1", name="no_such_tool"):
+def _call(arguments, *, call_id="call_1", name="no_such_tool", index=0):
     return SimpleNamespace(
+        index=index,
         id=call_id,
         type="function",
         function=SimpleNamespace(name=name, arguments=arguments),
     )
+
+
+def _chunks(reply):
+    """The stream that carries the parts of a complete reply."""
+
+    def chunk(*, content=None, tool_calls=None, reasoning=None, usage=None, choices=1):
+        delta = SimpleNamespace(
+            content=content, tool_calls=tool_calls, reasoning_content=reasoning
+        )
+        return SimpleNamespace(
+            choices=[SimpleNamespace(delta=delta)] * choices, usage=usage
+        )
+
+    message = reply.choices[0].message
+    if message.reasoning_content:
+        yield chunk(reasoning=message.reasoning_content[:3])
+        yield chunk(reasoning=message.reasoning_content[3:])
+    if message.content:
+        yield chunk(content=message.content[:2])
+        yield chunk(content=message.content[2:])
+    for index, call in enumerate(message.tool_calls or []):
+        arguments = call.function.arguments or ""
+        name = call.function.name
+        yield chunk(
+            tool_calls=[_call(arguments[:4], call_id=call.id, name=name, index=index)]
+        )
+        yield chunk(
+            tool_calls=[_call(arguments[4:], call_id=None, name=None, index=index)]
+        )
+    yield chunk(usage=reply.usage, choices=0)
 
 
 @pytest.fixture
@@ -95,8 +135,9 @@ def turn(monkeypatch):
         lambda: DeterministicTestWorkspaceKeyProvider(),
     )
     older_round = uagent_llm.call_legacy_openai_compatible_outcome
+    older_adapter = uagent_llm.run_legacy_provider_outcome
 
-    def run(provider, *steps, registry, messages=None):
+    def run(provider, *steps, registry, messages=None, **core_attributes):
         monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "" if registry else "off")
         older: list[bool] = []
 
@@ -104,9 +145,15 @@ def turn(monkeypatch):
             older.append(True)
             return older_round(**kwargs)
 
+        def counted_adapter(**kwargs):
+            if kwargs["provider"] in REASONING_CHAT_PROVIDERS:
+                older.append(True)
+            return older_adapter(**kwargs)
+
         monkeypatch.setattr(
             uagent_llm, "call_legacy_openai_compatible_outcome", counted
         )
+        monkeypatch.setattr(uagent_llm, "run_legacy_provider_outcome", counted_adapter)
         calls: list[dict] = []
         pending = list(steps)
 
@@ -115,12 +162,15 @@ def turn(monkeypatch):
             step = pending.pop(0) if pending else _reply()
             if isinstance(step, BaseException):
                 raise step
-            return step
+            if not kwargs.get("stream") or not hasattr(step, "choices"):
+                return step
+            return _chunks(step)
 
         client = SimpleNamespace(
             chat=SimpleNamespace(completions=SimpleNamespace(create=create))
         )
         core = _Core()
+        vars(core).update(core_attributes)
         monkeypatch.setattr(core_mod, "responses_state", core.responses_state)
         history = copy.deepcopy(messages or [{"role": "user", "content": "hello"}])
         run_llm_rounds(
@@ -147,13 +197,13 @@ def _both(turn, provider, make_steps=lambda: (), **kwargs):
 
 
 def _wire(history):
-    """The parts of a stored conversation that a later request can contain."""
+    """A stored conversation without the generated call IDs."""
     kept = []
     for message in history:
         item = {
             key: value
             for key, value in message.items()
-            if key in {"role", "content", "name", "tool_calls"}
+            if key in {"role", "content", "name", "tool_calls", "reasoning_content"}
         }
         if item.get("tool_calls"):
             item["tool_calls"] = [call["function"] for call in item["tool_calls"]]
@@ -203,6 +253,18 @@ SETTINGS = {
     "bad temperature": {"UAGENT_TEMPERATURE": "warm"},
     "reasoning": {"UAGENT_REASONING": "high"},
     "reasoning off": {"UAGENT_REASONING": "off"},
+    "reasoning unknown": {"UAGENT_REASONING": "none"},
+    "token limit": {"UAGENT_MAX_TOKENS": "500"},
+    "provider sampling": {
+        f"UAGENT_{name.upper()}_{key}": value
+        for name in REASONING
+        for key, value in {
+            "TEMPERATURE": "0.3",
+            "TOP_P": "0.8",
+            "PRESENCE_PENALTY": "0.1",
+            "FREQUENCY_PENALTY": "0.2",
+        }.items()
+    },
     "reasoning auto": {"UAGENT_REASONING": "auto"},
     "llama options": {
         "UAGENT_LLAMA_CPP_TOP_K": "40",
@@ -213,10 +275,18 @@ SETTINGS = {
 }
 
 
+@pytest.fixture(params=["1", "0"], ids=["streaming", "complete"])
+def streaming(monkeypatch, request, turn):
+    monkeypatch.setenv("UAGENT_STREAMING", request.param)
+    return request.param == "1"
+
+
 @pytest.mark.parametrize("provider", PROVIDERS)
 @pytest.mark.parametrize("settings", SETTINGS)
 @pytest.mark.parametrize("messages", MESSAGES)
-def test_the_request_is_unchanged(monkeypatch, turn, provider, settings, messages):
+def test_the_request_is_unchanged(
+    monkeypatch, turn, streaming, provider, settings, messages
+):
     for name, value in SETTINGS[settings].items():
         monkeypatch.setenv(name, value)
 
@@ -224,6 +294,37 @@ def test_the_request_is_unchanged(monkeypatch, turn, provider, settings, message
 
     assert current.calls == older.calls
     assert len(current.calls) == 1
+    assert bool(current.calls[0].get("stream")) is (streaming and provider in REASONING)
+    if provider in REASONING:
+        assert current.core.labels == older.core.labels
+
+
+@pytest.mark.parametrize("provider", REASONING)
+@pytest.mark.parametrize("effort", ["minimal", "low", "medium", "high", "max", "auto"])
+def test_the_reasoning_effort_is_unchanged(monkeypatch, turn, provider, effort):
+    monkeypatch.setenv("UAGENT_REASONING", effort)
+    hard_task = "Analyze the root cause of this bug step by step and design a fix."
+
+    older, current = _both(
+        turn, provider, messages=[{"role": "user", "content": hard_task}]
+    )
+
+    assert current.calls == older.calls
+    assert current.core.labels == older.core.labels
+
+
+def test_every_tool_is_offered(monkeypatch, turn):
+    specs = []
+    for number in range(130):
+        spec = copy.deepcopy(SPEC)
+        spec["function"]["name"] = f"tool_{number}"
+        specs.append(spec)
+    monkeypatch.setattr(tools, "get_tool_specs", lambda: copy.deepcopy(specs))
+
+    older, current = _both(turn, "novita")
+
+    assert current.calls == older.calls
+    assert len(current.calls[0]["tools"]) == 130
 
 
 @pytest.mark.parametrize("provider", PROVIDERS)
@@ -254,9 +355,16 @@ REPLIES = {
 }
 
 
+# A stream has no form for these.
+COMPLETE_ONLY = {"mapping arguments", "text parts", "no arguments"}
+
+
 @pytest.mark.parametrize("provider", PROVIDERS)
 @pytest.mark.parametrize("reply", REPLIES)
-def test_the_reply_is_read_the_same_way(turn, provider, reply):
+def test_the_reply_is_read_the_same_way(turn, streaming, provider, reply):
+    if streaming and provider in REASONING and reply in COMPLETE_ONLY:
+        pytest.skip("not a streamed reply")
+
     older, current = _both(turn, provider, lambda: (REPLIES[reply](),))
 
     assert _wire(current.history) == _wire(older.history)
@@ -264,14 +372,43 @@ def test_the_reply_is_read_the_same_way(turn, provider, reply):
     assert current.core._last_responses_usage["input_tokens"] == 11
 
 
-def test_generated_call_ids_differ_between_rounds(turn):
+@pytest.mark.parametrize("provider", REASONING)
+def test_the_usage_is_counted_the_same_way(turn, streaming, provider):
+    def steps():
+        reply = _reply("answer")
+        reply.usage = {
+            "prompt_tokens": 100,
+            "completion_tokens": 20,
+            "total_tokens": 120,
+            "cached_tokens": 30,
+            "prompt_tokens_details": {"cache_write_tokens": 5},
+            "completion_tokens_details": {"reasoning_tokens": 7},
+        }
+        return (reply,)
+
+    older, current = _both(turn, provider, steps)
+
+    counts = [
+        {
+            key: value
+            for key, value in result.core._last_responses_usage.items()
+            if key.endswith("_tokens")
+        }
+        for result in (older, current)
+    ]
+    assert counts[1] == counts[0]
+    assert counts[0]["output_tokens"] == 20
+
+
+@pytest.mark.parametrize("provider", ["llama_cpp", "novita", "zai"])
+def test_generated_call_ids_differ_between_rounds(turn, streaming, provider):
     def steps():
         return tuple(
             _reply(None, tool_calls=[_call(f'{{"a": "{n}"}}', call_id=None)])
             for n in range(2)
         )
 
-    current = turn("llama_cpp", *steps(), registry=True)
+    current = turn(provider, *steps(), registry=True)
 
     ids = [
         call["id"]
@@ -281,9 +418,10 @@ def test_generated_call_ids_differ_between_rounds(turn):
     assert len(ids) == len(set(ids)) == 2
 
 
-def test_an_interrupted_wait_ends_the_turn_without_a_second_request(turn):
+@pytest.mark.parametrize("provider", ["llama_cpp", "vercel"])
+def test_an_interrupted_wait_ends_the_turn_without_a_second_request(turn, provider):
     older, current = _both(
-        turn, "llama_cpp", lambda: (LLMWaitInterrupted("stop requested"),)
+        turn, provider, lambda: (LLMWaitInterrupted("stop requested"),)
     )
 
     assert len(current.calls) == len(older.calls) == 1
@@ -293,3 +431,182 @@ def test_an_interrupted_wait_ends_the_turn_without_a_second_request(turn):
 @pytest.mark.parametrize("provider", PROVIDERS)
 def test_the_provider_is_on_the_registry(provider):
     assert supports_provider_runtime(provider)
+
+
+def _shown(turn, provider, step, *, registry):
+    """What a turn prints, as (kind, text) pairs."""
+    shown: list[tuple[str, str]] = []
+    turn(
+        provider,
+        step,
+        registry=registry,
+        print_stream_delta=lambda text: shown.append(("answer", text)),
+        print_reasoning_delta=lambda text: shown.append(("reasoning", text)),
+    )
+    return shown
+
+
+@pytest.mark.parametrize("provider", REASONING)
+@pytest.mark.parametrize("reasoning_mode", ["high", "auto"])
+@pytest.mark.parametrize(
+    "reply",
+    [
+        lambda: _reply("answer", reasoning="thinking"),
+        lambda: _reply("line\n", reasoning="thinking"),
+        lambda: _reply("answer"),
+        lambda: _reply(None, tool_calls=[_call('{"a": "x"}')], reasoning="thinking"),
+    ],
+    ids=["answer", "closed line", "no reasoning", "tool call"],
+)
+def test_the_stream_is_shown_the_same_way(
+    monkeypatch, turn, provider, reasoning_mode, reply
+):
+    monkeypatch.setenv("UAGENT_REASONING", reasoning_mode)
+
+    older = _shown(turn, provider, reply(), registry=False)
+    current = _shown(turn, provider, reply(), registry=True)
+
+    # The older round labelled Z.AI's reasoning as DeepSeek's.
+    older = [
+        (kind, text.replace("[DeepSeek Reasoning]", "[Zai Reasoning]"))
+        for kind, text in older
+    ]
+    assert current == older
+
+
+@pytest.mark.parametrize("provider", REASONING)
+def test_reasoning_under_the_newer_name_is_shown(turn, provider):
+    delta = SimpleNamespace(content=None, tool_calls=None, reasoning="thinking")
+    stream = iter(
+        [SimpleNamespace(choices=[SimpleNamespace(delta=delta)], usage=None)]
+        + list(_chunks(_reply("answer")))
+    )
+
+    shown = _shown(turn, provider, stream, registry=True)
+
+    assert any(kind == "reasoning" and "thinking" in text for kind, text in shown)
+
+
+@pytest.fixture
+def stop_requested(monkeypatch):
+    def request_stop():
+        with core_mod.interrupt_lock:
+            core_mod.interrupt_requested = True
+
+    monkeypatch.setattr(core_mod, "interrupt_requested", False)
+    return request_stop
+
+
+def test_stop_does_not_wait_for_a_silent_stream(turn, stop_requested):
+    release = threading.Event()
+    closed = threading.Event()
+
+    def stream():
+        try:
+            yield from list(_chunks(_reply("partial")))[:1]
+            stop_requested()
+            release.wait(30)
+            yield from _chunks(_reply("late"))
+        finally:
+            closed.set()
+
+    started = time.monotonic()
+    try:
+        current = turn("novita", stream(), registry=True)
+        waited = time.monotonic() - started
+    finally:
+        release.set()
+
+    assert waited < 10
+    assert len(current.calls) == 1
+    assert "late" not in str(current.history)
+    # The abandoned reader closes the connection as soon as it wakes up.
+    assert closed.wait(10)
+
+
+def test_a_broken_stream_is_requested_once_more(turn):
+    def broken():
+        yield from list(_chunks(_reply("partial")))[:1]
+        raise ConnectionResetError("reset")
+
+    current = turn("together", broken(), _reply("done"), registry=True)
+
+    assert len(current.calls) == 2
+    assert current.history[-1]["content"] == "done"
+
+
+class APIStatusError(Exception):
+    """Shaped like the errors of zai-sdk and the Together SDK."""
+
+    def __init__(self, status_code, message):
+        super().__init__(message)
+        self.status_code = status_code
+        self.response = SimpleNamespace(
+            status_code=status_code, text=message, headers={}
+        )
+
+
+def test_zai_without_tools_support_is_asked_without_tools(turn):
+    current = turn(
+        "zai", APIStatusError(400, "model does not support tools"), registry=True
+    )
+
+    assert "tools" in current.calls[0]
+    assert "tools" not in current.calls[1]
+    assert "tool_choice" not in current.calls[1]
+
+
+def test_zai_without_thinking_support_is_asked_without_it(monkeypatch, turn):
+    monkeypatch.setenv("UAGENT_REASONING", "high")
+    refused = APIStatusError(400, "model does not support thinking")
+
+    current = turn(
+        "zai", refused, _reply(None, tool_calls=[_call("{}")]), registry=True
+    )
+
+    assert current.calls[0]["thinking"] == {"type": "enabled"}
+    # The rounds that follow do not ask for it again.
+    assert [call["thinking"] for call in current.calls[1:]] == [
+        {"type": "disabled"},
+        {"type": "disabled"},
+    ]
+    assert "extra_body" not in current.calls[1]
+
+
+def test_an_unanswered_tool_call_is_dropped_when_zai_refuses_it(turn):
+    call = {
+        "id": "call_1",
+        "type": "function",
+        "function": {"name": "no_such_tool", "arguments": "{}"},
+    }
+    messages = [
+        {"role": "user", "content": "first"},
+        {"role": "assistant", "content": "wait", "tool_calls": [call]},
+        {"role": "user", "content": "second"},
+    ]
+    refused = APIStatusError(400, "insufficient tool messages following tool_calls")
+
+    current = turn("zai", refused, registry=True, messages=messages)
+
+    assert any("tool_calls" in message for message in current.calls[0]["messages"])
+    assert not any("tool_calls" in message for message in current.calls[1]["messages"])
+
+
+@pytest.mark.parametrize("provider", REASONING)
+def test_other_refusals_end_the_turn(turn, provider):
+    current = turn(provider, APIStatusError(400, "bad field"), registry=True)
+
+    assert len(current.calls) == 1
+
+
+def test_sarashina_gets_its_reasoning_back(monkeypatch, turn):
+    monkeypatch.setenv("UAGENT_STREAMING", "0")
+
+    def steps():
+        return (_reply(None, tool_calls=[_call('{"a": "x"}')], reasoning="opaque=="),)
+
+    older, current = _both(turn, "sarashina", steps)
+
+    for result in (older, current):
+        replies = [m for m in result.calls[1]["messages"] if m["role"] == "assistant"]
+        assert [message.get("reasoning") for message in replies] == ["opaque=="]
