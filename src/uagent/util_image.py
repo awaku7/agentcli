@@ -388,6 +388,8 @@ def build_multimodal_user_message(
     - gemini/vertexai: content stays a string; images go in attachments
     - Responses API: input_image parts (image_url as string data URL)
     - Chat Completions / Claude / Grok: image_url parts (image_url as {url})
+
+    Without images or videos the content is the plain text.
     """
     from .providers.provider_caps import RESPONSES_PROVIDERS
 
@@ -443,6 +445,9 @@ def build_multimodal_user_message(
         if attachments:
             msg["attachments"] = attachments
         return msg
+
+    if not paths and not video_paths:
+        return {"role": "user", "content": text_s}
 
     use_responses_parts = (
         bool(use_responses_api)

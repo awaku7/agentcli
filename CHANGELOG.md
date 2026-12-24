@@ -1,8 +1,29 @@
 ## [0.8.36] - 2026-12-24
 
+### Added
+
+- Add the `muse_inference` provider for Meta's local muse-inference engine (Muse Glimmer).
+- GUI: add a session sidebar, a header bar, a "New session" button, and a dark theme; format answers, fold reasoning and tool traces, and use Noto fonts, which are downloaded when missing.
+- Add `:sessions new` to the CLI and GUI to start a fresh session without restarting.
+- Show token counts in the Web UI and GUI, and report them to AG-UI and editor clients.
+- Report the end of background commands to the model and to AG-UI clients in A2A.
+- Add a read-only Outlook MAPI tool for Windows.
+
 ### Changed
 
+- `uag setup --cli` always saves settings to the encrypted `.env.sec` and removes an existing plain-text `.env` once they are saved.
+- Session PDFs use a readable layout by default. Use `--full` for every message verbatim and `--max` for the number of messages.
 - Raise the minimum `llmcapa` version to `0.6.29` and synchronize the source-checkout fallback floor.
+- Rewrite the README and the Windows quick start, add a documentation index, translate the Tool Creator Guide in full, and complete the Japanese developer guide.
+
+### Fixed
+
+- GUI: keep output lines, multi-line input history, and pending attachments that were being lost, and stop pulling the view down while the reader has scrolled up.
+- Restart the GUI when an upgraded PySide6 cannot load in the running process.
+- Keep the "all" answer for `change_workdir` after the move, and say in the prompt when that answer stops applying.
+- Stream image edits in `img2img` when `stream` is requested.
+- Show the context size reported by the model during tool loops instead of an estimate.
+- Web UI: correct mistranslated labels and the detection of Traditional Chinese and European Portuguese.
 
 ## [0.8.35] - 2026-12-23
 

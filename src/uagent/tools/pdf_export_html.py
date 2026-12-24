@@ -14,6 +14,8 @@ import json
 from html import escape
 from typing import Any
 
+from ..runtime.message_text import as_text as _as_text
+from ..runtime.message_text import split_content
 from ..utils.secret_mask import mask_args
 from .i18n_helper import make_tool_translator
 
@@ -115,40 +117,6 @@ def _role_label(role: str) -> str:
     if role in _SYSTEM_ROLES:
         return _("page.system", default="System")
     return role.capitalize()
-
-
-def _as_text(value: Any) -> str:
-    if isinstance(value, str):
-        return value
-    return json.dumps(value, ensure_ascii=False, default=str)
-
-
-def split_content(content: Any) -> tuple[str, list[tuple[str, Any]]]:
-    """Return the readable text and the inline tool calls of ``content``."""
-    if content is None:
-        return "", []
-    if not isinstance(content, list):
-        return _as_text(content), []
-    texts: list[str] = []
-    calls: list[tuple[str, Any]] = []
-    for block in content:
-        if isinstance(block, str):
-            texts.append(block)
-            continue
-        if not isinstance(block, dict):
-            continue
-        kind = str(block.get("type") or "")
-        if isinstance(block.get("text"), str):
-            texts.append(block["text"])
-        elif kind == "tool_use":
-            calls.append((str(block.get("name") or "?"), block.get("input")))
-        elif kind == "tool_result":
-            texts.append(split_content(block.get("content"))[0])
-        elif "image" in kind:
-            texts.append("[Image]")
-        elif kind:
-            texts.append(f"[{kind}]")
-    return "\n\n".join(text for text in texts if text.strip()), calls
 
 
 def _tool_calls(message: dict[str, Any]) -> list[tuple[str, Any]]:

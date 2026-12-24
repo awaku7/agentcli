@@ -16,6 +16,7 @@ from ..i18n import _
 from ..utils.paths import get_state_dir
 from ..utils.secret_mask import mask_args
 from .compaction_record import SourceRef
+from .message_text import content_text, restore_user_content
 from .tool_result_persistence import (
     sanitize_message_for_history,
 )
@@ -100,6 +101,13 @@ def final_workdir_from_messages(messages: Any, project_path: Any = None) -> str:
             if path:
                 return path
     return str(project_path or "")
+
+
+def _restore_message(message: dict[str, Any]) -> dict[str, Any]:
+    """Give a user message read from the store its original content."""
+    if message.get("role") == "user":
+        message["content"] = restore_user_content(message.get("content"))
+    return message
 
 
 class SessionStore(
@@ -1509,7 +1517,12 @@ class SessionStore(
             + limit_sql,
             tuple(params),
         ).fetchall()
-        return [dict(row) for row in rows]
+        sessions = [dict(row) for row in rows]
+        for session in sessions:
+            for key in ("first_message", "last_message"):
+                if session[key]:
+                    session[key] = content_text(session[key])
+        return sessions
 
     @_db_locked
     def delete_session(self, session_id: str) -> None:
@@ -1658,9 +1671,11 @@ class SessionStore(
                     payload = None
                 if isinstance(payload, dict):
                     payload.setdefault("role", item["role"])
-                    messages.append(payload)
+                    messages.append(_restore_message(payload))
                     continue
-            messages.append({"role": item["role"], "content": item["content"]})
+            messages.append(
+                _restore_message({"role": item["role"], "content": item["content"]})
+            )
         return messages
 
     @_db_locked
@@ -1726,7 +1741,9 @@ class SessionStore(
                     payload = None
             else:
                 payload = None
-            item["payload"] = payload if isinstance(payload, dict) else None
+            item["payload"] = (
+                _restore_message(payload) if isinstance(payload, dict) else None
+            )
             result.append(item)
         return result
 
