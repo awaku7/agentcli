@@ -295,17 +295,23 @@ def test_selected_session_is_readable_in_high_contrast(
     _select(window, current)
 
     size = QtCore.QSize(300, 60)
-    image = QtGui.QImage(size, QtGui.QImage.Format_RGB32)
-    image.fill(QtGui.QColor("#000000"))
-    option = QtWidgets.QStyleOptionViewItem()
-    option.initFrom(rows)
-    option.widget = rows
-    option.rect = QtCore.QRect(QtCore.QPoint(0, 0), size)
-    option.state |= QtWidgets.QStyle.State_Selected
-    painter = QtGui.QPainter(image)
-    rows.itemDelegate().paint(painter, option, rows.currentIndex())
-    painter.end()
+    selected = QtWidgets.QStyle.State_Enabled | QtWidgets.QStyle.State_Selected
 
+    def paint(state) -> QtGui.QImage:
+        image = QtGui.QImage(size, QtGui.QImage.Format_RGB32)
+        image.fill(QtGui.QColor("#000000"))
+        option = QtWidgets.QStyleOptionViewItem()
+        option.initFrom(rows)
+        option.widget = rows
+        option.rect = QtCore.QRect(QtCore.QPoint(0, 0), size)
+        option.state = state
+        painter = QtGui.QPainter(image)
+        rows.itemDelegate().paint(painter, option, rows.currentIndex())
+        painter.end()
+        return image
+
+    image = paint(selected)
+    assert paint(selected | QtWidgets.QStyle.State_HasFocus) != image
     lightness = [
         image.pixelColor(x, y).lightness()
         for x in range(size.width())

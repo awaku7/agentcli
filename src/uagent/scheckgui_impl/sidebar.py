@@ -58,6 +58,13 @@ class _SessionDelegate(QtWidgets.QStyledItemDelegate):
                 painter.fillRect(
                     option.rect, option.palette.brush(QtGui.QPalette.Highlight)
                 )
+            if option.state & QtWidgets.QStyle.State_HasFocus:
+                painter.save()
+                painter.setPen(
+                    QtGui.QPen(option.palette.color(text_role), 1, QtCore.Qt.DotLine)
+                )
+                painter.drawRect(option.rect.adjusted(2, 2, -3, -3))
+                painter.restore()
         area = option.rect.adjusted(
             self._MARGIN, self._MARGIN, -self._MARGIN, -self._MARGIN
         )
