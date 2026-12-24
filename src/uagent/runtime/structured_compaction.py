@@ -25,6 +25,7 @@ from .compaction_record import (
     SourceRef,
 )
 from .compaction_reducer import is_supported_state, reduce_compaction_record
+from .message_text import content_text
 from .session_store import SessionRevisionConflict, SessionStoreError
 from ..utils.secret_mask import _mask_inline_secrets
 
@@ -68,6 +69,10 @@ def _content_text(message: Mapping[str, Any]) -> str:
     value = message.get("content")
     if value is None:
         return ""
+    if message.get("role") == "user":
+        # A resumed message may hold its images in another form than the stored
+        # one, or as a note; as text they match. The summarizer needs no images.
+        return content_text(value)
     if isinstance(value, (dict, list)):
         try:
             return json.dumps(value, ensure_ascii=False, sort_keys=True)

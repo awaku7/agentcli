@@ -61,7 +61,9 @@ def test_weather_allows_city_when_partial_coordinates_are_present(monkeypatch) -
     assert fetched_coordinates == [(35.6812, 139.7671)]
 
 
-def test_weather_uses_city_when_default_zero_coordinates_are_passed(monkeypatch) -> None:
+def test_weather_uses_city_when_default_zero_coordinates_are_passed(
+    monkeypatch,
+) -> None:
     monkeypatch.setenv("UAGENT_LANG", "en")
     fetched_coordinates = []
     monkeypatch.setattr(
