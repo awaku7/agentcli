@@ -2076,18 +2076,37 @@ def _build_cli_user_message(
     """
     paths: list[str] = []
     video_paths: list[str] = []
+    native_video_paths: list[str] = []
     if allow_multimodal:
         paths = extract_image_paths(text)
-        video_paths = extract_video_paths(text) if prov == "llama_cpp" else []
+        candidates = extract_video_paths(text)
+        if prov == "llama_cpp":
+            video_paths = candidates
+        elif prov in {"gemini", "vertexai", "openai"}:
+            from ..attachment_routing import native_file_attachments
+
+            # The transport is predicted (None), as for documents: an
+            # automatic Responses selection takes videos too.
+            entries = native_file_attachments(
+                candidates,
+                provider=prov,
+                model=depname,
+                use_responses_api=None,
+            )
+            native_video_paths = [
+                str(entry["saved_path"])
+                for entry in entries
+                if isinstance(entry, dict) and entry.get("saved_path")
+            ]
     documents = _native_document_attachments(text, prov=prov, depname=depname)
-    if not (paths or video_paths or documents):
+    if not (paths or video_paths or native_video_paths or documents):
         return {"role": "user", "content": text}
 
     # Build a candidate list with absolute paths and sizes (best-effort).
     infos: list[str] = []
     ok_paths: list[str] = []
     ok_video_paths: list[str] = []
-    for p in paths + video_paths:
+    for p in paths + video_paths + native_video_paths:
         try:
             expanded = os.path.expandvars(os.path.expanduser(p))
             abspath = os.path.abspath(expanded)
@@ -2096,7 +2115,7 @@ def _build_cli_user_message(
                 continue
             size = os.path.getsize(abspath)
             infos.append(f"- {abspath} ({size} bytes)")
-            if p in video_paths:
+            if p in video_paths or p in native_video_paths:
                 if size <= 50_000_000:
                     ok_video_paths.append(abspath)
             else:
@@ -2178,16 +2197,32 @@ def _build_cli_user_message(
 
     if ans not in ("y", "yes"):
         return {"role": "user", "content": text}
-    if ok_paths or ok_video_paths:
+    direct_video_paths = (
+        [p for p in ok_video_paths if p in video_paths] if prov == "llama_cpp" else []
+    )
+    if ok_paths or direct_video_paths:
         user_msg = build_multimodal_user_message(
             text,
             ok_paths,
-            video_paths=ok_video_paths,
+            video_paths=direct_video_paths,
             provider=prov,
             use_responses_api=use_responses_api,
         )
     else:
         user_msg = {"role": "user", "content": text}
+    if prov in {"gemini", "vertexai", "openai"}:
+        from ..attachment_routing import native_file_attachments
+
+        video_entries = native_file_attachments(
+            [p for p in ok_video_paths if p in native_video_paths],
+            provider=prov,
+            model=depname,
+            use_responses_api=None,
+        )
+        if video_entries:
+            user_msg["attachments"] = (
+                list(user_msg.get("attachments") or []) + video_entries
+            )
     if documents:
         user_msg["attachments"] = list(user_msg.get("attachments") or []) + documents
     return user_msg

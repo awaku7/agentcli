@@ -100,14 +100,11 @@ def extract_video_paths(text: str) -> list[str]:
     """Extract existing local video paths from user text by extension."""
     if not text:
         return []
-    paths: list[str] = []
-    for token in re.findall(r"(?:[A-Za-z]:[\\]|\./|\\\\)?[^\s\"'<>]+", text):
-        candidate = token.rstrip(",.;:)]}>")
-        if Path(candidate).suffix.lower() in _VIDEO_EXTENSIONS:
-            p = os.path.expandvars(os.path.expanduser(candidate))
-            if os.path.isfile(p) and p not in paths:
-                paths.append(p)
-    return paths
+    return [
+        path
+        for path in extract_file_paths(text)
+        if Path(path).suffix.lower() in _VIDEO_EXTENSIONS
+    ]
 
 
 # A quoted path opens at a token boundary and closes before one, so the

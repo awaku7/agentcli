@@ -451,7 +451,7 @@ def _request_pdf_allowance(
 def _attachment_to_gemini_part(
     att: dict[str, Any], pdf_allowed: set[int] | None = None
 ) -> Any | None:
-    """Convert an attachment dict to a Gemini image, audio or PDF Part.
+    """Convert an attachment dict to a Gemini image, audio, video or PDF Part.
 
     A PDF is sent only when the shared routing sent it natively (see
     :func:`attachment_routing.pdf_attachment_data`) and, given
@@ -506,7 +506,7 @@ def _attachment_to_gemini_part(
 
     def _normalize_mime(m: str, path: str | None = None) -> str:
         mm = (m or "").strip().lower()
-        if mm.startswith(("image/", "audio/")):
+        if mm.startswith(("image/", "audio/", "video/")):
             return mm
         if mm == "image":
             mm = ""
@@ -514,7 +514,9 @@ def _attachment_to_gemini_part(
             mm = ""
         if path:
             guessed, mime_subtype = mimetypes.guess_type(path)
-            if isinstance(guessed, str) and (guessed.startswith(("image/", "audio/"))):
+            if isinstance(guessed, str) and guessed.startswith(
+                ("image/", "audio/", "video/")
+            ):
                 return guessed
             suffix = Path(path).suffix.lower()
             if suffix in (".jpg", ".jpeg"):
@@ -535,6 +537,14 @@ def _attachment_to_gemini_part(
                 return "audio/aac"
             if suffix == ".flac":
                 return "audio/flac"
+            if suffix == ".mp4":
+                return "video/mp4"
+            if suffix == ".mov":
+                return "video/quicktime"
+            if suffix == ".webm":
+                return "video/webm"
+            if suffix in (".mpeg", ".mpg"):
+                return "video/mpeg"
         return "image/png"
 
     data_url = att.get("data_url") or att.get("dataUrl") or att.get("data")
@@ -549,13 +559,13 @@ def _attachment_to_gemini_part(
             data_mime = header[5:].split(";", 1)[0].strip()
             if (
                 data_mime
-                and not data_mime.lower().startswith(("image/", "audio/"))
+                and not data_mime.lower().startswith(("image/", "audio/", "video/"))
                 and mime
-                and not mime.startswith(("image/", "audio/"))
-                and mime not in ("image", "audio")
+                and not mime.startswith(("image/", "audio/", "video/"))
+                and mime not in ("image", "audio", "video")
             ):
-                # Only images and audio go this way (PDFs are handled
-                # above); never relabel another type as an image.
+                # Only supported media go this way (PDFs are handled above);
+                # never relabel another type as an image.
                 return None
             payload = base64.b64decode(b64)
             return gemini_types.Part.from_bytes(
@@ -575,10 +585,11 @@ def _attachment_to_gemini_part(
         return None
     path = path.strip()
 
-    if (
-        not mime.startswith("image/")
-        and not mime.startswith("audio/")
-        and mime not in ("image", "audio", "")
+    if not mime.startswith(("image/", "audio/", "video/")) and mime not in (
+        "image",
+        "audio",
+        "video",
+        "",
     ):
         return None
 

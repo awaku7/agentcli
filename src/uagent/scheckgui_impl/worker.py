@@ -80,6 +80,26 @@ def _run_lifecycle(fn, *args, **kwargs):
             return fn(*args, **kwargs)
 
 
+def _native_video_paths(
+    paths: list[str], *, provider: str, model: Any, settings: Any
+) -> list[str]:
+    """The videos this model takes natively.
+
+    The transport is predicted (None), as for documents, so an automatic
+    Responses selection takes videos too.
+    """
+    from ..attachment_routing import native_file_attachments
+
+    entries = native_file_attachments(
+        paths,
+        provider=provider,
+        model=model,
+        use_responses_api=None,
+        settings=settings,
+    )
+    return [str(entry["saved_path"]) for entry in entries]
+
+
 def _log_gui_user_message(
     message: dict[str, Any], *, attachment_derived: bool = False
 ) -> None:
@@ -830,25 +850,44 @@ class ScheckWorker(QtCore.QObject):
                                 text = (
                                     (text.rstrip() + "\n\n") if text.strip() else ""
                                 ) + "\n".join(image_lines)
-                            video_paths = [
+                            video_candidates = [
                                 p
                                 for p in (ev.get("videos") or [])
                                 if (
                                     isinstance(p, str)
                                     and os.path.isfile(p)
                                     and os.path.getsize(p) <= 50_000_000
-                                    and prov == "llama_cpp"
                                 )
                             ]
-                            # The native switch and size ceiling apply to
-                            # videos too; those are given by path instead.
+                            video_paths = (
+                                video_candidates if prov == "llama_cpp" else []
+                            )
+                            native_video_paths: list[str] = []
+                            if prov in {"gemini", "vertexai", "openai"}:
+                                native_video_paths = _native_video_paths(
+                                    video_candidates,
+                                    provider=prov,
+                                    model=getattr(self, "_depname", None),
+                                    settings=attach_settings,
+                                )
+                            # Unsupported, oversized, or non-native videos
+                            # remain available to local file-reading tools.
+                            accepted_videos = set(video_paths) | set(native_video_paths)
                             path_videos = [
-                                p for p in video_paths if not _native_size_ok(p)
+                                p
+                                for p in video_candidates
+                                # OpenAI gets a video only on its own turn, so
+                                # later turns need the path.
+                                if p not in accepted_videos or prov == "openai"
                             ]
-                            if path_videos:
+                            if prov == "llama_cpp":
+                                path_videos.extend(
+                                    p for p in video_paths if not _native_size_ok(p)
+                                )
                                 video_paths = [
-                                    p for p in video_paths if p not in path_videos
+                                    p for p in video_paths if _native_size_ok(p)
                                 ]
+                            if path_videos:
                                 video_lines = [
                                     _("[Attached File] %(name)s (%(path)s)")
                                     % {"name": os.path.basename(p), "path": p}
@@ -867,7 +906,14 @@ class ScheckWorker(QtCore.QObject):
                             # Documents: the transport is not known yet, so the
                             # routing predicts the round's (an automatic
                             # Responses selection included).
-                            self._attach_native_files(m, files, prov, None)
+                            self._attach_native_files(
+                                m,
+                                list(
+                                    dict.fromkeys([*(files or []), *native_video_paths])
+                                ),
+                                prov,
+                                None,
+                            )
                             self.messages.append(m)
                             _log_gui_user_message(
                                 m, attachment_derived=attachment_derived

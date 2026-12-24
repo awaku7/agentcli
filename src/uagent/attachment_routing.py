@@ -41,6 +41,11 @@ KIND_VIDEO = "video"
 KIND_TEXT = "text"
 KIND_OTHER = "other"
 
+# OpenAI's current Responses video_read tool is documented for this model.
+# The model catalog can lag newly released capability metadata, so keep this
+# explicit provider/tool allowlist separate from generic video_input flags.
+OPENAI_VIDEO_READ_MODELS = frozenset({"gpt-6.3-astra"})
+
 _DOCUMENT_TYPES = frozenset(
     {
         "application/pdf",
@@ -69,8 +74,7 @@ class NativeInput:
     # go natively (adapters budget pages per request and send only PDFs
     # with ``pages``); one whose pages cannot be counted goes by path.
     max_pages: int = 0
-    # Exact types the adapter sends natively only on the Responses API
-    # (OpenAI ``input_file``): Chat Completions takes PDFs alone.
+    # Exact types the adapter sends natively only on the Responses API.
     responses_media_types: frozenset[str] = frozenset()
 
     def accepts(self, media_type: str) -> bool:
@@ -83,9 +87,10 @@ class NativeInput:
 # provider -> kind -> NativeInput.  Images are not listed: their
 # transport is the provider registry's chat-vision format.  Entries
 # record what an adapter already sends natively today: the Gemini /
-# Vertex AI adapter turns audio attachments into inline parts
-# (providers/llm_gemini.py, files read from disk up to 10 MB).
+# Vertex AI adapter turns audio and small video attachments into inline
+# parts (providers/llm_gemini.py).
 _GEMINI_AUDIO = NativeInput(media_types=frozenset({"audio/*"}), max_bytes=10_000_000)
+_GEMINI_VIDEO = NativeInput(media_types=frozenset({"video/*"}), max_bytes=10_000_000)
 # Claude: PDF as a base64 ``document`` block (providers/llm_claude.py).
 # The request limit is platform-dependent (128 MB on the first-party API)
 # and applies to the whole request, so one file is capped well below it
@@ -137,12 +142,21 @@ _OPENAI_PDF = NativeInput(
     max_bytes=32 * 1024 * 1024,
     responses_media_types=_OPENAI_RESPONSES_DOCUMENTS,
 )
+_OPENAI_VIDEO = NativeInput(
+    media_types=frozenset(),
+    max_bytes=50_000_000,
+    responses_media_types=frozenset({"video/mp4"}),
+)
 
 ADAPTER_NATIVE_INPUTS: dict[str, dict[str, NativeInput]] = {
-    "gemini": {"audio": _GEMINI_AUDIO, "document": _GEMINI_PDF},
-    "vertexai": {"audio": _GEMINI_AUDIO},
+    "gemini": {
+        "audio": _GEMINI_AUDIO,
+        "document": _GEMINI_PDF,
+        "video": _GEMINI_VIDEO,
+    },
+    "vertexai": {"audio": _GEMINI_AUDIO, "video": _GEMINI_VIDEO},
     "claude": {"document": _CLAUDE_PDF},
-    "openai": {"document": _OPENAI_PDF},
+    "openai": {"document": _OPENAI_PDF, "video": _OPENAI_VIDEO},
 }
 
 
@@ -203,6 +217,24 @@ def document_attachment_data(att: Any) -> tuple[str, int | None, str] | None:
     if ";base64" not in header or not data:
         return None
     return data, None, media_type
+
+
+def turn_native_attachment(att: Any) -> dict[str, Any] | None:
+    """The entry to keep on this turn's history message, or None.
+
+    For a host that strips attachments from its history (the Web UI): a
+    natively routed document is kept as it is, and a natively routed video
+    without its data URL, since its adapter reads ``saved_path``.
+    """
+    if document_attachment_data(att) is not None:
+        return att
+    if not isinstance(att, dict) or att.get("native") is False:
+        return None
+    if media_kind(str(att.get("mime") or "")) != KIND_VIDEO:
+        return None
+    if not att.get("saved_path"):
+        return None
+    return {key: value for key, value in att.items() if key != "data_url"}
 
 
 def pdf_attachment_data(att: Any) -> tuple[str, int] | None:
@@ -467,8 +499,15 @@ def route_attachment(
         limit = pdf_page_limit(prov, model, settings=settings, table=adapters)
         if limit and page_count > limit:
             return PATH
-    if _model_supports(kind, mt, size, model, prov) is not True:
-        return PATH
+    model_support = _model_supports(kind, mt, size, model, prov)
+    if model_support is not True:
+        normalized_model = str(model or "").strip().lower()
+        if not (
+            kind == KIND_VIDEO
+            and prov == "openai"
+            and normalized_model in OPENAI_VIDEO_READ_MODELS
+        ):
+            return PATH
     return NATIVE
 
 

@@ -254,6 +254,17 @@ def build_responses_request(
       (instructions_str_or_none, input_msgs, tools_or_none)
     """
     provider_name = (provider or "").strip().lower()
+    from .openai_video import (
+        VIDEO_TURN_NOTE,
+        has_video_reference,
+        openai_video_read_enabled,
+    )
+
+    openai_video_read = bool(
+        provider_name == "openai"
+        and openai_video_read_enabled(model_name)
+        and has_video_reference(call_messages)
+    )
     if provider_name == "openrouter" and model_name:
         if openrouter_tool_search_variant is None:
             from ..runtime.tool_discovery import (
@@ -1146,5 +1157,13 @@ def build_responses_request(
                 raise RuntimeError(
                     "Meta Computer Use requires a user turn and initial screenshot"
                 )
+
+    if openai_video_read:
+        # OpenAI refuses a hosted read next to tools that need a client
+        # handoff, which every tool of ours does.
+        req_tools = [{"type": "video_read", "execution": "server"}]
+        instructions_str = "\n\n".join(
+            part for part in (instructions_str, VIDEO_TURN_NOTE) if part
+        )
 
     return instructions_str, input_msgs, req_tools

@@ -1066,20 +1066,22 @@ def run_agent_worker(
             # accumulating large data_urls that cause API context overflow on subsequent turns.
             history_msg = dict(user_msg)
             history_msg.pop("attachments", None)
-            # Except the documents routed natively for this turn (PDFs to
-            # Claude, Office files to OpenAI's Responses API, ...): the
-            # model request is built from room.history, so they ride this
-            # turn's message and are dropped when the turn ends, not kept
-            # for later turns.
-            from ..attachment_routing import document_attachment_data
+            # Except the documents and videos routed natively for this turn
+            # (PDFs to Claude, Office files to OpenAI's Responses API, MP4s
+            # to Gemini, ...): the model request is built from room.history,
+            # so they ride this turn's message and are dropped when the turn
+            # ends, not kept for later turns.
+            from ..attachment_routing import turn_native_attachment
 
-            turn_pdfs = [
-                att
-                for att in user_msg.get("attachments") or []
-                if document_attachment_data(att) is not None
+            turn_native = [
+                kept
+                for kept in map(
+                    turn_native_attachment, user_msg.get("attachments") or []
+                )
+                if kept is not None
             ]
-            if turn_pdfs:
-                history_msg["attachments"] = turn_pdfs
+            if turn_native:
+                history_msg["attachments"] = turn_native
                 _turn_native_msg = history_msg
             room.history.append(history_msg)
             if not room.private_session:
@@ -1223,7 +1225,7 @@ def run_agent_worker(
 
     finally:
         if _turn_native_msg is not None:
-            # This turn's native PDFs are not kept in the history.
+            # This turn's native files are not kept in the history.
             _turn_native_msg.pop("attachments", None)
         if _web_execution_context_entered:
             try:

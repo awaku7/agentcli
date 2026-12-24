@@ -125,6 +125,8 @@ def _media_content_from_attachment(
         kind = "image"
     elif mime.startswith("audio/"):
         kind = "audio"
+    elif mime.startswith("video/"):
+        kind = "video"
     elif mime == "application/pdf":
         kind = "document"
     else:
