@@ -379,13 +379,10 @@ def _try_registry_simple_chat_round(
             ),
             progress_observer=foundry_progress_observer,
         )
-        if (
-            provider.strip().lower() in {"openrouter", "deepseek", "bedrock"}
-            and use_responses_api
-        ):
-            # Do not let a previous turn's output state satisfy native replay
-            # validation if this request returns no raw items.
-            core._last_responses_output_items = None
+        # Only some requests return raw items. Items left by an earlier response
+        # (a legacy fallback round, for example) must not be attached to this
+        # reply or decide whether its usage can be trusted.
+        core._last_responses_output_items = None
 
         cancellation = _CoreInterruptCancellationToken(
             core,

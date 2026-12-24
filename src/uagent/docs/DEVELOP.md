@@ -804,7 +804,8 @@ Key modules:
       partly estimated.
     - `src/uagent/runtime/token_ledger.py` holds both numbers. It takes the
       prompt size each response reports and estimates only the messages added
-      since.
+      since. The count published after a model call is the reported one, without
+      the round's tool results, so a tool loop does not keep it estimated.
     - Other interfaces bind a `runtime/usage_report.UsageReport` around the
       turn. Its listener receives a `TokenUsage` (`lines()` for display,
       `to_dict()` for programs). A host with several conversations gives each
