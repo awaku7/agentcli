@@ -42,18 +42,30 @@ class _SessionDelegate(QtWidgets.QStyledItemDelegate):
         # Not option.text: Qt has replaced its line break there.
         title, _separator, meta = str(index.data()).partition("\n")
         option.text = ""
-        style = option.widget.style()
-        style.drawControl(
-            QtWidgets.QStyle.CE_ItemViewItem, option, painter, option.widget
-        )
+        text_role = QtGui.QPalette.Text
+        dimmed = 0.65
+        if QtWidgets.QApplication.instance().styleSheet():
+            style = option.widget.style()
+            style.drawControl(
+                QtWidgets.QStyle.CE_ItemViewItem, option, painter, option.widget
+            )
+        else:
+            # High contrast has no stylesheet. Fill the row here, so that its
+            # background always belongs to the text colour drawn on it.
+            dimmed = 1.0
+            if option.state & QtWidgets.QStyle.State_Selected:
+                text_role = QtGui.QPalette.HighlightedText
+                painter.fillRect(
+                    option.rect, option.palette.brush(QtGui.QPalette.Highlight)
+                )
         area = option.rect.adjusted(
             self._MARGIN, self._MARGIN, -self._MARGIN, -self._MARGIN
         )
-        color = QtGui.QColor(option.palette.color(QtGui.QPalette.Text))
+        color = QtGui.QColor(option.palette.color(text_role))
         painter.save()
         for text, font, alignment, opacity in (
             (title, option.font, QtCore.Qt.AlignTop, 1.0),
-            (meta, self._meta_font(option.font), QtCore.Qt.AlignBottom, 0.65),
+            (meta, self._meta_font(option.font), QtCore.Qt.AlignBottom, dimmed),
         ):
             color.setAlphaF(opacity)
             painter.setPen(color)
