@@ -1,3 +1,9 @@
+## [0.8.36] - 2026-12-24
+
+### Changed
+
+- Raise the minimum `llmcapa` version to `0.6.29` and synchronize the source-checkout fallback floor.
+
 ## [0.8.35] - 2026-12-23
 
 ### Added

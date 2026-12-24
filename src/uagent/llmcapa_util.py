@@ -24,7 +24,7 @@ from .runtime.startup_timing import measure_detail
 # from installed uag metadata by _pip_auto.declared_version_spec) and this
 # fallback constant (used when metadata is missing, and intersected with
 # stale metadata). Keep them synchronized whenever the minimum is raised.
-LLMCAPA_VERSION_SPEC = ">=0.6.28"
+LLMCAPA_VERSION_SPEC = ">=0.6.29"
 
 
 def llmcapa_version_spec() -> str:
