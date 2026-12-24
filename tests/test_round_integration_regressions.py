@@ -944,8 +944,7 @@ def test_vllm_responses_always_uses_full_history_without_previous_id(
 
     monkeypatch.setenv("UAGENT_REASONING", "off")
     monkeypatch.setattr(
-        llm_round_helpers,
-        "is_openai_error",
+        "uagent.runtime.round_error_recovery.is_openai_error",
         lambda _error, *_names: False,
     )
     monkeypatch.setattr("uagent.core._save_responses_state", lambda: None)
@@ -1065,8 +1064,7 @@ def test_responses_context_overflow_retries_once_with_latest_request(
 
     monkeypatch.setenv("UAGENT_REASONING", "off")
     monkeypatch.setattr(
-        llm_round_helpers,
-        "is_openai_error",
+        "uagent.runtime.round_error_recovery.is_openai_error",
         lambda _error, *_names: False,
     )
     monkeypatch.setattr("uagent.core._save_responses_state", lambda: None)

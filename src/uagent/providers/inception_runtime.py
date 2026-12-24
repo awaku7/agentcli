@@ -26,6 +26,9 @@ from .llm_inception import inception_stream_events
 class InceptionProviderRuntime:
     """Translate a plan into Mercury Chat Completions and normalized events."""
 
+    # See OpenAICompatibleRuntime.last_error.
+    last_error: BaseException | None = None
+
     def __init__(
         self,
         *,
@@ -116,13 +119,20 @@ class InceptionProviderRuntime:
     def run(
         self, request: SerializedRequest, cancellation: CancellationToken
     ) -> Iterator[StreamEvent]:
-        stream = self._client.chat.completions.create(**request.payload, stream=True)
-        extra_body = request.payload.get("extra_body")
-        yield from inception_stream_events(
-            stream,
-            identifiers=request.identifiers,
-            diffusing=bool(
-                isinstance(extra_body, Mapping) and extra_body.get("diffusing", False)
-            ),
-            cancellation=cancellation,
-        )
+        try:
+            stream = self._client.chat.completions.create(
+                **request.payload, stream=True
+            )
+            extra_body = request.payload.get("extra_body")
+            yield from inception_stream_events(
+                stream,
+                identifiers=request.identifiers,
+                diffusing=bool(
+                    isinstance(extra_body, Mapping)
+                    and extra_body.get("diffusing", False)
+                ),
+                cancellation=cancellation,
+            )
+        except Exception as exc:
+            self.last_error = exc
+            raise
