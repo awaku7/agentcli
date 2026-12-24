@@ -147,6 +147,14 @@ Markdown and test fixtures are not documentation-only.
 - Complete the work in this order: implement, run the relevant tests and checks, review the diff, then commit.
 - Keep each commit focused on one completed work item.
 
+## Changelog
+
+- Edit `CHANGELOG.md` and `CHANGELOG.ja.md` only when bumping the version. Do not
+  touch them in feature, fix, or documentation pull requests.
+- When bumping the version, list what users will notice in everything merged since the
+  previous version tag, including direct commits, and keep both languages in step.
+  Leave out fixes for problems that were introduced after that tag.
+
 ## Coding conventions
 
 - New tools go in `src/uagent/tools/<name>_tool.py` with `TOOL_SPEC` dict and a `run_tool()` function.
