@@ -1,3 +1,9 @@
+## [0.8.39] - 2026-12-24
+
+### Fixed
+
+- Keep A2A and AG-UI conversations apart when the Responses API is in use: a new or resumed conversation no longer continues the one that ran last.
+
 ## [0.8.38] - 2026-12-24
 
 ### Added
