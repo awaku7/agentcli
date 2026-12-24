@@ -186,6 +186,9 @@ from uagent.hooks_engine import (
 
 同名の場合は先に見つかった方が優先。
 
+`plugin.json` も、スキルやコマンドなどの中身もないフォルダーは、プラグインとして扱わない。
+`~/.claude/plugins/` には、Claude Code が自分で使う `marketplaces` や `cache` などのフォルダーもあるため。
+
 ### Skills-directory プラグイン
 
 `~/.uag/skills/<name>/.claude-plugin/plugin.json` がある場合、
