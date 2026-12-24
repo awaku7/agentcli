@@ -949,7 +949,8 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
     try:
         from .runtime.tool_discovery import provider_messages_api_enabled
 
-        if provider_messages_api_enabled(ctx.provider):
+        # Claude's own runtime uses the Messages API; the others have none for it.
+        if ctx.provider != "claude" and provider_messages_api_enabled(ctx.provider):
             registry_route = RegistryRoundRoute(False, "messages_api_selected")
     except Exception:
         pass
@@ -1102,6 +1103,12 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
                 ctx.assistant_text,
             )
         reasoning_fields = reasoning_history_fields(ctx.provider, ctx.reasoning_content)
+        # Later requests repeat Claude's signed thinking and tool-search blocks.
+        claude_blocks = (
+            getattr(ctx.core, "_last_claude_content_blocks", None)
+            if ctx.provider == "claude"
+            else None
+        )
         # The text that comes with tool calls is shown and stored as well.
         ctx.assistant_text = _translate_assistant_if_needed(
             assistant_text=ctx.assistant_text,
@@ -1122,6 +1129,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
                     tool_calls_list=ctx.tool_calls_list,
                     responses_output_items=responses_output_items,
                     reasoning_fields=reasoning_fields,
+                    anthropic_content_blocks=claude_blocks,
                 )
             if not ctx.judgment_mode:
                 _emit_final_answer_if_any(
@@ -1157,6 +1165,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
                 tool_calls_list=ctx.tool_calls_list,
                 responses_output_items=responses_output_items,
                 reasoning_fields=reasoning_fields,
+                anthropic_content_blocks=claude_blocks,
             )
         ctx.empty_no_tool_rounds = 0
 

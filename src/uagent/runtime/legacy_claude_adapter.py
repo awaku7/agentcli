@@ -4,24 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..env_utils import env_get
 from ..i18n import _
-from ..llm_helpers import (
-    _choose_auto_effort,
-    _extract_latest_user_text,
-    _is_thinking_task,
-    _maybe_print_certifi_where,
-)
-from ..providers.llm_claude import (
-    build_claude_output_config_for_effort,
-    claude_chat_with_tools,
-)
-from ..providers.structured_output import structured_output_request
+from ..llm_helpers import _maybe_print_certifi_where
+from ..providers.claude_runtime import build_claude_output_config
+from ..providers.llm_claude import claude_chat_with_tools
 from ..runtime.error_renderer import exception_text
-from .capability_resolver import (
-    CapabilityResolverPort,
-    structured_output_native_enabled,
-)
+from .capability_resolver import CapabilityResolverPort
 from .retry_coordinator import RoundRetryCoordinator
 
 
@@ -65,44 +53,13 @@ def _call_claude_round(
 
     while True:
         try:
-            # Map UAGENT_REASONING -> Claude output_config.effort (best-effort)
-            _reasoning = (env_get("UAGENT_REASONING") or "").strip().lower()
-            _auto_user_text = ""
-            _effort_used = None
-
-            if _reasoning in ("minimal", "low", "medium", "high", "xhigh"):
-                _effort_used = _reasoning
-            elif _reasoning == "auto":
-                _auto_user_text = _extract_latest_user_text(call_messages)
-                if _is_thinking_task(_auto_user_text):
-                    _effort_used = _choose_auto_effort(_auto_user_text)
-
-            _claude_out_cfg = (
-                build_claude_output_config_for_effort(depname, _effort_used)
-                if _effort_used and provider == "claude"
-                else None
+            _claude_out_cfg, _reasoning, _effort_used = build_claude_output_config(
+                provider=provider,
+                model=depname,
+                messages=call_messages,
+                capability_resolver=capability_resolver,
             )
-            _claude_structured = structured_output_request(call_messages)
-            if _claude_structured is not None and not structured_output_native_enabled(
-                provider,
-                depname,
-                resolver=capability_resolver,
-            ):
-                _claude_structured = None
-            if _claude_structured is not None:
-                if not isinstance(_claude_out_cfg, dict):
-                    _claude_out_cfg = {}
-                if _claude_structured.get("type") == "json_schema":
-                    _claude_out_cfg["format"] = {
-                        "type": "json_schema",
-                        "schema": _claude_structured["json_schema"]["schema"],
-                    }
-                else:
-                    _claude_out_cfg["format"] = {
-                        "type": "json_schema",
-                        "schema": {"type": "object"},
-                    }
-            if _claude_out_cfg is not None:
+            if _effort_used is not None:
                 try:
                     if _reasoning == "auto":
                         core.set_status(True, f"LLM:auto->{_effort_used}")

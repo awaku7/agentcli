@@ -478,6 +478,11 @@ def _registry_attempt(
         stream_responses = False
     reasoning_chat = provider in REASONING_CHAT_PROVIDERS and not use_responses_api
     live_reasoning = provider in REASONING_CHAT_PROVIDERS
+    claude = provider == "claude"
+    if claude:
+        stream_responses = False
+    # These requests take every tool as it is, and a weak answer is not repeated.
+    plain_request = reasoning_chat or claude
     discovery = tool_discovery
     if discovery is None:
         discovery = resolve_tool_discovery(
@@ -552,7 +557,7 @@ def _registry_attempt(
             from . import tools as _tools
 
             tool_specs = tuple(_tools.get_tool_specs() or ())
-        if send_tools_this_round and not reasoning_chat:
+        if send_tools_this_round and not plain_request:
             tool_specs = _select_registry_tool_specs(
                 tool_specs,
                 discovery=discovery,
@@ -571,7 +576,7 @@ def _registry_attempt(
             )
             from . import tools as _tools
 
-            if not (collected_chat or reasoning_chat):
+            if not (collected_chat or plain_request):
                 # The tool-count limit is OpenAI's.
                 tool_specs = tuple(
                     _limit_chat_completion_tools(list(tool_specs), call_messages)
@@ -619,7 +624,7 @@ def _registry_attempt(
         reasoning = projection.reasoning
         auto_user_text = projection.auto_user_text
         effort_used = projection.effort_used
-        if live_reasoning and effort_used:
+        if (live_reasoning or claude) and effort_used:
             prefix = "auto->" if reasoning == "auto" else ""
             try:
                 core.set_status(True, f"LLM:{prefix}{effort_used}")
@@ -704,7 +709,7 @@ def _registry_attempt(
         )
         if (
             reasoning == "auto"
-            and not reasoning_chat
+            and not plain_request
             and effort_used is not None
             and not attempt.disable_reasoning
             and result.status == "completed"

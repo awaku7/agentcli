@@ -91,9 +91,15 @@ def registry_result_to_legacy_tuple(result: Any) -> RegistryLegacyResult | None:
                 "arguments": str(call.get("arguments") or "{}"),
             }
         # The conversation keeps this call and later requests repeat it, so the
-        # other fields of the stream event must not come along.
+        # other fields of the stream event must not come along. Claude's computer
+        # actions need their place in the native batch.
         normalized_tool_calls.append(
             {
+                **{
+                    key: value
+                    for key, value in call.items()
+                    if str(key).startswith("computer_")
+                },
                 "id": str(
                     call.get("id")
                     or call.get("tool_call_id")
