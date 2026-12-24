@@ -172,7 +172,8 @@ def test_a_rate_limit_waits_and_repeats_on_the_registry(turn):
     )
 
     assert len(result.calls) == 3
-    assert result.waits[0] == 3
+    # Every sleep of the process is collected, not only the retry's.
+    assert 3 in result.waits
     assert len(result.clients) == 2
     assert result.messages[-1]["content"] == OK
     assert result.recorded == []

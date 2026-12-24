@@ -11,7 +11,7 @@ import os
 from .env_utils import env_get
 from .llm_helpers import _auto_low_quality, _bump_effort, _env_default_on
 from .llm_message_helpers import _get_shrink_max_tokens
-from .providers.provider_caps import COLLECTED_CHAT_PROVIDERS
+from .providers.provider_caps import COLLECTED_CHAT_PROVIDERS, REASONING_CHAT_PROVIDERS
 from .providers.responses_runtime import _responses_session_generation
 from .runtime.context_plan_builder import context_plan_matches
 from .runtime.round_contracts import RoundTransportSelection
@@ -53,17 +53,23 @@ def _registry_stream_event_observer(
     *,
     streaming: bool,
     progress_observer: Any = None,
+    reasoning_provider: str = "",
 ) -> Any:
-    """Render registry text deltas through the host's standard stream hook."""
+    """Render registry text deltas through the host's standard stream hook.
+
+    With ``reasoning_provider`` reasoning is shown while it arrives, too.
+    """
     snapshot = ""
+    after_reasoning = False
     try:
         core._registry_stream_output_rendered = False
+        core._registry_reasoning_rendered = False
         core._registry_stream_line_open = False
     except Exception:
         pass
 
     def observe(event: Any) -> None:
-        nonlocal snapshot
+        nonlocal snapshot, after_reasoning
         event_type = str(getattr(event, "type", "") or "")
         data = getattr(event, "data", {})
         if event_type == "ResponseCompleted" and isinstance(data, Mapping):
@@ -87,6 +93,22 @@ def _registry_stream_event_observer(
         if not hasattr(data, "get"):
             return
         text = str(data.get("text") or "")
+        if event_type == "ReasoningDelta" and reasoning_provider and text:
+            from .runtime.reasoning_renderer import render_reasoning
+
+            render_reasoning(
+                text,
+                provider=reasoning_provider,
+                core=core,
+                is_first=not after_reasoning,
+            )
+            after_reasoning = True
+            try:
+                core._registry_reasoning_rendered = True
+                core._registry_stream_line_open = not text.endswith("\n")
+            except Exception:
+                pass
+            return
         if event_type == "TextSnapshot":
             if text.startswith(snapshot):
                 text = text[len(snapshot) :]
@@ -97,6 +119,9 @@ def _registry_stream_event_observer(
             return
         if not text:
             return
+        if after_reasoning:
+            after_reasoning = False
+            text = "\n" + text
         is_web = bool(getattr(core, "_is_web", False))
         log_message = getattr(core, "log_message", None)
         render_delta = getattr(core, "print_stream_delta", None)
@@ -120,7 +145,10 @@ def _registry_stream_event_observer(
 
 def _finish_registry_stream(core: Any, *, terminal_status: str) -> None:
     """Close the host stream surface after a registry response terminates."""
-    if not bool(getattr(core, "_registry_stream_output_rendered", False)):
+    if not (
+        getattr(core, "_registry_stream_output_rendered", False)
+        or getattr(core, "_registry_reasoning_rendered", False)
+    ):
         return
     if bool(getattr(core, "_is_web", False)):
         log_message = getattr(core, "log_message", None)
@@ -302,7 +330,11 @@ def _try_registry_simple_chat_round(
         core._registry_empty_reply = False
     except Exception:
         pass
-    attempt = _RegistryAttempt()
+    # A model that has refused reasoning once is not asked for it again.
+    attempt = _RegistryAttempt(
+        disable_reasoning=getattr(core, "_model_without_reasoning", None)
+        == (provider, depname)
+    )
     empty_retried = compaction_retried = False
     from .providers.openai_video import (
         delete_uploaded_video_files,
@@ -397,6 +429,11 @@ def _try_registry_simple_chat_round(
                 return True, "", "", []
             call_messages = decision.call_messages
             send_tools_this_round = decision.send_tools
+            if decision.disable_reasoning:
+                try:
+                    core._model_without_reasoning = (provider, depname)
+                except Exception:
+                    pass
             _prepare_retry(core)
             attempt = attempt.next(
                 disable_reasoning=attempt.disable_reasoning
@@ -437,6 +474,7 @@ def _registry_attempt(
     collected_chat = provider in COLLECTED_CHAT_PROVIDERS and not use_responses_api
     if collected_chat:
         stream_responses = False
+    reasoning_chat = provider in REASONING_CHAT_PROVIDERS and not use_responses_api
     discovery = tool_discovery
     if discovery is None:
         discovery = resolve_tool_discovery(
@@ -511,7 +549,7 @@ def _registry_attempt(
             from . import tools as _tools
 
             tool_specs = tuple(_tools.get_tool_specs() or ())
-        if send_tools_this_round:
+        if send_tools_this_round and not reasoning_chat:
             tool_specs = _select_registry_tool_specs(
                 tool_specs,
                 discovery=discovery,
@@ -530,7 +568,7 @@ def _registry_attempt(
             )
             from . import tools as _tools
 
-            if not collected_chat:
+            if not (collected_chat or reasoning_chat):
                 # The tool-count limit is OpenAI's.
                 tool_specs = tuple(
                     _limit_chat_completion_tools(list(tool_specs), call_messages)
@@ -572,11 +610,18 @@ def _registry_attempt(
             messages=call_messages,
             send_tools=send_tools_this_round,
             compaction_threshold=_get_shrink_max_tokens(depname),
+            disable_reasoning=attempt.disable_reasoning,
         )
         options = projection.options
         reasoning = projection.reasoning
         auto_user_text = projection.auto_user_text
         effort_used = projection.effort_used
+        if reasoning_chat and effort_used:
+            prefix = "auto->" if reasoning == "auto" else ""
+            try:
+                core.set_status(True, f"LLM:{prefix}{effort_used}")
+            except Exception:
+                pass
         if attempt.disable_reasoning:
             options.pop("reasoning", None)
             options.pop("reasoning_effort", None)
@@ -623,9 +668,11 @@ def _registry_attempt(
             # attempt completes. Do not publish that provisional attempt; the
             # final accepted answer is rendered once by the compatibility loop.
             streaming=(
-                stream_responses and str(reasoning or "").strip().lower() != "auto"
+                stream_responses
+                and (reasoning_chat or str(reasoning or "").strip().lower() != "auto")
             ),
             progress_observer=foundry_progress_observer,
+            reasoning_provider=provider if reasoning_chat else "",
         )
         # Only some requests return raw items. Items left by an earlier response
         # (a legacy fallback round, for example) must not be attached to this
@@ -653,6 +700,7 @@ def _registry_attempt(
         )
         if (
             reasoning == "auto"
+            and not reasoning_chat
             and effort_used is not None
             and not attempt.disable_reasoning
             and result.status == "completed"
@@ -863,9 +911,10 @@ def _registry_attempt(
             except (AttributeError, TypeError):
                 pass
         if (
-            (use_responses_api or collected_chat)
+            (use_responses_api or collected_chat or reasoning_chat)
             and result.tool_calls
             and result.reasoning_text
+            and not getattr(core, "_registry_reasoning_rendered", False)
         ):
             # Registry rounds collect stream events instead of displaying them
             # during execution. Preserve the reasoning summary on tool turns,

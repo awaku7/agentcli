@@ -237,6 +237,12 @@ def openai_compatible_usage_to_dict(
         return moonshot_chat_usage_to_dict(usage)
     if provider == "sakana" and responses:
         return sakana_responses_usage_to_dict(usage)
+    if provider == "novita" and not responses:
+        return novita_chat_usage_to_dict(usage)
+    if provider == "together" and not responses:
+        return together_chat_usage_to_dict(usage)
+    if provider == "zai" and not responses:
+        return zai_chat_usage_to_dict(usage)
     shape = _RESPONSES if responses else _CHAT
     result: dict[str, int] = {}
     for target, source in (

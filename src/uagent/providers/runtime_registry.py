@@ -5,7 +5,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Mapping
 
 from ..env_utils import env_get
-from .provider_caps import COLLECTED_CHAT_PROVIDERS, canonical_provider_name
+from .provider_caps import (
+    COLLECTED_CHAT_PROVIDERS,
+    REASONING_CHAT_PROVIDERS,
+    canonical_provider_name,
+)
 
 if TYPE_CHECKING:
     from ..runtime.capability_resolver import CapabilityResolverPort
@@ -21,29 +25,34 @@ from .grok_runtime import GrokGrpcProviderRuntime
 from .inception_runtime import InceptionProviderRuntime
 from .openai_compatible_runtime import OpenAICompatibleRuntime
 from .pfn_runtime import PfnProviderRuntime
+from .reasoning_chat_runtime import ReasoningChatRuntime
 
-_SUPPORTED = COLLECTED_CHAT_PROVIDERS | frozenset(
-    {
-        "inception",
-        "openai",
-        "azure",
-        "nvidia",
-        "openrouter",
-        "perplexity",
-        "moonshot",
-        "alibaba",
-        "sakana",
-        "bedrock",
-        "ollama",
-        "lmstudio",
-        "foundry_local",
-        "meta",
-        "pfn",
-        "grok",
-        "sarashina",
-        "vllm",
-        "muse_inference",
-    }
+_SUPPORTED = (
+    COLLECTED_CHAT_PROVIDERS
+    | REASONING_CHAT_PROVIDERS
+    | frozenset(
+        {
+            "inception",
+            "openai",
+            "azure",
+            "nvidia",
+            "openrouter",
+            "perplexity",
+            "moonshot",
+            "alibaba",
+            "sakana",
+            "bedrock",
+            "ollama",
+            "lmstudio",
+            "foundry_local",
+            "meta",
+            "pfn",
+            "grok",
+            "sarashina",
+            "vllm",
+            "muse_inference",
+        }
+    )
 )
 
 
@@ -149,6 +158,18 @@ def build_provider_runtime_registry(
             model=model,
             identifiers=identifiers,
             transport="chat_completions",
+            options=options,
+            capability_resolver=capability_resolver,
+            call_maybe_thread_fn=call_maybe_thread_fn,
+        )
+    elif provider_key in REASONING_CHAT_PROVIDERS:
+        runtime = ReasoningChatRuntime(
+            client=client,
+            provider=provider_key,
+            model=model,
+            identifiers=identifiers,
+            transport="chat_completions",
+            streaming=streaming,
             options=options,
             capability_resolver=capability_resolver,
             call_maybe_thread_fn=call_maybe_thread_fn,
