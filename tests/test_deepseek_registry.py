@@ -177,6 +177,25 @@ def test_the_responses_request_is_unchanged(monkeypatch, turn, streaming, reason
 
 
 @pytest.mark.parametrize("registry", [True, False])
+@pytest.mark.parametrize(
+    ("reasoning", "sent"),
+    [
+        ("off", {"effort": "none"}),
+        ("none", {"effort": "none"}),
+        # DeepSeek decides; it reasons by default.
+        ("", None),
+    ],
+)
+def test_reasoning_off_is_sent(monkeypatch, turn, streaming, registry, reasoning, sent):
+    monkeypatch.setenv("UAGENT_REASONING", reasoning)
+
+    result = turn(registry=registry)
+
+    assert result.calls[0].get("reasoning") == sent
+    assert result.core.labels == []
+
+
+@pytest.mark.parametrize("registry", [True, False])
 def test_the_reasoning_of_a_tool_call_is_sent_back(turn, streaming, registry):
     result = turn(_response(_reasoning(), _function_call()), registry=registry)
 
