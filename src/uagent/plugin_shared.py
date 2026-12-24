@@ -313,11 +313,36 @@ def get_plugin_roots(*, cwd: str | None = None) -> list[str]:
     return roots
 
 
+# Plugin content that discover_plugin_components() does not report.
+_OTHER_PLUGIN_ENTRIES = (
+    ".lsp.json",
+    "bin",
+    "monitors",
+    "output-styles",
+    "settings.json",
+    "themes",
+)
+
+
+def _is_plugin_dir(path: Path) -> bool:
+    """Whether a folder is a plugin: it has a manifest or any plugin content.
+
+    The manifest is optional, but ``~/.claude/plugins`` also holds folders that
+    Claude Code keeps for itself, such as ``marketplaces`` and ``cache``.
+    """
+    return (
+        (path / MANIFEST_DIRNAME / MANIFEST_FILENAME).is_file()
+        or bool(discover_plugin_components(str(path), None))
+        or any((path / entry).exists() for entry in _OTHER_PLUGIN_ENTRIES)
+    )
+
+
 def scan_plugins(scan_dirs: list[str]) -> list[dict[str, Any]]:
     """Scan plugin directories and return sorted deduplicated plugin list.
 
     For each directory in scan_dirs (in order), checks each subdirectory
-    as a potential plugin. First-found wins on name duplicates.
+    as a potential plugin. First-found wins on name duplicates. Folders with
+    neither a manifest nor plugin content are skipped.
     """
     seen_names: set[str] = set()
     results: list[dict[str, Any]] = []
@@ -327,7 +352,7 @@ def scan_plugins(scan_dirs: list[str]) -> list[dict[str, Any]]:
         if not sp.is_dir():
             continue
         for child in sorted(sp.iterdir()):
-            if not child.is_dir():
+            if not child.is_dir() or not _is_plugin_dir(child):
                 continue
             manifest = parse_plugin_manifest(str(child))
             if manifest is None:

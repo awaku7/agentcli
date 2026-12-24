@@ -252,6 +252,27 @@ class TestScanPlugins:
         results = scan_plugins([str(d)])
         assert results == []
 
+    def test_scan_skips_folders_that_are_not_plugins(
+        self, repo_tmp_path: Path, plugin_dir_no_manifest: Path
+    ) -> None:
+        """~/.claude/plugins also holds folders Claude Code keeps for itself."""
+        from uagent.plugin_shared import scan_plugins
+
+        root = plugin_dir_no_manifest.parent
+        nested = root / "marketplaces" / "official" / "plugins" / "x"
+        (nested / ".claude-plugin").mkdir(parents=True)
+        (nested / ".claude-plugin" / "plugin.json").write_text(
+            '{"name": "x"}', encoding="utf-8"
+        )
+        (root / "cache" / "official" / "x" / "1.0.0" / "skills").mkdir(parents=True)
+        (root / "store").mkdir()
+        (root / "store" / "index.json").write_text("{}", encoding="utf-8")
+        (root / "styles" / "output-styles").mkdir(parents=True)
+
+        # A folder without a manifest still counts when it has plugin content.
+        names = [plugin["name"] for plugin in scan_plugins([str(root)])]
+        assert names == ["nameless-plugin", "styles"]
+
     def test_scan_dedup_by_name(self, repo_tmp_path: Path, plugin_dir: Path) -> None:
         from uagent.plugin_shared import scan_plugins
 
