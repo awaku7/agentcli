@@ -9,8 +9,6 @@ from typing import Any
 
 # A list of parts is stored as its Python repr, which starts like this.
 _STORED_PARTS_PREFIX = "[{'"
-# Embedded files: not needed for the text, and slow to parse.
-_QUOTED_DATA_URL_RE = re.compile(r"'data:[^'\\]*'")
 _MEDIA_TYPES = frozenset({"image_url", "input_image", "input_video"})
 _MEDIA_DATA_URL_RE = re.compile(r"data:[\w.+/-]+;base64,([A-Za-z0-9+/]+={0,2})")
 
@@ -21,15 +19,12 @@ def as_text(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, default=str)
 
 
-def _stored_parts(text: str, *, data: bool = False) -> list[dict[str, Any]] | None:
-    """Return the parts a stored string stands for, or None for plain text.
-
-    Embedded files are left empty unless ``data`` is set.
-    """
+def _stored_parts(text: str) -> list[dict[str, Any]] | None:
+    """Return the parts a stored string stands for, or None for plain text."""
     if not (text.startswith(_STORED_PARTS_PREFIX) and text.endswith("}]")):
         return None
     try:
-        parts = ast.literal_eval(text if data else _QUOTED_DATA_URL_RE.sub("''", text))
+        parts = ast.literal_eval(text)
     except (ValueError, SyntaxError, MemoryError, RecursionError):
         return None
     if isinstance(parts, list) and all(
@@ -90,7 +85,7 @@ def restore_user_content(content: Any) -> Any:
     Text alone comes back as a string. A string that is not such a form, or
     names a file the message did not carry, is returned as it is.
     """
-    parts = _stored_parts(content, data=True) if isinstance(content, str) else None
+    parts = _stored_parts(content) if isinstance(content, str) else None
     if parts is None:
         return content
     restored: list[dict[str, Any]] = []
