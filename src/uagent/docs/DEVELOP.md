@@ -138,9 +138,8 @@ inline media; requires llmcapa `video_input` support; `generateContent` uses an
 `inline_data` part and Interactions uses a `video` content block). OpenAI MP4
 videos (up to 50 MB) use a temporary Files API `user_data` upload and the hosted
 Responses `video_read` tool; this is limited to GPT-6.3 Astra and the temporary
-file is deleted after each request. Only the OpenAI-compatible round uploads, so
-a round with such a video skips the provider registry
-(`openai_video.needs_video_upload`). It replays the full history and saves no
+file is deleted after the round. The registry round uploads once and uses the
+same file when it repeats the request. It replays the full history and saves no
 `previous_response_id`, because the stored response would refer to a deleted
 file. OpenAI refuses a hosted `video_read` next to tools that the client runs, so
 the turn that brings a video has no local tools; from the next question on the

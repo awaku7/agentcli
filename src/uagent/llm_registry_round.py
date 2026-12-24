@@ -303,85 +303,107 @@ def _try_registry_simple_chat_round(
         pass
     attempt = _RegistryAttempt()
     empty_retried = compaction_retried = False
-    while True:
-        result = _registry_attempt(
+    from .providers.openai_video import (
+        delete_uploaded_video_files,
+        needs_video_upload,
+    )
+
+    # One upload serves every attempt of the round.
+    video_files: dict[tuple[str, str], str] | None = (
+        {}
+        if needs_video_upload(
+            call_messages,
             provider=provider,
-            client=client,
-            depname=depname,
-            call_messages=call_messages,
-            core=core,
+            model=depname,
             use_responses_api=use_responses_api,
-            send_tools_this_round=send_tools_this_round,
-            attempt=attempt,
-            **kwargs,
         )
-        if result is not None:
-            if recovery is not None:
-                recovery.clear_stale_marker()
-            return result
-        if attempt.defect:
-            _log_registry_fallback(provider, depname, attempt.defect)
-            return None
-        if recovery is None:
-            return None
-        if attempt.remote_recovery_used and attempt.resend:
-            # The server compacted its stored context; continue from there.
-            _prepare_retry(core, keep_continuation=True)
-            attempt = attempt.next()
-            continue
-        if attempt.empty:
-            if not empty_retried and recovery.authorize("transport", "empty reply"):
-                empty_retried = True
+        else None
+    )
+    try:
+        while True:
+            result = _registry_attempt(
+                provider=provider,
+                client=client,
+                depname=depname,
+                call_messages=call_messages,
+                core=core,
+                use_responses_api=use_responses_api,
+                send_tools_this_round=send_tools_this_round,
+                attempt=attempt,
+                video_files=video_files,
+                **kwargs,
+            )
+            if result is not None:
+                if recovery is not None:
+                    recovery.clear_stale_marker()
+                return result
+            if attempt.defect:
+                _log_registry_fallback(provider, depname, attempt.defect)
+                return None
+            if recovery is None:
+                return None
+            if attempt.remote_recovery_used and attempt.resend:
+                # The server compacted its stored context; continue from there.
+                _prepare_retry(core, keep_continuation=True)
+                attempt = attempt.next()
+                continue
+            if attempt.empty:
+                if not empty_retried and recovery.authorize("transport", "empty reply"):
+                    empty_retried = True
+                    _prepare_retry(core)
+                    attempt = attempt.next()
+                    continue
+                # The round loop decides what an empty reply means for the turn.
+                core._registry_empty_reply = True
+                return True, "", attempt.reasoning_text, []
+            if attempt.error is None:
+                return None
+            if attempt.resend and not compaction_retried:
+                compaction_retried = True
                 _prepare_retry(core)
                 attempt = attempt.next()
                 continue
-            # The round loop decides what an empty reply means for the turn.
-            core._registry_empty_reply = True
-            return True, "", attempt.reasoning_text, []
-        if attempt.error is None:
-            return None
-        if attempt.resend and not compaction_retried:
-            compaction_retried = True
-            _prepare_retry(core)
-            attempt = attempt.next()
-            continue
 
-        from .runtime.round_error_recovery import fallback_reasoning_effort
+            from .runtime.round_error_recovery import fallback_reasoning_effort
 
-        effort = (
-            fallback_reasoning_effort(attempt.effort_used, attempt.error)
-            if use_responses_api
-            else None
-        )
-        if effort and recovery.authorize("feature_fallback", "effort unsupported"):
+            effort = (
+                fallback_reasoning_effort(attempt.effort_used, attempt.error)
+                if use_responses_api
+                else None
+            )
+            if effort and recovery.authorize("feature_fallback", "effort unsupported"):
+                _prepare_retry(core)
+                attempt = attempt.next(effort=effort)
+                continue
+            decision = recovery.handle(
+                attempt.error,
+                client=client,
+                call_messages=call_messages,
+                send_tools=send_tools_this_round,
+                use_responses_api=use_responses_api,
+                used_previous_response_id=attempt.used_previous_response_id,
+            )
+            if decision.client is not client:
+                client = decision.client
+                if callable(adopt_client_fn):
+                    adopt_client_fn(client)
+            if not decision.retry:
+                return False, "", "", []
+            if _CoreInterruptCancellationToken(
+                core, delegate=getattr(core, "cancellation_token", None)
+            ).is_cancelled():
+                core._last_round_reason = "interrupted"
+                return True, "", "", []
+            call_messages = decision.call_messages
+            send_tools_this_round = decision.send_tools
             _prepare_retry(core)
-            attempt = attempt.next(effort=effort)
-            continue
-        decision = recovery.handle(
-            attempt.error,
-            client=client,
-            call_messages=call_messages,
-            send_tools=send_tools_this_round,
-            use_responses_api=use_responses_api,
-            used_previous_response_id=attempt.used_previous_response_id,
-        )
-        if decision.client is not client:
-            client = decision.client
-            if callable(adopt_client_fn):
-                adopt_client_fn(client)
-        if not decision.retry:
-            return False, "", "", []
-        if _CoreInterruptCancellationToken(
-            core, delegate=getattr(core, "cancellation_token", None)
-        ).is_cancelled():
-            core._last_round_reason = "interrupted"
-            return True, "", "", []
-        call_messages = decision.call_messages
-        send_tools_this_round = decision.send_tools
-        _prepare_retry(core)
-        attempt = attempt.next(
-            disable_reasoning=attempt.disable_reasoning or decision.disable_reasoning
-        )
+            attempt = attempt.next(
+                disable_reasoning=attempt.disable_reasoning
+                or decision.disable_reasoning
+            )
+    finally:
+        if video_files:
+            delete_uploaded_video_files(client, list(video_files.values()))
 
 
 def _registry_attempt(
@@ -399,6 +421,7 @@ def _registry_attempt(
     registry_route: Any | None = None,
     tool_discovery: Any | None = None,
     attempt: _RegistryAttempt,
+    video_files: dict[tuple[str, str], str] | None = None,
 ) -> tuple[bool, str, str, list[dict[str, Any]]] | None:
     """Send one request on the default-on registry path.
 
@@ -465,6 +488,19 @@ def _registry_attempt(
             identity_factory = RoundIdentityFactory(workspace_id, key_provider)
         else:
             key_provider = supplied_key_provider
+        if video_files is not None:
+            from .providers.openai_video import prepare_video_references
+
+            # The projection needs this key. Without it the round moves to the
+            # older path, which uploads by itself, so find out before uploading.
+            key_provider.get_key(workspace_id)
+            try:
+                call_messages, _file_ids = prepare_video_references(
+                    client, call_messages, model=depname, uploaded_files=video_files
+                )
+            except Exception as exc:
+                attempt.error = exc
+                return None
         tool_specs = getattr(core, "context_tool_specs", None) or ()
         if send_tools_this_round and not tool_specs:
             from . import tools as _tools
@@ -768,7 +804,11 @@ def _registry_attempt(
             attempt.empty = True
             attempt.reasoning_text = str(result.reasoning_text or "")
             return None
-        if result.continuation_update and isinstance(
+        if video_files:
+            # The files are deleted right after this round, so no later request
+            # can continue this response.
+            pass
+        elif result.continuation_update and isinstance(
             getattr(core, "responses_state", None), dict
         ):
             core.responses_state["previous_response_id"] = result.continuation_update[
