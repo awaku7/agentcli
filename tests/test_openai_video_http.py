@@ -16,7 +16,7 @@ import openai
 import pytest
 
 import uagent.core as core_mod
-from uagent import llm_errors, uagent_llm
+from uagent import llm_errors, tools, uagent_llm
 from uagent.providers.responses_runtime import ResponsesRuntime
 from uagent.uagent_llm import run_llm_rounds
 from tests.test_round_integration_regressions import (
@@ -25,6 +25,14 @@ from tests.test_round_integration_regressions import (
 
 MODEL = "gpt-6.3-astra"
 SERVER_SIDE_TOOLS = {"video_read", "web_search", "file_search", "code_interpreter"}
+LOCAL_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "save_note",
+        "description": "Save a note.",
+        "parameters": {"type": "object", "properties": {}},
+    },
+}
 
 
 class _OpenAI:
@@ -231,6 +239,9 @@ def chat(monkeypatch, tmp_path, api):
     monkeypatch.setenv("UAGENT_STREAMING", "0")
     monkeypatch.setenv("UAGENT_RESPONSES", "1")
     monkeypatch.setattr(core_mod, "tools_enabled", True)
+    # A started app has every tool registered when the server searches them; the
+    # bare test process has only the management tools, which are not sent then.
+    monkeypatch.setattr(tools, "get_tool_specs", lambda: [dict(LOCAL_TOOL)])
     monkeypatch.setattr(llm_errors.time, "sleep", lambda _seconds: None)
     monkeypatch.setattr(
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
@@ -309,7 +320,8 @@ def test_a_video_turn_follows_the_rules_of_the_api(
 
     assert api.refused == []
     assert chat.messages[-1]["content"] == "A red square."
-    assert any(tool["type"] != "video_read" for tool in api.requests[-1]["tools"])
+    names = [tool.get("name") for tool in api.requests[-1]["tools"]]
+    assert "save_note" in names
     assert "file-1" not in json.dumps(api.requests[-1])
     assert "previous_response_id" not in api.requests[-1]
     assert api.uploads == 1
