@@ -21,7 +21,11 @@ TOOL_SPEC = {
         "name": "get_weather_wttr",
         "description": _(
             "tool.description",
-            default="Get weather information for a city or GPS coordinates using Open-Meteo, with wttr.in as a fallback.",
+            default=(
+                "Get current weather and a short forecast from Open-Meteo, falling back to wttr.in if unavailable. "
+                "City-name lookup can be ambiguous; provide latitude and longitude for a more precise location. "
+                "Weather data may be inaccurate if a provider returns incorrect or stale results."
+            ),
         ),
         "x_search_terms": _(
             "x_search_terms",
@@ -43,7 +47,10 @@ TOOL_SPEC = {
                     "type": "string",
                     "description": _(
                         "param.city.description",
-                        default="City name (e.g. 'Tokyo', 'Osaka'). REQUIRED unless lat+lon are provided.",
+                        default=(
+                            "City name (e.g. 'Tokyo', 'Osaka'). REQUIRED unless lat+lon are provided. "
+                            "City-name lookup can be ambiguous; use lat+lon to specify the location more precisely."
+                        ),
                     ),
                 },
                 "lat": {
@@ -241,6 +248,13 @@ def run_tool(args):
     lat = args.get("lat")
     lon = args.get("lon")
     city = (args.get("city") or "").strip()
+    # Some callers serialize omitted optional coordinates as (0, 0).
+    # Treat that pair as omitted when a city is also supplied; (0, 0) remains
+    # a valid coordinate query when no city is present.
+    coordinates_are_default_pair = bool(city) and lat == 0 and lon == 0
+    use_coordinates = (
+        lat is not None and lon is not None and not coordinates_are_default_pair
+    )
 
     # A coordinate query is valid only when both coordinates are present.
     # If a city is supplied, partial coordinates are ignored in favor of the city.
@@ -265,7 +279,7 @@ def run_tool(args):
     # --- Primary: Open-Meteo ---
     openmeteo_error = None
     try:
-        if lat is not None and lon is not None:
+        if use_coordinates:
             om_lat, om_lon = lat, lon
             display_city = city or f"{lat},{lon}"
         else:
@@ -296,7 +310,7 @@ def run_tool(args):
         openmeteo_error = exc
 
     # --- Secondary: wttr.in ---
-    location = f"{lat},{lon}" if lat is not None and lon is not None else city
+    location = f"{lat},{lon}" if use_coordinates else city
     try:
         url = f"https://wttr.in/{location}?format=j1"
         response = requests.get(url, verify=False, timeout=10)

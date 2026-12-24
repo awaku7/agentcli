@@ -1,7 +1,7 @@
 {
   "ja": {
-    "tool.description": "Open-Meteo を優先し、利用できない場合は wttr.in を使って天気情報を取得します。都市名または GPS 座標に対応しています。",
-    "param.city.description": "都市名（例：「東京」「大阪」）。lat+lon を指定しない場合は必須です。",
+    "tool.description": "Open-Meteoを優先し、取得できない場合はwttr.inにフォールバックして現在の天気と短期予報を取得します。都市名検索は同名地などで場所が曖昧になることがあります。より正確な場所を指定するには緯度・経度を入力してください。提供元の応答が誤っていたり古かったりする場合、天気データも不正確になることがあります。",
+    "param.city.description": "都市名（例：「東京」「大阪」）。lat+lonを指定しない場合は必須です。地名検索は場所が曖昧になることがあるため、より正確に指定する場合はlat+lonを入力してください。",
     "param.lat.description": "緯度（GPS）。city が指定されていない限り、lon と一緒に必須です。都市名よりも正確です。",
     "param.lon.description": "経度（GPS）。city が指定されていない場合は、lat と一緒に必須です。",
     "err.location_required": "エラー：都市名、または lat+lon 座標を指定してください。",
@@ -57,8 +57,8 @@
     "wmo.99": "雷雨（激しい雹を伴う）"
   },
   "es": {
-    "tool.description": "Obtenga información meteorológica de wttr.in. Admite nombre de ciudad o coordenadas GPS. Vuelve a la API Open-Meteo cuando wttr.in no está disponible.",
-    "param.city.description": "Nombre de la ciudad (por ejemplo, 'Tokio', 'Osaka'). OBLIGATORIO a menos que se proporcionen lat+lon.",
+    "tool.description": "Obtenga el clima actual y un pronóstico breve desde Open-Meteo, retrocediendo a wttr.in si no está disponible. La búsqueda de nombres de ciudades puede ser ambigua; Proporciona latitud y longitud para una ubicación más precisa. Los datos meteorológicos pueden ser inexactos si un proveedor arroja resultados incorrectos o obsoletos.",
+    "param.city.description": "Nombre de la ciudad (por ejemplo, 'Tokio', 'Osaka'). Requerido a menos que se proporcione lat+lon. La búsqueda de nombres de ciudades puede ser ambigua; utilice lat+lon para especificar la ubicación con mayor precisión.",
     "param.lat.description": "Latitud (GPS). OBLIGATORIO junto con lon a menos que se proporcione la ciudad. Más preciso que el nombre de la ciudad.",
     "param.lon.description": "Longitud (GPS). OBLIGATORIO junto con lat a menos que se proporcione la ciudad.",
     "err.location_required": "Error: proporcione el nombre de una ciudad o las coordenadas de latitud y longitud.",
@@ -114,8 +114,8 @@
     "wmo.99": "Tormenta con fuerte granizo"
   },
   "fr": {
-    "tool.description": "Obtenez des informations météorologiques sur wttr.in. Prend en charge le nom de la ville ou les coordonnées GPS. Revient à l'API Open-Meteo lorsque wttr.in n'est pas disponible.",
-    "param.city.description": "Nom de la ville (par exemple « Tokyo », « Osaka »). OBLIGATOIRE sauf si lat+lon sont fournis.",
+    "tool.description": "Obtenez la météo actuelle et de brèves prévisions à partir de Open-Meteo, en retombant à wttr.in en cas d'indisponibilité. La recherche de nom de ville peut être ambiguë ; indiquez la latitude et la longitude pour un emplacement plus précis. Les données météorologiques peuvent être inexactes si un fournisseur renvoie des résultats incorrects ou périmés.",
+    "param.city.description": "Nom de la ville (par exemple « Tokyo », « Osaka »). Obligatoire sauf si lat+lon est fourni. La recherche de nom de ville peut être ambiguë ; utilisez lat+lon pour spécifier l'emplacement plus précisément.",
     "param.lat.description": "Latitude (GPS). OBLIGATOIRE avec lon, sauf si la ville est fournie. Plus précis que le nom de la ville.",
     "param.lon.description": "Longitude (GPS). OBLIGATOIRE avec la latitude, sauf si la ville est fournie.",
     "err.location_required": "Erreur : indiquez le nom de la ville ou les coordonnées lat+lon.",
@@ -171,8 +171,8 @@
     "wmo.99": "Orage avec forte grêle"
   },
   "ko": {
-    "tool.description": "wttr.in에서 날씨 정보를 받으세요. 도시 이름이나 GPS 좌표를 지원합니다. wttr.in을 사용할 수 없으면 Open-Meteo API로 대체됩니다.",
-    "param.city.description": "도시 이름(예: '도쿄', '오사카') lat+lon이 제공되지 않는 한 필수입니다.",
+    "tool.description": "Open-Meteo에서 현재 날씨와 간단한 일기예보를 확인하고, 사용할 수 없는 경우 wttr.in로 대체합니다. 도시 이름 조회는 모호할 수 있으므로 더 정확한 위치를 위해 위도와 경도를 입력하세요. 제공자가 잘못되거나 오래된 결과를 반환하면 날씨 데이터가 부정확할 수 있습니다.",
+    "param.city.description": "도시 이름(예: '도쿄', '오사카'). lat+lon이 제공되지 않으면 필수입니다. 도시 이름 조회는 모호할 수 있으므로 위치를 더 정확하게 지정하려면 lat+lon을 사용하세요.",
     "param.lat.description": "위도(GPS). 도시가 제공되지 않는 한 lon과 함께 필수입니다. 도시 이름보다 더 정확합니다.",
     "param.lon.description": "경도(GPS). 도시가 제공되지 않는 한 위도와 함께 필수입니다.",
     "err.location_required": "오류: 도시 이름이나 위도+경도 좌표를 입력하세요.",
@@ -228,8 +228,8 @@
     "wmo.99": "심한 우박을 동반한 뇌우"
   },
   "de": {
-    "tool.description": "Erhalten Sie Wetterinformationen von wttr.in. Unterstützt Städtenamen oder GPS-Koordinaten. Greift auf die Open-Meteo-API zurück, wenn wttr.in nicht verfügbar ist.",
-    "param.city.description": "Stadtname (z. B. „Tokio“, „Osaka“). ERFORDERLICH, es sei denn, Breiten- und Längengrad werden angegeben.",
+    "tool.description": "Erhalten Sie das aktuelle Wetter und eine kurze Vorhersage von Open-Meteo und greifen Sie auf wttr.in zurück, wenn diese nicht verfügbar ist. Die Suche nach Städtenamen kann mehrdeutig sein; geben Sie den Breiten- und Längengrad für eine genauere Standortbestimmung an. Wetterdaten können ungenau sein, wenn ein Anbieter falsche oder veraltete Ergebnisse zurückgibt.",
+    "param.city.description": "Stadtname (z. B. „Tokio“, „Osaka“). Erforderlich, sofern nicht lat+lon angegeben sind. Die Suche nach Städtenamen kann mehrdeutig sein; verwenden Sie lat+lon, um den Standort genauer anzugeben.",
     "param.lat.description": "Breitengrad (GPS). Zusammen mit lon ERFORDERLICH, es sei denn, die Stadt wird angegeben. Genauer als der Städtename.",
     "param.lon.description": "Längengrad (GPS). Zusammen mit lat ERFORDERLICH, es sei denn, die Stadt wird angegeben.",
     "err.location_required": "Fehler: Geben Sie einen Stadtnamen oder Breiten- und Längenkoordinaten an.",
@@ -285,8 +285,8 @@
     "wmo.99": "Gewitter mit starkem Hagel"
   },
   "it": {
-    "tool.description": "Ottieni informazioni meteo da wttr.in. Supporta il nome della città o le coordinate GPS. Torna all'API Open-Meteo quando wttr.in non è disponibile.",
-    "param.city.description": "Nome della città (ad esempio \"Tokyo\", \"Osaka\"). RICHIESTO a meno che non siano forniti lat+lon.",
+    "tool.description": "Ottieni il meteo attuale e una breve previsione da Open-Meteo, tornando a wttr.in se non disponibile. La ricerca del nome della città può essere ambigua; fornire latitudine e longitudine per una posizione più precisa. I dati meteorologici potrebbero essere imprecisi se un fornitore restituisce risultati errati o obsoleti.",
+    "param.city.description": "Nome della città (ad esempio \"Tokyo\", \"Osaka\"). Obbligatorio a meno che non vengano forniti lat+lon. La ricerca del nome della città può essere ambigua; utilizzare lat+lon per specificare la posizione in modo più preciso.",
     "param.lat.description": "Latitudine (GPS). OBBLIGATORIO insieme a lon a meno che non venga fornita la città. Più accurato del nome della città.",
     "param.lon.description": "Longitudine (GPS). OBBLIGATORIO insieme alla lat a meno che non venga fornita la città.",
     "err.location_required": "Errore: fornire il nome di una città o le coordinate lat+lon.",
@@ -342,8 +342,8 @@
     "wmo.99": "Temporale con forte grandinata"
   },
   "ru": {
-    "tool.description": "Получите информацию о погоде на сайте wttr.in. Поддерживает название города или координаты GPS. Возвращается к API Open-Meteo, когда wttr.in недоступен.",
-    "param.city.description": "Название города (например, «Токио», «Осака»). ТРЕБУЕТСЯ, если не указаны широта+долгота.",
+    "tool.description": "Получите текущую погоду и краткий прогноз от Open-Meteo, а если он недоступен, вернитесь к wttr.in. Поиск по названию города может быть неоднозначным; укажите широту и долготу для более точного определения местоположения. Данные о погоде могут быть неточными, если поставщик возвращает неправильные или устаревшие результаты.",
+    "param.city.description": "Название города (например, «Токио», «Осака»). Требуется, если не указано lat+lon. Поиск по названию города может быть неоднозначным; используйте lat+lon, чтобы точнее указать местоположение.",
     "param.lat.description": "Широта (GPS). ТРЕБУЕТСЯ вместе с lon, если не указан город. Более точное, чем название города.",
     "param.lon.description": "Долгота (GPS). ТРЕБУЕТСЯ вместе с широтой, если не указан город.",
     "err.location_required": "Ошибка: укажите название города или координаты широты и долготы.",
@@ -399,8 +399,8 @@
     "wmo.99": "Гроза с сильным градом"
   },
   "pt": {
-    "tool.description": "Obtenha informações meteorológicas em wttr.in. Suporta nome da cidade ou coordenadas GPS. Volta para a API Open-Meteo quando wttr.in não está disponível.",
-    "param.city.description": "Nome da cidade (por exemplo, 'Tóquio', 'Osaka'). OBRIGATÓRIO, a menos que lat+lon sejam fornecidos.",
+    "tool.description": "Obtenha o clima atual e uma previsão curta de Open-Meteo, voltando para wttr.in se não estiver disponível. A pesquisa do nome da cidade pode ser ambígua; fornecer latitude e longitude para uma localização mais precisa. Os dados meteorológicos podem ser imprecisos se um fornecedor retornar resultados incorretos ou desatualizados.",
+    "param.city.description": "Nome da cidade (por exemplo, 'Tóquio', 'Osaka'). Obrigatório, a menos que lat+lon sejam fornecidos. A pesquisa do nome da cidade pode ser ambígua; use lat+lon para especificar o local com mais precisão.",
     "param.lat.description": "Latitude (GPS). OBRIGATÓRIO junto com lon, a menos que a cidade seja fornecida. Mais preciso que o nome da cidade.",
     "param.lon.description": "Longitude (GPS). OBRIGATÓRIO junto com lat, a menos que a cidade seja fornecida.",
     "err.location_required": "Erro: forneça um nome de cidade ou coordenadas lat+lon.",
@@ -456,8 +456,8 @@
     "wmo.99": "Tempestade com granizo forte"
   },
   "pt_BR": {
-    "tool.description": "Obtenha informações meteorológicas em wttr.in. Suporta nome da cidade ou coordenadas GPS. Volta para a API Open-Meteo quando wttr.in não está disponível.",
-    "param.city.description": "Nome da cidade (por exemplo, 'Tóquio', 'Osaka'). OBRIGATÓRIO, a menos que lat+lon sejam fornecidos.",
+    "tool.description": "Obtenha o clima atual e uma previsão curta de Open-Meteo, voltando para wttr.in se não estiver disponível. A pesquisa do nome da cidade pode ser ambígua; fornecer latitude e longitude para uma localização mais precisa. Os dados meteorológicos podem ser imprecisos se um fornecedor retornar resultados incorretos ou desatualizados.",
+    "param.city.description": "Nome da cidade (por exemplo, 'Tóquio', 'Osaka'). Obrigatório, a menos que lat+lon sejam fornecidos. A pesquisa do nome da cidade pode ser ambígua; use lat+lon para especificar o local com mais precisão.",
     "param.lat.description": "Latitude (GPS). OBRIGATÓRIO junto com lon, a menos que a cidade seja fornecida. Mais preciso que o nome da cidade.",
     "param.lon.description": "Longitude (GPS). OBRIGATÓRIO junto com lat, a menos que a cidade seja fornecida.",
     "err.location_required": "Erro: forneça um nome de cidade ou coordenadas lat+lon.",
@@ -513,8 +513,8 @@
     "wmo.99": "Tempestade com granizo forte"
   },
   "id": {
-    "tool.description": "Dapatkan informasi cuaca dari wttr.in. Mendukung nama kota atau koordinat GPS. Kembali ke Open-Meteo API ketika wttr.in tidak tersedia.",
-    "param.city.description": "Nama kota (misalnya 'Tokyo', 'Osaka'). DIPERLUKAN kecuali lintang+bujur disediakan.",
+    "tool.description": "Dapatkan cuaca terkini dan prakiraan cuaca singkat dari Open-Meteo, kembali ke wttr.in jika tidak tersedia. Pencarian nama kota bisa jadi ambigu; berikan garis lintang dan garis bujur untuk lokasi yang lebih tepat. Data cuaca mungkin tidak akurat jika penyedia memberikan hasil yang salah atau usang.",
+    "param.city.description": "Nama kota (misalnya 'Tokyo', 'Osaka'). Wajib kecuali lat+lon disediakan. Pencarian nama kota bisa jadi ambigu; gunakan lat+lon untuk menentukan lokasi dengan lebih tepat.",
     "param.lat.description": "Lintang (GPS). DIPERLUKAN bersama dengan lon kecuali kota disediakan. Lebih akurat daripada nama kota.",
     "param.lon.description": "Bujur (GPS). WAJIB bersama dengan lat kecuali kota disediakan.",
     "err.location_required": "Kesalahan: Memberikan nama kota, atau koordinat lintang+bujur.",
@@ -570,8 +570,8 @@
     "wmo.99": "Badai petir disertai hujan es lebat"
   },
   "vi": {
-    "tool.description": "Nhận thông tin thời tiết từ wttr.in. Hỗ trợ tên thành phố hoặc tọa độ GPS. Quay trở lại API Open-Meteo khi wttr.in không khả dụng.",
-    "param.city.description": "Tên thành phố (ví dụ: 'Tokyo', 'Osaka'). BẮT BUỘC trừ khi được cung cấp lat+lon.",
+    "tool.description": "Nhận thời tiết hiện tại và dự báo ngắn từ Open-Meteo, chuyển sang wttr.in nếu không có. Tra cứu tên thành phố có thể mơ hồ; cung cấp vĩ độ và kinh độ để xác định vị trí chính xác hơn. Dữ liệu thời tiết có thể không chính xác nếu nhà cung cấp trả về kết quả sai hoặc cũ.",
+    "param.city.description": "Tên thành phố (ví dụ: 'Tokyo', 'Osaka'). Bắt buộc trừ khi lat+lon được cung cấp. Tra cứu tên thành phố có thể mơ hồ; sử dụng lat+lon để chỉ định vị trí chính xác hơn.",
     "param.lat.description": "Vĩ độ (GPS). BẮT BUỘC cùng với lon trừ khi thành phố được cung cấp. Chính xác hơn tên thành phố.",
     "param.lon.description": "Kinh độ (GPS). BẮT BUỘC cùng với lat trừ khi thành phố được cung cấp.",
     "err.location_required": "Lỗi: Cung cấp tên thành phố hoặc tọa độ vĩ độ+kinh độ.",
@@ -627,8 +627,8 @@
     "wmo.99": "Sấm sét kèm theo mưa đá lớn"
   },
   "pl": {
-    "tool.description": "Uzyskaj informacje o pogodzie z wttr.in. Obsługuje nazwę miasta lub współrzędne GPS. Wraca do Open-Meteo API, gdy wttr.in jest niedostępny.",
-    "param.city.description": "Nazwa miasta (np. „Tokio”, „Osaka”). WYMAGANE, chyba że podano lat+lon.",
+    "tool.description": "Uzyskaj aktualną pogodę i krótką prognozę od Open-Meteo, a jeśli jest niedostępna, przejdź do wttr.in. Wyszukiwanie nazw miast może być niejednoznaczne; podaj szerokość i długość geograficzną, aby uzyskać dokładniejszą lokalizację. Dane pogodowe mogą być niedokładne, jeśli dostawca zwraca nieprawidłowe lub nieaktualne wyniki.",
+    "param.city.description": "Nazwa miasta (np. „Tokio”, „Osaka”). Wymagane, chyba że podano lat+lon. Wyszukiwanie nazw miast może być niejednoznaczne; użyj lat+lon, aby dokładniej określić lokalizację.",
     "param.lat.description": "Szerokość geograficzna (GPS). WYMAGANE razem z lon, chyba że podano miasto. Dokładniejsze niż nazwa miasta.",
     "param.lon.description": "Długość geograficzna (GPS). WYMAGANE razem z lat, chyba że podano miasto.",
     "err.location_required": "Błąd: podaj nazwę miasta lub współrzędne szer.+lon.",
@@ -684,8 +684,8 @@
     "wmo.99": "Burza z silnym gradem"
   },
   "hi": {
-    "tool.description": "मौसम की जानकारी wttr.in से प्राप्त करें। शहर के नाम या जीपीएस निर्देशांक का समर्थन करता है। wttr.in अनुपलब्ध होने पर ओपन-मेटियो एपीआई पर वापस आ जाता है।",
-    "param.city.description": "शहर का नाम (जैसे 'टोक्यो', 'ओसाका')। जब तक lat+lon उपलब्ध नहीं कराया जाता तब तक यह आवश्यक है।",
+    "tool.description": "Open-Meteo से वर्तमान मौसम और संक्षिप्त पूर्वानुमान प्राप्त करें; अनुपलब्ध होने पर wttr.in पर जाएँ। शहर के नाम की खोज अस्पष्ट हो सकती है; अधिक सटीक स्थान के लिए अक्षांश और देशांतर दें। यदि कोई प्रदाता गलत या पुराने परिणाम लौटाता है, तो मौसम डेटा गलत हो सकता है।",
+    "param.city.description": "शहर का नाम (जैसे 'टोक्यो', 'ओसाका')। lat+lon न दिए जाने पर आवश्यक है। शहर के नाम की खोज अस्पष्ट हो सकती है; स्थान को अधिक सटीक रूप से बताने के लिए lat+lon का उपयोग करें।",
     "param.lat.description": "अक्षांश (जीपीएस)। जब तक शहर प्रदान नहीं किया जाता तब तक लोन के साथ आवश्यक है। शहर के नाम से अधिक सटीक।",
     "param.lon.description": "देशांतर (जीपीएस)। जब तक शहर उपलब्ध नहीं कराया जाता तब तक लैट के साथ इसकी आवश्यकता है।",
     "err.location_required": "त्रुटि: शहर का नाम, या lat+lon निर्देशांक प्रदान करें।",
@@ -741,8 +741,8 @@
     "wmo.99": "भारी ओलावृष्टि के साथ आंधी"
   },
   "ar": {
-    "tool.description": "احصل على معلومات الطقس من wttr.in. يدعم اسم المدينة أو إحداثيات GPS. يعود إلى Open-Meteo API عندما لا يكون wttr.in متاحًا.",
-    "param.city.description": "اسم المدينة (على سبيل المثال، \"طوكيو\"، \"أوساكا\"). مطلوب ما لم يتم توفير خطوط العرض + خطوط الطول.",
+    "tool.description": "احصل على الطقس الحالي وتوقعات قصيرة من Open-Meteo، ثم ارجع إلى wttr.in إذا لم يكن متاحًا. قد يكون البحث عن اسم المدينة غامضًا؛ أدخل خط العرض وخط الطول لتحديد الموقع بدقة أكبر. قد تكون بيانات الطقس غير دقيقة إذا أعاد مزود الخدمة نتائج خاطئة أو قديمة.",
+    "param.city.description": "اسم المدينة (على سبيل المثال، «طوكيو»، «أوساكا»). مطلوب ما لم يتم توفير lat+lon. قد يكون البحث عن اسم المدينة غامضًا؛ استخدم lat+lon لتحديد الموقع بدقة أكبر.",
     "param.lat.description": "خط العرض (نظام تحديد المواقع). مطلوب مع خط الطول ما لم يتم توفير المدينة. أكثر دقة من اسم المدينة.",
     "param.lon.description": "خط الطول (GPS). مطلوب مع خطوط العرض ما لم يتم توفير المدينة.",
     "err.location_required": "خطأ: قم بتوفير اسم المدينة، أو إحداثيات خطوط الطول والعرض.",
@@ -798,8 +798,8 @@
     "wmo.99": "عاصفة رعدية مصحوبة ببرد كثيف"
   },
   "sv": {
-    "tool.description": "Få väderinformation från wttr.in. Stöder stadsnamn eller GPS-koordinater. Faller tillbaka till Open-Meteo API när wttr.in inte är tillgänglig.",
-    "param.city.description": "Stadsnamn (t.ex. \"Tokyo\", \"Osaka\"). OBLIGATORISKT om inte lat+lon tillhandahålls.",
+    "tool.description": "Få aktuellt väder och en kort prognos från Open-Meteo, med wttr.in som reserv om tjänsten inte är tillgänglig. Sökning efter stadsnamn kan vara tvetydig; ange latitud och longitud för en mer exakt plats. Väderdata kan vara felaktiga om en leverantör returnerar felaktiga eller inaktuella resultat.",
+    "param.city.description": "Stadsnamn (t.ex. 'Tokyo', 'Osaka'). Krävs om inte lat+lon anges. Sökning efter stadsnamn kan vara tvetydig; använd lat+lon för att ange platsen mer exakt.",
     "param.lat.description": "Latitud (GPS). OBLIGATORISKT tillsammans med lon om inte stad tillhandahålls. Mer exakt än stadens namn.",
     "param.lon.description": "Longitud (GPS). OBLIGATORISKT tillsammans med lat om inte stad tillhandahålls.",
     "err.location_required": "Fel: Ange ett stadsnamn eller lat+lon-koordinater.",
@@ -855,8 +855,8 @@
     "wmo.99": "Åskväder med kraftigt hagel"
   },
   "sw": {
-    "tool.description": "Pata maelezo ya hali ya hewa kutoka kwa wttr.in. Inaauni jina la jiji au viwianishi vya GPS. Hurejea kwa Open-Meteo API wakati wttr.in haipatikani.",
-    "param.city.description": "Jina la jiji (k.m. 'Tokyo', 'Osaka'). INAHITAJI isipokuwa lat+lon imetolewa.",
+    "tool.description": "Pata hali ya hewa ya sasa na utabiri mfupi kutoka Open-Meteo, ukitumia wttr.in ikiwa Open-Meteo haipatikani. Utafutaji wa jina la jiji unaweza kuwa na utata; toa latitudo na longitudo kwa eneo sahihi zaidi. Data ya hali ya hewa inaweza kuwa si sahihi ikiwa mtoa huduma atarejesha matokeo yasiyo sahihi au ya zamani.",
+    "param.city.description": "Jina la jiji (k.m. 'Tokyo', 'Osaka'). Inahitajika isipokuwa lat+lon zimetolewa. Utafutaji wa jina la jiji unaweza kuwa na utata; tumia lat+lon kubainisha eneo kwa usahihi zaidi.",
     "param.lat.description": "Latitudo (GPS). INAHITAJIWA pamoja na lon isipokuwa jiji limetolewa. Sahihi zaidi kuliko jina la jiji.",
     "param.lon.description": "Longitude (GPS). INAHITAJIWA pamoja na lat isipokuwa jiji limetolewa.",
     "err.location_required": "Hitilafu: Toa jina la jiji, au viwianishi vya lat+lon.",
@@ -912,8 +912,8 @@
     "wmo.99": "Mvua ya radi yenye mvua kubwa ya mawe"
   },
   "nb": {
-    "tool.description": "Få værinformasjon fra wttr.in. Støtter bynavn eller GPS-koordinater. Faller tilbake til Open-Meteo API når wttr.in er utilgjengelig.",
-    "param.city.description": "Bynavn (f.eks. \"Tokyo\", \"Osaka\"). KREVES med mindre lat+lon er oppgitt.",
+    "tool.description": "Få nåværende vær og et kort værvarsel fra Open-Meteo, med wttr.in som reserve hvis tjenesten ikke er tilgjengelig. Oppslag på bynavn kan være tvetydig; oppgi breddegrad og lengdegrad for en mer nøyaktig plassering. Værdata kan være unøyaktige hvis en leverandør returnerer uriktige eller foreldede resultater.",
+    "param.city.description": "Bynavn (f.eks. «Tokyo», «Osaka»). Obligatorisk med mindre lat+lon er oppgitt. Oppslag på bynavn kan være tvetydig; bruk lat+lon for å angi plasseringen mer nøyaktig.",
     "param.lat.description": "Breddegrad (GPS). KREVES sammen med lon med mindre by er oppgitt. Mer nøyaktig enn bynavn.",
     "param.lon.description": "Lengdegrad (GPS). KREVES sammen med lat med mindre by er oppgitt.",
     "err.location_required": "Feil: Oppgi et bynavn eller lat+lon-koordinater.",
@@ -969,8 +969,8 @@
     "wmo.99": "Tordenvær med kraftig hagl"
   },
   "nl": {
-    "tool.description": "Ontvang weersinformatie van wttr.in. Ondersteunt stadsnaam of GPS-coördinaten. Valt terug naar Open-Meteo API wanneer wttr.in niet beschikbaar is.",
-    "param.city.description": "Plaatsnaam (bijvoorbeeld 'Tokio', 'Osaka'). VEREIST tenzij lat+lon is opgegeven.",
+    "tool.description": "Ontvang het huidige weer en een korte voorspelling van Open-Meteo, met wttr.in als reserve als de dienst niet beschikbaar is. Het opzoeken van stadsnamen kan dubbelzinnig zijn; geef de breedte- en lengtegraad op voor een nauwkeurigere locatie. Weergegevens kunnen onnauwkeurig zijn als een aanbieder onjuiste of verouderde resultaten retourneert.",
+    "param.city.description": "Plaatsnaam (bijvoorbeeld 'Tokio', 'Osaka'). Vereist tenzij lat+lon is opgegeven. Het opzoeken van stadsnamen kan dubbelzinnig zijn; gebruik lat+lon om de locatie nauwkeuriger op te geven.",
     "param.lat.description": "Breedtegraad (GPS). VEREIST samen met lon, tenzij stad wordt opgegeven. Nauwkeuriger dan de naam van de stad.",
     "param.lon.description": "Lengtegraad (GPS). VEREIST samen met lat tenzij stad is opgegeven.",
     "err.location_required": "Fout: geef een stadsnaam of lat+lon-coördinaten op.",
@@ -1026,8 +1026,8 @@
     "wmo.99": "Onweer met zware hagel"
   },
   "fi": {
-    "tool.description": "Hanki säätiedot osoitteesta wttr.in. Tukee kaupungin nimeä tai GPS-koordinaatteja. Palautuu Open-Meteo API:hen, kun wttr.in ei ole käytettävissä.",
-    "param.city.description": "Kaupungin nimi (esim. \"Tokio\", \"Osaka\"). PAKOLLINEN ellei lat+lon ole annettu.",
+    "tool.description": "Hae nykyinen sää ja lyhyt ennuste Open-Meteosta; käytä wttr.in-palvelua, jos Open-Meteo ei ole saatavilla. Kaupungin nimen haku voi olla epäselvä; anna leveys- ja pituusaste tarkempaa sijaintia varten. Säätiedot voivat olla epätarkkoja, jos palveluntarjoaja palauttaa virheellisiä tai vanhentuneita tuloksia.",
+    "param.city.description": "Kaupungin nimi (esim. ”Tokio”, ”Osaka”). Pakollinen, ellei lat+lon-arvoja ole annettu. Kaupungin nimen haku voi olla epäselvä; käytä lat+lon-arvoja sijainnin tarkempaan määrittämiseen.",
     "param.lat.description": "Latitude (GPS). PAKOLLINEN yhdessä lonin kanssa, ellei kaupunkia ole annettu. Tarkempi kuin kaupungin nimi.",
     "param.lon.description": "Pituusaste (GPS). PAKOLLINEN yhdessä latin kanssa, ellei kaupunkia ole ilmoitettu.",
     "err.location_required": "Virhe: Anna kaupungin nimi tai leveys+pituuskoordinaatit.",
@@ -1083,8 +1083,8 @@
     "wmo.99": "Ukkosmyrskyä ja rankkoja rakeita"
   },
   "cs": {
-    "tool.description": "Získejte informace o počasí z wttr.in. Podporuje název města nebo GPS souřadnice. Vrátí se zpět na Open-Meteo API, když wttr.in není k dispozici.",
-    "param.city.description": "Název města (např. 'Tokio', 'Osaka'). POVINNÉ, pokud není zadána zeměpisná šířka a délka.",
+    "tool.description": "Získejte aktuální počasí a krátkou předpověď z Open-Meteo; pokud není dostupné, použije se wttr.in. Vyhledávání názvu města může být nejednoznačné; zadejte zeměpisnou šířku a délku pro přesnější určení polohy. Údaje o počasí mohou být nepřesné, pokud poskytovatel vrátí nesprávné nebo zastaralé výsledky.",
+    "param.city.description": "Název města (např. „Tokio“, „Osaka“). Povinné, pokud není zadáno lat+lon. Vyhledávání názvu města může být nejednoznačné; použijte lat+lon k přesnějšímu zadání polohy.",
     "param.lat.description": "Zeměpisná šířka (GPS). POVINNÉ spolu s lon, pokud není uvedeno město. Přesnější než název města.",
     "param.lon.description": "Zeměpisná délka (GPS). POVINNÉ spolu s lat, pokud není uvedeno město.",
     "err.location_required": "Chyba: Zadejte název města nebo souřadnice zeměpisné šířky a délky.",
@@ -1140,8 +1140,8 @@
     "wmo.99": "Bouřka se silným krupobitím"
   },
   "uk": {
-    "tool.description": "Отримуйте інформацію про погоду з wttr.in. Підтримує назву міста або GPS-координати. Повертається до Open-Meteo API, коли wttr.in недоступний.",
-    "param.city.description": "Назва міста (наприклад, «Токіо», «Осака»). ОБОВ'ЯЗКОВО, якщо не вказано шир.+довгота.",
+    "tool.description": "Отримайте поточну погоду та короткий прогноз від Open-Meteo; якщо сервіс недоступний, використовується wttr.in. Пошук за назвою міста може бути неоднозначним; вкажіть широту та довготу для точнішого місця. Дані про погоду можуть бути неточними, якщо постачальник повертає неправильні або застарілі результати.",
+    "param.city.description": "Назва міста (наприклад, «Токіо», «Осака»). Обов’язково, якщо не вказано lat+lon. Пошук за назвою міста може бути неоднозначним; використовуйте lat+lon, щоб точніше вказати місце.",
     "param.lat.description": "Широта (GPS). ОБОВ'ЯЗКОВО разом із lon, якщо не вказано місто. Точніше, ніж назва міста.",
     "param.lon.description": "Довгота (GPS). ОБОВ'ЯЗКОВО разом із латиною, якщо не вказано місто.",
     "err.location_required": "Помилка: введіть назву міста або координати шир.+довжина.",
@@ -1197,8 +1197,8 @@
     "wmo.99": "Гроза з сильним градом"
   },
   "tr": {
-    "tool.description": "Wttr.in adresinden hava durumu bilgilerini alın. Şehir adını veya GPS koordinatlarını destekler. wttr.in kullanılamadığında Open-Meteo API'sine geri döner.",
-    "param.city.description": "Şehir adı (ör. 'Tokyo', 'Osaka'). Enlem+boylam belirtilmediği sürece ZORUNLUDUR.",
+    "tool.description": "Open-Meteo'dan güncel hava durumunu ve kısa tahmini alın; kullanılamıyorsa wttr.in'e geçilir. Şehir adı araması belirsiz olabilir; daha kesin bir konum için enlem ve boylamı belirtin. Bir sağlayıcı yanlış veya eski sonuçlar döndürürse hava durumu verileri hatalı olabilir.",
+    "param.city.description": "Şehir adı (ör. 'Tokyo', 'Osaka'). lat+lon sağlanmadığı sürece gereklidir. Şehir adı araması belirsiz olabilir; konumu daha kesin belirtmek için lat+lon kullanın.",
     "param.lat.description": "Enlem (GPS). Şehir sağlanmadığı sürece lon ile birlikte ZORUNLUDUR. Şehir adından daha doğru.",
     "param.lon.description": "Boylam (GPS). Şehir belirtilmediği sürece lat ile birlikte ZORUNLUDUR.",
     "err.location_required": "Hata: Bir şehir adı veya enlem+boylam koordinatlarını girin.",
@@ -1254,8 +1254,8 @@
     "wmo.99": "Şiddetli dolu ve fırtına"
   },
   "th": {
-    "tool.description": "รับข้อมูลสภาพอากาศจาก wttr.in รองรับชื่อเมืองหรือพิกัด GPS กลับไปใช้ Open-Meteo API เมื่อ wttr.in ไม่พร้อมใช้งาน",
-    "param.city.description": "ชื่อเมือง (เช่น 'โตเกียว', 'โอซาก้า') จำเป็น ยกเว้นในกรณีที่ระบุ lat+lon",
+    "tool.description": "รับสภาพอากาศปัจจุบันและพยากรณ์ระยะสั้นจาก Open-Meteo โดยจะใช้ wttr.in หาก Open-Meteo ไม่พร้อมใช้งาน การค้นหาชื่อเมืองอาจกำกวม โปรดระบุละติจูดและลองจิจูดเพื่อระบุตำแหน่งให้แม่นยำยิ่งขึ้น ข้อมูลสภาพอากาศอาจไม่ถูกต้องหากผู้ให้บริการส่งผลลัพธ์ที่ผิดหรือเก่าเกินไป",
+    "param.city.description": "ชื่อเมือง (เช่น 'โตเกียว', 'โอซาก้า') จำเป็นต้องระบุ เว้นแต่จะระบุ lat+lon การค้นหาชื่อเมืองอาจกำกวม โปรดใช้ lat+lon เพื่อระบุตำแหน่งให้แม่นยำยิ่งขึ้น",
     "param.lat.description": "ละติจูด (จีพีเอส) ต้องระบุพร้อมกับ lon เว้นแต่จะระบุเมืองไว้ ตรงกว่าชื่อเมืองอีก",
     "param.lon.description": "ลองจิจูด (จีพีเอส) ต้องระบุพร้อมกับ lat เว้นแต่จะระบุเมืองไว้",
     "err.location_required": "ข้อผิดพลาด: ระบุชื่อเมืองหรือพิกัด lat+lon",
@@ -1311,8 +1311,8 @@
     "wmo.99": "พายุฝนฟ้าคะนองและลูกเห็บตกหนัก"
   },
   "zh_CN": {
-    "tool.description": "从 wttr.in 获取天气信息。支持城市名称或GPS坐标。当 wttr.in 不可用时，回退到 Open-Meteo API。",
-    "param.city.description": "城市名称（例如“东京”、“大阪”）。除非提供纬度+经度，否则为必需。",
+    "tool.description": "从 Open-Meteo 获取当前天气和短期预报；如果无法使用，则改用 wttr.in。城市名称查询可能存在歧义；请提供经纬度以指定更准确的位置。如果服务提供方返回错误或过时的结果，天气数据也可能不准确。",
+    "param.city.description": "城市名称（例如“东京”“大阪”）。除非提供 lat+lon，否则必填。城市名称查询可能存在歧义；使用 lat+lon 可以更准确地指定位置。",
     "param.lat.description": "纬度（GPS）。需要与 lon 一起使用，除非提供了城市。比城市名称更准确。",
     "param.lon.description": "经度（GPS）。除非提供城市，否则需要与纬度一起提供。",
     "err.location_required": "错误：提供城市名称或纬度+经度坐标。",
@@ -1368,8 +1368,8 @@
     "wmo.99": "雷暴伴有大冰雹"
   },
   "zh_TW": {
-    "tool.description": "從 wttr.in 取得天氣資訊。支援城市名稱或GPS座標。當 wttr.in 不可用時，回退到 Open-Meteo API。",
-    "param.city.description": "城市名稱（例如“東京”、“大阪”）。除非提供緯度+經度，否則為必要。",
+    "tool.description": "從 Open-Meteo 取得目前天氣和短期預報；如果無法使用，則改用 wttr.in。城市名稱查詢可能有歧義；請提供經緯度以指定更精確的位置。如果服務提供者傳回錯誤或過時的結果，天氣資料也可能不準確。",
+    "param.city.description": "城市名稱（例如「東京」、「大阪」）。除非提供 lat+lon，否則為必填。城市名稱查詢可能有歧義；使用 lat+lon 可更精確地指定位置。",
     "param.lat.description": "緯度（GPS）。需要與 lon 一起使用，除非提供了城市。比城市名稱更準確。",
     "param.lon.description": "經度（GPS）。除非提供城市，否則需要與緯度一起提供。",
     "err.location_required": "錯誤：提供城市名稱或緯度+經度座標。",
@@ -1425,8 +1425,8 @@
     "wmo.99": "雷暴伴有大冰雹"
   },
   "bn": {
-    "tool.description": "wttr.in থেকে আবহাওয়ার তথ্য পান। শহরের নাম বা জিপিএস স্থানাঙ্ক সমর্থন করে। wttr.in অনুপলব্ধ হলে Open-Meteo API-তে ফিরে আসে।",
-    "param.city.description": "শহরের নাম (যেমন 'টোকিও', 'ওসাকা')। ল্যাট+লন প্রদান করা না হলে প্রয়োজনীয়।",
+    "tool.description": "Open-Meteo থেকে বর্তমান আবহাওয়া ও সংক্ষিপ্ত পূর্বাভাস নিন; এটি অনুপলব্ধ হলে wttr.in ব্যবহার করা হবে। শহরের নাম অনুসন্ধানে অস্পষ্টতা থাকতে পারে; আরও নির্ভুল অবস্থানের জন্য অক্ষাংশ ও দ্রাঘিমাংশ দিন। কোনো প্রদানকারী ভুল বা পুরোনো ফলাফল দিলে আবহাওয়ার তথ্যও ভুল হতে পারে।",
+    "param.city.description": "শহরের নাম (যেমন 'টোকিও', 'ওসাকা')। lat+lon না দিলে এটি আবশ্যক। শহরের নাম অনুসন্ধানে অস্পষ্টতা থাকতে পারে; অবস্থান আরও নির্ভুলভাবে নির্দিষ্ট করতে lat+lon ব্যবহার করুন।",
     "param.lat.description": "অক্ষাংশ (GPS)। lon এর সাথে একত্রে প্রয়োজন যদি না শহর প্রদান করা হয়। শহরের নামের চেয়ে আরও সঠিক।",
     "param.lon.description": "দ্রাঘিমাংশ (GPS)। শহর দেওয়া না হলে ল্যাটের সাথে একত্রে প্রয়োজন।",
     "err.location_required": "ত্রুটি: একটি শহরের নাম, অথবা ল্যাট+লন স্থানাঙ্ক প্রদান করুন।",
@@ -1482,8 +1482,8 @@
     "wmo.99": "প্রবল শিলাবৃষ্টি সহ বজ্রপাত"
   },
   "fa": {
-    "tool.description": "اطلاعات آب و هوا را از wttr.in دریافت کنید. پشتیبانی از نام شهر یا مختصات GPS. زمانی که wttr.in در دسترس نباشد به Open-Meteo API بازمی گردد.",
-    "param.city.description": "نام شهر (به عنوان مثال \"توکیو\"، \"اوزاکا\"). الزامی است مگر اینکه lat+lon ارائه شده باشد.",
+    "tool.description": "آب‌وهوای فعلی و پیش‌بینی کوتاه‌مدت را از Open-Meteo دریافت کنید؛ اگر در دسترس نبود، از wttr.in استفاده می‌شود. جست‌وجوی نام شهر ممکن است مبهم باشد؛ برای تعیین دقیق‌تر مکان، عرض و طول جغرافیایی را وارد کنید. اگر ارائه‌دهنده نتایج نادرست یا قدیمی برگرداند، داده‌های آب‌وهوا نیز ممکن است نادرست باشند.",
+    "param.city.description": "نام شهر (برای مثال «توکیو»، «اوساکا»). مگر اینکه lat+lon ارائه شود، الزامی است. جست‌وجوی نام شهر ممکن است مبهم باشد؛ برای تعیین دقیق‌تر مکان از lat+lon استفاده کنید.",
     "param.lat.description": "عرض جغرافیایی (GPS). همراه با lon مورد نیاز است مگر اینکه شهر ارائه شود. دقیق تر از نام شهر",
     "param.lon.description": "طول جغرافیایی (GPS). همراه با لات الزامی است مگر اینکه شهر ارائه شود.",
     "err.location_required": "خطا: نام شهر یا مختصات lat+lon را وارد کنید.",
@@ -1539,8 +1539,8 @@
     "wmo.99": "رعد و برق همراه با تگرگ شدید"
   },
   "mn": {
-    "tool.description": "Цаг агаарын мэдээллийг wttr.in сайтаас аваарай. Хотын нэр эсвэл GPS координатыг дэмждэг. wttr.in ашиглах боломжгүй үед Open-Meteo API руу буцдаг.",
-    "param.city.description": "Хотын нэр (жишээ нь 'Токио', 'Осака'). Лат+лоныг заагаагүй тохиолдолд ШААРДЛАГА АВНА.",
+    "tool.description": "Open-Meteo-оос одоогийн цаг агаар болон богино урьдчилсан мэдээг аваарай; боломжгүй бол wttr.in-ийг ашиглана. Хотын нэрээр хайхад хоёрдмол байж болно; байршлыг илүү нарийвчлалтай тогтоохын тулд өргөрөг, уртрагыг оруулна уу. Үйлчилгээ үзүүлэгч буруу эсвэл хуучирсан үр дүн буцаавал цаг агаарын мэдээлэл буруу байж болзошгүй.",
+    "param.city.description": "Хотын нэр (жишээ нь 'Токио', 'Осака'). lat+lon өгөөгүй тохиолдолд шаардлагатай. Хотын нэрээр хайхад хоёрдмол байж болно; байршлыг илүү нарийвчлалтай заахын тулд lat+lon ашиглана уу.",
     "param.lat.description": "Өргөрөг (GPS). Хотыг заагаагүй бол lon-ын хамт ШААРДЛАГА АВНА. Хотын нэрнээс илүү нарийвчлалтай.",
     "param.lon.description": "Уртраг (GPS). Хотыг заагаагүй бол lat-тай хамт шаардлагатай.",
     "err.location_required": "Алдаа: Хотын нэр эсвэл лат+лон координатыг оруулна уу.",
@@ -1596,8 +1596,8 @@
     "wmo.99": "Хүчтэй мөндөртэй аадар бороо орно"
   },
   "mr": {
-    "tool.description": "wttr.in वरून हवामानाची माहिती मिळवा. शहराचे नाव किंवा GPS समन्वयांना समर्थन देते. wttr.in अनुपलब्ध असताना Open-Meteo API वर परत येते.",
-    "param.city.description": "शहराचे नाव (उदा. 'टोक्यो', 'ओसाका'). lat+lon प्रदान केल्याशिवाय आवश्यक.",
+    "tool.description": "Open-Meteo वरून वर्तमान हवामान आणि संक्षिप्त अंदाज मिळवा; ते उपलब्ध नसल्यास wttr.in वापरा. शहराच्या नावाचा शोध संदिग्ध असू शकतो; अधिक अचूक स्थानासाठी अक्षांश आणि रेखांश द्या. प्रदात्याने चुकीचे किंवा जुने परिणाम दिल्यास हवामान डेटा चुकीचा असू शकतो.",
+    "param.city.description": "शहराचे नाव (उदा. 'टोक्यो', 'ओसाका'). lat+lon दिले नसल्यास आवश्यक. शहराच्या नावाचा शोध संदिग्ध असू शकतो; स्थान अधिक अचूकपणे निर्दिष्ट करण्यासाठी lat+lon वापरा.",
     "param.lat.description": "अक्षांश (GPS). जोपर्यंत शहर प्रदान केले जात नाही तोपर्यंत लोनसह आवश्यक आहे. शहराच्या नावापेक्षा अधिक अचूक.",
     "param.lon.description": "रेखांश (GPS). जोपर्यंत शहर प्रदान केले जात नाही तोपर्यंत lat सह आवश्यक आहे.",
     "err.location_required": "त्रुटी: शहराचे नाव किंवा lat+lon coordinates प्रदान करा.",
@@ -1653,8 +1653,8 @@
     "wmo.99": "जोरदार गारांसह वादळ"
   },
   "el": {
-    "tool.description": "Λάβετε πληροφορίες για τον καιρό από το wttr.in. Υποστηρίζει όνομα πόλης ή συντεταγμένες GPS. Επιστρέφει στο Open-Meteo API όταν το wttr.in δεν είναι διαθέσιμο.",
-    "param.city.description": "Όνομα πόλης (π.χ. «Τόκιο», «Οσάκα»). ΑΠΑΙΤΕΙΤΑΙ εκτός εάν παρέχονται lat+lon.",
+    "tool.description": "Λάβετε τον τρέχοντα καιρό και μια σύντομη πρόγνωση από το Open-Meteo· αν δεν είναι διαθέσιμο, χρησιμοποιείται το wttr.in. Η αναζήτηση ονόματος πόλης μπορεί να είναι ασαφής· δώστε γεωγραφικό πλάτος και μήκος για ακριβέστερη τοποθεσία. Τα δεδομένα καιρού μπορεί να είναι ανακριβή αν ένας πάροχος επιστρέψει λανθασμένα ή παρωχημένα αποτελέσματα.",
+    "param.city.description": "Όνομα πόλης (π.χ. «Τόκιο», «Οσάκα»). Απαιτείται εκτός αν δοθούν lat+lon. Η αναζήτηση ονόματος πόλης μπορεί να είναι ασαφής· χρησιμοποιήστε lat+lon για ακριβέστερο προσδιορισμό τοποθεσίας.",
     "param.lat.description": "Γεωγραφικό πλάτος (GPS). ΑΠΑΙΤΕΙΤΑΙ μαζί με lon εκτός αν παρέχεται πόλη. Πιο ακριβές από το όνομα της πόλης.",
     "param.lon.description": "Γεωγραφικό μήκος (GPS). ΑΠΑΙΤΕΙΤΑΙ μαζί με λατ εκτός αν παρέχεται πόλη.",
     "err.location_required": "Σφάλμα: Εισαγάγετε ένα όνομα πόλης ή συντεταγμένες lat+lon.",
@@ -1710,8 +1710,8 @@
     "wmo.99": "Καταιγίδα με ισχυρό χαλάζι"
   },
   "he": {
-    "tool.description": "קבל מידע על מזג האוויר מ-wttr.in. תומך בשם עיר או קואורדינטות GPS. חוזר ל- Open-Meteo API כאשר wttr.in אינו זמין.",
-    "param.city.description": "שם עיר (למשל 'טוקיו', 'אוסקה'). חובה אלא אם מסופקים lat+lon.",
+    "tool.description": "קבלו את מזג האוויר הנוכחי ותחזית קצרה מ-Open-Meteo; אם השירות אינו זמין, ייעשה שימוש ב-wttr.in. חיפוש לפי שם עיר עלול להיות לא חד-משמעי; ציינו קו רוחב וקו אורך כדי לדייק במיקום. נתוני מזג האוויר עלולים להיות לא מדויקים אם ספק מחזיר תוצאות שגויות או ישנות.",
+    "param.city.description": "שם העיר (למשל 'טוקיו', 'אוסקה'). נדרש אלא אם סופקו lat+lon. חיפוש לפי שם עיר עלול להיות לא חד-משמעי; השתמשו ב-lat+lon כדי לציין את המיקום ביתר דיוק.",
     "param.lat.description": "קו רוחב (GPS). נדרש יחד עם lon אלא אם מסופקת עיר. מדויק יותר משם העיר.",
     "param.lon.description": "קו אורך (GPS). נדרש יחד עם lat אלא אם כן מסופקת עיר.",
     "err.location_required": "שגיאה: ספק שם עיר, או קואורדינטות lat+lon.",
@@ -1767,8 +1767,8 @@
     "wmo.99": "סופת רעמים עם ברד כבד"
   },
   "hu": {
-    "tool.description": "Szerezzen időjárási információkat a wttr.in webhelyről. Támogatja a város nevét vagy a GPS koordinátákat. Visszatér az Open-Meteo API-ra, ha a wttr.in nem érhető el.",
-    "param.city.description": "Város neve (pl. „Tokió”, „Oszaka”). KÖTELEZŐ, hacsak nincs megadva lat+lon.",
+    "tool.description": "Kérje le az aktuális időjárást és egy rövid előrejelzést az Open-Meteo szolgáltatásból; ha az nem érhető el, a wttr.in használatos. A városnév keresése nem egyértelmű lehet; adja meg a szélességi és hosszúsági fokot a pontosabb helymeghatározáshoz. Az időjárási adatok pontatlanok lehetnek, ha a szolgáltató hibás vagy elavult eredményeket ad vissza.",
+    "param.city.description": "Város neve (pl. „Tokió”, „Oszaka”). Kötelező, hacsak nincs megadva lat+lon. A városnév keresése nem egyértelmű lehet; használja a lat+lon-t a hely pontosabb megadásához.",
     "param.lat.description": "Latitude (GPS). SZÜKSÉGES lonnal együtt, hacsak város nincs megadva. Pontosabb, mint a város neve.",
     "param.lon.description": "Hosszúság (GPS). SZÜKSÉGES a lattal együtt, hacsak város nincs megadva.",
     "err.location_required": "Hiba: Adjon meg egy városnevet vagy szélesség+hossz koordinátákat.",
@@ -1824,8 +1824,8 @@
     "wmo.99": "Zivatar heves jégesővel"
   },
   "ro": {
-    "tool.description": "Obțineți informații despre vreme de pe wttr.in. Acceptă numele orașului sau coordonatele GPS. Revine la API-ul Open-Meteo când wttr.in nu este disponibil.",
-    "param.city.description": "Numele orașului (de exemplu, „Tokyo”, „Osaka”). NECESAR, cu excepția cazului în care sunt furnizate lat+lon.",
+    "tool.description": "Obțineți vremea actuală și o scurtă prognoză de la Open-Meteo, revenind la wttr.in dacă nu este disponibilă. Căutarea numelui orașului poate fi ambiguă; furnizați latitudinea și longitudinea pentru o locație mai precisă. Datele meteo pot fi inexacte dacă un furnizor returnează rezultate incorecte sau învechite.",
+    "param.city.description": "Numele orașului (de exemplu, „Tokyo”, „Osaka”). Obligatoriu, cu excepția cazului în care sunt furnizate lat+lon. Căutarea numelui orașului poate fi ambiguă; utilizați lat+lon pentru a specifica locația mai precis.",
     "param.lat.description": "Latitudine (GPS). NECESAR împreună cu lon, cu excepția cazului în care este furnizat orașul. Mai precis decât numele orașului.",
     "param.lon.description": "Longitudine (GPS). NECESAR împreună cu lat, cu excepția cazului în care este furnizat orașul.",
     "err.location_required": "Eroare: furnizați un nume de oraș sau coordonate lat+lon.",
@@ -1881,8 +1881,8 @@
     "wmo.99": "Furtună cu grindină puternică"
   },
   "fil": {
-    "tool.description": "Kumuha ng impormasyon ng panahon mula sa wttr.in. Sinusuportahan ang pangalan ng lungsod o mga coordinate ng GPS. Bumabalik sa Open-Meteo API kapag hindi available ang wttr.in.",
-    "param.city.description": "Pangalan ng lungsod (hal. 'Tokyo', 'Osaka'). KINAKAILANGAN maliban kung ibinigay ang lat+lon.",
+    "tool.description": "Kunin ang kasalukuyang lagay ng panahon at maikling pagtataya mula sa Open-Meteo; gagamit ng wttr.in kung hindi ito available. Maaaring hindi tiyak ang paghahanap ng pangalan ng lungsod; ibigay ang latitude at longitude para sa mas eksaktong lokasyon. Maaaring hindi tumpak ang datos ng panahon kung mali o luma ang resultang ibinalik ng provider.",
+    "param.city.description": "Pangalan ng lungsod (hal. 'Tokyo', 'Osaka'). Kinakailangan maliban kung ibinigay ang lat+lon. Maaaring hindi tiyak ang paghahanap ng pangalan ng lungsod; gamitin ang lat+lon upang mas eksaktong tukuyin ang lokasyon.",
     "param.lat.description": "Latitude (GPS). KINAKAILANGAN kasama ng lon maliban kung ang lungsod ay ibinigay. Mas tumpak kaysa sa pangalan ng lungsod.",
     "param.lon.description": "Longitude (GPS). KINAKAILANGAN kasama ng lat maliban kung ang lungsod ay ibinigay.",
     "err.location_required": "Error: Magbigay ng pangalan ng lungsod, o lat+lon na mga coordinate.",
@@ -1938,8 +1938,8 @@
     "wmo.99": "Pagkulog at pagkidlat na may mabigat na granizo"
   },
   "ms": {
-    "tool.description": "Dapatkan maklumat cuaca daripada wttr.in. Menyokong nama bandar atau koordinat GPS. Kembali ke Open-Meteo API apabila wttr.in tidak tersedia.",
-    "param.city.description": "Nama bandar (cth. 'Tokyo', 'Osaka'). DIPERLUKAN melainkan lat+lon disediakan.",
+    "tool.description": "Dapatkan cuaca semasa dan ramalan ringkas daripada Open-Meteo; wttr.in digunakan jika perkhidmatan itu tidak tersedia. Carian nama bandar mungkin samar-samar; berikan latitud dan longitud untuk lokasi yang lebih tepat. Data cuaca mungkin tidak tepat jika pembekal memulangkan hasil yang salah atau lapuk.",
+    "param.city.description": "Nama bandar (cth. 'Tokyo', 'Osaka'). Diperlukan melainkan lat+lon diberikan. Carian nama bandar mungkin samar-samar; gunakan lat+lon untuk menentukan lokasi dengan lebih tepat.",
     "param.lat.description": "Latitud (GPS). DIPERLUKAN bersama lon kecuali bandar disediakan. Lebih tepat daripada nama bandar.",
     "param.lon.description": "Longitud (GPS). DIPERLUKAN bersama lat kecuali bandar disediakan.",
     "err.location_required": "Ralat: Berikan nama bandar atau koordinat lat+lon.",
@@ -1995,8 +1995,8 @@
     "wmo.99": "Ribut petir dengan hujan batu lebat"
   },
   "da": {
-    "tool.description": "Få vejrinformation fra wttr.in. Understøtter bynavn eller GPS-koordinater. Falder tilbage til Open-Meteo API, når wttr.in ikke er tilgængelig.",
-    "param.city.description": "Bynavn (f.eks. 'Tokyo', 'Osaka'). PÅKRÆVET medmindre lat+lon er angivet.",
+    "tool.description": "Få det aktuelle vejr og en kort vejrudsigt fra Open-Meteo; wttr.in bruges, hvis tjenesten ikke er tilgængelig. Opslag på bynavn kan være tvetydigt; angiv bredde- og længdegrad for en mere præcis placering. Vejrdata kan være unøjagtige, hvis en udbyder returnerer forkerte eller forældede resultater.",
+    "param.city.description": "Bynavn (f.eks. 'Tokyo', 'Osaka'). Påkrævet, medmindre lat+lon er angivet. Opslag på bynavn kan være tvetydigt; brug lat+lon til at angive placeringen mere præcist.",
     "param.lat.description": "Breddegrad (GPS). PÅKRÆVET sammen med lon, medmindre by er angivet. Mere nøjagtigt end bynavn.",
     "param.lon.description": "Længdegrad (GPS). PÅKRÆVET sammen med lat, medmindre by er angivet.",
     "err.location_required": "Fejl: Angiv et bynavn eller lat+lon-koordinater.",
@@ -2052,8 +2052,8 @@
     "wmo.99": "Tordenvejr med kraftige hagl"
   },
   "nn": {
-    "tool.description": "Få værinformasjon frå wttr.in. Støtter bynavn eller GPS-koordinater. Faller tilbake til Open-Meteo API når wttr.in er utilgjengelig.",
-    "param.city.description": "Bynavn (f.eks. \"Tokyo\", \"Osaka\"). KREVES med mindre lat+lon er oppgitt.",
+    "tool.description": "Få nåverande vêr og eit kort vêrvarsel frå Open-Meteo, med wttr.in som reserve dersom tenesta ikkje er tilgjengeleg. Oppslag på bynamn kan vere tvitydig; oppgi breiddegrad og lengdegrad for ei meir nøyaktig plassering. Vêrdata kan vere unøyaktige dersom ein leverandør returnerer feil eller forelda resultat.",
+    "param.city.description": "Bynamn (t.d. «Tokyo», «Osaka»). Påkravd dersom lat+lon ikkje er oppgitt. Oppslag på bynamn kan vere tvitydig; bruk lat+lon for å angi plasseringa meir nøyaktig.",
     "param.lat.description": "Breddegrad (GPS). KREVES saman med lon med mindre by er oppgitt. Mer nøyaktig enn bynavn.",
     "param.lon.description": "Lengdegrad (GPS). KREVES saman med lat med mindre by er oppgitt.",
     "err.location_required": "Feil: Oppgi et bynavn eller lat+lon-koordinater.",
