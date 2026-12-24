@@ -79,6 +79,46 @@ def test_no_sends_only_the_path_for_the_tools(pdf):
     assert message == {"role": "user", "content": f"summarize {path}"}
 
 
+@pytest.mark.parametrize(
+    ("provider", "model"),
+    [("gemini", "gemini-4-hydrogen"), ("openai", "gpt-6.3-astra")],
+)
+def test_yes_sends_a_video_as_a_native_attachment(
+    tmp_path, monkeypatch, provider, model
+):
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"video")
+    entry = {
+        "type": "file",
+        "mime": "video/mp4",
+        "name": video.name,
+        "saved_path": str(video),
+    }
+    calls = []
+
+    def native(paths, **kwargs):
+        calls.append((list(paths), kwargs))
+        return [entry] if str(video) in paths else []
+
+    monkeypatch.setattr(attachment_routing, "native_file_attachments", native)
+    asked: list = []
+    message = cli_main._build_cli_user_message(
+        f"Summarize {video}",
+        prov=provider,
+        depname=model,
+        use_responses_api=True,
+        allow_multimodal=True,
+        run_tool=_ask("y", asked),
+    )
+
+    assert [name for name, _ in asked] == ["human_ask"]
+    assert str(video) in asked[0][1]
+    assert message["content"] == f"Summarize {video}"
+    assert message["attachments"] == [entry]
+    assert calls[0][1]["provider"] == provider
+    assert calls[0][1]["model"] == model
+
+
 def test_nothing_is_asked_when_no_file_goes_natively(tmp_path, monkeypatch):
     other = tmp_path / "notes.zip"
     other.write_bytes(b"PK")
@@ -114,6 +154,15 @@ def test_extract_file_paths_reads_quoted_and_bare_paths(tmp_path):
 
     assert extract_file_paths(text) == [str(spaced), str(plain)]
     assert extract_file_paths("") == []
+
+
+def test_extract_video_paths_reads_quoted_paths_with_spaces(tmp_path):
+    from uagent.util_image import extract_video_paths
+
+    video = tmp_path / "my clip.mp4"
+    video.write_bytes(b"video")
+
+    assert extract_video_paths(f'Please inspect "{video}"') == [str(video)]
 
 
 def test_apostrophes_in_words_are_not_quotes(tmp_path):

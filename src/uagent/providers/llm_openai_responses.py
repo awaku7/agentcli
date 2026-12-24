@@ -254,6 +254,13 @@ def build_responses_request(
       (instructions_str_or_none, input_msgs, tools_or_none)
     """
     provider_name = (provider or "").strip().lower()
+    from .openai_video import has_video_reference, openai_video_read_enabled
+
+    openai_video_read = bool(
+        provider_name == "openai"
+        and openai_video_read_enabled(model_name)
+        and has_video_reference(call_messages)
+    )
     if provider_name == "openrouter" and model_name:
         if openrouter_tool_search_variant is None:
             from ..runtime.tool_discovery import (
@@ -1146,5 +1153,14 @@ def build_responses_request(
                 raise RuntimeError(
                     "Meta Computer Use requires a user turn and initial screenshot"
                 )
+
+    if openai_video_read:
+        if req_tools is None:
+            req_tools = []
+        if not any(
+            isinstance(item, dict) and item.get("type") == "video_read"
+            for item in req_tools
+        ):
+            req_tools.append({"type": "video_read", "execution": "server"})
 
     return instructions_str, input_msgs, req_tools

@@ -30,6 +30,30 @@ def test_a_saved_file_marked_not_native_is_not_read(tmp_path):
     assert _attachment_to_gemini_part(att) is not None
 
 
+def test_a_small_video_file_becomes_an_inline_video_part(tmp_path):
+    video_bytes = b"fake-video-bytes"
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(video_bytes)
+
+    part = _attachment_to_gemini_part(
+        {"type": "file", "mime": "video/mp4", "saved_path": str(video)}
+    )
+
+    assert _inline(part) == ("video/mp4", video_bytes)
+
+
+def test_an_oversized_video_stays_path_only(tmp_path):
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"x" * 10_000_001)
+
+    assert (
+        _attachment_to_gemini_part(
+            {"type": "file", "mime": "video/mp4", "saved_path": str(video)}
+        )
+        is None
+    )
+
+
 def test_an_unmarked_image_is_still_sent():
     att = {"type": "image", "mime": "image/png", "data_url": DATA_URL}
 
@@ -85,8 +109,26 @@ def test_the_request_keeps_the_newest_pdfs_within_1000_pages():
         {"role": "user", "content": "a", "attachments": [old]},
         {"role": "user", "content": "b", "attachments": [new]},
     ]
-
     assert _request_pdf_allowance(messages) == {id(new)}
+
+
+def test_the_interactions_input_carries_a_video():
+    from uagent.providers.llm_gemini_interactions import _build_interaction_input
+
+    video = {
+        "type": "file",
+        "mime": "video/mp4",
+        "data_url": "data:video/mp4;base64," + base64.b64encode(b"video").decode(),
+    }
+    messages = [{"role": "user", "content": "Describe this", "attachments": [video]}]
+
+    steps, _system = _build_interaction_input(messages)
+
+    assert steps[0]["content"][-1] == {
+        "type": "video",
+        "mime_type": "video/mp4",
+        "data": base64.b64encode(b"video").decode(),
+    }
 
 
 def test_the_interactions_input_carries_a_document():

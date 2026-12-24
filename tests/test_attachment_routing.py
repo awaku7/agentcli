@@ -149,15 +149,16 @@ def test_the_adapter_size_limit_applies(capability):
 
 
 def test_the_shipped_table():
-    # Gemini / Vertex AI audio (built by that adapter already), Claude
+    # Gemini / Vertex AI audio and video, Claude
     # PDF documents (#680 step 3) and Gemini API PDF documents (not Vertex
     # AI, whose PDF limits differ by model).
-    # OpenAI PDFs go as Chat Completions file parts / Responses input_file.
+    # OpenAI PDFs use file parts / input_file; Astra videos use video_read.
     table = routing.ADAPTER_NATIVE_INPUTS
     assert set(table) == {"gemini", "vertexai", "claude", "openai"}
-    assert set(table["gemini"]) == {"audio", "document"}
-    assert set(table["vertexai"]) == {"audio"}
-    assert set(table["claude"]) == set(table["openai"]) == {"document"}
+    assert set(table["gemini"]) == {"audio", "document", "video"}
+    assert set(table["vertexai"]) == {"audio", "video"}
+    assert set(table["claude"]) == {"document"}
+    assert set(table["openai"]) == {"document", "video"}
     for provider in ("claude", "gemini", "openai"):
         assert table[provider]["document"].media_types == frozenset({"application/pdf"})
 
@@ -179,6 +180,73 @@ def test_gemini_audio_follows_llmcapa(capability):
 
     capability["cap"] = None
     assert _route("audio/wav", provider="gemini") == routing.PATH
+
+
+def test_gemini_video_follows_llmcapa_and_adapter_limit(capability):
+    capability["cap"] = SimpleNamespace(
+        supports=lambda feature: feature == "video_input", document=None
+    )
+    assert _route("video/mp4", provider="gemini") == routing.NATIVE
+    assert _route("video/mp4", provider="vertexai") == routing.NATIVE
+    assert _route("video/mp4", provider="gemini", size=10_000_001) == routing.PATH
+    assert _route("video/mp4", provider="openai") == routing.PATH
+
+    capability["cap"] = None
+    assert _route("video/mp4", provider="gemini") == routing.PATH
+
+
+def test_openai_video_read_is_limited_to_documented_model_and_responses(capability):
+    capability["cap"] = SimpleNamespace(supports=lambda feature: False, document=None)
+    assert (
+        _route(
+            "video/mp4",
+            provider="openai",
+            model="gpt-6.3-astra",
+            use_responses_api=True,
+        )
+        == routing.NATIVE
+    )
+    assert (
+        _route(
+            "video/mp4",
+            provider="openai",
+            model="gpt-6-luna",
+            use_responses_api=True,
+        )
+        == routing.PATH
+    )
+    assert (
+        _route(
+            "video/mp4",
+            provider="openai",
+            model="gpt-6.3-astra",
+            use_responses_api=False,
+        )
+        == routing.PATH
+    )
+
+
+def test_native_file_attachments_include_model_supported_gemini_video(
+    capability, tmp_path
+):
+    capability["cap"] = SimpleNamespace(
+        supports=lambda feature: feature == "video_input", document=None
+    )
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"video")
+
+    entries = routing.native_file_attachments(
+        [str(video)], provider="gemini", model="m", settings=AUTO
+    )
+
+    assert entries == [
+        {
+            "type": "file",
+            "mime": "video/mp4",
+            "name": "clip.mp4",
+            "saved_path": str(video),
+        }
+    ]
 
 
 # --- Claude PDF (#680 step 3) --------------------------------------------

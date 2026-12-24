@@ -377,7 +377,7 @@ def normalize_content_items(content: Any, *, role: str) -> list[dict[str, Any]]:
     """Normalize a message's content into Responses content items.
 
     Azure/OpenAI Responses API accepts content items with (at least) these types:
-      - input_text, input_image
+      - input_text, input_image, input_video_reference
       - output_text
       - refusal, input_file, computer_screenshot, summary_text
 
@@ -409,6 +409,22 @@ def normalize_content_items(content: Any, *, role: str) -> list[dict[str, Any]]:
                         {"type": text_type, "text": as_str(item.get("text", ""))}
                     )
                     continue
+
+                if t == "input_video_reference" and role != "assistant":
+                    file_id = item.get("file_id")
+                    if (
+                        item.get("execution") == "server"
+                        and isinstance(file_id, str)
+                        and file_id.strip()
+                    ):
+                        out.append(
+                            {
+                                "type": "input_video_reference",
+                                "execution": "server",
+                                "file_id": file_id.strip(),
+                            }
+                        )
+                        continue
 
                 if t in ("image_url", "input_image"):
                     if role == "assistant":
@@ -494,6 +510,18 @@ def attachment_to_content_item(att: Any) -> Optional[dict[str, Any]]:
         return None
 
     att_type = as_str(att.get("type")).strip().lower()
+    mime = as_str(att.get("mime") or att.get("mime_type")).strip().lower()
+    if att.get("native") is False:
+        return None
+    if mime == "video/mp4" and att_type in {"file", "video", "video/mp4"}:
+        file_id = att.get("file_id")
+        if isinstance(file_id, str) and file_id.strip():
+            return {
+                "type": "input_video_reference",
+                "execution": "server",
+                "file_id": file_id.strip(),
+            }
+        return None
     if att_type not in (
         "image",
         "image/png",

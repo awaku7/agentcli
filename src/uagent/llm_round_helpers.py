@@ -638,6 +638,7 @@ def _call_openai_azure_round(
             _save_responses_state()
 
     while True:
+        video_file_ids: list[str] = []
         try:
             if use_responses_api:
                 # Extract previous_response_id from shared state (if any)
@@ -744,8 +745,24 @@ def _call_openai_azure_round(
                         "input": _bedrock_req.get("input", ""),
                     }
                 else:
+                    response_call_messages = call_messages
+                    if provider == "openai" and use_responses_api:
+                        from .providers.openai_video import prepare_video_references
+
+                        response_call_messages, video_file_ids = (
+                            prepare_video_references(
+                                client,
+                                call_messages,
+                                model=depname,
+                            )
+                        )
+                        if video_file_ids:
+                            # Video turns replay local history with fresh
+                            # temporary file IDs instead of relying on a
+                            # server-side continuation containing expired IDs.
+                            _prev_rid = None
                     instructions_str, input_msgs, req_tools = build_responses_request(
-                        call_messages,
+                        response_call_messages,
                         send_tools_this_round=send_tools_this_round,
                         provider=provider,
                         tool_specs=responses_tool_specs,
@@ -861,7 +878,11 @@ def _call_openai_azure_round(
                 )
                 if instructions_str is not None:
                     resp_kwargs["instructions"] = instructions_str
-                if send_tools_this_round and req_tools:
+                _has_hosted_video_tool = any(
+                    isinstance(item, dict) and item.get("type") == "video_read"
+                    for item in req_tools or []
+                )
+                if req_tools and (send_tools_this_round or _has_hosted_video_tool):
                     resp_kwargs["tools"] = req_tools
                     resp_kwargs["tool_choice"] = "auto"
 
@@ -1895,6 +1916,11 @@ def _call_openai_azure_round(
             _maybe_print_certifi_where(e)
             _record_request_error(e)
             return False, client, "", "", []
+        finally:
+            if video_file_ids:
+                from .providers.openai_video import delete_uploaded_video_files
+
+                delete_uploaded_video_files(client, video_file_ids)
 
     try:
         if use_responses_api:
