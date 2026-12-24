@@ -18,6 +18,15 @@ _LOG = logging.getLogger(__name__)
 _MAX_VIDEO_BYTES = 50_000_000
 
 
+# Added to the instructions of a request that has only the hosted video tool.
+VIDEO_TURN_NOTE = (
+    "This request carries a video, so video_read is the only tool available; the "
+    "local tools are not. Answer from the video. If the user also asked for "
+    "something that needs a local tool (such as saving a file), do not claim to "
+    "have done it: say that it can be done in the next message."
+)
+
+
 def openai_video_read_enabled(model: str | None) -> bool:
     """Whether the documented OpenAI hosted video_read model is selected."""
     return str(model or "").strip().lower() in OPENAI_VIDEO_READ_MODELS
@@ -94,11 +103,22 @@ def _pending_video(attachment: Any, model: str) -> tuple[str, str] | None:
     return source if routed == NATIVE else None
 
 
-def _user_attachments(messages: list[dict[str, Any]]) -> list[Any]:
-    """Every attachment entry of the user messages, in order."""
+def _turn_attachments(messages: list[dict[str, Any]]) -> list[Any]:
+    """The attachments of this turn's user messages, in order.
+
+    OpenAI refuses a hosted ``video_read`` next to tools that the client runs,
+    so a request with a video has none of our tools. Only the turn that brings
+    the video therefore sends it; from the next question on the tools are back
+    and the video is named by its path in the text.
+    """
     found: list[Any] = []
     for message in messages or []:
-        if not isinstance(message, dict) or message.get("role") != "user":
+        if not isinstance(message, dict):
+            continue
+        if message.get("role") == "assistant":
+            found.clear()
+            continue
+        if message.get("role") != "user":
             continue
         attachments = message.get("attachments")
         if isinstance(attachments, list):
@@ -124,7 +144,7 @@ def needs_video_upload(
         return False
     return any(
         _pending_video(attachment, model) is not None
-        for attachment in _user_attachments(messages)
+        for attachment in _turn_attachments(messages)
     )
 
 
@@ -137,9 +157,7 @@ def prepare_video_references(
     """Upload routed MP4s for this request and return temporary file IDs.
 
     The original conversation is not mutated. Callers must delete the returned
-    IDs in a ``finally`` block after the Responses request finishes. Full history
-    is replayed for video turns so later questions can re-upload the local video
-    instead of depending on a persistent remote file.
+    IDs in a ``finally`` block after the Responses request finishes.
     """
     if not openai_video_read_enabled(model):
         return messages, []
@@ -147,7 +165,7 @@ def prepare_video_references(
     prepared = deepcopy(messages)
     uploaded_ids: list[str] = []
     try:
-        for attachment in _user_attachments(prepared):
+        for attachment in _turn_attachments(prepared):
             source = _pending_video(attachment, model)
             if source is None:
                 continue

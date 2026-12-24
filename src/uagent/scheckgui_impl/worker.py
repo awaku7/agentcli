@@ -874,7 +874,11 @@ class ScheckWorker(QtCore.QObject):
                             # remain available to local file-reading tools.
                             accepted_videos = set(video_paths) | set(native_video_paths)
                             path_videos = [
-                                p for p in video_candidates if p not in accepted_videos
+                                p
+                                for p in video_candidates
+                                # OpenAI gets a video only on its own turn, so
+                                # later turns need the path.
+                                if p not in accepted_videos or prov == "openai"
                             ]
                             if prov == "llama_cpp":
                                 path_videos.extend(
