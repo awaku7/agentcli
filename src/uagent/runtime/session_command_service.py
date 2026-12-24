@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .memory_history_boundary import strip_derived_memory_context
+from .message_text import content_text
 
 
 @dataclass(frozen=True)
@@ -306,7 +307,7 @@ class SessionCommandService:
                     row=detail,
                     matches=session_match_counts[session_id],
                     hit_role=str(row.get("role") or ""),
-                    hit_content=row.get("content"),
+                    hit_content=content_text(row.get("content")),
                 )
             )
         return output

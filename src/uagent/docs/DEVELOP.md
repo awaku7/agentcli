@@ -835,6 +835,8 @@ Key modules:
   `session_store_index.py` (term index, search, summaries). Shared definitions are in
   `session_store_common.py`; attach/detach in `session_store_attach.py`. Import
   everything from `session_store`, which re-exports the public names.
+  A message made of parts (text and images) is stored as its string form; show it
+  with `content_text()` from `runtime/message_text.py`.
 - Decision-provider core: `src/uagent/decision/`
   - `settings.py` resolves `--decision-provider` > `UAGENT_DECISION_PROVIDER` >
     the main-provider default > `none` consistently across CLI/GUI/Web/A2A.

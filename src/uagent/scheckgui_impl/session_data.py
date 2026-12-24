@@ -6,7 +6,8 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from ..tools.pdf_export_html import format_time, split_content
+from ..runtime.message_text import content_text
+from ..tools.pdf_export_html import format_time
 
 LIST_LIMIT = 200
 TITLE_CHARS = 120
@@ -69,7 +70,7 @@ def recent_conversation(
     result: list[tuple[str, str]] = []
     for message in reversed(store.list_messages(session_id)):
         role = str(message.get("role") or "")
-        text = split_content(message.get("content"))[0].strip()
+        text = content_text(message.get("content")).strip()
         if role in {"user", "assistant"} and text:
             result.append((role, text))
             if len(result) == limit:
