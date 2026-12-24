@@ -674,8 +674,8 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
 
     from .providers.openai_video import needs_video_upload
 
-    # Such a round replays the full history with fresh temporary file IDs, so
-    # it neither continues a stored response nor leaves one to continue.
+    # Such a round sends the full history with a temporary file ID, so it
+    # neither continues a stored response nor leaves one to continue.
     openai_video_upload = not ctx.judgment_mode and needs_video_upload(
         call_messages,
         provider=ctx.provider,
@@ -1043,6 +1043,9 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
     )
     if ctx.stateless_responses_round:
         _drop_continuation_for_video(ctx.core)
+        # The raw items name the deleted file and need the video tool to be
+        # replayed; the answer goes into the history as text.
+        ctx.core._last_responses_output_items = None
     ctx.registry_simple_result = (
         ctx.dispatch.outcome.raw_result
         if ctx.dispatch.handles_collected_result

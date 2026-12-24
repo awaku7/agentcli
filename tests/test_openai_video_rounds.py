@@ -99,18 +99,6 @@ def _answer(text: str) -> list[object]:
     ]
 
 
-def _tool_call() -> list[object]:
-    return [
-        SimpleNamespace(
-            type="function_call",
-            id="fc_1",
-            call_id="call_1",
-            name="get_current_time",
-            arguments="{}",
-        )
-    ]
-
-
 @pytest.fixture
 def video(tmp_path):
     path = tmp_path / "clip.mp4"
@@ -138,7 +126,7 @@ def test_the_default_round_loop_uploads_the_video(monkeypatch, video):
     core.responses_runtime = ResponsesRuntime(provider="openai", model=MODEL)
     monkeypatch.setattr(core_mod, "responses_state", state)
     files = _Files()
-    responses = _Responses(files, [_tool_call(), _answer("a cat"), _answer("again")])
+    responses = _Responses(files, [_answer("a cat"), _answer("again")])
     client = SimpleNamespace(files=files, responses=responses)
     messages = [
         {"role": "user", "content": "Describe it", "attachments": [_entry(video)]}
@@ -158,14 +146,12 @@ def test_the_default_round_loop_uploads_the_video(monkeypatch, video):
 
     run()
 
-    # Both rounds of the turn (the tool call and the answer) see the video.
-    assert responses.videos == [[b"video bytes"], [b"video bytes"]]
-    for call in responses.calls:
-        assert {"type": "video_read", "execution": "server"} in call["tools"]
-        assert "previous_response_id" not in call
-    # Without a stored response, the tool result is replayed as text.
-    replayed = responses.calls[1]["input"][-1]["content"][0]["text"]
-    assert replayed.startswith("[System: Tool 'get_current_time' returned result]")
+    assert responses.videos == [[b"video bytes"]]
+    # OpenAI refuses a hosted read next to tools that the client runs.
+    assert responses.calls[0]["tools"] == [
+        {"type": "video_read", "execution": "server"}
+    ]
+    assert "previous_response_id" not in responses.calls[0]
     # Nothing stays on the server, and no later turn continues a response
     # whose file is gone.
     assert files.live == {}
@@ -173,15 +159,17 @@ def test_the_default_round_loop_uploads_the_video(monkeypatch, video):
     assert core.responses_runtime.state == "Fresh"
     assert "file_id" not in messages[0]["attachments"][0]
 
-    # A later turn without the attachment (the Web UI drops it) replays the
-    # local history instead of continuing the video response.
-    messages[0].pop("attachments")
+    # The next turn does not send the video again, although the CLI and GUI
+    # keep its attachment in the history, and it has the local tools back.
     messages.append({"role": "user", "content": "And now?"})
     run()
 
-    assert responses.videos[2] == []
-    assert "previous_response_id" not in responses.calls[2]
-    assert files.uploads == 2
+    assert responses.videos[1] == []
+    assert "previous_response_id" not in responses.calls[1]
+    assert not any(
+        tool.get("type") == "video_read" for tool in responses.calls[1]["tools"]
+    )
+    assert files.uploads == 1
 
 
 def test_only_an_openai_responses_video_round_needs_the_upload(video):

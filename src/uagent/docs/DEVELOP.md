@@ -142,7 +142,9 @@ file is deleted after each request. Only the OpenAI-compatible round uploads, so
 a round with such a video skips the provider registry
 (`openai_video.needs_video_upload`). It replays the full history and saves no
 `previous_response_id`, because the stored response would refer to a deleted
-file. The CLI and GUI predict the transport for videos as for documents. Claude PDFs are sent as base64 `document`
+file. OpenAI refuses a hosted `video_read` next to tools that the client runs, so
+the turn that brings a video has no local tools; from the next question on the
+tools are back and the video is named by its path only. The CLI and GUI predict the transport for videos as for documents. Claude PDFs are sent as base64 `document`
 blocks (`providers/llm_claude.py`, placed before the text; up to 24 MiB per file
 because Claude's request limit is platform-dependent and covers the whole
 request, and up to 100 pages by default, the limit below a 1M-token context:
