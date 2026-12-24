@@ -245,7 +245,7 @@ A2A の操作（`/message:send`、`/message:stream`、`/tasks`、`/tasks/{id}`�
 
 #### 会話の継続（contextId）
 
-会話は相手ごとに続きます。メッセージに `contextId` がなければサーバーが割り当てます。タスクを実行する前に、同じコンテキストの完了済みのターン（利用者の文章とエージェントの返答。直近10タスク。失敗や取り消しは飛ばします）を、タスクストアから再生します。`a2a_send` は、返ってきた `contextId` を登録項目（`context_id`）に覚え、次のメッセージで送ります。`new_context: true` を付けると、新しい会話を始めます。
+会話は相手ごとに続きます。メッセージに `contextId` がなければサーバーが割り当てます。タスクを実行する前に、同じコンテキストの完了済みのターン（利用者の文章とエージェントの返答。直近10タスク。失敗や取り消しは飛ばします）を、タスクストアから再生します。`a2a_send` は、返ってきた `contextId` を登録項目（`context_id`）に覚え、次のメッセージで送ります。`new_context: true` を付けると、新しい会話を始めます。履歴は毎回のターンで送ります。直前のターンは別の会話のものかもしれないので、エンジンはターンの前に、プロセス共有の Responses の継続（`previous_response_id`）を消します。
 
 実装: `a2a/server.py`、`a2a/engine.py`、`a2a/client.py`、`tools/a2a_send_tool.py`、`tools/a2a_servers_tool.py`
 

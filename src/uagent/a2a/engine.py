@@ -577,6 +577,11 @@ def run_once_uag(
         # task-level tool call, never through the background listener.
         tools_util.init_tools_callbacks(core, frontend="a2a")
 
+        # The Responses API continuation is process-wide, and the previous
+        # turn may belong to another conversation. This turn sends its own
+        # history, so it must not continue that response.
+        core.clear_responses_continuation()
+
         def _run_a2a_turn(fn, *args, **kwargs):
             return call_with_a2a_run_turn(
                 fn,
