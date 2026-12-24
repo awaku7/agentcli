@@ -4,6 +4,7 @@ registered provider adapter (split out of uagent_llm).
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any, Mapping
 import os
 
@@ -193,7 +194,197 @@ def _select_registry_tool_specs(
     return specs
 
 
+@dataclass
+class _RegistryAttempt:
+    """One request of a registry round: what to change, and how it ended."""
+
+    number: int = 0
+    # Changes asked for by the recovery of an earlier attempt.
+    disable_reasoning: bool = False
+    effort: str | None = None
+    remote_recovery_used: bool = False
+    # Outcome, valid when the attempt returned None.
+    error: Exception | None = None
+    defect: str = ""
+    empty: bool = False
+    reasoning_text: str = ""
+    resend: bool = False
+    effort_used: str | None = None
+    used_previous_response_id: bool = False
+
+    def next(self, **changes: Any) -> _RegistryAttempt:
+        """The following attempt, keeping the changes made so far."""
+        values: dict[str, Any] = {
+            "number": self.number + 1,
+            "disable_reasoning": self.disable_reasoning,
+            "effort": self.effort,
+            "remote_recovery_used": self.remote_recovery_used,
+        }
+        values.update(changes)
+        return _RegistryAttempt(**values)
+
+
+def _attempt_failure(
+    attempt: _RegistryAttempt, runtime: Any, *, status: str, error: Any = None
+) -> None:
+    """Store why an attempt failed, as an exception the recovery can read."""
+    from .runtime.round_error_recovery import ProviderStreamError, is_adapter_defect
+
+    exc = getattr(runtime, "last_error", None)
+    if not isinstance(exc, Exception):
+        exc = (
+            TimeoutError("the request timed out")
+            if status == "timed_out"
+            else ProviderStreamError(error)
+        )
+    if is_adapter_defect(exc):
+        attempt.defect = type(exc).__name__
+        return
+    attempt.error = exc
+    # xAI rejected its own compaction item; the next request goes without it.
+    attempt.resend = bool(getattr(runtime, "dropped_server_compaction", False))
+
+
+def _prepare_retry(core: Any, *, keep_continuation: bool = False) -> None:
+    """Let the next attempt start from a fresh continuation state."""
+    if keep_continuation:
+        return
+    state = getattr(core, "responses_state", None)
+    if isinstance(state, dict):
+        state.pop("previous_response_id", None)
+    clear = getattr(
+        getattr(core, "responses_runtime", None), "clear_continuation", None
+    )
+    if callable(clear):
+        clear("registry_retry")
+
+
+def _log_registry_fallback(provider: str, model: str, reason: str) -> None:
+    try:
+        from .runtime.logging_setup import log_event
+
+        log_event(
+            "llm.registry_fallback",
+            provider=provider,
+            model=model,
+            registry_status=reason,
+        )
+    except Exception:
+        pass
+
+
 def _try_registry_simple_chat_round(
+    *,
+    provider: str,
+    client: Any,
+    depname: str,
+    call_messages: list[dict[str, Any]],
+    core: Any,
+    use_responses_api: bool,
+    send_tools_this_round: bool,
+    recovery: Any = None,
+    adopt_client_fn: Any = None,
+    **kwargs: Any,
+) -> tuple[bool, str, str, list[dict[str, Any]]] | None:
+    """Run one round on the provider registry, including its retries.
+
+    With ``recovery`` (a ``RoundErrorRecovery``) the round owns its provider
+    failures: it retries here or ends the round, and never sends the request
+    through the older path as well. ``None`` then means that the registry does
+    not serve this round, or that its own code failed; only those reach the
+    older path. Without ``recovery`` any failure returns ``None``.
+    """
+    selection = kwargs.get("transport_selection")
+    if selection is not None:
+        use_responses_api = selection.use_responses_api
+    try:
+        core._registry_empty_reply = False
+    except Exception:
+        pass
+    attempt = _RegistryAttempt()
+    empty_retried = compaction_retried = False
+    while True:
+        result = _registry_attempt(
+            provider=provider,
+            client=client,
+            depname=depname,
+            call_messages=call_messages,
+            core=core,
+            use_responses_api=use_responses_api,
+            send_tools_this_round=send_tools_this_round,
+            attempt=attempt,
+            **kwargs,
+        )
+        if result is not None:
+            if recovery is not None:
+                recovery.clear_stale_marker()
+            return result
+        if attempt.defect:
+            _log_registry_fallback(provider, depname, attempt.defect)
+            return None
+        if recovery is None:
+            return None
+        if attempt.remote_recovery_used and attempt.resend:
+            # The server compacted its stored context; continue from there.
+            _prepare_retry(core, keep_continuation=True)
+            attempt = attempt.next()
+            continue
+        if attempt.empty:
+            if not empty_retried and recovery.authorize("transport", "empty reply"):
+                empty_retried = True
+                _prepare_retry(core)
+                attempt = attempt.next()
+                continue
+            # The round loop decides what an empty reply means for the turn.
+            core._registry_empty_reply = True
+            return True, "", attempt.reasoning_text, []
+        if attempt.error is None:
+            return None
+        if attempt.resend and not compaction_retried:
+            compaction_retried = True
+            _prepare_retry(core)
+            attempt = attempt.next()
+            continue
+
+        from .runtime.round_error_recovery import fallback_reasoning_effort
+
+        effort = (
+            fallback_reasoning_effort(attempt.effort_used, attempt.error)
+            if use_responses_api
+            else None
+        )
+        if effort and recovery.authorize("feature_fallback", "effort unsupported"):
+            _prepare_retry(core)
+            attempt = attempt.next(effort=effort)
+            continue
+        decision = recovery.handle(
+            attempt.error,
+            client=client,
+            call_messages=call_messages,
+            send_tools=send_tools_this_round,
+            use_responses_api=use_responses_api,
+            used_previous_response_id=attempt.used_previous_response_id,
+        )
+        if decision.client is not client:
+            client = decision.client
+            if callable(adopt_client_fn):
+                adopt_client_fn(client)
+        if not decision.retry:
+            return False, "", "", []
+        if _CoreInterruptCancellationToken(
+            core, delegate=getattr(core, "cancellation_token", None)
+        ).is_cancelled():
+            core._last_round_reason = "interrupted"
+            return True, "", "", []
+        call_messages = decision.call_messages
+        send_tools_this_round = decision.send_tools
+        _prepare_retry(core)
+        attempt = attempt.next(
+            disable_reasoning=attempt.disable_reasoning or decision.disable_reasoning
+        )
+
+
+def _registry_attempt(
     *,
     provider: str,
     client: Any,
@@ -207,12 +398,14 @@ def _try_registry_simple_chat_round(
     transport_selection: RoundTransportSelection | None = None,
     registry_route: Any | None = None,
     tool_discovery: Any | None = None,
+    attempt: _RegistryAttempt,
 ) -> tuple[bool, str, str, list[dict[str, Any]]] | None:
-    """Run the default-on registry path for OpenAI-compatible rounds.
+    """Send one request on the default-on registry path.
 
     Explicit ``off`` values restore the legacy path. Unsupported providers and
     intentionally deferred modes also retain their established fallback.
     """
+    runtime: Any = None
     if transport_selection is not None:
         use_responses_api = transport_selection.use_responses_api
         stream_responses = transport_selection.streaming
@@ -252,6 +445,8 @@ def _try_registry_simple_chat_round(
         from .runtime.round_orchestrator import RoundOrchestrator
 
         marker = f"registry-{provider}-{round_count}-{id(core)}"
+        if attempt.number:
+            marker += f"-{attempt.number}"
         identifiers = RoundIdentifiers(
             turn_id=marker,
             round_id=marker,
@@ -339,6 +534,13 @@ def _try_registry_simple_chat_round(
         reasoning = projection.reasoning
         auto_user_text = projection.auto_user_text
         effort_used = projection.effort_used
+        if attempt.disable_reasoning:
+            options.pop("reasoning", None)
+            options.pop("reasoning_effort", None)
+        elif attempt.effort and isinstance(options.get("reasoning"), dict):
+            options["reasoning"] = {**options["reasoning"], "effort": attempt.effort}
+        if isinstance(options.get("reasoning"), dict):
+            attempt.effort_used = options["reasoning"].get("effort")
         if use_responses_api:
             from .providers.responses_manager import get_responses_capabilities
 
@@ -352,6 +554,7 @@ def _try_registry_simple_chat_round(
                 and get_responses_capabilities(provider).previous_response_id
             ):
                 options["previous_response_id"] = previous_id
+                attempt.used_previous_response_id = True
         registry = build_provider_runtime_registry(
             provider=provider,
             client=client,
@@ -363,6 +566,7 @@ def _try_registry_simple_chat_round(
             core=core,
             options=options,
         )
+        runtime = registry.resolve(provider)
         foundry_progress_observer: Any = None
         if provider.strip().lower() == "foundry_local":
             from .providers.llm_foundry_local import FoundryLocalProgressObserver
@@ -406,6 +610,7 @@ def _try_registry_simple_chat_round(
         if (
             reasoning == "auto"
             and effort_used is not None
+            and not attempt.disable_reasoning
             and result.status == "completed"
             and not result.tool_calls
             and _auto_low_quality(auto_user_text, result.assistant_text)
@@ -443,6 +648,7 @@ def _try_registry_simple_chat_round(
                     core=core,
                     options=retry_options,
                 )
+                runtime = retry_registry.resolve(provider)
                 result = (
                     RoundOrchestrator(retry_registry)
                     .run(
@@ -493,7 +699,7 @@ def _try_registry_simple_chat_round(
                         attempt_id=identifiers.attempt_id,
                         preserve_latest_user=True,
                     )
-                    if use_responses_api:
+                    if use_responses_api and not attempt.remote_recovery_used:
                         from dataclasses import replace
 
                         remote_plan = replace(
@@ -501,7 +707,9 @@ def _try_registry_simple_chat_round(
                             strategy="provider_compact",
                             remote_session_mutation=True,
                         )
+                        attempt.remote_recovery_used = True
                         if _try_responses_remote_recovery(core, client, remote_plan):
+                            attempt.resend = True
                             return None
                     if recovery.omitted_message_indexes:
                         recovery_hint = {
@@ -512,6 +720,7 @@ def _try_registry_simple_chat_round(
                             "source_plan_id": recovery.plan_id,
                         }
                         core.last_recovery_plan = recovery
+                        runtime.last_error = None
                         result = (
                             RoundOrchestrator(registry)
                             .run(
@@ -530,9 +739,8 @@ def _try_registry_simple_chat_round(
                             .result
                         )
                         core.context_projection_id = result.projection_id
-        # A non-completed registry response is not a usable assistant turn.
-        # Let the established provider path handle the request so registry
-        # adapter failures do not silently terminate the user operation.
+        # A non-completed registry response is not a usable assistant turn. The
+        # caller decides whether to send it again.
         if result.status != "completed":
             if use_responses_api:
                 _sync_registry_responses_terminal(core, result.status)
@@ -546,27 +754,19 @@ def _try_registry_simple_chat_round(
                 except Exception:
                     pass
                 return True, "", "", []
-            try:
-                from .runtime.logging_setup import log_event
-
-                log_event(
-                    "llm.registry_fallback",
-                    provider=provider,
-                    model=depname,
-                    registry_status=result.status,
-                )
-            except Exception:
-                pass
+            _attempt_failure(attempt, runtime, status=result.status, error=result.error)
             return None
 
         # A completed registry response without text or tool calls is not a
-        # usable assistant turn. Let the established provider path retry it
-        # rather than treating an empty response as a successful final answer.
+        # usable assistant turn. Let the caller retry it rather than treating
+        # an empty response as a successful final answer.
         if (
             not result.assistant_text
             and not result.tool_calls
             and not result.continuation_update
         ):
+            attempt.empty = True
+            attempt.reasoning_text = str(result.reasoning_text or "")
             return None
         if result.continuation_update and isinstance(
             getattr(core, "responses_state", None), dict
@@ -626,5 +826,14 @@ def _try_registry_simple_chat_round(
                 core=core,
             )
         return normalized_result
-    except Exception:
+    except Exception as exc:
+        # A runtime that raises keeps the provider's error; anything else is a
+        # fault in the registry's own code.
+        if getattr(runtime, "last_error", None) is exc:
+            if use_responses_api:
+                _sync_registry_responses_terminal(core, "failed")
+            _finish_registry_stream(core, terminal_status="failed")
+            _attempt_failure(attempt, runtime, status="failed")
+        else:
+            attempt.defect = type(exc).__name__
         return None

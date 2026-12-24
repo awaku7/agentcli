@@ -94,7 +94,7 @@ ContextPlan → ProviderProjection → SerializedRequest
 | 主要部分完了 | Streaming | `StreamEvent`、validator、`stream_renderer`、collector を実装 | Inception/legacy の host callback と各 UI の全面移行 |
 | 主要部分完了 | Tool Discovery | `CapabilityCatalog`、selection、`ToolDeliveryStrategy` を導入 | `llm_tool_narrowing.py`、ContextManager、native tool search の重複判断を最終整理 |
 | 完了 | Message transforms | `MessageTransformPipeline` を追加し、provider runtime から利用 | legacy adapter に残る個別 transform の重複を削除 |
-| 主要部分完了 | Error / retry policy | `retry_coordinator` と legacy adapter 共通 retry budget を導入 | provider-specific fallback と旧 try/except の削減 |
+| 主要部分完了 | Error / retry policy | `retry_coordinator` と legacy adapter 共通 retry budget を導入。再試行の判断は `runtime/round_error_recovery.py` にまとめ、registry はプロバイダーの失敗を自分で復旧する（legacy へ送り直さない） | provider-specific fallback と旧 try/except の削減 |
 | 主要部分完了 | Reasoning / structured output | projection/capability 側へ主要判定を移行。Claude native JSON Schema も `CapabilityResolver` 経由 | 残存 adapter 分岐の削除と全 provider の契約統一 |
 | 継続 | I18N（38 ロケール） | 構造修正と strict audit の整理は進行中。現行文書記載では advisory 1件が残る | audit の最終確認と CI 条件化。翻訳品質レビューは別管理 |
 | 主要部分完了 | CLI/GUI/Web 表示 | `StreamRenderer` / `StreamEvent` 境界を実装 | 全 host の大規模移行と provider parser の host callback 完全除去 |

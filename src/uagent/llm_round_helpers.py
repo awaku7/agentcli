@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import traceback
 import uuid
-from urllib.error import URLError
 from typing import TYPE_CHECKING, Any, Optional
 
 if TYPE_CHECKING:
@@ -11,7 +10,6 @@ if TYPE_CHECKING:
 
 from . import tools
 from .runtime.message_transform import normalize_surrogates as _normalize_surrogates
-from .runtime.round_ui import stop_round_spinner
 from .runtime.spinner import paused as _spinner_paused
 from .runtime.error_renderer import (
     exception_text,
@@ -24,7 +22,7 @@ from .runtime.openai_special_dispatch import call_special_openai_round
 _exception_text = exception_text
 _provider_error_label = provider_error_label
 _is_zscaler_responses_block = is_zscaler_responses_block
-from .runtime.retry_coordinator import RoundRetryCoordinator
+from .runtime.round_error_recovery import RoundErrorRecovery
 from .runtime.reasoning_renderer import render_tool_call_reasoning
 from .runtime.legacy_round_support import record_legacy_usage_telemetry
 from .runtime.logging_setup import log_event
@@ -112,20 +110,6 @@ def _record_legacy_usage_telemetry(
     )
 
 
-def _rollback_largest_recent_history(
-    messages: list[dict[str, Any]],
-    *,
-    lookback: int = 10,
-    preserve_latest_user: bool = False,
-) -> dict[str, Any] | None:
-    """Compatibility wrapper for bounded recovery without owning selection."""
-    from .runtime.legacy_context_recovery import rollback_largest_recent_history
-
-    return rollback_largest_recent_history(
-        messages, lookback=lookback, preserve_latest_user=preserve_latest_user
-    )
-
-
 from .tools.llm_tool_narrowing import (
     resolve_tool_discovery,
     _select_tool_specs_legacy,
@@ -172,13 +156,11 @@ from .llm_helpers import (
     _env_default_on,
     _extract_latest_user_text,
     _is_thinking_task,
-    _maybe_print_certifi_where,
 )
 from .env_utils import env_get
 from .i18n import _
 from .llm_helpers import _env_default_true
 from .translate import translate_text
-from ._lazy_sdk import is_openai_error
 
 
 def _call_gemini_round(**kwargs: Any) -> Any:
@@ -519,23 +501,6 @@ def _call_openai_azure_round(
     responses_state: Optional[dict] = None,
     round_count: int = 1,
 ) -> Any:
-    error_prefix = f"[{provider_error_label(provider)} Error] "
-
-    def _record_request_error(exc: BaseException) -> None:
-        try:
-            from .runtime.llm_error_log import record_llm_error
-
-            record_llm_error(
-                core=core,
-                provider=provider,
-                model=depname,
-                error=exc,
-                messages=call_messages,
-            )
-        except Exception:
-            # Diagnostics must never interfere with provider error handling.
-            pass
-
     # Final boundary guard: the SDK serializes the complete request after
     # prompt() has returned. Remove any surrogate that escaped the UI layer.
     call_messages = _normalize_surrogates(call_messages)
@@ -585,7 +550,6 @@ def _call_openai_azure_round(
     if special_result is not None:
         return special_result
 
-    attempt_429 = 0
     assistant_text: str = ""
     reasoning_content: str = ""
     tool_calls_list: list[dict[str, Any]] = []
@@ -614,28 +578,17 @@ def _call_openai_azure_round(
 
     # Track whether thinking/reasoning has been disabled due to model rejection
     _thinking_disabled = False
-    # Track whether previous_response_id caused a stale error; if so, stop using it
-    _stale_rid_retried = False
-    # A proxy may transiently return a block page for /v1/responses.
-    _responses_proxy_retried = False
-    # Context recovery is a single, bounded retry with reduced local history.
-    _context_overflow_retried = False
-    # One coordinator spans every retry reason in this LLM execution.
-    retry_coordinator = RoundRetryCoordinator(max_retries_429)
-    if core is not None:
-        retry_coordinator.expose_budget(core)
-
-    def _authorize_retry(reason: str, detail: str) -> bool:
-        return retry_coordinator.authorize(reason, detail)
-
-    def _clear_stale_rid_after_success() -> None:
-        """Allow Responses API continuation again after a successful retry."""
-        if not isinstance(responses_state, dict):
-            return
-        if responses_state.pop("_stale_rid_occurred", None) is not None:
-            from .core import _save_responses_state
-
-            _save_responses_state()
+    # One budget spans every retry reason in this LLM execution.
+    recovery = RoundErrorRecovery(
+        provider=provider,
+        model=depname,
+        core=core,
+        make_client_fn=make_client_fn,
+        max_retries_429=max_retries_429,
+        retry_base=retry_base,
+        retry_cap=retry_cap,
+        responses_state=responses_state,
+    )
 
     while True:
         video_file_ids: list[str] = []
@@ -1008,7 +961,7 @@ def _call_openai_azure_round(
                         _save_responses_state()
                     # A successful streaming Responses API request also clears
                     # the stale marker set by an earlier fallback.
-                    _clear_stale_rid_after_success()
+                    recovery.clear_stale_marker()
                     # ensure newline after streaming output
                     if (
                         assistant_text
@@ -1165,7 +1118,7 @@ def _call_openai_azure_round(
 
                     # A successful Responses API request (including a retry)
                     # means the stale marker is no longer needed.
-                    _clear_stale_rid_after_success()
+                    recovery.clear_stale_marker()
             else:
                 context_tool_specs = getattr(core, "context_tool_specs", None)
                 req_tools = (
@@ -1620,307 +1573,22 @@ def _call_openai_azure_round(
                     )
             break
         except Exception as e:
-            # Clear previous_response_id on any error (may be stale)
-            if isinstance(responses_state, dict):
-                responses_state.pop("previous_response_id", None)
-                from .core import _save_responses_state
-
-                _save_responses_state()
-
-            # NOTE: i18n function _ is a global import, but some exception paths
-            # previously triggered UnboundLocalError: '_' due to local-scope issues.
-            # Use a safe fallback translator to avoid crashing while reporting errors.
-            def _t(s: str) -> str:
-                return s
-
-            try:
-                _t = _
-            except Exception:
-                pass
-
-            # Handle OpenAI's structured context_length_exceeded code as well
-            # as older SDK error messages that only mention the context window.
-            from .runtime.llm_error_classifier import is_context_overflow_error
-
-            if is_context_overflow_error(e):
-                _record_request_error(e)
-                if not _context_overflow_retried:
-                    try:
-                        retry_messages = list(call_messages)
-                        rollback = _rollback_largest_recent_history(
-                            retry_messages, preserve_latest_user=True
-                        )
-                    except Exception:
-                        rollback = None
-                        retry_messages = None
-                    if (
-                        rollback is not None
-                        and retry_messages is not None
-                        and rollback.get("removed", 0) > 0
-                        and rollback.get("size", 0) > 512
-                        and _authorize_retry(
-                            "context_overflow", f"{provider}:{depname}"
-                        )
-                    ):
-                        _context_overflow_retried = True
-                        call_messages = _normalize_surrogates(retry_messages)
-                        stop_round_spinner()
-                        print(
-                            error_prefix
-                            + _t(
-                                "Context limit exceeded; retrying once with older "
-                                "history reduced and the latest user request kept."
-                            )
-                        )
-                        continue
-                print(error_prefix + _t("Input exceeds the context window."))
-                _maybe_print_certifi_where(e)
-                print(exception_text(e))
-                return False, client, "", "", []
-
-            def _err_text_of(exc: BaseException) -> str:
-                parts = [str(exc)]
-                body = getattr(exc, "body", None)
-                if body is not None:
-                    parts.append(str(body))
-                raw = getattr(exc, "response", None)
-                if raw is not None:
-                    try:
-                        parts.append(str(getattr(raw, "text", "") or ""))
-                    except Exception:
-                        pass
-                return "\n".join(parts).lower()
-
-            def _is_stale_previous_response_error(exc: BaseException) -> bool:
-                err_text = _err_text_of(exc)
-                markers = (
-                    "no tool call found",
-                    "no tool output found",
-                    "previous_response_id",
-                    "invalid_prompt",
-                    "expected null, received string",
-                    # Meta may report an expired Responses continuation without
-                    # naming previous_response_id explicitly.
-                    "referenced response not found",
-                    "response not found or expired",
-                )
-                return any(m in err_text for m in markers) or (
-                    "response with id" in err_text and "not found" in err_text
-                )
-
-            def _retry_without_previous_response_id(exc: BaseException) -> bool:
-                """One-shot full-history retry after a bad previous_response_id."""
-                nonlocal _stale_rid_retried
-                if _stale_rid_retried:
-                    stop_round_spinner()
-                    print(
-                        error_prefix
-                        + _(
-                            "The Responses API rejected the full-history "
-                            "retry; starting a new session is required."
-                        )
-                    )
-                    try:
-                        from .core import clear_responses_continuation
-
-                        clear_responses_continuation()
-                    except Exception:
-                        if isinstance(responses_state, dict):
-                            responses_state.pop("previous_response_id", None)
-                            responses_state["_stale_rid_occurred"] = True
-                    return False
-                if not _authorize_retry("stale_continuation", str(exc)):
-                    return False
-                _stale_rid_retried = True
-                if isinstance(responses_state, dict):
-                    responses_state.pop("previous_response_id", None)
-                    responses_state["_stale_rid_occurred"] = True
-                    from .core import _save_responses_state
-
-                    _save_responses_state()
-                # Clear the spinner line first (no-op when disabled).
-                stop_round_spinner()
-                _used_rid = bool(_prev_rid) if "_prev_rid" in locals() else True
-                if _used_rid:
-                    print(
-                        error_prefix
-                        + _(
-                            "Stale previous_response_id. "
-                            "Retrying with full history..."
-                        )
-                    )
-                else:
-                    print(
-                        error_prefix
-                        + _(
-                            "Responses tool chain rejected. "
-                            "Retrying with sanitized full history..."
-                        )
-                    )
-                return True
-
-            _is_bad_request = is_openai_error(e, "BadRequestError")
-            if (
-                use_responses_api
-                and not _responses_proxy_retried
-                and _is_zscaler_responses_block(e)
-            ):
-                if not _authorize_retry("transport", "responses proxy block"):
-                    return False, client, "", "", []
-                _responses_proxy_retried = True
-                stop_round_spinner()
-                print(
-                    error_prefix
-                    + "Responses API request was blocked by the proxy; "
-                    + "retrying once..."
-                )
-                continue
-            _is_resp_validation = is_openai_error(e, "APIResponseValidationError")
-            _has_previous_response_id = (
-                bool(_prev_rid) if "_prev_rid" in locals() else False
+            decision = recovery.handle(
+                e,
+                client=client,
+                call_messages=call_messages,
+                send_tools=bool(send_tools_this_round),
+                use_responses_api=use_responses_api,
+                used_previous_response_id=bool(
+                    use_responses_api and resp_kwargs.get("previous_response_id")
+                ),
             )
-            _is_vllm_previous_response_not_found = (
-                provider.strip().lower() == "vllm"
-                and _has_previous_response_id
-                and getattr(e, "status_code", None) == 404
-                and _is_stale_previous_response_error(e)
-            )
-            if (
-                _is_bad_request
-                or _is_resp_validation
-                or _is_vllm_previous_response_not_found
-            ):
-                err_text = _err_text_of(e)
-                if (
-                    _is_bad_request
-                    and "does not support tools" in err_text
-                    and _authorize_retry("feature_fallback", "tools unsupported")
-                ):
-                    print(
-                        error_prefix
-                        + _(
-                            "Model does not support tools. "
-                            "Auto-disabling tools and retrying..."
-                        )
-                    )
-                    from . import core as _core_module
-
-                    _core_module.tools_enabled = False
-                    send_tools_this_round = False
-                    # Without tools the skill catalog only points at a tool
-                    # the model cannot call; later rounds drop it from the
-                    # history too.
-                    from .runtime.skills_catalog import without_catalog
-
-                    call_messages = without_catalog(call_messages)
-                    continue
-                if (
-                    _is_bad_request
-                    and "does not support thinking" in err_text
-                    and _authorize_retry("feature_fallback", "thinking unsupported")
-                ):
-                    print(
-                        error_prefix
-                        + _(
-                            "Model does not support thinking. "
-                            "Disabling thinking and retrying..."
-                        )
-                    )
-                    _thinking_disabled = True
-                    resp_kwargs.pop("reasoning", None)
-                    continue
-                # A Responses continuation can fail when the stored
-                # previous_response_id is stale, incomplete, or unsupported
-                # (e.g. OpenRouter expects null and may return invalid_prompt
-                # with a non-integer error.code that surfaces as
-                # APIResponseValidationError).
-                if _is_stale_previous_response_error(e):
-                    if _retry_without_previous_response_id(e):
-                        continue
-                    stop_round_spinner()
-                    _record_request_error(e)
-                    return False, client, "", "", []
-                stop_round_spinner()
-                _record_request_error(e)
-                print(error_prefix + _("400 BadRequest"))
-                print(
-                    error_prefix
-                    + _("Error code: %(code)s - %(err)s")
-                    % {
-                        "code": getattr(e, "status_code", 400) or 400,
-                        "err": exception_text(e),
-                    }
-                )
+            client = decision.client
+            if not decision.retry:
                 return False, client, "", "", []
-            if is_openai_error(e, "APIConnectionError"):
-                from .providers.util_providers import (
-                    is_ssl_cert_error,
-                    set_ssl_verify_disabled,
-                )
-
-                if is_ssl_cert_error(e):
-                    if not _authorize_retry("client_recreate", "ssl verification"):
-                        _record_request_error(e)
-                        return False, client, "", "", []
-                    print(
-                        error_prefix
-                        + _t(
-                            "SSL certificate verification failed. Auto-disabling SSL verify and retrying..."
-                        )
-                    )
-                    _maybe_print_certifi_where(e)
-                    set_ssl_verify_disabled(True)
-                    new_client = make_client_fn(core)[1]
-                    if new_client is not None:
-                        client = new_client
-                    continue
-                stop_round_spinner()
-                print(error_prefix + _t("Connection error"))
-                _maybe_print_certifi_where(e)
-                print(exception_text(e))
-                _record_request_error(e)
-                return False, client, "", "", []
-            if isinstance(e, URLError):
-                stop_round_spinner()
-                print(_("[Network Error]"))
-                _maybe_print_certifi_where(e)
-                print(exception_text(e))
-                _record_request_error(e)
-                return False, client, "", "", []
-            attempt_429, new_client, action = retry_coordinator.rate_limit_step(
-                exception=e,
-                provider=provider,
-                model=depname,
-                attempt=attempt_429,
-                max_retries=max_retries_429,
-                base=retry_base,
-                cap=retry_cap,
-                recreate_client_fn=(lambda: make_client_fn(core)[1]),
-            )
-            if action == "retry":
-                if not _authorize_retry("transport", exception_text(e)):
-                    action = "give_up"
-            if action == "retry":
-                if new_client is not None:
-                    client = new_client
-                continue
-            if action == "give_up":
-                print(
-                    error_prefix
-                    + _("429 retry limit (%(max_retries)s) reached.")
-                    % {"max_retries": max_retries_429}
-                )
-                _maybe_print_certifi_where(e)
-                print(exception_text(e))
-                _record_request_error(e)
-                return False, client, "", "", []
-            stop_round_spinner()
-            print(
-                "[LLM Error] " + _t("Unexpected exception.") + " " + exception_text(e)
-            )
-            _maybe_print_certifi_where(e)
-            _record_request_error(e)
-            return False, client, "", "", []
+            call_messages = decision.call_messages
+            send_tools_this_round = decision.send_tools
+            _thinking_disabled = _thinking_disabled or decision.disable_reasoning
         finally:
             if video_file_ids:
                 from .providers.openai_video import delete_uploaded_video_files
@@ -2047,7 +1715,7 @@ def _call_openai_azure_round(
                 )
 
     except Exception as e:
-        _record_request_error(e)
+        recovery.record(e, call_messages)
         print("[ERROR] " + _("Error while parsing response: %(err)s") % {"err": e})
         traceback.print_exc()
         return False, client, "", "", []

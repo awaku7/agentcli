@@ -142,8 +142,28 @@ def _serializable_responses_output_items(response: Any) -> list[dict[str, Any]] 
     return converted
 
 
+def _stream_failure(event: Any) -> dict[str, str]:
+    """The error of a ``response.failed`` event, as terminal event data."""
+    error = _mapping_value(event, "error") or _mapping_value(
+        _mapping_value(event, "response"), "error"
+    )
+    data = {"message": str(_mapping_value(error, "message") or error or "")}
+    for key in ("code", "type"):
+        value = _mapping_value(error, key)
+        if isinstance(value, str) and value:
+            data[key] = value
+    return data
+
+
 class OpenAICompatibleRuntime:
     """Adapt Chat Completions or Responses requests for registry execution."""
+
+    # The exception that ended the last request. Terminal events carry only its
+    # text; the round's recovery also needs its status, body and headers.
+    last_error: BaseException | None = None
+    # A failed request carried a server-side compaction item that the next
+    # request no longer sends (xAI).
+    dropped_server_compaction = False
 
     def __init__(
         self,
@@ -580,9 +600,11 @@ class OpenAICompatibleRuntime:
                     yield from self._chat_events(stream, cancellation)
                 else:
                     yield from self._chat_response_events(stream, cancellation)
-        except TimeoutError:
+        except TimeoutError as exc:
+            self.last_error = exc
             yield self._event("ResponseTimedOut", {"reason": "timeout"})
         except Exception as exc:
+            self.last_error = exc
             body = getattr(exc, "body", None)
             error_body = body.get("error") if isinstance(body, Mapping) else None
             if not isinstance(error_body, Mapping) and isinstance(body, Mapping):
@@ -1062,10 +1084,7 @@ class OpenAICompatibleRuntime:
                 yield self._event("ResponseCompleted", data)
                 return
             elif event_type == "response.failed":
-                yield self._event(
-                    "ResponseFailed",
-                    {"message": str(getattr(event, "error", "") or "")},
-                )
+                yield self._event("ResponseFailed", _stream_failure(event))
                 return
         yield from self._complete_tools(tool_calls)
         yield self._event("ResponseCompleted", {})

@@ -44,6 +44,7 @@ from .runtime.message_transform import MessageTransformPipeline
 from .runtime.provider_context import project_messages_for_provider
 from .runtime.provider_cache import plan_provider_cache
 from .runtime.round_contracts import RoundSummary, RoundTransportSelection
+from .runtime.round_error_recovery import RoundErrorRecovery
 from .llm_helpers import (
     _call_maybe_thread,
     _env_default_on,
@@ -961,6 +962,19 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
         # OpenAI-compatible round does.
         registry_route = RegistryRoundRoute(False, "openai_video_upload")
 
+    # The registry retries provider failures itself, so a request that failed
+    # there is not sent a second time through the older path.
+    registry_recovery = RoundErrorRecovery(
+        provider=ctx.provider,
+        model=ctx.depname,
+        core=ctx.core,
+        make_client_fn=ctx.make_client_fn,
+        max_retries_429=max_retries_429,
+        retry_base=retry_base,
+        retry_cap=retry_cap,
+        responses_state=ctx.core.responses_state,
+        retry_once=True,
+    )
     ctx.dispatch = dispatch_provider_round(
         registry_runner=_try_registry_simple_chat_round,
         registry_allowed=not ctx.judgment_mode,
@@ -980,6 +994,8 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
             "round_count": ctx.round_count,
             "registry_route": registry_route,
             "tool_discovery": registry_discovery,
+            "recovery": registry_recovery,
+            "adopt_client_fn": partial(setattr, ctx, "client"),
         },
         legacy_kwargs={
             "provider": ctx.provider,
@@ -1065,6 +1081,26 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
         # arrived during the provider call must win before any tool runs.
         if _consume_post_response_interrupt(ctx.messages, ctx.core):
             return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
+        if getattr(ctx.core, "_registry_empty_reply", False):
+            ctx.core._registry_empty_reply = False
+            action, ctx.empty_no_tool_rounds = _handle_openai_empty_no_tool(
+                assistant_text=ctx.assistant_text,
+                tool_calls_list=ctx.tool_calls_list,
+                empty_no_tool_rounds=ctx.empty_no_tool_rounds,
+                empty_no_tool_max=ctx.empty_no_tool_max,
+                provider=ctx.provider,
+                depname=ctx.depname,
+                messages=ctx.messages,
+                core=ctx.core,
+            )
+            if ctx.tool_round_history is not None:
+                ctx.tool_round_history.clear()
+            clear_consecutive_tool_call_streak(ctx.consecutive_tool_streak)
+            return _round_outcome(
+                ctx,
+                _RS_CONTINUE if action == "continue" else _RS_BREAK,
+                ctx.assistant_text,
+            )
         if not ctx.round_supports_tool_continuation:
             ctx.assistant_text = _translate_assistant_if_needed(
                 assistant_text=ctx.assistant_text,

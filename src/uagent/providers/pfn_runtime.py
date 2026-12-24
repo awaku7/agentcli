@@ -153,6 +153,7 @@ class PfnProviderRuntime(OpenAICompatibleRuntime):
             terminal_data.update(response_metadata)
             yield self._event("ResponseCompleted", terminal_data)
         except Exception as exc:
+            self.last_error = exc
             yield self._event(
                 "ResponseFailed",
                 {"message": str(exc), "error_type": type(exc).__name__},

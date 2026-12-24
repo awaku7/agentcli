@@ -29,6 +29,40 @@ Use these opt-out switches to return a specific path to the legacy executor:
 | `UAGENT_PROVIDER_REGISTRY_TOOLS` | Tool-call registry routing only |
 | `UAGENT_PROVIDER_REGISTRY_INCEPTION` | Inception event-adapter routing only |
 
+## Failures and retries
+
+A registry round recovers from provider failures itself. It does not send a
+failed request again through the legacy path. The rules are in
+`runtime/round_error_recovery.py`, which the legacy OpenAI-compatible round
+uses too:
+
+- 429 and 5xx: wait (`Retry-After` or backoff) and repeat, up to
+  `UAGENT_429_MAX_RETRIES`;
+- a stale `previous_response_id`: repeat once with the full history;
+- context overflow: repeat once with less history;
+- a model without tools or reasoning, or without the requested Responses
+  effort: repeat without it, or with the nearest effort;
+- a certificate error: recreate the client and repeat once;
+- a connection failure, a failure inside the stream, or an empty reply: repeat
+  once.
+
+Other errors, such as a 400 or a refused key, end the round at once.
+
+A round still moves to the legacy path when the registry does not serve it, or
+when the registry's own code fails. The second case is logged as
+`llm.registry_fallback` with the exception type in `registry_status`.
+
+## Remaining migration
+
+1. Upload OpenAI videos from the registry (`openai_video_upload` keeps those
+   rounds on the legacy path).
+1. OpenAI-compatible providers without a runtime: DeepSeek, Hugging Face,
+   llama.cpp, MiMo, MiniMax, Novita, Sakura, Together, Vercel and Z.AI.
+1. Claude, Gemini and Vertex AI.
+1. Modes that bypass the registry: the Messages and Converse APIs, the LM Studio
+   SDK, native tool search with a replayed history, and judgment rounds.
+1. Remove the legacy path and the opt-out switches above.
+
 Providers that do not yet have a registered runtime continue to use their
 legacy path. `UAGENT_REASONING=auto` is handled by the registry with one
 budgeted quality retry when its initial effort produces an unusable answer.

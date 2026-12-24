@@ -144,10 +144,12 @@ class GrokGrpcProviderRuntime(OpenAICompatibleRuntime):
             terminal_data.update(latest_metadata)
             yield self._event("ResponseCompleted", terminal_data)
         except Exception as exc:
+            self.last_error = exc
             if prepared.compaction_active:
                 # The API may have rejected the compaction item; the next
                 # attempt sends the full history instead.
                 discard_item(self._core)
+                self.dropped_server_compaction = True
             yield self._event(
                 "ResponseFailed",
                 {"message": str(exc), "error_type": type(exc).__name__},
