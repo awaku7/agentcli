@@ -1,7 +1,8 @@
 """Project instruction file loader (CLAUDE.md / AGENTS.md).
 
 Walks up from workdir to root, finds instruction files, resolves @-includes,
-and optionally prompts the user before loading them into the system prompt.
+and loads them into the system prompt. UAGENT_INSTRUCTIONS_SKIP_PROMPT=0 makes
+interactive hosts ask first.
 """
 
 from __future__ import annotations
@@ -585,6 +586,26 @@ def _is_non_interactive_mode() -> bool:
     )
 
 
+def _prompt_requested() -> bool:
+    """True when the user wants to choose the files instead of loading them all."""
+    value = os.environ.get("UAGENT_INSTRUCTIONS_SKIP_PROMPT", "").strip().lower()
+    return value in ("0", "false", "no", "off")
+
+
+def _announce_loading(candidates: list[InstructionCandidate], workdir: str) -> None:
+    """Show which files were loaded, since nobody was asked."""
+    try:
+        print(_("[INFO] Project instruction files found:"))
+        for line in _format_candidate_lines(candidates, workdir=workdir):
+            print(line)
+        print(
+            _("[INFO] Loading %(n)d project instruction file(s).")
+            % {"n": len(candidates)}
+        )
+    except Exception:
+        pass
+
+
 def _sandbox_workspace_root() -> str | None:
     """Return the active Sandbox workspace directory, or None.
 
@@ -616,7 +637,9 @@ def load_project_instruction_files(
 ) -> list[str]:
     """Discover and load project instruction files.
 
-    Returns a list of content strings to inject as system messages.
+    Returns a list of content strings to inject as system messages. Every file
+    is loaded without asking, unless ``UAGENT_INSTRUCTIONS_SKIP_PROMPT`` is
+    ``0``; the options below matter only then.
 
     With ``defer_prompt``, an interactive host's selection prompt is
     not shown here: the candidates are stashed (see
@@ -625,8 +648,7 @@ def load_project_instruction_files(
     never deferred — they resolve immediately, as before.
 
     With ``skip_prompt``, the selection prompt is never shown and all
-    candidates are loaded, exactly as with the
-    ``UAGENT_INSTRUCTIONS_SKIP_PROMPT`` environment variable. Hosts
+    candidates are loaded, whatever the environment variable says. Hosts
     with no local user to ask (such as the A2A server, whose process
     may still have a terminal attached) pass this so a task can never
     block waiting for console input.
@@ -685,12 +707,13 @@ def load_project_instruction_files(
     except Exception:
         is_gui = False
     is_interactive = bool(getattr(sys.stdin, "isatty", lambda: False)())
-    skip_prompt = skip_prompt or bool(
-        os.environ.get("UAGENT_INSTRUCTIONS_SKIP_PROMPT", "").strip()
-    )
 
     if skip_prompt:
         selected = candidates
+    elif not _prompt_requested():
+        selected = candidates
+        if is_web or is_gui or is_interactive:
+            _announce_loading(candidates, workdir)
     elif defer_prompt and not is_web and (is_gui or is_interactive):
         # Interactive CLI / GUI: the host asks once its UI is up.
         # Reset the resolution state so a second build in the same

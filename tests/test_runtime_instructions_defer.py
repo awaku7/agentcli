@@ -59,6 +59,8 @@ def _reset_state(monkeypatch):
         "UAGENT_GUI_MODE",
     ):
         monkeypatch.delenv(name, raising=False)
+    # These tests are about the prompt, which is off by default.
+    monkeypatch.setenv("UAGENT_INSTRUCTIONS_SKIP_PROMPT", "0")
     from uagent import core as _core
 
     monkeypatch.setattr(_core, "_is_web", False, raising=False)
@@ -79,6 +81,38 @@ def workdir(tmp_path):
     (tmp_path / "AGENTS.md").write_text("agents body\n", encoding="utf-8")
     (tmp_path / "CLAUDE.md").write_text("claude body\n", encoding="utf-8")
     return tmp_path
+
+
+@pytest.mark.parametrize("host", ["cli", "gui", "web"])
+@pytest.mark.parametrize("setting", [None, "", "1"])
+def test_files_are_loaded_without_asking_by_default(
+    monkeypatch, workdir, capsys, host, setting
+):
+    from uagent import core as _core
+
+    if setting is None:
+        monkeypatch.delenv("UAGENT_INSTRUCTIONS_SKIP_PROMPT")
+    else:
+        monkeypatch.setenv("UAGENT_INSTRUCTIONS_SKIP_PROMPT", setting)
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    monkeypatch.setattr(_core, "_is_web", host == "web", raising=False)
+    if host == "gui":
+        monkeypatch.setenv("UAGENT_GUI_MODE", "1")
+
+    def _fail(*_args, **_kwargs):  # pragma: no cover - must not be called
+        raise AssertionError("must not ask")
+
+    monkeypatch.setattr(ri, "_prompt_user", _fail)
+    monkeypatch.setattr(ri, "_prompt_user_web", _fail)
+    contents = ri.load_project_instruction_files(
+        workdir=str(workdir), defer_prompt=host != "web"
+    )
+    assert len(contents) == 2
+    assert not ri.has_pending_instructions()
+    assert not ri.deferred_selection_expected()
+    # The user sees which files went into the prompt.
+    shown = capsys.readouterr().out
+    assert "AGENTS.md" in shown and "CLAUDE.md" in shown
 
 
 def test_defer_stashes_candidates_and_returns_nothing(monkeypatch, workdir):
