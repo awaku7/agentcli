@@ -53,6 +53,7 @@ from ..providers.util_providers import make_client as util_make_client
 from ..tools.context import ToolCallbacks, get_callbacks
 from ..tools.skill_history import make_finish_skill_handler
 from .config import GuiConfig
+from .leave_turn import turn_left
 from .state import _log_buffer, _log_lock, mark_new_session_output
 
 
@@ -473,6 +474,7 @@ class ScheckWorker(QtCore.QObject):
             while not self._stop.is_set():
                 try:
                     ev = core.event_queue.get(timeout=0.5)
+                    turn_left(core)
                     kind = ev.get("kind")
                     # Progress notes (tool / reasoning) for a bitchat
                     # peer are scoped to the event about to run.

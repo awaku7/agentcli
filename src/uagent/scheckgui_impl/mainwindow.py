@@ -56,6 +56,7 @@ from .icons import (
     _make_reasoning_icon,
     _make_stop_icon,
 )
+from .leave_turn import keep_leaving, leave_turn_if_asking
 from .line_style import LineStyler
 from .log_buffer import read_segments
 from .output_scroll import ScrollFollower
@@ -1202,6 +1203,7 @@ class MainWindow(QtWidgets.QMainWindow):
             except Exception:
                 pass
 
+            keep_leaving(core)
             with core.human_ask_lock:
                 active = core.human_ask_active
                 is_password = core.human_ask_is_password
@@ -1327,7 +1329,9 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _switch_session(self, command: str) -> None:
         self._run_command(command)
-        if getattr(core, "status_busy", False):
+        if leave_turn_if_asking(core):
+            print("\n[INTERRUPT] " + _("Stop requested by user."))
+        elif getattr(core, "status_busy", False):
             self.statusBar().showMessage(
                 _("The session will open when the current response finishes."), 5000
             )
