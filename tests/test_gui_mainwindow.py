@@ -278,6 +278,50 @@ def _select(window, session_id: str) -> None:
     raise AssertionError("session is not listed")
 
 
+def test_selected_session_is_readable_in_high_contrast(
+    app, themed, sessions, window, monkeypatch
+) -> None:
+    _store, (current, _older) = sessions
+    monkeypatch.setattr(theme, "_is_high_contrast", lambda: True)
+    theme.apply_theme(app, "dark")
+    window._update_ui_from_log()
+    rows = window._sidebar.list
+    palette = rows.palette()
+    highlight = QtGui.QColor("#8ee3f0")
+    palette.setColor(QtGui.QPalette.Text, QtGui.QColor("#ffffff"))
+    palette.setColor(QtGui.QPalette.Highlight, highlight)
+    palette.setColor(QtGui.QPalette.HighlightedText, QtGui.QColor("#000000"))
+    rows.setPalette(palette)
+    _select(window, current)
+
+    size = QtCore.QSize(300, 60)
+    selected = QtWidgets.QStyle.State_Enabled | QtWidgets.QStyle.State_Selected
+
+    def paint(state) -> QtGui.QImage:
+        image = QtGui.QImage(size, QtGui.QImage.Format_RGB32)
+        image.fill(QtGui.QColor("#000000"))
+        option = QtWidgets.QStyleOptionViewItem()
+        option.initFrom(rows)
+        option.widget = rows
+        option.rect = QtCore.QRect(QtCore.QPoint(0, 0), size)
+        option.state = state
+        painter = QtGui.QPainter(image)
+        rows.itemDelegate().paint(painter, option, rows.currentIndex())
+        painter.end()
+        return image
+
+    image = paint(selected)
+    assert paint(selected | QtWidgets.QStyle.State_HasFocus) != image
+    lightness = [
+        image.pixelColor(x, y).lightness()
+        for x in range(size.width())
+        for y in range(size.height())
+    ]
+    assert image.pixelColor(1, 1) == highlight
+    assert max(lightness) <= highlight.lightness()  # no light text
+    assert min(lightness) < 80  # but dark text
+
+
 def test_sidebar_resumes_another_session(app, sessions, window, monkeypatch) -> None:
     _store, (current, older) = sessions
     window._update_ui_from_log()
