@@ -8,7 +8,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from ..i18n import detect_lang
 from .colors import DARK, LIGHT, Colors
-from .fonts import text_font_families
+from .fonts import is_italic_only, text_font_families
 
 _current = LIGHT
 _GUI_STYLESHEET = LIGHT.stylesheet()
@@ -135,15 +135,22 @@ def apply_theme(app: QtWidgets.QApplication, mode: str) -> Colors:
     return _current
 
 
+def text_families() -> list[str]:
+    """Return the preferred text families, without those that only have italics."""
+    return [
+        family
+        for family in text_font_families(detect_lang())
+        if not is_italic_only(QtGui.QFontDatabase, family)
+    ]
+
+
 def text_font(point_size: int) -> QtGui.QFont:
     """Return the font for the interface and for prose in the output pane."""
     font = QtGui.QFont()
     # Only available families, so that the font differs, and Qt applies it, once a
     # download has added one.
     families = [
-        family
-        for family in text_font_families(detect_lang())
-        if QtGui.QFontDatabase.hasFamily(family)
+        family for family in text_families() if QtGui.QFontDatabase.hasFamily(family)
     ]
     if families:
         font.setFamilies(families)

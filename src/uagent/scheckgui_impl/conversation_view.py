@@ -13,7 +13,6 @@ from html import escape
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from ..i18n import detect_lang
 from .code_color import Highlighter, load_highlighter
 from .conversation_html import (
     DARK,
@@ -23,7 +22,7 @@ from .conversation_html import (
     tool_status,
     tool_summary,
 )
-from .fonts import text_font_families
+from .theme import text_families
 
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 _GAPS = {"user": 14, "answer": 10}
@@ -292,9 +291,7 @@ class ConversationView:
             accent = QtGui.QColor("#7fb9bd")
         fixed = [*self._browser.font().families(), "monospace"]
         return Style(
-            text_fonts=", ".join(
-                f"'{name}'" for name in text_font_families(detect_lang())
-            ),
+            text_fonts=", ".join(f"'{name}'" for name in text_families()),
             fixed_fonts=", ".join(f"'{name}'" for name in fixed),
             text=text.name(),
             muted=_mix(text, base, 0.4),

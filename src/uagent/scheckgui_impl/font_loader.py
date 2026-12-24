@@ -10,7 +10,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from .._pip_auto import _install_policy
 from ..i18n import _, detect_lang
 from .font_files import FontFile, download_font, missing_fonts
-from .fonts import EMOJI_FONT
+from .fonts import EMOJI_FONT, is_italic_only
 
 
 def draws_colour_emoji(family: str) -> bool:
@@ -52,7 +52,15 @@ def load_cached_fonts() -> list[FontFile]:
 
     Call before choosing the application font.
     """
-    needed = missing_fonts(detect_lang(), QtGui.QFontDatabase.families())
+    installed = [
+        family
+        for family in QtGui.QFontDatabase.families()
+        if not (
+            family.startswith("Noto Sans")
+            and is_italic_only(QtGui.QFontDatabase, family)
+        )
+    ]
+    needed = missing_fonts(detect_lang(), installed)
     for font in needed:
         if font.is_cached():
             QtGui.QFontDatabase.addApplicationFont(str(font.path))
