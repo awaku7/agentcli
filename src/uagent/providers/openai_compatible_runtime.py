@@ -11,9 +11,10 @@ import json
 import re
 import sys
 import time
-from typing import TYPE_CHECKING, Any, Iterator, Mapping
+from typing import TYPE_CHECKING, Any, Callable, Iterator, Mapping
 
 from ..env_utils import env_get
+from ..llm_helpers import _env_default_on
 from ..runtime.provider_usage import openai_compatible_usage_to_dict
 from .llm_vllm_usage import request_vllm_chat_stream_usage
 from .llm_openrouter_usage import request_openrouter_stream_usage
@@ -176,7 +177,13 @@ class OpenAICompatibleRuntime:
         streaming: bool = True,
         options: Mapping[str, Any] | None = None,
         capability_resolver: CapabilityResolverPort | None = None,
+        call_maybe_thread_fn: Callable[[Any], Any] | None = None,
     ) -> None:
+        # Waits for the reply in a thread, so Stop does not have to wait for it:
+        # LLMWaitInterrupted then passes through to the round loop.
+        self._call_maybe_thread = call_maybe_thread_fn or (lambda fn: fn())
+        threads_enabled = _env_default_on("UAGENT_LLM_IN_THREAD")
+        self._reads_in_thread = threads_enabled and call_maybe_thread_fn is not None
         self._client = client
         self._provider = (provider or "").strip().lower()
         self._model = model
@@ -237,7 +244,7 @@ class OpenAICompatibleRuntime:
             model=self._model,
             preserve_responses_output_items=(
                 openrouter_tool_search_variant is not None
-                or deepseek_tool_search_enabled
+                or self._provider == "deepseek"
                 or bedrock_tool_search_enabled
             ),
             use_responses_api=self._transport == "responses",
@@ -506,15 +513,18 @@ class OpenAICompatibleRuntime:
             ):
                 from .llm_vllm_responses import create_vllm_responses
 
-                stream = create_vllm_responses(
-                    self._client,
-                    {
-                        key: value
-                        for key, value in request.payload.items()
-                        if key != "transport"
-                    },
-                    provider=self._provider,
-                    stream=self._streaming,
+                payload = {
+                    key: value
+                    for key, value in request.payload.items()
+                    if key != "transport"
+                }
+                stream = self._call_maybe_thread(
+                    lambda: create_vllm_responses(
+                        self._client,
+                        payload,
+                        provider=self._provider,
+                        stream=self._streaming,
+                    )
                 )
                 native_openrouter_search = bool(
                     self._provider == "openrouter"
@@ -522,16 +532,6 @@ class OpenAICompatibleRuntime:
                     and any(
                         isinstance(tool, Mapping)
                         and tool.get("type") == "openrouter:tool_search"
-                        for tool in request_tools
-                    )
-                )
-                native_deepseek_search = bool(
-                    self._provider == "deepseek"
-                    and self._transport == "responses"
-                    and any(
-                        isinstance(tool, Mapping)
-                        and tool.get("type") == "tool_search"
-                        and tool.get("execution") == "client"
                         for tool in request_tools
                     )
                 )
@@ -547,8 +547,9 @@ class OpenAICompatibleRuntime:
                 )
                 preserve_output_items = (
                     native_openrouter_search
-                    or native_deepseek_search
                     or native_bedrock_search
+                    # The next request must contain DeepSeek's reasoning items.
+                    or self._provider == "deepseek"
                 )
                 if self._streaming:
                     yield from self._responses_events(
@@ -915,6 +916,8 @@ class OpenAICompatibleRuntime:
             yield self._event("ResponseCancelled", {"reason": "cancelled"})
             return
         events = stream.iter_events() if hasattr(stream, "iter_events") else stream
+        if self._reads_in_thread:
+            events = self._cancellable(events, cancellation)
         for event in events:
             if cancellation.is_cancelled():
                 yield self._event("ResponseCancelled", {"reason": "cancelled"})
@@ -1088,6 +1091,15 @@ class OpenAICompatibleRuntime:
                 return
         yield from self._complete_tools(tool_calls)
         yield self._event("ResponseCompleted", {})
+
+    @staticmethod
+    def _cancellable(events: Any, cancellation: CancellationToken) -> Iterator[Any]:
+        """Read ``events`` in a thread; a cancelled read ends with one None."""
+        from .stream_reader import read_in_thread
+
+        yield from read_in_thread(events, cancellation)
+        if cancellation.is_cancelled():
+            yield None
 
     def _complete_tools(
         self, tool_calls: Mapping[Any, Mapping[str, str]]

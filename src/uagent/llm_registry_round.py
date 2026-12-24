@@ -14,6 +14,7 @@ from .llm_message_helpers import _get_shrink_max_tokens
 from .providers.provider_caps import COLLECTED_CHAT_PROVIDERS, REASONING_CHAT_PROVIDERS
 from .providers.responses_runtime import _responses_session_generation
 from .runtime.context_plan_builder import context_plan_matches
+from .runtime.error_renderer import provider_error_label
 from .runtime.round_contracts import RoundTransportSelection
 from .runtime.tool_discovery import MANAGEMENT_TOOL_NAMES as _MGMT_TOOLS
 from .tools.llm_tool_narrowing import resolve_tool_discovery
@@ -330,10 +331,11 @@ def _try_registry_simple_chat_round(
         core._registry_empty_reply = False
     except Exception:
         pass
-    # A model that has refused reasoning once is not asked for it again.
+    # A model that has refused reasoning is not asked again in this session.
+    reasoning_key = (provider, depname, str(getattr(core, "SESSION_ID", "") or ""))
     attempt = _RegistryAttempt(
         disable_reasoning=getattr(core, "_model_without_reasoning", None)
-        == (provider, depname)
+        == reasoning_key
     )
     empty_retried = compaction_retried = False
     from .providers.openai_video import (
@@ -431,7 +433,7 @@ def _try_registry_simple_chat_round(
             send_tools_this_round = decision.send_tools
             if decision.disable_reasoning:
                 try:
-                    core._model_without_reasoning = (provider, depname)
+                    core._model_without_reasoning = reasoning_key
                 except Exception:
                     pass
             _prepare_retry(core)
@@ -475,6 +477,7 @@ def _registry_attempt(
     if collected_chat:
         stream_responses = False
     reasoning_chat = provider in REASONING_CHAT_PROVIDERS and not use_responses_api
+    live_reasoning = provider in REASONING_CHAT_PROVIDERS
     discovery = tool_discovery
     if discovery is None:
         discovery = resolve_tool_discovery(
@@ -616,14 +619,15 @@ def _registry_attempt(
         reasoning = projection.reasoning
         auto_user_text = projection.auto_user_text
         effort_used = projection.effort_used
-        if reasoning_chat and effort_used:
+        if live_reasoning and effort_used:
             prefix = "auto->" if reasoning == "auto" else ""
             try:
                 core.set_status(True, f"LLM:{prefix}{effort_used}")
             except Exception:
                 pass
         if attempt.disable_reasoning:
-            options.pop("reasoning", None)
+            if options.get("reasoning") != {"effort": "none"}:
+                options.pop("reasoning", None)
             options.pop("reasoning_effort", None)
         elif attempt.effort and isinstance(options.get("reasoning"), dict):
             options["reasoning"] = {**options["reasoning"], "effort": attempt.effort}
@@ -672,7 +676,7 @@ def _registry_attempt(
                 and (reasoning_chat or str(reasoning or "").strip().lower() != "auto")
             ),
             progress_observer=foundry_progress_observer,
-            reasoning_provider=provider if reasoning_chat else "",
+            reasoning_provider=provider_error_label(provider) if live_reasoning else "",
         )
         # Only some requests return raw items. Items left by an earlier response
         # (a legacy fallback round, for example) must not be attached to this
@@ -739,6 +743,7 @@ def _registry_attempt(
                     transport_selection=transport_selection,
                     core=core,
                     options=retry_options,
+                    call_maybe_thread_fn=call_maybe_thread_fn,
                 )
                 runtime = retry_registry.resolve(provider)
                 result = (

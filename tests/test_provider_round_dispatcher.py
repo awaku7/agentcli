@@ -349,15 +349,12 @@ def test_registry_result_adapter_preserves_legacy_tool_call_shape() -> None:
         "thinking",
         [
             {
-                "tool_call_id": "call-1",
-                "name": "read_file",
-                "arguments": '{"path":"a.txt"}',
+                "id": "call-1",
+                "type": "function",
                 "function": {
                     "name": "read_file",
                     "arguments": '{"path":"a.txt"}',
                 },
-                "id": "call-1",
-                "type": "function",
             }
         ],
     )

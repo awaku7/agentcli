@@ -162,7 +162,7 @@ def build_provider_runtime_registry(
             capability_resolver=capability_resolver,
             call_maybe_thread_fn=call_maybe_thread_fn,
         )
-    elif provider_key in REASONING_CHAT_PROVIDERS:
+    elif provider_key in REASONING_CHAT_PROVIDERS and transport != "responses":
         runtime = ReasoningChatRuntime(
             client=client,
             provider=provider_key,
@@ -184,6 +184,9 @@ def build_provider_runtime_registry(
             streaming=streaming,
             options=options,
             capability_resolver=capability_resolver,
+            call_maybe_thread_fn=(
+                call_maybe_thread_fn if provider_key == "deepseek" else None
+            ),
         )
 
     registry = ProviderRuntimeRegistry()

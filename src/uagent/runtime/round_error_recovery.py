@@ -343,6 +343,21 @@ class RoundErrorRecovery:
                 return retry(disable_reasoning=True)
             if (
                 is_bad_request
+                and "reasoning_content" in text
+                and "passed back" in text
+                and self.authorize("feature_fallback", "reasoning not replayable")
+            ):
+                # Replies from another model, or from a time without reasoning,
+                # have none to send back.
+                self._say(
+                    _(
+                        "Earlier replies have no reasoning to send back. "
+                        "Disabling thinking and retrying..."
+                    )
+                )
+                return retry(disable_reasoning=True)
+            if (
+                is_bad_request
                 and not self._tool_calls_repaired
                 and "insufficient tool messages" in text
             ):

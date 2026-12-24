@@ -252,7 +252,7 @@ def test_registry_azure_responses_tool_continuation_preserves_call_id(
     )
 
     assert result is not None
-    assert result[3][0]["tool_call_id"] == "call-1"
+    assert result[3][0]["id"] == "call-1"
     assert responses.calls[0]["previous_response_id"] == "resp_prev"
     assert core.responses_state["previous_response_id"] == "resp_next"
 

@@ -198,7 +198,7 @@ def test_registry_tool_round_is_default_on(monkeypatch, tmp_path) -> None:
     )
 
     assert result is not None
-    assert result[3][0]["tool_call_id"] == "call-1"
+    assert result[3][0]["id"] == "call-1"
     assert chat.calls[0]["tools"] == list(core.context_tool_specs)
 
 
@@ -406,7 +406,7 @@ def test_registry_responses_tool_round_continues_after_output(
     )
 
     assert first is not None
-    assert first[3][0]["tool_call_id"] == "call_1"
+    assert first[3][0]["id"] == "call_1"
     assert core.responses_state["session_generation"] == 11
     assert runtime.state == "AwaitingToolOutput"
     runtime.accept_tool_output("resp_1", "call_1", {"content": "ok"})

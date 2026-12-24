@@ -49,6 +49,30 @@ def normalize_deepseek_responses_effort(
     return effort
 
 
+def can_replay_output_items(items: Any, message: dict[str, Any]) -> bool:
+    """Whether the raw output of a reply still matches its stored message.
+
+    Every replayed ``function_call`` needs its result, so the calls must be the
+    ones that the conversation still contains. A search call has its own replay.
+    """
+    if not isinstance(items, list) or not items:
+        return False
+    if any(
+        not isinstance(item, dict) or item.get("type") == "tool_search_call"
+        for item in items
+    ):
+        return False
+    raw_ids = {
+        item.get("call_id") for item in items if item.get("type") == "function_call"
+    }
+    kept_ids = {
+        call.get("id") or call.get("call_id")
+        for call in message.get("tool_calls") or []
+        if isinstance(call, dict)
+    }
+    return raw_ids == kept_ids
+
+
 def assistant_tool_turn_items(
     message: dict[str, Any], *, provider: str
 ) -> list[dict[str, Any]] | None:

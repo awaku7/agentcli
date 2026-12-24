@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
+from functools import partial
 from typing import Any, Mapping
 
 from .. import llmcapa_util
@@ -401,6 +402,10 @@ def sarashina_tool_schema_fields_by_tool(tool_specs: Any) -> dict[str, list[str]
 
 def _reasoning_chat_builder(provider: str) -> Any:
     """The provider adapter's request builder."""
+    if provider in {"deepseek", "mimo"}:
+        from .llm_deepseek import build_deepseek_chat_kwargs
+
+        return partial(build_deepseek_chat_kwargs, provider=provider)
     if provider == "zai":
         from .llm_zai import build_zai_chat_kwargs
 
@@ -446,10 +451,11 @@ def build_reasoning_chat_projection(
         for key, value in request.items()
         if key not in {"model", "messages", "tools"}
     }
-    if provider == "zai" and native_structured_output_request_for_runtime(
+    output_format = native_structured_output_request_for_runtime(
         messages, model_id=model, provider=provider
-    ):
-        # Z.AI documents JSON mode only; the system prompt carries the schema.
+    )
+    if output_format is not None and provider in {"deepseek", "mimo", "zai"}:
+        # They document JSON mode only; the system prompt carries the schema.
         options["response_format"] = {"type": "json_object"}
     return OpenAIProjection(
         options=options,
@@ -476,7 +482,7 @@ def build_openai_projection(
     """
     use_responses_api = (transport or "").strip().lower() == "responses"
     provider_key = (provider or "").strip().lower()
-    if provider_key in REASONING_CHAT_PROVIDERS:
+    if provider_key in REASONING_CHAT_PROVIDERS and not use_responses_api:
         return build_reasoning_chat_projection(
             provider=provider_key,
             model=model,
@@ -551,7 +557,17 @@ def build_openai_projection(
         )
         if effort_used:
             options["reasoning_effort"] = effort_used
+    elif provider_key == "deepseek" and disable_reasoning:
+        # Without the option DeepSeek reasons by default.
+        effort_used = None
+        options["reasoning"] = {"effort": "none"}
     elif effort_used:
+        if provider_key == "deepseek":
+            from .llm_deepseek_responses import normalize_deepseek_responses_effort
+
+            effort_used = normalize_deepseek_responses_effort(
+                effort_used, provider=provider_key, depname=model
+            )
         if use_responses_api:
             options["reasoning"] = {"effort": effort_used}
         elif provider_key in COLLECTED_CHAT_PROVIDERS:

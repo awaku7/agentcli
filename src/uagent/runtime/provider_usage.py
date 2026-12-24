@@ -227,7 +227,7 @@ def openai_compatible_usage_to_dict(
     usage: Any, *, responses: bool, provider: str = ""
 ) -> dict[str, int]:
     """Read one request's usage from any OpenAI-compatible provider."""
-    if provider == "deepseek" and not responses:
+    if provider in {"deepseek", "mimo"} and not responses:
         return deepseek_chat_usage_to_dict(usage)
     if provider == "vllm":
         return vllm_usage_to_dict(usage, responses=responses)

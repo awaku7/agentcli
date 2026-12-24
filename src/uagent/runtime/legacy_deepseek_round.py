@@ -145,6 +145,15 @@ def run_legacy_deepseek_round(
         not use_responses_api and streaming_enabled
     )
 
+    def build_message(**fields: Any) -> dict[str, Any]:
+        message = build_assistant_message_with_reasoning(**fields)
+        items = getattr(core, "_last_responses_output_items", None)
+        if use_responses_api and isinstance(items, list) and items:
+            # The next request replays them: they carry the reasoning and the
+            # state of the native tool search.
+            message["_responses_output_items"] = items
+        return message
+
     if should_keep_assistant_message_fn(assistant_text, tool_calls_list):
         append_legacy_reasoning_assistant(
             messages=messages,
@@ -152,7 +161,7 @@ def run_legacy_deepseek_round(
             assistant_text=assistant_text,
             tool_calls_list=tool_calls_list,
             reasoning_content=reasoning_content,
-            build_assistant_message_fn=build_assistant_message_with_reasoning,
+            build_assistant_message_fn=build_message,
             streaming_enabled=streaming_enabled,
             judgment_mode=judgment_mode,
         )
