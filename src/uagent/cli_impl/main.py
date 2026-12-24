@@ -2085,11 +2085,13 @@ def _build_cli_user_message(
         elif prov in {"gemini", "vertexai", "openai"}:
             from ..attachment_routing import native_file_attachments
 
+            # The transport is predicted (None), as for documents: an
+            # automatic Responses selection takes videos too.
             entries = native_file_attachments(
                 candidates,
                 provider=prov,
                 model=depname,
-                use_responses_api=use_responses_api,
+                use_responses_api=None,
             )
             native_video_paths = [
                 str(entry["saved_path"])
@@ -2215,7 +2217,7 @@ def _build_cli_user_message(
             [p for p in ok_video_paths if p in native_video_paths],
             provider=prov,
             model=depname,
-            use_responses_api=use_responses_api,
+            use_responses_api=None,
         )
         if video_entries:
             user_msg["attachments"] = (

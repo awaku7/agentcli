@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import mimetypes
 import sys
 import threading
 from typing import Any, Optional
@@ -79,6 +78,26 @@ def _run_lifecycle(fn, *args, **kwargs):
             turn_context=turn_context,
         ):
             return fn(*args, **kwargs)
+
+
+def _native_video_paths(
+    paths: list[str], *, provider: str, model: Any, settings: Any
+) -> list[str]:
+    """The videos this model takes natively.
+
+    The transport is predicted (None), as for documents, so an automatic
+    Responses selection takes videos too.
+    """
+    from ..attachment_routing import native_file_attachments
+
+    entries = native_file_attachments(
+        paths,
+        provider=provider,
+        model=model,
+        use_responses_api=None,
+        settings=settings,
+    )
+    return [str(entry["saved_path"]) for entry in entries]
 
 
 def _log_gui_user_message(
@@ -845,21 +864,12 @@ class ScheckWorker(QtCore.QObject):
                             )
                             native_video_paths: list[str] = []
                             if prov in {"gemini", "vertexai", "openai"}:
-                                native_video_paths = [
-                                    p
-                                    for p in video_candidates
-                                    if route_attachment(
-                                        media_type=(
-                                            mimetypes.guess_type(p)[0] or "video/mp4"
-                                        ),
-                                        size=os.path.getsize(p),
-                                        provider=prov,
-                                        model=getattr(self, "_depname", None),
-                                        use_responses_api=use_responses_api,
-                                        settings=attach_settings,
-                                    )
-                                    == NATIVE
-                                ]
+                                native_video_paths = _native_video_paths(
+                                    video_candidates,
+                                    provider=prov,
+                                    model=getattr(self, "_depname", None),
+                                    settings=attach_settings,
+                                )
                             # Unsupported, oversized, or non-native videos
                             # remain available to local file-reading tools.
                             accepted_videos = set(video_paths) | set(native_video_paths)

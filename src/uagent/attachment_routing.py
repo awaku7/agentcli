@@ -219,6 +219,24 @@ def document_attachment_data(att: Any) -> tuple[str, int | None, str] | None:
     return data, None, media_type
 
 
+def turn_native_attachment(att: Any) -> dict[str, Any] | None:
+    """The entry to keep on this turn's history message, or None.
+
+    For a host that strips attachments from its history (the Web UI): a
+    natively routed document is kept as it is, and a natively routed video
+    without its data URL, since its adapter reads ``saved_path``.
+    """
+    if document_attachment_data(att) is not None:
+        return att
+    if not isinstance(att, dict) or att.get("native") is False:
+        return None
+    if media_kind(str(att.get("mime") or "")) != KIND_VIDEO:
+        return None
+    if not att.get("saved_path"):
+        return None
+    return {key: value for key, value in att.items() if key != "data_url"}
+
+
 def pdf_attachment_data(att: Any) -> tuple[str, int] | None:
     """(base64 data, pages) of a natively routed PDF attachment, or None.
 

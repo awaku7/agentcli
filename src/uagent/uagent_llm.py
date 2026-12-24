@@ -141,6 +141,18 @@ from .llm_turn_context import (  # noqa: F401
 )
 
 
+def _drop_continuation_for_video(core: Any) -> None:
+    """Forget the stored Responses continuation around an OpenAI video round."""
+    state = getattr(core, "responses_state", None)
+    if isinstance(state, dict):
+        state.pop("previous_response_id", None)
+    clear = getattr(
+        getattr(core, "responses_runtime", None), "clear_continuation", None
+    )
+    if callable(clear):
+        clear("openai_video_upload")
+
+
 def _apply_interrupt_cleanup(
     core: Any,
 ) -> None:
@@ -530,6 +542,7 @@ class _RoundContext:
     stream_responses: bool = False
     use_responses_api: bool = False
     round_supports_tool_continuation: bool = False
+    stateless_responses_round: bool = False
     clear_continuation: Any = None
 
 
@@ -658,6 +671,19 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
         core=ctx.core,
         messages=ctx.messages,
     )
+
+    from .providers.openai_video import needs_video_upload
+
+    # Such a round replays the full history with fresh temporary file IDs, so
+    # it neither continues a stored response nor leaves one to continue.
+    openai_video_upload = not ctx.judgment_mode and needs_video_upload(
+        call_messages,
+        provider=ctx.provider,
+        model=ctx.depname,
+        use_responses_api=bool(ctx.use_responses_api),
+    )
+    if openai_video_upload:
+        _drop_continuation_for_video(ctx.core)
 
     # Build an optional LLM-summary projection before context selection. This
     # keeps auto-shrink on the same ContextPlan -> Projection path as the
@@ -930,6 +956,10 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
             registry_route = RegistryRoundRoute(False, "converse_api_selected")
     except Exception:
         pass
+    if openai_video_upload:
+        # The registry adapters do not upload files; only the
+        # OpenAI-compatible round does.
+        registry_route = RegistryRoundRoute(False, "openai_video_upload")
 
     ctx.dispatch = dispatch_provider_round(
         registry_runner=_try_registry_simple_chat_round,
@@ -1008,6 +1038,11 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
             enabled=ctx.use_responses_api and not ctx.judgment_mode,
             round_outcome=ctx.dispatch.outcome,
         )
+    ctx.stateless_responses_round = openai_video_upload and not (
+        ctx.core.responses_state.get("previous_response_id")
+    )
+    if ctx.stateless_responses_round:
+        _drop_continuation_for_video(ctx.core)
     ctx.registry_simple_result = (
         ctx.dispatch.outcome.raw_result
         if ctx.dispatch.handles_collected_result
@@ -1234,7 +1269,12 @@ def _execute_round_tools(ctx: _RoundContext) -> _RoundOutcome:
         core=ctx.core,
         cache_mgr=ctx.cache_mgr,
         responses_api_continuation=response_tool_continuation,
-        responses_runtime=getattr(ctx.core, "responses_runtime", None),
+        # A video round stored no response for the outputs to continue.
+        responses_runtime=(
+            None
+            if ctx.stateless_responses_round
+            else getattr(ctx.core, "responses_runtime", None)
+        ),
         disallowed_tool_names=disallowed_tool_names,
     )
     if bool(getattr(ctx.core, "_session_resume_control_transfer", False)):

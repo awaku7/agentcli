@@ -760,7 +760,12 @@ def _call_openai_azure_round(
                             # Video turns replay local history with fresh
                             # temporary file IDs instead of relying on a
                             # server-side continuation containing expired IDs.
+                            # For the same reason this response's own ID is
+                            # not saved: its files are deleted right after it.
                             _prev_rid = None
+                            _should_track_rid = False
+                            if isinstance(responses_state, dict):
+                                responses_state.pop("previous_response_id", None)
                     instructions_str, input_msgs, req_tools = build_responses_request(
                         response_call_messages,
                         send_tools_this_round=send_tools_this_round,

@@ -138,7 +138,11 @@ inline media; requires llmcapa `video_input` support; `generateContent` uses an
 `inline_data` part and Interactions uses a `video` content block). OpenAI MP4
 videos (up to 50 MB) use a temporary Files API `user_data` upload and the hosted
 Responses `video_read` tool; this is limited to GPT-6.3 Astra and the temporary
-file is deleted after each request. Claude PDFs are sent as base64 `document`
+file is deleted after each request. Only the OpenAI-compatible round uploads, so
+a round with such a video skips the provider registry
+(`openai_video.needs_video_upload`). It replays the full history and saves no
+`previous_response_id`, because the stored response would refer to a deleted
+file. The CLI and GUI predict the transport for videos as for documents. Claude PDFs are sent as base64 `document`
 blocks (`providers/llm_claude.py`, placed before the text; up to 24 MiB per file
 because Claude's request limit is platform-dependent and covers the whole
 request, and up to 100 pages by default, the limit below a 1M-token context:
@@ -185,7 +189,8 @@ first; the Gemini adapter does the same (1000 pages, 48 MiB), and both use
 `attachment_routing.pdf_attachment_data` / `request_pdf_allowance`; an attachment entry carries its `pages`, and a PDF without a known page
 count or over the remaining budget is not sent as a document (its path is still
 in the text). The Web UI strips attachments from the history it keeps, so it keeps only this
-turn's natively routed PDFs on the turn's history message and drops them when the
+turn's natively routed documents and videos (a video without its data URL; see
+`attachment_routing.turn_native_attachment`) on the turn's history message and drops them when the
 turn ends; later turns see the path only. In the GUI the PDF stays in the
 conversation history like an image does, so it is sent again on later turns while
 it fits the budget. An attachment routed to
