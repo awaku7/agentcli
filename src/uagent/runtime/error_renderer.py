@@ -24,7 +24,7 @@ def provider_error_label(provider: str) -> str:
         "lmstudio": "LM Studio",
         "meta": "Meta",
         "minimax": "MiniMax",
-        "mimo": "Mimo",
+        "mimo": "MiMo",
         "moonshot": "Moonshot",
         "muse_inference": "muse-inference",
         "novita": "Novita",

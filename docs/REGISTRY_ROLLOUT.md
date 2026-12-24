@@ -26,16 +26,27 @@ the legacy path, it asks for one complete reply instead of a stream, sends no
 temperature to 0.2, and passes malformed tool arguments on so the model can
 correct them.
 
-Novita, Together, Vercel and Z.AI use `ReasoningChatRuntime`. Their adapters
-(`llm_novita.py`, `llm_together.py`, `llm_vercel.py`, `llm_zai.py`) still build
-the request options. Replies are streamed, reasoning is shown while it arrives,
+DeepSeek, MiMo, Novita, Together, Vercel and Z.AI use `ReasoningChatRuntime` for
+Chat Completions. Their adapters (`llm_deepseek.py`, `llm_novita.py`,
+`llm_together.py`, `llm_vercel.py`, `llm_zai.py`) still build the request
+options. Replies are streamed, reasoning is shown while it arrives,
 and `UAGENT_REASONING=auto` does not repeat a weak answer. With translation
 enabled the answer is not streamed, so only the translated text is shown.
 
 `tests/test_registry_chat_parity.py` compares the requests and results of both
 runtimes with the legacy path. Both read the stream or the reply in a thread, so
 Stop does not wait for a silent provider, and both keep the reasoning in the
-conversation, where Web and VS Code read it. It is not sent back to the provider.
+conversation, where Web and VS Code read it.
+
+`project_messages_for_provider` sends the reasoning back where the provider's
+documentation asks for it: all of it to DeepSeek, and that of replies with tool
+calls to MiMo and Z.AI. DeepSeek and MiMo answer 400 without it. The others do
+not get it.
+
+DeepSeek uses the Responses API by default (llmcapa lists it for its models).
+Its replies are stored with their raw output items, and the next request repeats
+them with the reasoning. A model with native tool search (`deepseek-flash`)
+still runs on the legacy path; `tests/test_deepseek_registry.py` covers both.
 
 Use these opt-out switches to return a specific path to the legacy executor:
 
@@ -60,6 +71,8 @@ uses too:
 - a model without tools or reasoning, or without the requested Responses
   effort: repeat without it, or with the nearest effort;
 - tool calls without a result that the provider refuses: repeat without them;
+- earlier replies without the reasoning that the provider wants back: repeat, and
+  continue the session, without reasoning;
 - a certificate error: recreate the client and repeat once;
 - a connection failure, a failure inside the stream, or an empty reply: repeat
   once.
@@ -72,7 +85,6 @@ when the registry's own code fails. The second case is logged as
 
 ## Remaining migration
 
-1. OpenAI-compatible providers without a runtime: DeepSeek and MiMo.
 1. Claude, Gemini and Vertex AI.
 1. Modes that bypass the registry: the Messages and Converse APIs, the LM Studio
    SDK, native tool search with a replayed history, and judgment rounds.

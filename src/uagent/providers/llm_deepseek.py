@@ -4,9 +4,10 @@ Differences from the generic OpenAI-compatible path:
 - Thinking Mode: ``extra_body={"thinking": {"type": "enabled/disabled"}}``
   + ``reasoning_effort="high/max"`` (passed as a top-level kwarg).
 - ``reasoning_content``: CoT text returned alongside ``content``.
-  * No tool calls  -> drop from next-turn context (model ignores it anyway).
-  * Tool calls present -> MUST be carried forward in the assistant message,
-    otherwise the API returns HTTP 400.
+  * DeepSeek: a request with tools MUST contain the reasoning of every earlier
+    reply, with or without tool calls, otherwise the API returns HTTP 400.
+    Without tools the field is ignored.
+  * MiMo and Z.AI: replies with tool calls carry it forward; others drop it.
 - Unsupported parameters in Thinking Mode: ``temperature``, ``top_p``,
   ``presence_penalty``, ``frequency_penalty`` are silently ignored by the API,
   but ``logprobs``/``top_logprobs`` cause a 400 error.  We never send them.
@@ -212,9 +213,11 @@ def build_deepseek_chat_kwargs(
     resolved reasoning_effort string (or None if thinking is disabled).
     """
     _env_prefix = _provider_env_prefix(provider)
-    # Strip reasoning_content from incoming messages to avoid 400.
-    # (Only relevant when reasoning_content was stored in tool-call turns.)
-    clean_messages = _strip_reasoning_content_no_tool(call_messages)
+    clean_messages = (
+        call_messages
+        if provider == "deepseek"
+        else _strip_reasoning_content_no_tool(call_messages)
+    )
 
     chat_kwargs: dict[str, Any] = {
         "model": depname,
@@ -306,9 +309,7 @@ def _strip_reasoning_content_no_tool(
     """Return a copy of messages with reasoning_content removed from assistant
     messages that have NO tool_calls.
 
-    Assistant messages WITH tool_calls must retain reasoning_content (API rule).
-    Assistant messages WITHOUT tool_calls must NOT include reasoning_content
-    (API returns 400 if reasoning_content is present without preceding tool call).
+    MiMo and Z.AI ask only for the reasoning of messages WITH tool_calls.
     """
     out: list[dict[str, Any]] = []
     for m in messages:

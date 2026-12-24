@@ -7,6 +7,7 @@ default, and compares the requests and the resulting conversation.
 from __future__ import annotations
 
 import copy
+import re
 import threading
 import time
 from types import SimpleNamespace
@@ -21,6 +22,7 @@ from uagent.providers.provider_caps import (
     REASONING_CHAT_PROVIDERS,
 )
 from uagent.providers.runtime_registry import supports_provider_runtime
+from uagent.runtime.error_renderer import provider_error_label
 from uagent.uagent_llm import run_llm_rounds
 from tests.test_round_integration_regressions import (
     DeterministicTestWorkspaceKeyProvider,
@@ -126,7 +128,7 @@ def _chunks(reply):
 @pytest.fixture
 def turn(monkeypatch):
     monkeypatch.setenv("UAGENT_STREAMING", "1")
-    monkeypatch.delenv("UAGENT_RESPONSES", raising=False)
+    monkeypatch.setenv("UAGENT_RESPONSES", "0")
     monkeypatch.setattr(core_mod, "tools_enabled", True)
     monkeypatch.setattr(tools, "get_tool_specs", lambda: [copy.deepcopy(SPEC)])
     monkeypatch.setattr(llm_errors.time, "sleep", lambda _seconds: None)
@@ -396,6 +398,17 @@ def test_translated_replies_are_stored_the_same_way(
     assert replies == ["<wait>", "<done>"]
 
 
+@pytest.mark.parametrize("provider", PROVIDERS)
+def test_the_request_after_a_tool_call_is_unchanged(turn, streaming, provider):
+    def steps():
+        return (_reply("wait", tool_calls=[_call('{"a": "x"}')], reasoning="think"),)
+
+    older, current = _both(turn, provider, steps)
+
+    assert len(current.calls) == 2
+    assert current.calls == older.calls
+
+
 @pytest.mark.parametrize("provider", REASONING)
 def test_the_usage_is_counted_the_same_way(turn, streaming, provider):
     def steps():
@@ -490,12 +503,13 @@ def test_the_stream_is_shown_the_same_way(
     older = _shown(turn, provider, reply(), registry=False)
     current = _shown(turn, provider, reply(), registry=True)
 
-    # The older round labelled Z.AI's reasoning as DeepSeek's.
-    older = [
-        (kind, text.replace("[DeepSeek Reasoning]", "[Zai Reasoning]"))
-        for kind, text in older
+    # The older round labelled the reasoning of MiMo and Z.AI as DeepSeek's.
+    label = re.compile(r"\[[^\]]+ Reasoning\]")
+    assert [(kind, label.sub("[]", text)) for kind, text in current] == [
+        (kind, label.sub("[]", text)) for kind, text in older
     ]
-    assert current == older
+    labels = {match for _kind, text in current for match in label.findall(text)}
+    assert labels <= {f"[{provider_error_label(provider)} Reasoning]"}
 
 
 @pytest.mark.parametrize("provider", REASONING)
@@ -634,3 +648,40 @@ def test_sarashina_gets_its_reasoning_back(monkeypatch, turn):
     for result in (older, current):
         replies = [m for m in result.calls[1]["messages"] if m["role"] == "assistant"]
         assert [message.get("reasoning") for message in replies] == ["opaque=="]
+
+
+@pytest.mark.parametrize("provider", ["deepseek", "mimo", "zai"])
+@pytest.mark.parametrize("registry", [True, False])
+def test_the_reasoning_of_a_tool_call_is_sent_back(
+    monkeypatch, turn, streaming, provider, registry
+):
+    monkeypatch.setenv("UAGENT_REASONING", "high")
+
+    result = turn(
+        provider,
+        _reply(None, tool_calls=[_call('{"a": "x"}')], reasoning="thinking"),
+        registry=registry,
+    )
+
+    replies = [m for m in result.calls[1]["messages"] if m["role"] == "assistant"]
+    assert [m.get("reasoning_content") for m in replies] == ["thinking"]
+
+
+@pytest.mark.parametrize("provider", ["deepseek", "mimo"])
+def test_a_history_without_reasoning_is_continued_without_it(
+    monkeypatch, turn, provider
+):
+    monkeypatch.setenv("UAGENT_REASONING", "high")
+    refused = APIStatusError(
+        400, "The reasoning_content in the thinking mode must be passed back to the API"
+    )
+
+    result = turn(
+        provider, refused, _reply(None, tool_calls=[_call("{}")]), registry=True
+    )
+
+    assert [call["extra_body"]["thinking"]["type"] for call in result.calls] == [
+        "enabled",
+        "disabled",
+        "disabled",
+    ]

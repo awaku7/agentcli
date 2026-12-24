@@ -84,19 +84,26 @@ def registry_result_to_legacy_tuple(result: Any) -> RegistryLegacyResult | None:
 
     normalized_tool_calls: list[dict[str, Any]] = []
     for call in raw_tool_calls:
-        item = dict(call)
-        function = item.get("function")
+        function = call.get("function")
         if not isinstance(function, dict):
             function = {
-                "name": str(item.get("name") or ""),
-                "arguments": str(item.get("arguments") or "{}"),
+                "name": str(call.get("name") or ""),
+                "arguments": str(call.get("arguments") or "{}"),
             }
-            item["function"] = function
-        item.setdefault(
-            "id", str(item.get("tool_call_id") or item.get("call_id") or "")
+        # The conversation keeps this call and later requests repeat it, so the
+        # other fields of the stream event must not come along.
+        normalized_tool_calls.append(
+            {
+                "id": str(
+                    call.get("id")
+                    or call.get("tool_call_id")
+                    or call.get("call_id")
+                    or ""
+                ),
+                "type": str(call.get("type") or "function"),
+                "function": function,
+            }
         )
-        item.setdefault("type", "function")
-        normalized_tool_calls.append(item)
     return True, assistant_text, reasoning_text, normalized_tool_calls
 
 

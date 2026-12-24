@@ -643,13 +643,11 @@ def build_responses_request(
                         input_msgs.append(copy.deepcopy(item))
                 continue
 
-        if role == "assistant" and native_deepseek_search:
+        if role == "assistant" and provider_name == "deepseek":
+            from .llm_deepseek_responses import can_replay_output_items
+
             raw_items = m_clean.get("_responses_output_items")
-            if (
-                isinstance(raw_items, list)
-                and raw_items
-                and all(isinstance(item, dict) for item in raw_items)
-            ):
+            if can_replay_output_items(raw_items, m):
                 # DeepSeek thinking responses require reasoning state to be
                 # replayed along with ordinary function_call items.
                 input_msgs.extend(copy.deepcopy(raw_items))

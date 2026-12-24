@@ -7,14 +7,10 @@ Stop. ``CollectedChatRuntime`` uses it for providers that answer in one piece.
 from __future__ import annotations
 
 import json
-import queue
-import threading
 import uuid
-from contextvars import copy_context
 from dataclasses import replace
-from typing import Any, Callable, Iterator, Mapping
+from typing import Any, Iterator, Mapping
 
-from ..llm_helpers import _env_default_on
 from ..runtime.round_contracts import (
     CancellationToken,
     ContextPlan,
@@ -28,6 +24,7 @@ from .openai_compatible_runtime import (
     _reasoning_text,
     _terminal_usage,
 )
+from .stream_reader import close_stream, read_in_thread
 
 
 def _content_text(content: Any) -> str:
@@ -85,74 +82,11 @@ def _unique_ids(calls: list[dict[str, str]]) -> list[dict[str, str]]:
     return calls
 
 
-def _close(stream: Any) -> None:
-    close = getattr(stream, "close", None)
-    if callable(close):
-        try:
-            close()
-        except Exception:
-            pass
-
-
-def _read_in_thread(stream: Any, cancellation: CancellationToken) -> Iterator[Any]:
-    """Yield the items of ``stream``; end at once when the round is cancelled.
-
-    A provider can be silent for a long time between two items. The thread that
-    is left waiting then closes the stream at the next one.
-    """
-    items: queue.SimpleQueue[tuple[str, Any]] = queue.SimpleQueue()
-    abandoned = threading.Event()
-
-    def read() -> None:
-        try:
-            for item in stream:
-                if abandoned.is_set():
-                    break
-                items.put(("item", item))
-            items.put(("end", None))
-        except BaseException as exc:
-            items.put(("error", exc))
-        finally:
-            _close(stream)
-
-    threading.Thread(
-        target=copy_context().run, args=(read,), daemon=True, name="uagent-llm-stream"
-    ).start()
-    try:
-        while True:
-            try:
-                kind, value = items.get(timeout=0.05)
-            except queue.Empty:
-                if cancellation.is_cancelled():
-                    return
-                continue
-            if kind == "end":
-                return
-            if kind == "error":
-                raise value
-            yield value
-    finally:
-        abandoned.set()
-
-
 class ThreadedChatRuntime(OpenAICompatibleRuntime):
     """Send one Chat Completions request and read its reply, streamed or not."""
 
     # Some models write their tool calls into the text.
     recovers_text_calls = False
-
-    def __init__(
-        self,
-        *,
-        call_maybe_thread_fn: Callable[[Any], Any] | None = None,
-        **kwargs: Any,
-    ) -> None:
-        super().__init__(**kwargs)
-        # Waits for the reply in a thread, so Stop does not have to wait for it:
-        # LLMWaitInterrupted then passes through to the round loop.
-        self._call_maybe_thread = call_maybe_thread_fn or (lambda fn: fn())
-        threads_enabled = _env_default_on("UAGENT_LLM_IN_THREAD")
-        self._reads_in_thread = threads_enabled and call_maybe_thread_fn is not None
 
     def run(
         self, request: SerializedRequest, cancellation: CancellationToken
@@ -228,7 +162,7 @@ class ThreadedChatRuntime(OpenAICompatibleRuntime):
         metadata: dict[str, Any] = {}
         chunks = stream
         if self._reads_in_thread:
-            chunks = _read_in_thread(stream, cancellation)
+            chunks = read_in_thread(stream, cancellation)
         try:
             for chunk in chunks:
                 if cancellation.is_cancelled():
@@ -262,7 +196,7 @@ class ThreadedChatRuntime(OpenAICompatibleRuntime):
                             call[key] += value
         finally:
             if not self._reads_in_thread:
-                _close(stream)
+                close_stream(stream)
         if cancellation.is_cancelled():
             yield self._event("ResponseCancelled", {"reason": "cancelled"})
             return

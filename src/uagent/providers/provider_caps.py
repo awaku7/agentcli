@@ -110,15 +110,20 @@ COLLECTED_CHAT_PROVIDERS: frozenset[str] = frozenset(
 # Chat Completions providers whose adapter builds the request options itself.
 # Their replies are streamed and their reasoning is shown while it arrives.
 REASONING_CHAT_PROVIDERS: frozenset[str] = frozenset(
-    {"novita", "together", "vercel", "zai"}
+    {"deepseek", "mimo", "novita", "together", "vercel", "zai"}
 )
+
+
+# Providers whose documentation asks for the reasoning of earlier replies in the
+# next Chat Completions request. DeepSeek and MiMo answer 400 without it.
+REASONING_REPLAY_PROVIDERS: frozenset[str] = frozenset({"deepseek", "mimo", "zai"})
 
 
 def reasoning_history_fields(provider: str, reasoning: str) -> dict[str, str]:
     """The fields that keep a reply's reasoning in the conversation.
 
-    Hosts show it when they redraw a conversation. Only Sarashina gets it back:
-    its reasoning is an opaque token that the next request must contain.
+    Hosts show it when they redraw a conversation. ``project_messages_for_provider``
+    decides which providers get it back. Sarashina's is an opaque token.
     """
     name = (provider or "").strip().lower()
     if not reasoning:

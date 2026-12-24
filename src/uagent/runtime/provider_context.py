@@ -8,6 +8,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from ..providers.gemini_api_mode import gemini_api_mode
+from ..providers.provider_caps import REASONING_REPLAY_PROVIDERS
 from .tool_discovery import (
     provider_converse_api_enabled,
     provider_messages_api_enabled,
@@ -26,6 +27,26 @@ _INTERNAL_KEYS = {
     "_converse_content_blocks",
     "actor_id",
 }
+
+
+# Stream-event fields that the registry once stored with a tool call. Saved
+# sessions still contain them; strict servers reject unknown fields.
+_STREAM_CALL_KEYS = frozenset(
+    {"index", "tool_call_id", "name", "arguments", "validated_arguments"}
+)
+
+
+def _without_stream_fields(tool_calls: Any) -> Any:
+    if not isinstance(tool_calls, list):
+        return tool_calls
+    return [
+        (
+            {key: value for key, value in call.items() if key not in _STREAM_CALL_KEYS}
+            if isinstance(call, dict) and isinstance(call.get("function"), dict)
+            else call
+        )
+        for call in tool_calls
+    ]
 
 
 def apply_recovery_projection(
@@ -141,6 +162,11 @@ def project_messages_for_provider(
     adapter only normalizes the final message shape required by provider SDKs.
     """
     provider_name = str(provider or "").strip().lower()
+    replays_reasoning = (
+        provider_name in REASONING_REPLAY_PROVIDERS
+        and use_responses_api is False
+        and not provider_messages_api_enabled(provider_name)
+    )
     projected: list[dict[str, Any]] = []
     for message in messages:
         if not isinstance(message, dict):
@@ -169,6 +195,13 @@ def project_messages_for_provider(
                 and provider_name in {"openrouter", "deepseek"}
                 and preserve_responses_output_items
             )
+            # DeepSeek wants the reasoning of every earlier reply as soon as the
+            # request has tools; the others only that of replies with tool calls.
+            keep_reasoning_content = (
+                key == "reasoning_content"
+                and replays_reasoning
+                and (provider_name == "deepseek" or bool(item.get("tool_calls")))
+            )
             # Sarashina requires its opaque reasoning token to be replayed in
             # the next assistant message. Keep the internal alias until its
             # provider sanitizer maps it to the documented ``reasoning`` key.
@@ -178,12 +211,15 @@ def project_messages_for_provider(
                 and not keep_anthropic_messages_history
                 and not keep_converse_history
                 and not keep_native_responses_output_items
+                and not keep_reasoning_content
                 and not (
                     provider_name == "sarashina"
                     and key in {"reasoning", "reasoning_content"}
                 )
             ) or str(key).startswith("_uagent_"):
                 item.pop(key, None)
+        if item.get("tool_calls"):
+            item["tool_calls"] = _without_stream_fields(item["tool_calls"])
         if item.get("role") == "tool" and not isinstance(item.get("content"), str):
             item["content"] = json.dumps(item.get("content"), ensure_ascii=False)
         if provider_name in {"gemini", "vertexai"} and item.get("content") is None:
