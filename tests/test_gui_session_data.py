@@ -165,12 +165,14 @@ def test_messages_stored_as_parts_are_listed_as_text(store, tmp_path) -> None:
     text = add([{"type": "text", "text": 'it\'s a\n"test" 確認'}])
     pictures = add([image], [{"type": "text", "text": "what is this?"}, image])
     literal = add("[{'type': broken}]")
+    data_url = add([{"type": "text", "text": "data:text/plain;base64,SGVsbG8="}])
 
     titles = {item.session_id: item.title for item in list_session_items(store)}
     assert titles == {
         text: 'it\'s a "test" 確認',
         pictures: "[Image]",
         literal: "[{'type': broken}]",
+        data_url: "data:text/plain;base64,SGVsbG8=",
     }
     assert recent_conversation(store, pictures) == [
         ("user", "[Image]"),

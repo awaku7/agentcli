@@ -4,13 +4,10 @@ from __future__ import annotations
 
 import ast
 import json
-import re
 from typing import Any
 
 # A list of parts is stored as its Python repr, which starts like this.
 _STORED_PARTS_PREFIX = "[{'"
-# Embedded files: not needed for the text, and slow to parse.
-_QUOTED_DATA_URL_RE = re.compile(r"'data:[^'\\]*'")
 
 
 def as_text(value: Any) -> str:
@@ -24,7 +21,7 @@ def _stored_parts(text: str) -> list[dict[str, Any]] | None:
     if not (text.startswith(_STORED_PARTS_PREFIX) and text.endswith("}]")):
         return None
     try:
-        parts = ast.literal_eval(_QUOTED_DATA_URL_RE.sub("''", text))
+        parts = ast.literal_eval(text)
     except (ValueError, SyntaxError, MemoryError, RecursionError):
         return None
     if isinstance(parts, list) and all(
