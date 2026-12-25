@@ -18,6 +18,8 @@ def test_exception_text_compacts_html_and_limits_length() -> None:
         exception_text(RuntimeError("<html><body>bad\nrequest</body></html>"))
         == "bad request"
     )
+    page = "<!DOCTYPE html><html lang=en><style>*{margin:0}</style><p>Not found.</p>"
+    assert exception_text(RuntimeError(page)) == "Not found."
     assert len(exception_text(RuntimeError("x" * 600))) == 503
 
 

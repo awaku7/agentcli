@@ -55,6 +55,15 @@ leaves out an option that a model refuses. Claude answers in one piece, and
 Unlike on the legacy path, the tool-loop guards stop a repeating Claude, except
 in its `computer` actions. `tests/test_claude_registry.py` compares it with the legacy path.
 
+Gemini and Vertex AI use `GeminiRuntime`. It calls `gemini_chat_with_tools`,
+which serves both Google APIs, tries other Vertex AI regions, and shows text and
+thoughts while they arrive. `providers/gemini_round.py` holds what a round knows
+beyond one request: the cached content, the repairs of a refused conversation or
+thinking level, and the `tool_catalog` call for a model that only sent thoughts.
+Unlike on the legacy path, a stream that fails before the answer starts is an
+error and not an answer, and the tool-loop guards apply, except to `computer`
+actions. `tests/test_gemini_registry.py` compares it with the legacy path.
+
 Use these opt-out switches to return a specific path to the legacy executor:
 
 | Variable | Set to `0` / `off` to disable |
@@ -92,7 +101,6 @@ when the registry's own code fails. The second case is logged as
 
 ## Remaining migration
 
-1. Gemini and Vertex AI.
 1. Modes that bypass the registry: the Messages and Converse APIs, the LM Studio
    SDK, native tool search with a replayed history, and judgment rounds.
 1. Remove the legacy path and the opt-out switches above.

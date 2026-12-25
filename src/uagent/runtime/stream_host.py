@@ -31,4 +31,12 @@ def build_stream_callbacks(
     return StreamCallbacks(on_delta=on_delta)
 
 
-__all__ = ["build_stream_callbacks"]
+def build_host_stream_callbacks(core: Any) -> StreamCallbacks:
+    """The text-delta callback for whichever host ``core`` belongs to."""
+    print_delta = None
+    if not bool(getattr(core, "_is_web", False)):
+        print_delta = getattr(core, "print_stream_delta", None)
+    return build_stream_callbacks(print_delta_fn=print_delta, core=core)
+
+
+__all__ = ["build_host_stream_callbacks", "build_stream_callbacks"]

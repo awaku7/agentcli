@@ -22,6 +22,7 @@ from ..runtime.round_contracts import (
 from .claude_runtime import ClaudeRuntime
 from .collected_chat_runtime import CollectedChatRuntime
 from .foundry_local_runtime import FoundryLocalRuntime
+from .gemini_round import GEMINI_PROVIDERS, GeminiRoundState
 from .grok_runtime import GrokGrpcProviderRuntime
 from .inception_runtime import InceptionProviderRuntime
 from .openai_compatible_runtime import OpenAICompatibleRuntime
@@ -49,8 +50,10 @@ _SUPPORTED = (
             "meta",
             "pfn",
             "claude",
+            "gemini",
             "grok",
             "sarashina",
+            "vertexai",
             "vllm",
             "muse_inference",
         }
@@ -94,6 +97,7 @@ def build_provider_runtime_registry(
     transport_selection: RoundTransportSelection | None = None,
     core: Any = None,
     call_maybe_thread_fn: Any = None,
+    gemini_state: GeminiRoundState | None = None,
 ) -> ProviderRuntimeRegistry:
     """Build a registry for one migrated provider family.
 
@@ -164,6 +168,23 @@ def build_provider_runtime_registry(
             capability_resolver=capability_resolver,
             call_maybe_thread_fn=call_maybe_thread_fn,
             core=core,
+        )
+    elif provider_key in GEMINI_PROVIDERS:
+        # Only these rounds need this module and its SDK helpers.
+        from .gemini_runtime import GeminiRuntime
+
+        runtime = GeminiRuntime(
+            client=client,
+            provider=provider_key,
+            model=model,
+            identifiers=identifiers,
+            transport="chat_completions",
+            streaming=streaming,
+            options=options,
+            capability_resolver=capability_resolver,
+            call_maybe_thread_fn=call_maybe_thread_fn,
+            core=core,
+            round_state=gemini_state,
         )
     elif provider_key in COLLECTED_CHAT_PROVIDERS:
         runtime = CollectedChatRuntime(

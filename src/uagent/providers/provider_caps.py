@@ -95,7 +95,18 @@ def supports_responses_output_item_replay(provider: str) -> bool:
 # every request and comment on the image. Any other provider finishes the round
 # after the tool.
 _GENERATE_IMAGE_CONTINUATION_PROVIDERS: frozenset[str] = frozenset(
-    {"claude", "deepseek", "meta", "mimo", "novita", "together", "vercel", "zai"}
+    {
+        "claude",
+        "deepseek",
+        "gemini",
+        "meta",
+        "mimo",
+        "novita",
+        "together",
+        "vercel",
+        "vertexai",
+        "zai",
+    }
 )
 
 

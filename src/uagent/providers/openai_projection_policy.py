@@ -23,6 +23,7 @@ from ..llm_helpers import (
 from ..runtime.capability_resolver import (
     native_structured_output_request_for_runtime,
 )
+from .gemini_round import GEMINI_PROVIDERS
 from .llm_muse_inference import muse_inference_effort
 from .provider_caps import (
     COLLECTED_CHAT_PROVIDERS,
@@ -504,6 +505,11 @@ def build_openai_projection(
             reasoning=reasoning,
             auto_user_text="",
             effort_used=effort_used,
+        )
+    if provider_key in GEMINI_PROVIDERS:
+        # Its adapter chooses every option.
+        return OpenAIProjection(
+            options={}, reasoning="", auto_user_text="", effort_used=None
         )
     vllm_budget_text = (
         (env_get("UAGENT_VLLM_THINKING_TOKEN_BUDGET", "") or "").strip()

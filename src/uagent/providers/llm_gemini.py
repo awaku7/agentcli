@@ -876,8 +876,14 @@ def gemini_chat_with_tools(
     send_tools: bool = True,
     provider: str = "gemini",
     callbacks: StreamCallbacks | None = None,
+    raise_early_errors: bool = False,
 ) -> tuple[str, list[dict[str, Any]], dict[str, Any]]:
-    """Run one Gemini/Vertex turn through its configured Google API transport."""
+    """Run one Gemini/Vertex turn through its configured Google API transport.
+
+    A stream that fails normally ends with the error as text. With
+    ``raise_early_errors`` a failure before any answer is raised instead, so the
+    caller can recover from it.
+    """
 
     api_mode = gemini_api_mode(model_name, provider)
     if api_mode == "interactions" and not client_has_vertexai_interactions_path(client):
@@ -1698,11 +1704,21 @@ def gemini_chat_with_tools(
                 raise e
 
             err_str = str(e).lower()
-            if (
+            is_blocked = (
                 "finish_reason" in err_str
                 or "safety" in err_str
                 or "blocked" in err_str
+            )
+            if (
+                raise_early_errors
+                and not is_blocked
+                and not assistant_text_parts
+                and not tool_calls_list
             ):
+                if core is not None and bool(getattr(core, "_is_web", False)):
+                    core.log_message({"type": "assistant_stream_end"})
+                raise
+            if is_blocked:
                 warning_msg = "\n\n" + _(
                     "[Gemini Error: Response blocked by safety filter or finish reason]",
                     default="[Gemini Error: Response blocked by safety filter or finish reason]",

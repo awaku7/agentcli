@@ -11,10 +11,13 @@ import os
 from .env_utils import env_get
 from .llm_helpers import _auto_low_quality, _bump_effort, _env_default_on
 from .llm_message_helpers import _get_shrink_max_tokens
+from .providers.gemini_round import GEMINI_PROVIDERS, GeminiRoundState
 from .providers.provider_caps import COLLECTED_CHAT_PROVIDERS, REASONING_CHAT_PROVIDERS
 from .providers.responses_runtime import _responses_session_generation
 from .runtime.context_plan_builder import context_plan_matches
 from .runtime.error_renderer import provider_error_label
+from .runtime.llm_error_classifier import is_context_overflow_error
+from .runtime.provider_context import project_messages_for_provider
 from .runtime.round_contracts import RoundTransportSelection
 from .runtime.tool_discovery import MANAGEMENT_TOOL_NAMES as _MGMT_TOOLS
 from .tools.llm_tool_narrowing import resolve_tool_discovery
@@ -314,6 +317,8 @@ def _try_registry_simple_chat_round(
     send_tools_this_round: bool,
     recovery: Any = None,
     adopt_client_fn: Any = None,
+    history_messages: list[dict[str, Any]] | None = None,
+    gemini_cache_name: Any = None,
     **kwargs: Any,
 ) -> tuple[bool, str, str, list[dict[str, Any]]] | None:
     """Run one round on the provider registry, including its retries.
@@ -338,6 +343,18 @@ def _try_registry_simple_chat_round(
         == reasoning_key
     )
     empty_retried = compaction_retried = False
+    gemini_state = (
+        GeminiRoundState(
+            provider=provider,
+            model=depname,
+            core=core,
+            history=history_messages,
+            cache_name=gemini_cache_name,
+            thinking_level="off" if attempt.disable_reasoning else None,
+        )
+        if provider in GEMINI_PROVIDERS
+        else None
+    )
     from .providers.openai_video import (
         delete_uploaded_video_files,
         needs_video_upload,
@@ -366,6 +383,7 @@ def _try_registry_simple_chat_round(
                 send_tools_this_round=send_tools_this_round,
                 attempt=attempt,
                 video_files=video_files,
+                gemini_state=gemini_state,
                 **kwargs,
             )
             if result is not None:
@@ -398,6 +416,23 @@ def _try_registry_simple_chat_round(
                 _prepare_retry(core)
                 attempt = attempt.next()
                 continue
+
+            if gemini_state is not None:
+                repaired = gemini_state.repaired_messages(
+                    attempt.error, call_messages, recovery.authorize
+                )
+                if repaired is not None:
+                    # Rebuilt from the history, with its internal fields.
+                    call_messages = project_messages_for_provider(
+                        repaired, provider=provider, model=depname
+                    )
+                    _prepare_retry(core)
+                    attempt = attempt.next()
+                    continue
+                if is_context_overflow_error(attempt.error):
+                    # The notice about the removed history is a system message,
+                    # which a request with cached content cannot have.
+                    call_messages = gemini_state.without_cache(call_messages)
 
             from .runtime.round_error_recovery import fallback_reasoning_effort
 
@@ -432,6 +467,8 @@ def _try_registry_simple_chat_round(
             call_messages = decision.call_messages
             send_tools_this_round = decision.send_tools
             if decision.disable_reasoning:
+                if gemini_state is not None:
+                    gemini_state.thinking_level = "off"
                 try:
                     core._model_without_reasoning = reasoning_key
                 except Exception:
@@ -462,6 +499,7 @@ def _registry_attempt(
     tool_discovery: Any | None = None,
     attempt: _RegistryAttempt,
     video_files: dict[tuple[str, str], str] | None = None,
+    gemini_state: GeminiRoundState | None = None,
     call_maybe_thread_fn: Any = None,
 ) -> tuple[bool, str, str, list[dict[str, Any]]] | None:
     """Send one request on the default-on registry path.
@@ -481,8 +519,9 @@ def _registry_attempt(
     claude = provider == "claude"
     if claude:
         stream_responses = False
+    gemini = provider in GEMINI_PROVIDERS
     # These requests take every tool as it is, and a weak answer is not repeated.
-    plain_request = reasoning_chat or claude
+    plain_request = reasoning_chat or claude or gemini
     discovery = tool_discovery
     if discovery is None:
         discovery = resolve_tool_discovery(
@@ -663,6 +702,7 @@ def _registry_attempt(
             core=core,
             options=options,
             call_maybe_thread_fn=call_maybe_thread_fn,
+            gemini_state=gemini_state,
         )
         runtime = registry.resolve(provider)
         foundry_progress_observer: Any = None
@@ -676,8 +716,10 @@ def _registry_attempt(
             # Auto reasoning can retry a low-quality answer after the first
             # attempt completes. Do not publish that provisional attempt; the
             # final accepted answer is rendered once by the compatibility loop.
+            # Gemini's adapter shows the stream itself.
             streaming=(
                 stream_responses
+                and not gemini
                 and (reasoning_chat or str(reasoning or "").strip().lower() != "auto")
             ),
             progress_observer=foundry_progress_observer,
@@ -907,6 +949,8 @@ def _registry_attempt(
                 provider=provider.capitalize(),
                 core=core,
             )
+        if gemini and stream_responses:
+            core._registry_stream_output_rendered = True
         return normalized_result
     except Exception as exc:
         # A runtime that raises keeps the provider's error; anything else is a

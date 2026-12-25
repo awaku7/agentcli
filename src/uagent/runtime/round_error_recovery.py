@@ -482,6 +482,8 @@ class RoundErrorRecovery:
         """Charge the one plain repeat, unless it can only fail again."""
         if not self._retry_once or is_adapter_defect(exc):
             return False
+        if not getattr(exc, "may_repeat", True):
+            return False
         status = _http_status(exc)
         if status is not None and 400 <= status < 500 and status not in {408, 409}:
             return False

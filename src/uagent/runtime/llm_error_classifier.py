@@ -102,9 +102,14 @@ class LLMErrorClassifier:
                     response, "status", None
                 )
         try:
-            return int(value) if value is not None else None
+            if value is not None:
+                return int(value)
         except (TypeError, ValueError):
-            return None
+            pass
+        # google-genai: ``status`` is a name such as INVALID_ARGUMENT and the
+        # number is in ``code``. Other SDKs keep text or a method there.
+        code = getattr(error, "code", None)
+        return code if type(code) is int else None
 
     @staticmethod
     def _headers(error: BaseException) -> dict[str, str]:

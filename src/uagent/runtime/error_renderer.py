@@ -71,7 +71,9 @@ def exception_text(exc: BaseException) -> str:
         urls = re.findall(r"https?://[^\s<>\"']+", text)
         target = urls[-1] if urls else "the requested URL"
         return f"Zscaler blocked access to {target}"
-    if "<!doctype html" in lowered or "<html>" in lowered:
+    if "<!doctype html" in lowered or "<html" in lowered:
+        # Google answers an unknown URL with a page that starts with its CSS.
+        text = re.sub(r"(?is)<(style|script)\b[^>]*>.*?</\1\s*>", " ", text)
         text = html.unescape(re.sub(r"<[^>]*>", " ", text))
     text = re.sub(r"\s+", " ", text).strip()
     return text[:500] + ("..." if len(text) > 500 else "")
