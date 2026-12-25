@@ -144,6 +144,9 @@ def normalize_message_from_log(obj: dict[str, Any]) -> Optional[dict[str, Any]]:
         msg["content"] = str(obj.get("content") or "")
         if "tool_call_id" in obj:
             msg["tool_call_id"] = obj["tool_call_id"]
+        # The instruction files that came with the result.
+        if "_uagent_instructions" in obj:
+            msg["_uagent_instructions"] = obj["_uagent_instructions"]
         if "name" in obj:
             msg["name"] = obj["name"]
         for key in ("attachments", "saved_path", "saved_files"):

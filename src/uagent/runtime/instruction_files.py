@@ -9,7 +9,11 @@ closest to the working directory is read last by the model:
 2. for every folder from the top down to the working directory, its
    instruction files, its rules, and its ``*.local.md`` file
 
-Loading and asking the user live in ``runtime_instructions``.
+``find_instructions_for_file`` finds what a file below the working directory
+adds to them once it is used.
+
+Loading and asking the user live in ``runtime_instructions``, and adding files
+while the agent works in ``nested_instructions``.
 """
 
 from __future__ import annotations
@@ -36,6 +40,7 @@ _MODES = (AGENTS_OR_CLAUDE, AGENTS_AND_CLAUDE, AGENTS_ONLY, CLAUDE_ONLY)
 MAX_IMPORT_DEPTH = 4
 MAX_FILE_BYTES = 4 * 1024 * 1024
 LARGE_FILE_CHARS = 40_000
+MAX_RULE_PATTERNS = 1000
 
 
 @dataclass
@@ -49,6 +54,7 @@ class InstructionCandidate:
     # Imports left out because they are outside the project.
     blocked_includes: list[str] = field(default_factory=list)
     scope: str = "project"  # or "user", or "local" for a *.local.md file
+    applies_to: list[str] = field(default_factory=list)  # a rule's ``paths``
 
 
 def _key(path: str) -> str:
@@ -228,12 +234,87 @@ def split_rule(text: str) -> tuple[list[str], str]:
         data = yaml.safe_load(match[1])
         value = data.get("paths") if isinstance(data, dict) else None
         if isinstance(value, str):
-            value = value.split(",")
+            value = re.split(r",(?![^{}]*\})", value)  # not inside {a,b}
         if isinstance(value, list):
             patterns = [str(item).strip() for item in value if str(item).strip()]
     except Exception:
         pass
     return patterns, text[match.end() :]
+
+
+def _expand_braces(patterns: list[str]) -> list[str]:
+    """``*.{ts,tsx}`` as two patterns. A pattern that would take the list
+    over ``MAX_RULE_PATTERNS`` is used as it is."""
+    expanded: list[str] = []
+    for pattern in patterns:
+        parts = [""]
+        rest = pattern
+        while match := re.search(r"\{([^{}]*,[^{}]*)\}", rest):
+            choices = match[1].split(",")
+            if len(expanded) + len(parts) * len(choices) > MAX_RULE_PATTERNS:
+                parts, rest = [""], pattern
+                break
+            head = rest[: match.start()]
+            parts = [part + head + choice for part in parts for choice in choices]
+            rest = rest[match.end() :]
+        expanded.extend(part + rest for part in parts)
+    return expanded
+
+
+def _path_pattern(pattern: str) -> re.Pattern[str] | None:
+    """A ``paths`` glob as an expression over ``/``-separated paths.
+
+    ``*`` stays inside one folder and ``**`` does not. A pattern without a
+    ``/`` matches in every folder; one that starts with ``/`` only from the
+    base folder.
+    """
+    anchored = pattern.startswith("/")
+    pattern = pattern.lstrip("/")
+    if pattern.endswith("/"):
+        pattern += "**"
+    if "/" not in pattern and not anchored:
+        pattern = "**/" + pattern
+    out = ""
+    i = 0
+    while i < len(pattern):
+        if pattern.startswith("**/", i):
+            out, i = out + "(?:.*/)?", i + 3
+        elif pattern.startswith("**", i):
+            out, i = out + ".*", i + 2
+        elif pattern[i] == "*":
+            out, i = out + "[^/]*", i + 1
+        elif pattern[i] == "?":
+            out, i = out + "[^/]", i + 1
+        elif pattern[i] == "\\" and i + 1 < len(pattern):
+            out, i = out + re.escape(pattern[i + 1]), i + 2
+        elif pattern[i] == "[" and (end := pattern.find("]", i + 2)) > 0:
+            body = pattern[i + 1 : end].replace("\\", "\\\\")
+            if body[0] in "!^":
+                body = "^/" + body[1:]
+            out, i = out + f"[{body}]", end + 1
+        else:
+            out, i = out + re.escape(pattern[i]), i + 1
+    try:
+        return re.compile(out, re.IGNORECASE if os.name == "nt" else 0)
+    except re.error:
+        return None
+
+
+def matches_paths(path: str, patterns: list[str], base: str) -> bool:
+    """Whether a rule's ``paths`` name a file, relative to its base folder."""
+    if not path:
+        return False
+    names = []
+    for name, root in ((path, base), (os.path.realpath(path), os.path.realpath(base))):
+        try:
+            relative = os.path.relpath(name, root)
+        except ValueError:  # another Windows drive
+            continue
+        relative = relative.replace(os.sep, "/")
+        if relative != ".." and not relative.startswith("../"):
+            names.append(relative)
+    compiled = [_path_pattern(item) for item in _expand_braces(patterns)]
+    return any(item and item.fullmatch(name) for item in compiled for name in names)
 
 
 def _rule_files(rules_dir: str) -> list[str]:
@@ -326,6 +407,134 @@ def _folders(workdir: str, stop_at: str | None) -> list[str]:
     return folders[::-1]
 
 
+class _Finder:
+    """Collects candidates for one search."""
+
+    def __init__(self, workdir: str, confine_to: str | None, target: str = "") -> None:
+        self.workdir = workdir
+        self.confine_to = confine_to
+        self.target = target  # the file being used, when there is one
+        self.trusted = _is_trusted(workdir)
+        self.user_uag, self.user_claude = _user_dirs()
+        self.candidates: list[InstructionCandidate] = []
+        self._seen_paths: set[str] = set()
+        # Texts and imports, by the folder and scope they were read for. A
+        # file is left out as a repeat only of its neighbours: elsewhere, a
+        # file in between may say something else, and the later place has to
+        # win.
+        self._seen_near: set[tuple[str | None, str, str]] = set()
+
+    def exists(self, path: str) -> bool:
+        return (
+            os.path.isfile(path)
+            and (self.confine_to is None or _is_within(path, self.confine_to))
+            and not _is_excluded(path)
+        )
+
+    def add(self, path: str, folder: str | None, *, rules: str = "") -> None:
+        """Add one file. ``folder`` is the project folder it speaks for,
+        None for the user's own. ``rules`` says which rules are wanted:
+        "always" (those without ``paths``), "matching" (those whose
+        ``paths`` name the target) or "both"; empty for other files."""
+        if not self.exists(path):
+            return
+        if self.target and _key(path) == _key(self.target):
+            return
+        roots = None if folder is None or self.trusted else (self.workdir, folder)
+        if folder is None:
+            scope = "user"
+        elif os.path.basename(path) in (AGENTS_LOCAL, CLAUDE_LOCAL):
+            scope = "local"
+        else:
+            scope = "project"
+        near = (folder, scope)
+        if _key(path) in self._seen_paths or (*near, _key(path)) in self._seen_near:
+            return
+        text = _read_file(path)
+        patterns: list[str] = []
+        if rules:
+            patterns, text = split_rule(text)
+            if patterns:
+                if rules == "always" or not matches_paths(
+                    self.target, patterns, folder or self.workdir
+                ):
+                    return
+            elif rules == "matching":
+                return
+            if roots is not None and not any(_is_within(path, r) for r in roots):
+                # A link that leads out of the project, like an import.
+                self.candidates.append(
+                    InstructionCandidate(
+                        path, os.path.basename(path), "", blocked_includes=[path]
+                    )
+                )
+                return
+        candidate = _read_with_imports(
+            path, text, confine_to=self.confine_to, allowed_roots=roots
+        )
+        candidate.scope = scope
+        candidate.applies_to = patterns
+        self._seen_paths.add(_key(path))
+        body = candidate.content.strip()
+        # A CLAUDE.md that is a copy of the AGENTS.md beside it.
+        if (*near, body) in self._seen_near:
+            return
+        if body:
+            self._seen_near.add((*near, body))
+        for item in candidate.resolved_includes:
+            self._seen_near.add((*near, _key(item)))
+        self.candidates.append(candidate)
+
+    def add_rules(self, parent: str, folder: str | None, which: str) -> None:
+        """Add the rules under ``parent``'s rule folders."""
+        for name in RULE_DIRS:
+            rules_dir = os.path.join(parent, name)
+            if folder is not None and self._is_users(os.path.dirname(rules_dir)):
+                continue
+            for path in _rule_files(rules_dir):
+                self.add(path, folder, rules=which)
+
+    def add_user_rules(self, which: str) -> None:
+        for base in (self.user_claude, self.user_uag):
+            for path in _rule_files(os.path.join(base, "rules")):
+                self.add(path, None, rules=which)
+
+    def _is_users(self, directory: str) -> bool:
+        """~/.uag and ~/.claude are the user's, also when the search passes
+        the home folder: they do not make a project have AGENTS.md files."""
+        return _key(directory) in (_key(self.user_uag), _key(self.user_claude))
+
+    def project_files(self, folder: str, names: Iterable[str]) -> list[str]:
+        paths = [os.path.join(folder, name) for name in names]
+        return [
+            path
+            for path in paths
+            if not self._is_users(os.path.dirname(path)) and self.exists(path)
+        ]
+
+    def has_agents(self, folder: str) -> bool:
+        return bool(self.project_files(folder, (*AGENTS_NAMES, AGENTS_LOCAL)))
+
+    def add_folder(self, folder: str, *, has_agents: bool, rules: str) -> None:
+        """Add a project folder's files: shared ones, rules, private ones."""
+        mode = instruction_files_mode()
+        shared: list[str] = []
+        private: list[str] = []
+        if mode in (AGENTS_AND_CLAUDE, CLAUDE_ONLY) or (
+            mode == AGENTS_OR_CLAUDE and not has_agents
+        ):
+            shared += self.project_files(folder, CLAUDE_NAMES)
+            private += self.project_files(folder, (CLAUDE_LOCAL,))
+        if mode != CLAUDE_ONLY:
+            shared += self.project_files(folder, AGENTS_NAMES)
+            private += self.project_files(folder, (AGENTS_LOCAL,))
+        for path in shared:
+            self.add(path, folder)
+        self.add_rules(folder, folder, rules)
+        for path in private:
+            self.add(path, folder)
+
+
 def find_instruction_files(
     workdir: str, *, stop_at: str | None = None, confine_to: str | None = None
 ) -> list[InstructionCandidate]:
@@ -338,117 +547,58 @@ def find_instruction_files(
     model context).
     """
     mode = instruction_files_mode()
-    folders = _folders(workdir, stop_at)
-    user_uag, user_claude = _user_dirs()
-    trusted = _is_trusted(workdir)
-    candidates: list[InstructionCandidate] = []
-    seen_paths: set[str] = set()
-    # Texts and imports, by the folder and scope they were read for. A file
-    # is left out as a repeat only of its neighbours: elsewhere, a file in
-    # between may say something else, and the later place has to win.
-    seen_near: set[tuple[str | None, str, str]] = set()
-
-    def exists(path: str) -> bool:
-        return (
-            os.path.isfile(path)
-            and (confine_to is None or _is_within(path, confine_to))
-            and not _is_excluded(path)
-        )
-
-    def add(path: str, *, folder: str | None, is_rule: bool = False) -> bool:
-        """Add one file; False when there is none. ``folder`` is the
-        project folder it speaks for, None for the user's own."""
-        if not exists(path):
-            return False
-        roots = None if folder is None or trusted else (workdir, folder)
-        if folder is None:
-            scope = "user"
-        elif os.path.basename(path) in (AGENTS_LOCAL, CLAUDE_LOCAL):
-            scope = "local"
-        else:
-            scope = "project"
-        if _key(path) in seen_paths or (folder, scope, _key(path)) in seen_near:
-            return True
-        text = _read_file(path)
-        if is_rule:
-            patterns, text = split_rule(text)
-            if patterns:
-                # Applies to certain files only, not to the whole session.
-                return True
-            if roots is not None and not any(_is_within(path, r) for r in roots):
-                # A link that leads out of the project, like an import.
-                candidates.append(
-                    InstructionCandidate(
-                        path, os.path.basename(path), "", blocked_includes=[path]
-                    )
-                )
-                return True
-        candidate = _read_with_imports(
-            path, text, confine_to=confine_to, allowed_roots=roots
-        )
-        candidate.scope = scope
-        seen_paths.add(_key(path))
-        body = candidate.content.strip()
-        # A CLAUDE.md that is a copy of the AGENTS.md beside it.
-        if (folder, scope, body) in seen_near:
-            return True
-        if body:
-            seen_near.add((folder, scope, body))
-        for item in candidate.resolved_includes:
-            seen_near.add((folder, scope, _key(item)))
-        candidates.append(candidate)
-        return True
-
-    def add_rules(rules_dir: str, folder: str | None) -> None:
-        for path in _rule_files(rules_dir):
-            add(path, folder=folder, is_rule=True)
-
+    finder = _Finder(workdir, confine_to)
     if confine_to is None:
-        has_own = mode != CLAUDE_ONLY and exists(os.path.join(user_uag, "AGENTS.md"))
+        own = os.path.join(finder.user_uag, "AGENTS.md")
+        has_own = mode != CLAUDE_ONLY and finder.exists(own)
         if mode in (AGENTS_AND_CLAUDE, CLAUDE_ONLY) or (
             mode == AGENTS_OR_CLAUDE and not has_own
         ):
-            add(os.path.join(user_claude, "CLAUDE.md"), folder=None)
+            finder.add(os.path.join(finder.user_claude, "CLAUDE.md"), None)
         if has_own:
-            add(os.path.join(user_uag, "AGENTS.md"), folder=None)
-        add_rules(os.path.join(user_claude, "rules"), None)
-        add_rules(os.path.join(user_uag, "rules"), None)
+            finder.add(own, None)
+        finder.add_user_rules("always")
 
-    # ~/.uag and ~/.claude are the user's, also when the walk passes the
-    # home folder: they do not make a project have AGENTS.md files.
-    own_dirs = {_key(user_uag), _key(user_claude)}
-
-    def project_files(folder: str, names: Iterable[str]) -> list[str]:
-        paths = [os.path.join(folder, name) for name in names]
-        return [
-            path
-            for path in paths
-            if _key(os.path.dirname(path)) not in own_dirs and exists(path)
-        ]
-
-    has_agents = any(
-        project_files(folder, (*AGENTS_NAMES, AGENTS_LOCAL)) for folder in folders
-    )
-    use_agents = mode != CLAUDE_ONLY
-    use_claude = mode in (AGENTS_AND_CLAUDE, CLAUDE_ONLY) or (
-        mode == AGENTS_OR_CLAUDE and not has_agents
-    )
+    folders = _folders(workdir, stop_at)
+    has_agents = any(finder.has_agents(folder) for folder in folders)
     for folder in folders:
-        shared: list[str] = []
-        private: list[str] = []
-        if use_claude:
-            shared += project_files(folder, CLAUDE_NAMES)
-            private += project_files(folder, (CLAUDE_LOCAL,))
-        if use_agents:
-            shared += project_files(folder, AGENTS_NAMES)
-            private += project_files(folder, (AGENTS_LOCAL,))
-        for path in shared:
-            add(path, folder=folder)
-        for name in RULE_DIRS:
-            rules_dir = os.path.join(folder, name)
-            if _key(os.path.dirname(rules_dir)) not in own_dirs:
-                add_rules(rules_dir, folder)
-        for path in private:
-            add(path, folder=folder)
+        finder.add_folder(folder, has_agents=has_agents, rules="always")
+    return finder.candidates
 
-    return candidates
+
+def find_instructions_for_file(
+    path: str,
+    workdir: str,
+    *,
+    stop_at: str | None = None,
+    confine_to: str | None = None,
+) -> list[InstructionCandidate]:
+    """What using one file adds to the files for the working directory.
+
+    These are the rules whose ``paths`` name the file, and the instruction
+    files and rules of every folder below the working directory on the way
+    to it. A folder's ``CLAUDE.md`` files count when that folder has no
+    ``AGENTS.md``. Broadest scope first.
+    """
+    path = os.path.abspath(path)
+    if not os.path.isfile(path) or (
+        confine_to is not None and not _is_within(path, confine_to)
+    ):
+        return []
+    finder = _Finder(workdir, confine_to, target=path)
+    if confine_to is None:
+        finder.add_user_rules("matching")
+    for folder in _folders(workdir, stop_at):
+        finder.add_rules(folder, folder, "matching")
+
+    below: list[str] = []
+    if _is_within(path, workdir):
+        folder = os.path.dirname(path)
+        while _key(folder) != _key(workdir) and folder != os.path.dirname(folder):
+            below.append(folder)
+            folder = os.path.dirname(folder)
+        if _key(folder) != _key(workdir):
+            below = []  # reached through a link; its own place is elsewhere
+    for folder in reversed(below):
+        finder.add_folder(folder, has_agents=finder.has_agents(folder), rules="both")
+    return finder.candidates

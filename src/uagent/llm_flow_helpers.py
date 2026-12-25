@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import traceback
 from contextlib import contextmanager
@@ -13,6 +14,7 @@ from .tools.context import get_callbacks as get_tool_callbacks
 from .env_utils import env_get
 from .i18n import _
 from .llm_helpers import _effectively_empty_text
+from .runtime.nested_instructions import INSTRUCTIONS_KEY, instructions_for_call
 from .runtime.reasoning_renderer import render_reasoning
 from .runtime.history import (
     history_tool_result_max_chars,
@@ -22,6 +24,7 @@ from .runtime.history import (
 )
 from .runtime.context_manager import ContextManager
 from .runtime.identity_context import EXTERNAL_TOOL_PREFIX
+from .runtime.runtime_instructions import _shown_path
 from .runtime.spinner import stop_quietly as _spinner_stop_quietly
 from .runtime.tool_result_display import (
     MODE_DEFAULT,
@@ -880,6 +883,37 @@ def _host_ui_active(core: Any) -> bool:
     )
 
 
+def _add_instructions(
+    tool_msg: dict[str, Any],
+    name: str,
+    args: dict[str, Any],
+    messages: list[dict[str, Any]],
+) -> None:
+    """Attach the instruction files that go with the file a tool used."""
+    try:
+        added = instructions_for_call(name, args, messages)
+    except Exception:
+        # The tool has run; its result must reach the model regardless.
+        return
+    if added:
+        tool_msg[INSTRUCTIONS_KEY] = added
+
+
+def _show_added_instructions(files: list[str], core: Any) -> None:
+    """Tell the user which instruction files the model was just given."""
+    lines = [
+        _("[INFO] Loading %(n)d project instruction file(s).") % {"n": len(files)},
+        *(f"  - {_shown_path(path, os.getcwd())}" for path in files),
+    ]
+    text = "\n".join(lines)
+    if _host_ui_active(core):
+        core.log_message(
+            {"role": "assistant", "content": text, "_uagent_ui_only": True}
+        )
+    elif getattr(get_tool_callbacks(), "frontend", "test") == "cli":
+        print(text)
+
+
 def _host_tool_result_display_enabled(core: Any) -> bool:
     """Return whether GUI/Web may show the opt-in bounded tool-result line."""
 
@@ -1609,6 +1643,13 @@ def _execute_tool_calls(
             except Exception:
                 pass
 
+        if (
+            parsed_args is not None
+            and not client_executed
+            and result_status not in {"denied", "policy", "invalid_args"}
+        ):
+            _add_instructions(tool_msg, name, parsed_args, messages)
+
         messages.append(tool_msg)
         if host_ui_active and host_tool_result_display:
             core.log_message(
@@ -1631,6 +1672,9 @@ def _execute_tool_calls(
             # this the room never sees a result live -- plain results
             # included, not just ones with attachments.
             core.log_message(tool_msg)
+
+        if tool_msg.get(INSTRUCTIONS_KEY):
+            _show_added_instructions(tool_msg[INSTRUCTIONS_KEY]["files"], core)
 
         if session_resume_control_transfer:
             try:

@@ -686,7 +686,20 @@ Instruction files tell the model how to work for you and in a project. They are 
 - An import, or a link in a rules folder, that leads outside the project is not loaded until you trust the project with `:skills trust`. Your own files may import from anywhere.
 - The model is told which files it was given, whose they are, that a later file wins over an earlier one, and that your requests come before all of them.
 - HTML comments that start a line are removed before the model reads the file.
-- A rule whose frontmatter has `paths` is not loaded at startup.
+- **While the agent works**, using a file below the working directory also loads the instruction files and rules of the folders on the way to it. A folder's `CLAUDE.md` files are read when that folder has no `AGENTS.md`. Using a file means reading or changing it with a file tool, or reading it with a plain command such as `cat notes.txt`.
+- A rule can be limited to certain files. It is then loaded when the agent uses one of them:
+
+  ```markdown
+  ---
+  paths:
+    - "src/api/**/*.ts"
+  ---
+  Validate every input.
+  ```
+
+  Patterns are relative to the folder that holds `.uag` or `.claude`, and for your own rules to the working directory. `*` stays inside one folder, `**` does not, and `{ts,tsx}` stands for either. `*.md` matches in every folder, `/*.md` only in the base folder.
+- Files loaded while working are given once, together with the tool's result, and again after compaction removed them. Past 40,000 characters only the start is given. They are not loaded for sub-agents, or when `UAGENT_INSTRUCTIONS_SKIP_PROMPT=0`.
+- After you edit an instruction file or change the working directory, `:reload` reads the files again. What was loaded at startup stays through compaction.
 - A file over 4 MiB is not loaded. One over 40,000 characters is marked as a large file in the list, because it takes that much of every request.
 - In Sandbox mode only the files inside the workspace are read. In non-interactive mode none are.
 

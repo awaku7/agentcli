@@ -80,27 +80,21 @@ def _handle_cmd_reload(
     core: Any,
     tr: Any,
 ) -> bool:
-    """Reload project instruction files (CLAUDE.md / AGENTS.md) for current workdir.
+    """Read the instruction files again (AGENTS.md / CLAUDE.md, rules).
 
-    Only loads files that haven't been loaded before in this session.
-    Skips the interactive prompt; new files are auto-loaded.
+    New and changed files are loaded without asking; see
+    ``reload_instruction_files``.
     """
     try:
         from .runtime.runtime_instructions import reload_instruction_files
 
-        instructions = reload_instruction_files(workdir=os.getcwd())
-        if not instructions:
+        count = reload_instruction_files(messages_ref, core=core)
+        if not count:
             print(tr("[reload] No new instruction files found."))
             return True
 
-        for instr in instructions:
-            msg = {"role": "system", "content": instr}
-            messages_ref.append(msg)
-            core.log_message(msg)
-
         print(
-            tr("[reload] Loaded %(count)d new instruction file(s).")
-            % {"count": len(instructions)}
+            tr("[reload] Loaded %(count)d new instruction file(s).") % {"count": count}
         )
     except Exception as e:
         print(

@@ -21,7 +21,7 @@ from .instruction_files import (
 from .instruction_files import find_instruction_files as _find_instruction_files
 
 # Tracks absolute paths of instruction files already loaded in this session.
-# Used by reload_instruction_files() to skip duplicates after workdir changes.
+# A new session in a running host loads these again without asking.
 _loaded_paths: set[str] = set()
 
 # Deferred selection state. Some hosts build their initial messages
@@ -216,13 +216,21 @@ _SCOPES = {
 }
 
 
+def describe_file(candidate: InstructionCandidate) -> str:
+    """The line that tells the model which file the text after it is."""
+    whose = _SCOPES[candidate.scope]
+    if candidate.applies_to:
+        whose = f"{whose}; for files matching {', '.join(candidate.applies_to)}"
+    return f"Contents of {candidate.path} ({whose}):"
+
+
 def _build_contents(selected: list[InstructionCandidate], workdir: str) -> list[str]:
     """Format selected candidates as system-message contents."""
     contents: list[str] = []
     for c in selected:
         if not c.content.strip():
             continue
-        contents.append(f"Contents of {c.path} ({_SCOPES[c.scope]}):\n\n{c.content}")
+        contents.append(f"{describe_file(c)}\n\n{c.content}")
         _loaded_paths.add(c.path)
     if contents:
         contents[0] = f"{_PREAMBLE}\n\n{contents[0]}"
@@ -521,17 +529,9 @@ def load_project_instruction_files(
     """
     global _pending_candidates, _pending_workdir, _deferral_armed, _resolved_contents
     _last_load.candidates = []
-    # Non-interactive runs are deliberately independent of repository-local instructions.
-    if _is_non_interactive_mode():
-        return []
-
-    # Check opt-out env var
-    if os.environ.get("UAGENT_LOAD_INSTRUCTIONS", "1").strip() in (
-        "0",
-        "false",
-        "no",
-        "off",
-    ):
+    # Non-interactive runs are deliberately independent of repository-local
+    # instructions, and UAGENT_LOAD_INSTRUCTIONS=0 opts out.
+    if not instructions_enabled():
         return []
 
     if workdir is None:
@@ -602,36 +602,58 @@ def load_project_instruction_files(
     return _build_contents(selected, workdir)
 
 
+def instructions_enabled() -> bool:
+    """Whether instruction files are read at all in this run."""
+    return not _is_non_interactive_mode() and os.environ.get(
+        "UAGENT_LOAD_INSTRUCTIONS", "1"
+    ).strip() not in ("0", "false", "no", "off")
+
+
+def _is_instruction_message(message: Any) -> bool:
+    content = message.get("content") if isinstance(message, dict) else None
+    return (
+        isinstance(content, str)
+        and message.get("role") == "system"
+        and content.startswith(("# Instruction files\n", "Contents of "))
+    )
+
+
 def reload_instruction_files(
-    *,
-    workdir: str | None = None,
-) -> list[str]:
-    """Discover and load NEW instruction files after a workdir change.
+    messages: list[dict[str, Any]], *, core: Any, workdir: str | None = None
+) -> int:
+    """Read the instruction files again for the current working directory.
 
-    Finds the files for the given workdir, but skips those that were
-    already loaded in this session (tracked by _loaded_paths).
-
-    Returns a list of content strings to inject as additional system messages.
+    The instruction messages in ``messages`` are replaced as a whole, so new,
+    changed and removed files all end up in the right order. Returns how many
+    files are new or changed. Nothing is touched when nothing changed: a new
+    system prompt costs the provider's prompt cache.
     """
     if _is_non_interactive_mode():
-        return []
-
-    if workdir is None:
-        workdir = os.getcwd()
-
-    # Same Sandbox rule as the initial load: the workspace is the
-    # working directory, and discovery never leaves it.
+        return 0
     stop_at = _sandbox_workspace_root()
-    if stop_at is not None:
-        workdir = stop_at
-
+    workdir = stop_at or workdir or os.getcwd()
     candidates = _find_instruction_files(workdir, stop_at=stop_at, confine_to=stop_at)
-    if not candidates:
-        return []
+    contents = _build_contents(candidates, workdir)
 
-    # Filter out already-loaded files
-    new_candidates = [c for c in candidates if c.path not in _loaded_paths]
-    if not new_candidates:
-        return []
+    places = [i for i, m in enumerate(messages) if _is_instruction_message(m)]
+    current = [messages[i]["content"] for i in places]
+    if contents == current:
+        return 0
+    known = {text.removeprefix(f"{_PREAMBLE}\n\n") for text in current}
+    changed = [
+        text for text in contents if text.removeprefix(f"{_PREAMBLE}\n\n") not in known
+    ]
 
-    return _build_contents(new_candidates, workdir)
+    if places:
+        index = places[0]
+    else:
+        index = 0
+        while index < len(messages) and messages[index].get("role") == "system":
+            index += 1
+    for place in reversed(places):
+        del messages[place]
+    fresh = [{"role": "system", "content": text} for text in contents]
+    messages[index:index] = fresh
+    for message in fresh:
+        core.log_message(message)
+    return len(changed)
