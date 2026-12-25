@@ -143,6 +143,17 @@ def test_a_repeated_text_keeps_its_later_place(repo) -> None:
     ]
 
 
+def test_an_imported_file_keeps_its_own_later_place(repo) -> None:
+    write(repo / "AGENTS.md", "@app/AGENTS.md @AGENTS.local.md")
+    write(repo / "AGENTS.local.md", "Use spaces.")
+    write(repo / "app" / "AGENTS.md", "Use tabs.")
+    assert found(repo / "app", repo) == [
+        "AGENTS.md",
+        "AGENTS.local.md",
+        "app/AGENTS.md",
+    ]
+
+
 def test_imports_anywhere_in_a_line_up_to_four_deep(repo) -> None:
     write(
         repo / "AGENTS.md",

@@ -343,7 +343,10 @@ def find_instruction_files(
     trusted = _is_trusted(workdir)
     candidates: list[InstructionCandidate] = []
     seen_paths: set[str] = set()
-    seen_texts: set[tuple[str | None, str, str]] = set()
+    # Texts and imports, by the folder and scope they were read for. A file
+    # is left out as a repeat only of its neighbours: elsewhere, a file in
+    # between may say something else, and the later place has to win.
+    seen_near: set[tuple[str | None, str, str]] = set()
 
     def exists(path: str) -> bool:
         return (
@@ -358,7 +361,13 @@ def find_instruction_files(
         if not exists(path):
             return False
         roots = None if folder is None or trusted else (workdir, folder)
-        if _key(path) in seen_paths:
+        if folder is None:
+            scope = "user"
+        elif os.path.basename(path) in (AGENTS_LOCAL, CLAUDE_LOCAL):
+            scope = "local"
+        else:
+            scope = "project"
+        if _key(path) in seen_paths or (folder, scope, _key(path)) in seen_near:
             return True
         text = _read_file(path)
         if is_rule:
@@ -377,20 +386,16 @@ def find_instruction_files(
         candidate = _read_with_imports(
             path, text, confine_to=confine_to, allowed_roots=roots
         )
-        if folder is None:
-            candidate.scope = "user"
-        elif candidate.basename in (AGENTS_LOCAL, CLAUDE_LOCAL):
-            candidate.scope = "local"
+        candidate.scope = scope
         seen_paths.add(_key(path))
         body = candidate.content.strip()
-        # A CLAUDE.md that is a copy of the AGENTS.md beside it. The same text
-        # in another folder stays: it may undo what a file between them says.
-        same = (folder, candidate.scope, body)
-        if same in seen_texts:
+        # A CLAUDE.md that is a copy of the AGENTS.md beside it.
+        if (folder, scope, body) in seen_near:
             return True
-        seen_paths.update(_key(item) for item in candidate.resolved_includes)
         if body:
-            seen_texts.add(same)
+            seen_near.add((folder, scope, body))
+        for item in candidate.resolved_includes:
+            seen_near.add((folder, scope, _key(item)))
         candidates.append(candidate)
         return True
 
