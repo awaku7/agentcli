@@ -518,6 +518,10 @@ class AguiRun:
             event["backgroundCommands"] = [
                 _background_command(command) for command in self.running_commands
             ]
+        # The whole result of a direct tool call; TOOL_CALL_RESULT only
+        # carries an excerpt and the files.
+        if scope is not None and getattr(scope, "tool_result", None):
+            event["toolResult"] = dict(scope.tool_result)
         # The validated structured output, when the run declared an
         # output schema and its final answer matched it.
         if scope is not None:
