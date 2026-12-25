@@ -5634,10 +5634,6 @@ msgstr ""
 msgid "  [%(idx)d] %(rel)s%(inc)s"
 msgstr ""
 
-#: src/uagent/runtime/runtime_instructions.py:357
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr ""
 
 #: src/uagent/runtime/runtime_instructions.py:374
 #: src/uagent/runtime/runtime_instructions.py:487
@@ -6539,4 +6535,15 @@ msgstr ""
 
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
+msgstr ""
+
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr ""
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large file: %(n)s characters)"
 msgstr ""

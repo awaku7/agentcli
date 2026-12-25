@@ -4891,11 +4891,6 @@ msgstr ""
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] بارگذاری دستورالعمل لغو شد؛ هیچ‌کدام بارگذاری نمی‌شود."
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[دستورالعمل های پروژه از %(file)s]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 #, python-format
@@ -6757,3 +6752,13 @@ msgstr "مهلت درخواست muse-inference در ثانیه (پیش‌فرض:
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference دما (اختیاری)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] بارگذاری نشد، چون بیرون از این پروژه است: %(files)s\nبرای بارگذاری، :skills trust را اجرا کنید که مهارت‌های این پروژه را هم مجاز می‌کند، سپس دوباره راه‌اندازی کنید."
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large file: %(n)s characters)"
+msgstr " (فایل بزرگ: %(n)s نویسه)"

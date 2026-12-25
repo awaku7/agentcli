@@ -4668,10 +4668,6 @@ msgstr ""
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] Instruksjonslasting avbrutt; laster ingen."
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-msgid "[Project instructions from %(file)s]"
-msgstr "[Prosjektinstruksjoner frå %(file)s]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 msgid "+%(n)d more"
@@ -6528,3 +6524,13 @@ msgstr "muse-inference tidsavbrudd for forespørsel i sekunder (standard: 300)"
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference temperatur (valgfritt)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] Ikkje lasta inn, fordi dei ligg utanfor dette prosjektet: %(files)s\nKøyr :skills trust, som òg tillèt ferdigheitene i prosjektet, og start på nytt for å laste dei inn."
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large file: %(n)s characters)"
+msgstr " (stor fil: %(n)s teikn)"

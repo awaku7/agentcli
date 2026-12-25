@@ -4896,11 +4896,6 @@ msgstr "[WARN] فشل موجه تعليمات الويب (%(err)s)؛ سيتم ت
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] تم إلغاء تحميل التعليمات؛ لن يتم تحميل أي ملف."
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[تعليمات المشروع من %(file)s]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 #, python-format
@@ -6756,3 +6751,13 @@ msgstr "muse-inference مهلة الطلب بالثواني (الافتراضي:
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference درجة الحرارة (اختياري)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] لم تُحمَّل لأنها خارج هذا المشروع: %(files)s\nلتحميلها، شغّل :skills trust، وهو يسمح أيضًا بمهارات هذا المشروع، ثم أعد التشغيل."
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large file: %(n)s characters)"
+msgstr " (ملف كبير: %(n)s حرف)"

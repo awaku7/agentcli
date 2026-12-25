@@ -139,8 +139,12 @@ def _ensure_room_history_initialized(room: WebRoom) -> None:
             from ..runtime.runtime_instructions import (
                 _find_instruction_files,
                 get_loaded_instruction_paths,
+                last_blocked_notice,
             )
 
+            notice = last_blocked_notice()
+            if notice:
+                room.add_message({"role": "assistant", "content": notice})
             loaded_abs = get_loaded_instruction_paths()
             loaded_files: list[str] = []
             base = os.path.abspath(room.base_dir or ".")

@@ -4603,11 +4603,6 @@ msgstr "[INFO] プロジェクト指示ファイルは選択されませんで�
 msgid "[INFO] Loading %(n)d project instruction file(s)."
 msgstr "[INFO] プロジェクト指示ファイルを %(n)d 件読み込みます。"
 
-#: src/uagent/runtime/runtime_instructions.py:396
-#: src/uagent/runtime/runtime_instructions.py:437
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[プロジェクト指示ファイル: %(file)s]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 #, python-format
@@ -7148,3 +7143,14 @@ msgstr "配色: 明るい"
 #: src/uagent/scheckgui_impl
 msgid "Theme: dark"
 msgstr "配色: 暗い"
+
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] このプロジェクトの外にあるため、読み込みませんでした: %(files)s\n読み込むには、:skills trust を実行して再起動してください。このプロジェクトのスキルも使えるようになります。"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large file: %(n)s characters)"
+msgstr "（大きいファイル: %(n)s 文字）"

@@ -4866,9 +4866,6 @@ msgstr " (includes: %(files)s)"
 msgid "  [%(idx)d] %(rel)s%(inc)s"
 msgstr "  [%(idx)d] %(rel)s%(inc)s"
 
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[Project instructions from %(file)s]"
 
 msgid "[INFO] Project instruction files found:"
 msgstr "[INFO] Project instruction files found:"
@@ -5730,3 +5727,14 @@ msgstr "muse-inference request timeout in seconds (default: 300)"
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference temperature (optional)"
+
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large file: %(n)s characters)"
+msgstr " (large file: %(n)s characters)"

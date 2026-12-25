@@ -1,6 +1,6 @@
 """In Sandbox mode, instruction files come from the sandbox workspace."""
 
-from uagent.runtime import mxc_backend, runtime_instructions
+from uagent.runtime import instruction_files, mxc_backend, runtime_instructions
 from uagent.runtime.execution_broker import (
     SecurityProfile,
     TrustedSandboxScope,
@@ -21,6 +21,7 @@ def _scope() -> TrustedSandboxScope:
 def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(mxc_backend, "_local_app_data", lambda: tmp_path)
     monkeypatch.setenv("UAGENT_INSTRUCTIONS_SKIP_PROMPT", "1")
+    monkeypatch.setenv("UAGENT_STATE_DIR", str(tmp_path / "state"))
     monkeypatch.delenv("UAGENT_NON_INTERACTIVE", raising=False)
     monkeypatch.delenv("UAGENT_LOAD_INSTRUCTIONS", raising=False)
     runtime_instructions._loaded_paths.clear()
@@ -68,11 +69,12 @@ def test_find_instruction_files_honors_stop_at(tmp_path, monkeypatch):
     )
     paths = [c.path for c in found]
     assert any(p.endswith("AGENTS.md") and "sandboxes" in p for p in paths)
-    assert all("ABOVE" not in runtime_instructions._read_file(p) for p in paths)
+    assert all("ABOVE" not in instruction_files._read_file(p) for p in paths)
 
 
 def test_sandbox_includes_cannot_escape_the_workspace(tmp_path, monkeypatch):
     host, workspace = _setup(tmp_path, monkeypatch)
+    monkeypatch.setenv("UAGENT_INSTRUCTION_FILES", "agents-md-and-claude-md")
     secret = host / "secret.txt"
     secret.write_text("HOST SECRET", encoding="utf-8")
     (workspace / "CLAUDE.md").write_text(

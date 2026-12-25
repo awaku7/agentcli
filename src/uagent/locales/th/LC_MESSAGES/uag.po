@@ -4901,11 +4901,6 @@ msgstr "[WARN] พรอมต์คำสั่งเว็บล้มเห�
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] ยกเลิกการโหลดคำสั่งแล้ว จะไม่โหลดใดๆ"
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[คำแนะนำโครงการจาก %(file)s]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 #, python-format
@@ -6768,3 +6763,13 @@ msgstr "muse-inference คำขอหมดเวลาเป็นวินา
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference อุณหภูมิ (ไม่จำเป็น)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] ไม่ได้โหลด เพราะอยู่นอกโปรเจกต์นี้: %(files)s\nหากต้องการโหลด ให้รัน :skills trust ซึ่งจะอนุญาตสกิลของโปรเจกต์นี้ด้วย แล้วเริ่มใหม่"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large file: %(n)s characters)"
+msgstr " (ไฟล์ขนาดใหญ่: %(n)s อักขระ)"

@@ -36,7 +36,13 @@ class _FakeCore:
 
 
 @pytest.fixture(autouse=True)
-def _reset_state(monkeypatch):
+def _reset_state(monkeypatch, tmp_path_factory):
+    # The user's own instruction files must not reach the tests, and the
+    # selection needs a project that offers more than one file.
+    monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path_factory.mktemp("home")))
+    monkeypatch.delenv("UAGENT_STATE_DIR", raising=False)
+    monkeypatch.setenv("UAGENT_INSTRUCTION_FILES", "agents-md-and-claude-md")
     saved = (
         ri._pending_candidates,
         ri._pending_workdir,
@@ -364,3 +370,80 @@ def test_ctrl_c_at_instruction_prompt_resolves_and_queues_exit(monkeypatch, work
     assert not ri.has_pending_instructions()
     assert ri.wait_for_resolved_contents() == []
     assert events.get_nowait() == {"kind": "command", "text": ":exit"}
+
+
+def test_the_user_is_told_what_was_left_out(monkeypatch, workdir, capsys):
+    monkeypatch.delenv("UAGENT_INSTRUCTIONS_SKIP_PROMPT")
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    outside = workdir.parent / f"{workdir.name}-outside.md"
+    outside.write_text("OUTSIDE", encoding="utf-8")
+    (workdir / "AGENTS.md").write_text(f"@{outside}", encoding="utf-8")
+    contents = ri.load_project_instruction_files(workdir=str(workdir))
+    assert "OUTSIDE" not in str(contents)
+    shown = capsys.readouterr().out
+    assert str(outside) in shown and ":skills trust" in shown
+
+
+def test_a_file_on_another_drive_is_loaded(monkeypatch, workdir):
+    def fail(*_args):
+        raise ValueError("path is on mount 'C:', start on mount 'D:'")
+
+    monkeypatch.delenv("UAGENT_INSTRUCTIONS_SKIP_PROMPT")
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    monkeypatch.setattr(ri.os.path, "relpath", fail)
+    contents = ri.load_project_instruction_files(workdir=str(workdir))
+    assert str(workdir / "AGENTS.md") in "\n".join(contents)
+
+
+def test_the_model_is_told_which_files_it_has_and_whose_they_are(workdir):
+    import os
+
+    own = os.path.join(os.path.expanduser("~"), ".uag", "AGENTS.md")
+    os.makedirs(os.path.dirname(own))
+    with open(own, "w", encoding="utf-8") as stream:
+        stream.write("own body")
+    (workdir / "AGENTS.local.md").write_text("local body", encoding="utf-8")
+    contents = ri.load_project_instruction_files(workdir=str(workdir), skip_prompt=True)
+    # Said once, before the first file.
+    assert contents[0].startswith("# Instruction files\n")
+    assert "were loaded for this session" in contents[0]
+    assert "# Instruction files" not in "".join(contents[1:])
+    assert f"Contents of {own} (the user's own instructions" in contents[0]
+    assert contents[-1] == (
+        f"Contents of {workdir / 'AGENTS.local.md'} "
+        "(the user's private instructions for this project):\n\nlocal body\n"
+    )
+    assert f"Contents of {workdir / 'AGENTS.md'} (project" in "".join(contents)
+
+
+@pytest.mark.parametrize("lang", ["en", "ja", "de"])
+def test_notices_follow_the_ui_language(monkeypatch, workdir, lang):
+    from uagent.i18n import _, set_thread_lang
+
+    outside = workdir.parent / f"{workdir.name}-outside.md"
+    outside.write_text("OUTSIDE", encoding="utf-8")
+    (workdir / "AGENTS.md").write_text(f"@{outside}" + "x" * 40_001, "utf-8")
+    (workdir / "CLAUDE.md").write_text(f"@{outside}\n" + "x" * 40_001, "utf-8")
+    try:
+        set_thread_lang("en")
+        contents = ri.load_project_instruction_files(
+            workdir=str(workdir), skip_prompt=True
+        )
+        english = ri.last_blocked_notice()
+        set_thread_lang(lang)
+        notice = ri.last_blocked_notice()
+        lines = "\n".join(
+            ri._format_candidate_lines(ri._last_load.candidates, workdir=str(workdir))
+        )
+        size = _(" (large file: %(n)s characters)")
+    finally:
+        set_thread_lang(None)
+    assert str(outside) in notice and ":skills trust" in notice
+    assert (notice == english) == (lang == "en")
+    assert notice in lines and size.split("%")[0] in lines
+    # What the model reads does not depend on the language.
+    assert "Contents of" in contents[0]
+
+    (workdir / "CLAUDE.md").write_text("fine", encoding="utf-8")
+    ri.load_project_instruction_files(workdir=str(workdir), skip_prompt=True)
+    assert ri.last_blocked_notice() == ""

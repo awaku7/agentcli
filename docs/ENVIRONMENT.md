@@ -641,8 +641,10 @@ not the normal chat-completions endpoint.
 
 - `UAGENT_LANG`: Host UI language (e.g., `en`, `ja`, `zh_CN`, `zh_TW`, `ko`, `th`, `es`, `fr`, `de`, `it`, `pt_BR`, `ru`).
 - `UAGENT_WORKDIR`: Default working directory for agent operations.
-- `UAGENT_LOAD_INSTRUCTIONS`: The project instruction files `AGENTS.md` and `CLAUDE.md`, in the working directory and every folder above it, are loaded at startup, and the files loaded are listed. Set to `0` to load none, for example in a folder whose files you do not trust: the model follows what they say.
+- `UAGENT_LOAD_INSTRUCTIONS`: Instruction files are loaded at startup, and the files loaded are listed (see [Instruction files](#instruction-files)). Set to `0` to load none, for example in a folder whose files you do not trust: the model follows what they say.
 - `UAGENT_INSTRUCTIONS_SKIP_PROMPT`: Set to `0` to be asked at startup which instruction files to load (CLI, GUI, and Web). By default they are loaded without asking.
+- `UAGENT_INSTRUCTION_FILES`: Which instruction files to read: `agents-md-or-claude-md` (default), `agents-md-and-claude-md`, `agents-md` or `claude-md`.
+- `UAGENT_INSTRUCTION_EXCLUDES`: Instruction files to leave out, as glob patterns over absolute paths such as `**/monorepo/AGENTS.md`. Separate several with `:` (`;` on Windows).
 - `UAGENT_ROLE_FILE`: CLI startup file containing task-specific role instructions. The `--role-file` CLI option takes precedence. Relative paths are resolved from the directory where `uag` was launched; see `USAGE.md` for details.
 - `UAGENT_WEB_HOST`: Web server bind address (default: `127.0.0.1`). Set to `0.0.0.0` to allow external access.
 - `UAGENT_IDENTITY_MODE`: Web identity mode (default: `browser`). The default mints an opaque, per-browser HttpOnly guest cookie and isolates that browser's history/private Project; it is not person authentication. Set `oidc` or a secured enterprise mode for identified multi-user access. Set `local` explicitly only for trusted single-user use; all browser clients then share one principal/history. Only exact `127.0.0.1` bind with `browser` (default guest-cookie identity) or explicit `local` uses the trusted local Web profile. Other bind/identity combinations use the Remote MXC baseline.
@@ -670,6 +672,23 @@ not the normal chat-completions endpoint.
 - `UAGENT_TOOL_RESULT_MAX_CHARS`: Maximum characters retained for each tool result passed to an LLM (default: `12000`). Applies during normal conversations and when replaying history to the Responses API. Oversized results keep their beginning and end. Set to `0` to disable truncation. `skills_load` results are never truncated, so a skill's instructions reach the model whole.
 - `UAGENT_HISTORY_TOOL_RESULT_MAX_CHARS`: Legacy setting name. Used only when `UAGENT_TOOL_RESULT_MAX_CHARS` is not set.
 - `UAGENT_TOOL_RESULT_ARTIFACT_THRESHOLD_CHARS`: Promote a textual tool result larger than this many characters to a workdir-local artifact and pass only a preview plus reference to the LLM (default: `100000`). Set to `0` to disable artifact promotion; the normal result-size limit still applies.
+
+#### Instruction files
+
+Instruction files tell the model how to work for you and in a project. They are read in this order, so that what is closest to the working directory comes last:
+
+1. **Yours:** `~/.uag/AGENTS.md`, or `~/.claude/CLAUDE.md` when you have none, then `~/.claude/rules/` and `~/.uag/rules/`. `UAGENT_STATE_DIR` replaces `~/.uag`.
+2. **The project's:** for every folder from the top down to the working directory, `AGENTS.md`, `.uag/AGENTS.md`, the `.md` files in `.claude/rules/` and `.uag/rules/`, and `AGENTS.local.md`. The root of the file system is not searched. Keep `AGENTS.local.md` for yourself and add it to `.gitignore`.
+
+`CLAUDE.md`, `.claude/CLAUDE.md` and `CLAUDE.local.md` are read in the same way, but only when none of those folders has an `AGENTS.md`, `.uag/AGENTS.md` or `AGENTS.local.md`. So **an `AGENTS.local.md` in a project that has only `CLAUDE.md` files stops them from being read**; set `UAGENT_INSTRUCTION_FILES=agents-md-and-claude-md` to read both.
+
+- `@path` anywhere in a file also loads that file, and the files it imports, up to four deep. The path is relative to the file it is written in, `~` is your home folder, and a space is written `\ `. Paths in code are left alone.
+- An import, or a link in a rules folder, that leads outside the project is not loaded until you trust the project with `:skills trust`. Your own files may import from anywhere.
+- The model is told which files it was given, whose they are, that a later file wins over an earlier one, and that your requests come before all of them.
+- HTML comments that start a line are removed before the model reads the file.
+- A rule whose frontmatter has `paths` is not loaded at startup.
+- A file over 4 MiB is not loaded. One over 40,000 characters is marked as a large file in the list, because it takes that much of every request.
+- In Sandbox mode only the files inside the workspace are read. In non-interactive mode none are.
 
 #### LLM Parameters (OpenAI-compatible)
 

@@ -599,8 +599,10 @@ Decisions API（`/api/alpha/decisions`）を使用します。
 
 - `UAGENT_LANG`: ホスト UI の言語（例: `en`, `ja`, `zh_CN`, `zh_TW`, `ko`, `th`, `es`, `fr`, `de`, `it`, `pt_BR`, `ru`）。
 - `UAGENT_WORKDIR`: エージェントが操作を行うデフォルトの作業ディレクトリ。
-- `UAGENT_LOAD_INSTRUCTIONS`: 作業ディレクトリとその上のすべてのフォルダーにあるプロジェクトの指示ファイル（`AGENTS.md`と`CLAUDE.md`）は、起動時に読み込まれ、読み込んだファイルが表示されます。`0`にすると読み込みません。モデルは書かれている指示に従うため、信頼できないファイルがあるフォルダーでは`0`にしてください。
+- `UAGENT_LOAD_INSTRUCTIONS`: 指示ファイルは起動時に読み込まれ、読み込んだファイルが表示されます（[指示ファイル](#指示ファイル)を参照）。`0`にすると読み込みません。モデルは書かれている指示に従うため、信頼できないファイルがあるフォルダーでは`0`にしてください。
 - `UAGENT_INSTRUCTIONS_SKIP_PROMPT`: `0`にすると、どの指示ファイルを読み込むかを起動時に確認します（CLI、GUI、Web）。既定では確認せずに読み込みます。
+- `UAGENT_INSTRUCTION_FILES`: どの指示ファイルを読むか。`agents-md-or-claude-md`（既定）、`agents-md-and-claude-md`、`agents-md`、`claude-md`のいずれかです。
+- `UAGENT_INSTRUCTION_EXCLUDES`: 読み込まない指示ファイル。`**/monorepo/AGENTS.md`のような、絶対パスに対するglobで指定します。複数あるときは`:`（Windowsでは`;`）で区切ります。
 - `UAGENT_ROLE_FILE`: CLI の起動時に読み込むタスク固有の役割文ファイル。`--role-file` が指定されている場合は CLI オプションが優先されます。相対パスは `uag` の起動ディレクトリから解決されます。詳細は `USAGE.ja.md` の `--role-file` を参照してください。
 - `UAGENT_WEB_HOST`: Web サーバーのバインドアドレス（既定: `127.0.0.1`）。外部アクセスを許可するには `0.0.0.0` に設定します。
 - `UAGENT_STREAMING`: LLM 応答のストリーミング表示の有効/無効（`1`: 有効（既定）、`0`: 無効）。
@@ -622,6 +624,23 @@ Decisions API（`/api/alpha/decisions`）を使用します。
 - `UAGENT_TOOL_RESULT_MAX_CHARS`: LLMへ渡す各tool結果の最大文字数（既定: `12000`）。通常会話中およびResponses APIで履歴を再送する際に適用されます。上限を超えた結果は先頭と末尾を残して短縮します。`0` で短縮を無効化します。`skills_load` の結果は、スキルの指示を欠けずに渡すため短縮しません。
 - `UAGENT_HISTORY_TOOL_RESULT_MAX_CHARS`: 旧設定名。`UAGENT_TOOL_RESULT_MAX_CHARS` が未設定の場合のみ使用されます。
 - `UAGENT_TOOL_RESULT_ARTIFACT_THRESHOLD_CHARS`: この文字数を超えるテキスト形式のtool結果をworkdirローカルのartifactへ保存し、LLMにはプレビューと参照だけを渡します（既定: `100000`）。`0` でartifact化を無効にできます。その場合も通常の結果サイズ上限は適用されます。
+
+#### 指示ファイル
+
+指示ファイルには、あなた自身やプロジェクトの進め方を書いて、モデルに伝えます。次の順に読み込むので、作業ディレクトリに近いものほど後になります。
+
+1. **個人用:** `~/.uag/AGENTS.md`（なければ`~/.claude/CLAUDE.md`）、続いて`~/.claude/rules/`と`~/.uag/rules/`。`UAGENT_STATE_DIR`を設定していると、`~/.uag`の代わりにそのフォルダーを使います。
+2. **プロジェクト用:** 上のフォルダーから作業ディレクトリまで、フォルダーごとに`AGENTS.md`、`.uag/AGENTS.md`、`.claude/rules/`と`.uag/rules/`の`.md`ファイル、`AGENTS.local.md`の順。ファイルシステムのルートは探しません。`AGENTS.local.md`は自分だけの指示に使い、`.gitignore`に追加してください。
+
+`CLAUDE.md`、`.claude/CLAUDE.md`、`CLAUDE.local.md`も同じように読みますが、これらのフォルダーのどこにも`AGENTS.md`、`.uag/AGENTS.md`、`AGENTS.local.md`がないときだけです。そのため、**`CLAUDE.md`しかないプロジェクトに`AGENTS.local.md`を置くと、`CLAUDE.md`は読まれなくなります**。両方読むには、`UAGENT_INSTRUCTION_FILES=agents-md-and-claude-md`にしてください。
+
+- ファイルの中に`@パス`と書くと、そのファイルも読み込みます。読み込んだ先の`@`も含めて、4段までです。パスは、書かれているファイルからの相対パスです。`~`はホームフォルダー、空白は`\ `と書きます。`@`の前には空白か行頭が必要です。コードの中の`@`は対象外です。
+- プロジェクトの外を指す`@`と、rulesフォルダーの中の外へのリンクは、`:skills trust`でプロジェクトを信頼するまで読み込みません。個人用のファイルからは、どこのファイルでも読み込めます。
+- モデルには、どのファイルを読み込んだか、誰の指示か、後のファイルが優先されること、あなたの依頼が最優先であることも伝えます。
+- 行頭から始まるHTMLコメントは、モデルに渡す前に取り除きます。
+- frontmatterに`paths`があるルールは、起動時には読み込みません。
+- 4 MiBを超えるファイルは読み込みません。4万文字を超えるファイルは、一覧に「大きいファイル」と文字数を表示します。毎回のリクエストで、その分だけ容量を使うためです。
+- サンドボックスでは、作業領域の中のファイルだけを読みます。非対話モードでは何も読みません。
 
 #### LLM パラメータ（OpenAI 互換）
 

@@ -4750,11 +4750,6 @@ msgstr "[WARN] Web 指示提示失敗（%(err)s）；自動載入全部。"
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] 已取消載入指示檔；不載入任何檔案。"
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[來自 %(file)s 的項目說明]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 #, python-format
@@ -6595,3 +6590,13 @@ msgstr "muse-inference 請求逾時（以秒為單位）（預設值：300）"
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference 溫度（可選）"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] 未載入，因為它們位於此專案之外: %(files)s\n若要載入，請執行 :skills trust 並重新啟動。這也會允許此專案的技能。"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large file: %(n)s characters)"
+msgstr "（大型檔案：%(n)s 個字元）"

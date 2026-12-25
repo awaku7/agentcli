@@ -4966,11 +4966,6 @@ msgstr ""
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] Načítání instrukcí zrušeno; nenačítá se nic."
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[Pokyny k projektu od %(file)s]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 #, python-format
@@ -6838,3 +6833,13 @@ msgstr "Časový limit požadavku muse-inference v sekundách (výchozí: 300)"
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference teplota (volitelné)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] Nenačteno, protože jsou mimo tento projekt: %(files)s\nChcete-li je načíst, spusťte :skills trust, což povolí i dovednosti tohoto projektu, a restartujte."
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large file: %(n)s characters)"
+msgstr " (velký soubor: %(n)s znaků)"

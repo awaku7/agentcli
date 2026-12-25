@@ -4673,10 +4673,6 @@ msgstr "[AMARAN] Gesaan arahan web gagal (%(err)s); auto-muat semua."
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] Muatan arahan dibatalkan; tidak memuatkan."
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-msgid "[Project instructions from %(file)s]"
-msgstr "[Arahan projek daripada %(file)s]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 msgid "+%(n)d more"
@@ -6535,3 +6531,13 @@ msgstr "muse-inference permintaan tamat masa dalam beberapa saat (lalai: 300)"
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference suhu (pilihan)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] Tidak dimuatkan kerana berada di luar projek ini: %(files)s\nUntuk memuatkannya, jalankan :skills trust, yang turut membenarkan kemahiran projek ini, dan mulakan semula."
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large file: %(n)s characters)"
+msgstr " (fail besar: %(n)s aksara)"

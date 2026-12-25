@@ -5008,11 +5008,6 @@ msgstr "[WARN] Збій веб-запиту інструкцій (%(err)s); ав
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] Завантаження інструкцій скасовано; нічого не завантажується."
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[Інструкції щодо проекту від %(file)s]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 #, python-format
@@ -6878,3 +6873,13 @@ msgstr "Час очікування запиту muse-inference у секунд�
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "температура muse-inference (необов’язково)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] Не завантажено, бо розташовано поза цим проєктом: %(files)s\nЩоб завантажити, виконайте :skills trust (це також дозволить навички проєкту) і перезапустіть."
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large file: %(n)s characters)"
+msgstr " (великий файл, символів: %(n)s)"
