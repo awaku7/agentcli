@@ -18,6 +18,7 @@ from .llm_grok import (
     parse_xai_response,
 )
 from .openai_compatible_runtime import OpenAICompatibleRuntime
+from .stream_reader import read_in_thread
 from .xai_compaction import discard_item, prepare_xai_messages
 from ..llm_helpers import stream_stop_requested
 
@@ -88,7 +89,10 @@ class GrokGrpcProviderRuntime(OpenAICompatibleRuntime):
             if self._streaming:
                 pending_tool_calls: dict[str, Mapping[str, Any]] = {}
                 parts = iter(
-                    iter_xai_stream_parts(chat.stream(), on_response=observe_response)
+                    iter_xai_stream_parts(
+                        self._read(chat.stream(), cancellation),
+                        on_response=observe_response,
+                    )
                 )
                 while True:
                     if cancellation.is_cancelled():
@@ -99,7 +103,7 @@ class GrokGrpcProviderRuntime(OpenAICompatibleRuntime):
                     except StopIteration:
                         # iter_xai_stream_parts also ends early on Stop; that
                         # is a cancellation, not a completed response.
-                        if stream_stop_requested():
+                        if stream_stop_requested() or cancellation.is_cancelled():
                             yield self._event(
                                 "ResponseCancelled", {"reason": "cancelled"}
                             )
@@ -131,7 +135,7 @@ class GrokGrpcProviderRuntime(OpenAICompatibleRuntime):
                 yield from tool_events
                 yield from self._complete_tools(normalized)
             else:
-                response = chat.sample()
+                response = self._call_maybe_thread(chat.sample)
                 text, tool_calls = parse_xai_response(response)
                 observe_response(response)
                 if text:
@@ -154,6 +158,12 @@ class GrokGrpcProviderRuntime(OpenAICompatibleRuntime):
                 "ResponseFailed",
                 {"message": str(exc), "error_type": type(exc).__name__},
             )
+
+    def _read(self, stream: Any, cancellation: CancellationToken) -> Any:
+        """The stream, read so that a silent server does not block Stop."""
+        if not self._reads_in_thread:
+            return stream
+        return read_in_thread(stream, cancellation)
 
     def _normalize_tool_calls(
         self,

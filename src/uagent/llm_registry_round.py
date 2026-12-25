@@ -407,7 +407,11 @@ def _try_registry_simple_chat_round(
                 attempt = attempt.next()
                 continue
             if attempt.empty:
-                if not empty_retried and recovery.authorize("transport", "empty reply"):
+                if (
+                    not empty_retried
+                    and getattr(client, "runs_tools", False) is not True
+                    and recovery.authorize("transport", "empty reply")
+                ):
                     empty_retried = True
                     _prepare_retry(core)
                     attempt = attempt.next()
@@ -766,6 +770,7 @@ def _registry_attempt(
         if (
             reasoning == "auto"
             and not plain_request
+            and getattr(client, "runs_tools", False) is not True
             and effort_used is not None
             and not attempt.disable_reasoning
             and result.status == "completed"

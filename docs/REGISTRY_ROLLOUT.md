@@ -111,13 +111,23 @@ A round still moves to the legacy path when the registry does not serve it, or
 when the registry's own code fails. The second case is logged as
 `llm.registry_fallback` with the exception type in `registry_status`.
 
+Stop does not wait for a silent provider: the request and the stream are read
+in a thread (`UAGENT_LLM_IN_THREAD`), see `providers/stream_reader.py`.
+
+With `UAGENT_LMSTUDIO_TRANSPORT=sdk` the LM Studio SDK runs the tools within one
+request. Such a request is not repeated after an unexpected error or an empty
+reply, and it starts no more tools after Stop.
+
+The reviewer request of Auto-Pilot runs on the registry with a state of its own
+(`runtime/judgment_core.py`). It does not continue the stored response of the
+conversation, and its answer is neither stored nor shown; Auto-Pilot prints the
+verdict.
+
 ## Remaining migration
 
-1. Modes that bypass the registry: the LM Studio SDK and judgment rounds.
 1. Remove the legacy path and the opt-out switches above.
 
-Providers that do not yet have a registered runtime continue to use their
-legacy path. `UAGENT_REASONING=auto` is handled by the registry with one
+Every chat provider has a registered runtime. `UAGENT_REASONING=auto` is handled by the registry with one
 budgeted quality retry when its initial effort produces an unusable answer.
 
 For the current integration state and the remaining work, see

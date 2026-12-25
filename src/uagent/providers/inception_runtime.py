@@ -20,7 +20,9 @@ from ..runtime.round_contracts import (
     StreamEvent,
 )
 from ..runtime.round_identity import canonical_json
+from ..llm_helpers import _env_default_on
 from .llm_inception import inception_stream_events
+from .stream_reader import read_until_cancelled
 
 
 class InceptionProviderRuntime:
@@ -37,7 +39,13 @@ class InceptionProviderRuntime:
         identifiers: RoundIdentifiers,
         options: Mapping[str, Any] | None = None,
         capability_resolver: CapabilityResolverPort | None = None,
+        call_maybe_thread_fn: Any = None,
     ) -> None:
+        # See OpenAICompatibleRuntime: Stop does not wait for the provider.
+        self._call_maybe_thread = call_maybe_thread_fn or (lambda fn: fn())
+        self._reads_in_thread = call_maybe_thread_fn is not None and _env_default_on(
+            "UAGENT_LLM_IN_THREAD"
+        )
         self._client = client
         self._model = model
         resolver = capability_resolver
@@ -120,9 +128,13 @@ class InceptionProviderRuntime:
         self, request: SerializedRequest, cancellation: CancellationToken
     ) -> Iterator[StreamEvent]:
         try:
-            stream = self._client.chat.completions.create(
-                **request.payload, stream=True
+            stream = self._call_maybe_thread(
+                lambda: self._client.chat.completions.create(
+                    **request.payload, stream=True
+                )
             )
+            if self._reads_in_thread:
+                stream = read_until_cancelled(stream, cancellation)
             extra_body = request.payload.get("extra_body")
             yield from inception_stream_events(
                 stream,

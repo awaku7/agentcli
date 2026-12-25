@@ -637,3 +637,13 @@ def test_the_sent_tools_can_be_recorded(
     assert record["mode"] == "native_search"
     assert record["tool_count"] > 1
     assert record["catalog_sent"] is False
+
+
+def test_a_repeated_screen_action_is_no_loop(turn, streaming):
+    calls = [_response(_screen_call("meta", n).output[0], number=n) for n in range(8)]
+    attributes = {key: make() for key, make in _computer("openai").items()}
+
+    current = turn(*calls, **attributes)
+
+    assert len(current.calls) == 9
+    assert current.history[-1]["content"] == "done"
