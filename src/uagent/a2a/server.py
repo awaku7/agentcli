@@ -59,6 +59,7 @@ from ..runtime.runtime_env import validate_or_exit_startup_env
 from ..runtime.logging_setup import bind_event_context, log_event, reset_event_context
 from ..runtime.observability.bootstrap import get_observability_backend
 from .auth import require_bearer_auth
+from .agui_embeddings import embedding_capabilities, register_agui_embeddings_routes
 from .agui_me_memories import register_agui_me_memories_routes
 from .agui_memories import register_agui_memories_routes
 from .agui_ops import register_agui_ops_routes
@@ -2885,7 +2886,8 @@ def build_app(
         ):
             # The limits this server applies to a run's attachments, so a
             # client can check before sending (they are configurable:
-            # runtime/attachment_settings.py).
+            # runtime/attachment_settings.py), and those of
+            # POST /agui/embeddings.
             from ..runtime.attachment_settings import attachment_settings
             from .agui_attachments import MEDIA_TYPE_MAX_CHARS, NAME_MAX_CHARS
 
@@ -2897,7 +2899,8 @@ def build_app(
                     "inlineTextMaxChars": settings.inline_max_chars,
                     "nameMaxChars": NAME_MAX_CHARS,
                     "mediaTypeMaxChars": MEDIA_TYPE_MAX_CHARS,
-                }
+                },
+                "embeddings": embedding_capabilities(),
             }
 
         @app.post("/agui/run")
@@ -3597,6 +3600,10 @@ def build_app(
         # the configured principal's profile, else the local one
         # (see a2a/agui_profile.py).
         register_agui_profile_routes(app, bearer_auth=require_bearer_auth)
+
+        # Text embeddings for SDK clients, with the provider the
+        # semantic-search tools use (see a2a/agui_embeddings.py).
+        register_agui_embeddings_routes(app, bearer_auth=require_bearer_auth)
 
     shutdown_callback = _shutdown_job_manager
     return app

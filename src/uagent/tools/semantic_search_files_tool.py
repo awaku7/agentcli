@@ -15,7 +15,7 @@ class _SearchError(Exception):
 _ = make_tool_translator(__file__)
 
 import os
-from ..auth.provider_credentials import get_provider_api_key
+from ..embeddings import embed_texts, embedding_provider, resolve_embedding_config
 from ..env_utils import env_get
 import json
 import sqlite3
@@ -51,11 +51,7 @@ def _ensure_numpy() -> bool:
     return HAS_NUMPY
 
 
-EMBEDDING_PROVIDER = (
-    (env_get("UAGENT_EMBEDDING_PROVIDER") or env_get("UAGENT_PROVIDER") or "")
-    .strip()
-    .lower()
-)
+EMBEDDING_PROVIDER = embedding_provider()
 
 _ENABLE_SEMANTIC_SEARCH = str(
     env_get("UAGENT_ENABLE_SEMANTIC_SEARCH") or ""
@@ -63,112 +59,13 @@ _ENABLE_SEMANTIC_SEARCH = str(
 
 _BM25_MODE = str(env_get("UAGENT_SEMANTIC_SEARCH_MODE") or "").strip().lower() == "bm25"
 
-_ALLOWED_PROVIDERS = {
-    "openai",
-    "azure",
-    "bedrock",
-    "openrouter",
-    "ollama",
-    "nvidia",
-    "gemini",
-    "vertexai",
-}
-_DEFAULT_BASE_URLS = {
-    "openai": "https://api.openai.com/v1",
-    "azure": "https://api.openai.com/v1",
-    "bedrock": "https://api.openai.com/v1",
-    "openrouter": "https://openrouter.ai/api/v1",
-    "ollama": "http://localhost:11434/v1",
-    "nvidia": "https://integrate.api.nvidia.com/v1",
-}
-
 LOAD_DISABLED_REASON = ""
 
 _DB_LOCK = threading.RLock()
 
 
-def _embedding_env(provider: str, suffix: str, *, default: str = "") -> str:
-    key = f"UAGENT_{provider.upper()}_EMBEDDING_{suffix.upper()}"
-    value = env_get(key)
-    if suffix == "api_key":
-        value = value or get_provider_api_key(provider) or env_get("UAGENT_API_KEY")
-    elif not value and provider == "openai" and suffix == "base_url":
-        value = env_get("UAGENT_OPENAI_BASE_URL")
-    return (value or default).strip()
-
-
 def _resolve_embedding_config() -> dict[str, Any]:
-    provider = EMBEDDING_PROVIDER
-    if provider not in _ALLOWED_PROVIDERS:
-        return {}
-
-    cfg: dict[str, Any] = {"provider": provider}
-
-    if provider == "azure":
-        base_url = _embedding_env(provider, "base_url")
-        api_key = _embedding_env(provider, "api_key")
-        api_version = _embedding_env(provider, "api_version")
-        depname = _embedding_env(provider, "depname")
-        if not (base_url and api_key and api_version and depname):
-            return {}
-        cfg.update(
-            {
-                "base_url": base_url,
-                "api_key": api_key,
-                "api_version": api_version,
-                "depname": depname,
-                "endpoint": base_url.rstrip("/")
-                + f"/openai/deployments/{depname}/embeddings?api-version={api_version}",
-                "headers": {"Content-Type": "application/json", "api-key": api_key},
-                "payload_base": {},
-            }
-        )
-        return cfg
-
-    if provider in {"gemini", "vertexai"}:
-        api_key = _embedding_env(provider, "api_key")
-        depname = _embedding_env(provider, "depname")
-        if not (api_key and depname):
-            return {}
-        cfg.update(
-            {
-                "api_key": api_key,
-                "depname": depname,
-            }
-        )
-        return cfg
-
-    base_url = _embedding_env(
-        provider,
-        "base_url",
-        default=_DEFAULT_BASE_URLS.get(provider, "https://api.openai.com/v1"),
-    )
-    api_key = _embedding_env(provider, "api_key")
-    depname = _embedding_env(provider, "depname")
-
-    if provider in {"openai", "bedrock", "openrouter", "ollama", "nvidia"}:
-        if not depname:
-            return {}
-    if provider in {"openai", "nvidia", "openrouter", "bedrock"} and not api_key:
-        return {}
-    if provider == "ollama":
-        api_key = api_key or ""
-
-    headers: dict[str, str] = {"Content-Type": "application/json"}
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
-
-    cfg.update(
-        {
-            "base_url": base_url,
-            "api_key": api_key,
-            "depname": depname,
-            "endpoint": base_url.rstrip("/") + "/embeddings",
-            "headers": headers,
-            "payload_base": {"model": depname} if depname else {},
-        }
-    )
-    return cfg
+    return resolve_embedding_config(EMBEDDING_PROVIDER)
 
 
 def _is_embedding_api_reachable() -> bool:
@@ -284,80 +181,7 @@ def _init_db(db_path: str):
 
 
 def _get_embedding(text: str) -> list[float]:
-    cfg = _resolve_embedding_config()
-    if not cfg:
-        raise RuntimeError("Embedding config is not set")
-
-    provider = cfg.get("provider")
-    depname = cfg.get("depname")
-    try:
-        from uagent.llmcapa_util import check_embedding_support
-
-        emb_err = check_embedding_support(
-            str(depname or ""), str(provider or "") or None
-        )
-        if emb_err:
-            raise RuntimeError(emb_err)
-    except RuntimeError:
-        raise
-    except Exception:
-        pass
-    if provider in {"gemini", "vertexai"}:
-        try:
-            from google import genai
-        except ImportError:
-            raise RuntimeError(
-                "google-genai package is required for gemini/vertexai embeddings"
-            )
-
-        api_key = cfg.get("api_key")
-        depname = cfg.get("depname")
-        if not (api_key and depname):
-            raise RuntimeError(
-                "Gemini/VertexAI embedding API key or model name is missing"
-            )
-
-        # Generate embeddings using the google-genai SDK
-        if provider == "vertexai":
-            # Vertex AI is often initialized through http_options or environment variables, but
-            # the google-genai SDK is initialized with vertexai=True
-            client = genai.Client(api_key=api_key, vertexai=True)
-        else:
-            client = genai.Client(api_key=api_key)
-
-        response = client.models.embed_content(
-            model=depname,
-            contents=text,
-        )
-        if response and response.embeddings:
-            # Since this is an embedding for one text, take values from the first element
-            emb = response.embeddings[0].values
-            if isinstance(emb, list):
-                return [float(v) for v in emb]
-        raise RuntimeError(
-            "Gemini/VertexAI embedding response did not contain a vector"
-        )
-
-    payload = dict(cfg.get("payload_base") or {})
-    payload["input"] = text
-    resp = requests.post(
-        str(cfg["endpoint"]),
-        json=payload,
-        headers=dict(cfg.get("headers") or {}),
-        timeout=30,
-    )
-    resp.raise_for_status()
-    data = resp.json()
-    if isinstance(data, dict):
-        rows = data.get("data")
-        if isinstance(rows, list) and rows:
-            emb = rows[0].get("embedding") if isinstance(rows[0], dict) else None
-            if isinstance(emb, list):
-                return emb
-        emb = data.get("embedding")
-        if isinstance(emb, list):
-            return emb
-    raise RuntimeError("Embedding response did not contain a vector")
+    return embed_texts([text], config=_resolve_embedding_config()).vectors[0]
 
 
 def _cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:

@@ -1092,6 +1092,34 @@
             "mediaTypeMaxChars"
           ],
           "type": "object"
+        },
+        "embeddings": {
+          "$comment": "What POST /agui/embeddings accepts, and whether an embedding provider is configured. Absent on servers without that endpoint.",
+          "additionalProperties": false,
+          "properties": {
+            "configured": {
+              "type": "boolean"
+            },
+            "maxInputs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "maxInputChars": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "maxTotalChars": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "configured",
+            "maxInputs",
+            "maxInputChars",
+            "maxTotalChars"
+          ],
+          "type": "object"
         }
       },
       "required": [
