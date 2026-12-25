@@ -20,6 +20,7 @@ from .runtime.llm_error_classifier import is_context_overflow_error
 from .runtime.provider_context import project_messages_for_provider
 from .runtime.round_contracts import RoundTransportSelection
 from .runtime.tool_discovery import MANAGEMENT_TOOL_NAMES as _MGMT_TOOLS
+from .runtime.tool_discovery import native_message_api
 from .tools.llm_tool_narrowing import resolve_tool_discovery
 from .llm_responses_runtime import (
     _sync_registry_responses_terminal,
@@ -514,14 +515,15 @@ def _registry_attempt(
     collected_chat = provider in COLLECTED_CHAT_PROVIDERS and not use_responses_api
     if collected_chat:
         stream_responses = False
-    reasoning_chat = provider in REASONING_CHAT_PROVIDERS and not use_responses_api
-    live_reasoning = provider in REASONING_CHAT_PROVIDERS
-    claude = provider == "claude"
-    if claude:
+    # Claude and the Messages and Converse APIs of other providers.
+    message_api = not use_responses_api and bool(native_message_api(provider))
+    if message_api:
         stream_responses = False
+    live_reasoning = provider in REASONING_CHAT_PROVIDERS and not message_api
+    reasoning_chat = live_reasoning and not use_responses_api
     gemini = provider in GEMINI_PROVIDERS
     # These requests take every tool as it is, and a weak answer is not repeated.
-    plain_request = reasoning_chat or claude or gemini
+    plain_request = reasoning_chat or message_api or gemini
     discovery = tool_discovery
     if discovery is None:
         discovery = resolve_tool_discovery(
@@ -663,7 +665,7 @@ def _registry_attempt(
         reasoning = projection.reasoning
         auto_user_text = projection.auto_user_text
         effort_used = projection.effort_used
-        if (live_reasoning or claude) and effort_used:
+        if (live_reasoning or message_api) and effort_used:
             prefix = "auto->" if reasoning == "auto" else ""
             try:
                 core.set_status(True, f"LLM:{prefix}{effort_used}")

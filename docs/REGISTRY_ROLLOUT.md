@@ -64,6 +64,13 @@ Unlike on the legacy path, a stream that fails before the answer starts is an
 error and not an answer, and the tool-loop guards apply, except to `computer`
 actions. `tests/test_gemini_registry.py` compares it with the legacy path.
 
+`ClaudeRuntime` also serves the Messages API of OpenRouter, DeepSeek and Bedrock
+(`UAGENT_OPENROUTER_API`, `UAGENT_DEEPSEEK_API` or `UAGENT_BEDROCK_API` set to
+`messages`). `ConverseRuntime` serves the Converse API, the default of Bedrock,
+through `bedrock_converse_chat_with_tools`. `tool_discovery.native_message_api`
+tells which of them a provider uses. `tests/test_message_api_registry.py`
+compares them with the legacy path.
+
 Use these opt-out switches to return a specific path to the legacy executor:
 
 | Variable | Set to `0` / `off` to disable |
@@ -101,8 +108,8 @@ when the registry's own code fails. The second case is logged as
 
 ## Remaining migration
 
-1. Modes that bypass the registry: the Messages and Converse APIs, the LM Studio
-   SDK, native tool search with a replayed history, and judgment rounds.
+1. Modes that bypass the registry: the LM Studio SDK, native tool search with a
+   replayed history, and judgment rounds.
 1. Remove the legacy path and the opt-out switches above.
 
 Providers that do not yet have a registered runtime continue to use their
