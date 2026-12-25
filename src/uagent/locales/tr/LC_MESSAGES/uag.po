@@ -4969,11 +4969,6 @@ msgstr ""
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] Talimat yüklemesi iptal edildi; hiçbiri yüklenmiyor."
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[%(file)s adresinden proje talimatları]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 #, python-format
@@ -6843,3 +6838,8 @@ msgstr "muse-inference saniye cinsinden istek zaman aşımı (varsayılan: 300)"
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference sıcaklık (isteğe bağlı)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] Bu projenin dışında oldukları için yüklenmedi: %(files)s\nYüklemek için bu projenin becerilerine de izin veren :skills trust komutunu çalıştırıp yeniden başlatın."

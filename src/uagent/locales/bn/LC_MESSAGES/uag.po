@@ -4935,11 +4935,6 @@ msgstr ""
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] নির্দেশনা লোড বাতিল হয়েছে; কিছুই লোড করা হচ্ছে না।"
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[%(file)s] থেকে প্রকল্প নির্দেশাবলী"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 #, python-format
@@ -6802,3 +6797,8 @@ msgstr "muse-inference সেকেন্ডের মধ্যে অনুর�
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference তাপমাত্রা (ঐচ্ছিক)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] এই প্রকল্পের বাইরে হওয়ায় লোড করা হয়নি: %(files)s\nলোড করতে :skills trust চালান, যা এই প্রকল্পের স্কিলগুলোকেও অনুমতি দেয়, তারপর পুনরায় চালু করুন।"

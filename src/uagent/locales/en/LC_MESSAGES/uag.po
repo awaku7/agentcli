@@ -4866,9 +4866,6 @@ msgstr " (includes: %(files)s)"
 msgid "  [%(idx)d] %(rel)s%(inc)s"
 msgstr "  [%(idx)d] %(rel)s%(inc)s"
 
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[Project instructions from %(file)s]"
 
 msgid "[INFO] Project instruction files found:"
 msgstr "[INFO] Project instruction files found:"
@@ -5731,10 +5728,6 @@ msgstr "muse-inference request timeout in seconds (default: 300)"
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference temperature (optional)"
 
-#: src/uagent/runtime/runtime_instructions.py
-#, python-format
-msgid " (large: %(n)d characters)"
-msgstr " (large: %(n)d characters)"
 
 #: src/uagent/runtime/runtime_instructions.py
 #, python-format

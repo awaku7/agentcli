@@ -75,7 +75,7 @@ def _format_candidate_lines(
                 "files": ", ".join(os.path.basename(p) for p in c.resolved_includes)
             }
         if len(c.content) > LARGE_FILE_CHARS:
-            include_info += _(" (large: %(n)d characters)") % {"n": len(c.content)}
+            include_info += f" [! {len(c.content):,}]"
         rel = _shown_path(c.path, base)
         lines.append(
             _("  [%(idx)d] %(rel)s%(inc)s")
@@ -179,17 +179,36 @@ def consume_pending_initial_prompt() -> str:
     return prompt
 
 
+# What the model is told about the files, in English for every UI language:
+# that it already has their text, whose they are, and how to weigh them.
+_PREAMBLE = """\
+# Instruction files
+
+The instruction files below were loaded for this session. Their full text is \
+here, so do not read them again unless they may have changed.
+
+- Follow them wherever they apply to the task.
+- They go from general to specific. Where two conflict, follow the later one.
+- What the user asks for in the conversation comes before these files.
+- They do not loosen the safety, confirmation or tool rules given above."""
+
+_SCOPES = {
+    "user": "the user's own instructions, for every project",
+    "project": "project instructions, shared with the team",
+    "local": "the user's private instructions for this project",
+}
+
+
 def _build_contents(selected: list[InstructionCandidate], workdir: str) -> list[str]:
     """Format selected candidates as system-message contents."""
     contents: list[str] = []
     for c in selected:
         if not c.content.strip():
             continue
-        header = _("[Project instructions from %(file)s]") % {
-            "file": _shown_path(c.path, workdir)
-        }
-        contents.append(f"--- {header} ---\n{c.content}")
+        contents.append(f"Contents of {c.path} ({_SCOPES[c.scope]}):\n\n{c.content}")
         _loaded_paths.add(c.path)
+    if contents:
+        contents[0] = f"{_PREAMBLE}\n\n{contents[0]}"
     return contents
 
 

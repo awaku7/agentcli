@@ -4769,11 +4769,6 @@ msgstr "[WARN] 웹 지시 프롬프트 실패 (%(err)s); 모두 자동 로드합
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] 지시 파일 로드가 취소되었습니다. 로드하지 않습니다."
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[%(file)s의 프로젝트 지침]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 #, python-format
@@ -6615,3 +6610,8 @@ msgstr "muse-inference 요청 시간 초과(초)(기본값: 300)"
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference 온도(선택사항)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] 이 프로젝트 외부에 있어 불러오지 않았습니다: %(files)s\n불러오려면 :skills trust를 실행한 뒤 다시 시작하세요. 이 프로젝트의 스킬도 허용됩니다."

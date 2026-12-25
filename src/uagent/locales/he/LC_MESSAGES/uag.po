@@ -4853,11 +4853,6 @@ msgstr "[WARN] בקשת הוראות האינטרנט נכשלה (%(err)s); טו
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] טעינת ההוראות בוטלה; לא נטען דבר."
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[הוראות פרויקט מ-%(file)s]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 #, python-format
@@ -6709,3 +6704,8 @@ msgstr "muse-inference פסק זמן של בקשה בשניות (ברירת מח
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "טמפרטורה muse-inference (אופציונלי)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] לא נטענו, כי הם מחוץ לפרויקט הזה: %(files)s\nכדי לטעון אותם, הריצו :skills trust, שמאפשר גם את המיומנויות של הפרויקט, והפעילו מחדש."

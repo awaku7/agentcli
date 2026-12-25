@@ -4969,11 +4969,6 @@ msgstr ""
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] Ohjeiden lataus peruutettu; ei ladata yhtään."
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[Projektiohjeet lähteestä %(file)s]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 #, python-format
@@ -6845,3 +6840,8 @@ msgstr "muse-inference pyynnön aikakatkaisu sekunneissa (oletus: 300)"
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference lämpötila (valinnainen)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] Ei ladattu, koska ne ovat tämän projektin ulkopuolella: %(files)s\nLataa ne suorittamalla :skills trust, joka sallii myös tämän projektin taidot, ja käynnistä uudelleen."

@@ -221,11 +221,14 @@ def test_excluded_files_are_left_out(repo, monkeypatch) -> None:
     write(repo / "AGENTS.md")
     write(app / "AGENTS.md")
     write(repo / ".uag" / "rules" / "a.md")
+    write(app / "AGENTS.md", "@../AGENTS.md kept")
     monkeypatch.setenv(
         "UAGENT_INSTRUCTION_EXCLUDES",
         os.pathsep.join(["**/repo/AGENTS.md", f"{repo}/.uag/rules/**"]),
     )
     assert found(app, repo) == ["app/AGENTS.md"]
+    # Not through an import either.
+    assert text_of(app) == "@../AGENTS.md kept\n"
 
 
 def test_binary_and_huge_files_are_not_read(repo, monkeypatch) -> None:

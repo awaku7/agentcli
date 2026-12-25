@@ -4998,11 +4998,6 @@ msgstr ""
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] Utasítások betöltése megszakítva; semmi sem töltődik be."
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[Projekt utasítások innen: %(file)s]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 #, python-format
@@ -6875,3 +6870,8 @@ msgstr "muse-inference kérés időtúllépése másodpercben (alapértelmezett:
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference hőmérséklet (opcionális)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] Nem lett betöltve, mert a projekten kívül van: %(files)s\nA betöltéshez futtassa a :skills trust parancsot, amely a projekt készségeit is engedélyezi, majd indítsa újra."

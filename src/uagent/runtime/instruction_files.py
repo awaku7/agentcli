@@ -48,6 +48,7 @@ class InstructionCandidate:
     resolved_includes: list[str] = field(default_factory=list)
     # Imports left out because they are outside the project.
     blocked_includes: list[str] = field(default_factory=list)
+    scope: str = "project"  # or "user", or "local" for a *.local.md file
 
 
 def _key(path: str) -> str:
@@ -180,7 +181,7 @@ def _read_with_imports(
     def visit(current: str, raw: str, depth: int) -> None:
         body = _strip_comments(raw)
         if depth:
-            blocks.append(f"\n--- @{current} ---\n")
+            blocks.append(f"\nContents of {current} (imported with @):\n\n")
         blocks.append(body if body.endswith("\n") or not body else body + "\n")
         if depth == MAX_IMPORT_DEPTH:
             return
@@ -189,6 +190,8 @@ def _read_with_imports(
             if found is None or _key(found) in seen:
                 continue
             if confine_to is not None and not _is_within(found, confine_to):
+                continue
+            if _is_excluded(found):
                 continue
             seen.add(_key(found))
             if roots is not None and not any(_is_within(found, r) for r in roots):
@@ -374,6 +377,10 @@ def find_instruction_files(
         candidate = _read_with_imports(
             path, text, confine_to=confine_to, allowed_roots=roots
         )
+        if folder is None:
+            candidate.scope = "user"
+        elif candidate.basename in (AGENTS_LOCAL, CLAUDE_LOCAL):
+            candidate.scope = "local"
         seen_paths.add(_key(path))
         body = candidate.content.strip()
         # The same text twice: CLAUDE.md as a copy of, or a link to, AGENTS.md.

@@ -684,9 +684,10 @@ Instruction files tell the model how to work for you and in a project. They are 
 
 - `@path` anywhere in a file also loads that file, and the files it imports, up to four deep. The path is relative to the file it is written in, `~` is your home folder, and a space is written `\ `. Paths in code are left alone.
 - An import, or a link in a rules folder, that leads outside the project is not loaded until you trust the project with `:skills trust`. Your own files may import from anywhere.
+- The model is told which files it was given, whose they are, that a later file wins over an earlier one, and that your requests come before all of them.
 - HTML comments that start a line are removed before the model reads the file.
 - A rule whose frontmatter has `paths` is not loaded at startup.
-- A file over 4 MiB is not loaded. One over 40,000 characters is marked as large in the list, because it takes that much of every request.
+- A file over 4 MiB is not loaded. One over 40,000 characters is marked with its size (`[! 52,000]`) in the list, because it takes that much of every request.
 - In Sandbox mode only the files inside the workspace are read. In non-interactive mode none are.
 
 #### LLM Parameters (OpenAI-compatible)

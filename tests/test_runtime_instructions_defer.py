@@ -393,3 +393,24 @@ def test_a_file_on_another_drive_is_loaded(monkeypatch, workdir):
     monkeypatch.setattr(ri.os.path, "relpath", fail)
     contents = ri.load_project_instruction_files(workdir=str(workdir))
     assert str(workdir / "AGENTS.md") in "\n".join(contents)
+
+
+def test_the_model_is_told_which_files_it_has_and_whose_they_are(workdir):
+    import os
+
+    own = os.path.join(os.path.expanduser("~"), ".uag", "AGENTS.md")
+    os.makedirs(os.path.dirname(own))
+    with open(own, "w", encoding="utf-8") as stream:
+        stream.write("own body")
+    (workdir / "AGENTS.local.md").write_text("local body", encoding="utf-8")
+    contents = ri.load_project_instruction_files(workdir=str(workdir), skip_prompt=True)
+    # Said once, before the first file.
+    assert contents[0].startswith("# Instruction files\n")
+    assert "were loaded for this session" in contents[0]
+    assert "# Instruction files" not in "".join(contents[1:])
+    assert f"Contents of {own} (the user's own instructions" in contents[0]
+    assert contents[-1] == (
+        f"Contents of {workdir / 'AGENTS.local.md'} "
+        "(the user's private instructions for this project):\n\nlocal body\n"
+    )
+    assert f"Contents of {workdir / 'AGENTS.md'} (project" in "".join(contents)

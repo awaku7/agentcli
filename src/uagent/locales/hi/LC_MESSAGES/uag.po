@@ -4939,11 +4939,6 @@ msgstr ""
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] निर्देश लोड रद्द; कोई लोड नहीं।"
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[%(file)s से परियोजना निर्देश]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 #, python-format
@@ -6801,3 +6796,8 @@ msgstr "muse-inference अनुरोध समय समाप्ति से
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference तापमान (वैकल्पिक)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] लोड नहीं किया गया, क्योंकि ये इस प्रोजेक्ट के बाहर हैं: %(files)s\nइन्हें लोड करने के लिए :skills trust चलाएँ, जो इस प्रोजेक्ट के स्किल की भी अनुमति देता है, और पुनः आरंभ करें।"

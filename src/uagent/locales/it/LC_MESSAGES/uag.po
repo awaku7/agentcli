@@ -5018,11 +5018,6 @@ msgstr ""
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] Caricamento istruzioni annullato; non viene caricato nulla."
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[Istruzioni sul progetto da %(file)s]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 #, python-format
@@ -6895,3 +6890,8 @@ msgstr "muse-inference timeout della richiesta in secondi (impostazione predefin
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "Temperatura muse-inference (opzionale)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] Non caricati perché si trovano fuori da questo progetto: %(files)s\nPer caricarli, esegui :skills trust, che consente anche le competenze di questo progetto, e riavvia."

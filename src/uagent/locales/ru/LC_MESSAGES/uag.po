@@ -5015,11 +5015,6 @@ msgstr ""
 msgid "[INFO] Instruction load cancelled; loading none."
 msgstr "[INFO] Загрузка инструкций отменена; ничего не загружается."
 
-#: src/uagent/runtime/runtime_instructions.py:383
-#: src/uagent/runtime/runtime_instructions.py:421
-#, python-format
-msgid "[Project instructions from %(file)s]"
-msgstr "[Инструкции по проекту от %(file)s]"
 
 #: src/uagent/runtime/runtime_plugins.py:156
 #, python-format
@@ -6890,3 +6885,8 @@ msgstr "Тайм-аут запроса muse-inference в секундах (по 
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference температура (необязательно)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] Не загружено, так как находится вне этого проекта: %(files)s\nЧтобы загрузить, выполните :skills trust (это также разрешит навыки проекта) и перезапустите."
