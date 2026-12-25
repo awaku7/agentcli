@@ -214,7 +214,8 @@ def _cut(text: str, start: int, end: int, size: int) -> list[_Unit]:
         window = text[start : start + size]
         at = max(window.rfind(mark) for mark in ("、", "，", ", ", " ", "\u3000"))
         stop = start + (at + 1 if at >= size // 2 else size)
-        units.append(_Unit(*_trim(text, start, stop), cut=True))
+        if text[start:stop].strip():
+            units.append(_Unit(*_trim(text, start, stop), cut=True))
         start = stop
     if text[start:end].strip():
         units.append(_Unit(*_trim(text, start, end), cut=True))
@@ -304,6 +305,10 @@ def chunk_text(
                 current = carried
             else:
                 current += carried
+            if current and unit.end - current[0].start > max_size:
+                # Even a heading may not push a chunk over the limit.
+                close()
+                current = []
         current.append(unit)
     if current:
         close()

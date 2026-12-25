@@ -87,6 +87,17 @@ def test_a_heading_stays_with_what_follows():
     assert chunks == ["一文目です。", "# 見出し\n\n二文目です。", "三文目です。"]
 
 
+def test_a_heading_does_not_push_a_chunk_over_the_limit():
+    text = "# 見出し\n" + "あ" * 40
+    assert _texts(text, size=40, max_size=40) == ["# 見出し", "あ" * 40]
+
+
+def test_cutting_leaves_no_blank_chunk():
+    text = "a" + " " * 400 + "b"
+    chunks = _texts(text, size=50, max_size=100, split_oversize=True)
+    assert chunks == ["a", "b"]
+
+
 def test_overlap_repeats_whole_sentences_that_fit():
     text = "一文目です。二文目です。三文目です。"
     assert _texts(text, size=12) == [
