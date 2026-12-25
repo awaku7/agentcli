@@ -192,7 +192,7 @@ def project_messages_for_provider(
             )
             keep_native_responses_output_items = (
                 key == "_responses_output_items"
-                and provider_name in {"openrouter", "deepseek"}
+                and provider_name in {"openrouter", "deepseek", "bedrock"}
                 and preserve_responses_output_items
             )
             # DeepSeek wants the reasoning of every earlier reply as soon as the

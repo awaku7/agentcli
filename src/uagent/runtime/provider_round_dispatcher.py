@@ -129,10 +129,7 @@ def resolve_registry_round_route(
     responses_enabled: bool,
     send_tools: bool,
     tools_enabled: bool,
-    has_context_tools: bool,
-    uses_legacy_catalog: bool,
     transport_selection: RoundTransportSelection | None = None,
-    model_name: str = "",
 ) -> RegistryRoundRoute:
     """Resolve registry eligibility once for a provider round."""
 
@@ -155,54 +152,8 @@ def resolve_registry_round_route(
         return RegistryRoundRoute(False, "provider_not_enabled")
     if use_responses_api and not responses_enabled:
         return RegistryRoundRoute(False, "responses_registry_disabled")
-    if uses_legacy_catalog:
-        return RegistryRoundRoute(False, "legacy_catalog_conflict")
-    provider_name = provider.strip().lower()
-    if (
-        use_responses_api
-        and send_tools
-        and tools_enabled
-        and has_context_tools
-        and provider_name
-        in {
-            "openrouter",
-            "deepseek",
-            "bedrock",
-        }
-    ):
-        try:
-            from .tool_discovery import (
-                bedrock_responses_tool_search_enabled,
-                deepseek_responses_tool_search_enabled,
-                openrouter_responses_tool_search_variant,
-            )
-
-            if provider_name == "openrouter":
-                native_search = (
-                    openrouter_responses_tool_search_variant(provider_name, model_name)
-                    is not None
-                )
-            elif provider_name == "bedrock":
-                native_search = bedrock_responses_tool_search_enabled(
-                    provider_name, model_name
-                )
-            else:
-                native_search = deepseek_responses_tool_search_enabled(
-                    provider_name, model_name
-                )
-            if native_search:
-                # These stateless deferred-tool protocols bind search state to
-                # the full message history. Keep them on the compatibility
-                # path, which replays the raw output items verbatim.
-                return RegistryRoundRoute(
-                    False, "native_tool_search_requires_full_history"
-                )
-        except Exception:
-            pass
     if send_tools and not tools_enabled:
         return RegistryRoundRoute(False, "tools_registry_disabled")
-    if send_tools and not has_context_tools:
-        return RegistryRoundRoute(False, "context_tools_missing")
     return RegistryRoundRoute(True, "eligible")
 
 

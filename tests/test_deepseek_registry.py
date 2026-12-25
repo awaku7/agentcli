@@ -103,7 +103,7 @@ def turn(monkeypatch):
     )
     older_adapter = uagent_llm.run_legacy_provider_outcome
 
-    def run(*steps, registry=True, uses_older=None, model=MODEL, **core_attributes):
+    def run(*steps, registry=True, model=MODEL, **core_attributes):
         monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "" if registry else "off")
         older: list[bool] = []
 
@@ -137,7 +137,7 @@ def turn(monkeypatch):
             append_result_to_outfile_fn=lambda _text: None,
             try_open_images_from_text_fn=lambda _text: None,
         )
-        assert bool(older) is (not registry if uses_older is None else uses_older)
+        assert bool(older) is not registry
         return SimpleNamespace(calls=calls, history=history, core=core)
 
     return run
@@ -225,7 +225,6 @@ def test_the_reasoning_is_shown_while_it_arrives(monkeypatch, turn):
 
 
 def test_a_found_tool_reaches_the_model(monkeypatch, turn, streaming):
-    """Native tool search still runs on the older round."""
     monkeypatch.setenv("UAGENT_DEEPSEEK_TOOL_SEARCH", "native")
     monkeypatch.setattr(
         "uagent.runtime.tool_discovery.deepseek_responses_tool_search_enabled",
@@ -242,9 +241,7 @@ def test_a_found_tool_reaches_the_model(monkeypatch, turn, streaming):
         arguments={"query": "a tool"},
     )
 
-    result = turn(
-        _response(_reasoning(), search), model="deepseek-flash", uses_older=True
-    )
+    result = turn(_response(_reasoning(), search), model="deepseek-flash")
 
     replayed = result.calls[1]["input"][1:]
     assert [item["type"] for item in replayed] == [

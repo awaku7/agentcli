@@ -21,7 +21,10 @@ from .runtime.provider_context import project_messages_for_provider
 from .runtime.round_contracts import RoundTransportSelection
 from .runtime.tool_discovery import MANAGEMENT_TOOL_NAMES as _MGMT_TOOLS
 from .runtime.tool_discovery import native_message_api
-from .tools.llm_tool_narrowing import resolve_tool_discovery
+from .tools.llm_tool_narrowing import (
+    _select_tool_specs_legacy,
+    resolve_tool_discovery,
+)
 from .llm_responses_runtime import (
     _sync_registry_responses_terminal,
     _try_responses_remote_recovery,
@@ -193,9 +196,11 @@ def _select_registry_tool_specs(
     if discovery.uses_native_search and use_responses_api:
         # Native Responses tool search discovers tools server-side. Sending the
         # local catalog controls alongside regular schemas defeats that path.
+        from .tools._tool_load_util import with_on_demand_tool_specs
+
         return tuple(
             spec
-            for spec in specs
+            for spec in with_on_demand_tool_specs(specs)
             if not (
                 isinstance(spec, dict)
                 and isinstance(spec.get("function"), dict)
@@ -543,9 +548,6 @@ def _registry_attempt(
             responses_enabled=_env_default_on("UAGENT_PROVIDER_REGISTRY_RESPONSES"),
             send_tools=send_tools_this_round,
             tools_enabled=_env_default_on("UAGENT_PROVIDER_REGISTRY_TOOLS"),
-            has_context_tools=bool(getattr(core, "context_tool_specs", None)),
-            uses_legacy_catalog=(use_responses_api and discovery.uses_legacy_catalog),
-            model_name=depname,
         ):
             return None
     elif not getattr(registry_route, "allowed", False):
@@ -593,12 +595,19 @@ def _registry_attempt(
             except Exception as exc:
                 attempt.error = exc
                 return None
-        tool_specs = getattr(core, "context_tool_specs", None) or ()
-        if send_tools_this_round and not tool_specs:
+        tool_specs = getattr(core, "context_tool_specs", None)
+        if send_tools_this_round and tool_specs is None:
             from . import tools as _tools
 
-            tool_specs = tuple(_tools.get_tool_specs() or ())
-        if send_tools_this_round and not plain_request:
+            tool_specs = _tools.get_tool_specs()
+        tool_specs = tuple(tool_specs or ())
+        if (
+            send_tools_this_round
+            and use_responses_api
+            and discovery.uses_legacy_catalog
+        ):
+            tool_specs = tuple(_select_tool_specs_legacy(call_messages) or ())
+        elif send_tools_this_round and not plain_request:
             tool_specs = _select_registry_tool_specs(
                 tool_specs,
                 discovery=discovery,
@@ -743,6 +752,8 @@ def _registry_attempt(
                 provider=provider,
                 session={
                     "core": core,
+                    "send_tools": send_tools_this_round,
+                    "tool_discovery": discovery,
                     "identity_factory": identity_factory,
                     "responses_runtime": getattr(core, "responses_runtime", None),
                     "recovery_hint": getattr(core, "last_recovery_update", None),
@@ -803,6 +814,8 @@ def _registry_attempt(
                         provider=provider,
                         session={
                             "core": core,
+                            "send_tools": send_tools_this_round,
+                            "tool_discovery": discovery,
                             "identity_factory": identity_factory,
                             "responses_runtime": getattr(
                                 core, "responses_runtime", None

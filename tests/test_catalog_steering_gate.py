@@ -189,7 +189,10 @@ class CatalogSteeringGateTests(unittest.TestCase):
         native = ToolDiscoveryDecision(ToolDiscoveryMode.NATIVE_SEARCH, "test")
 
         for round_count in (1, 2):
-            with self.subTest(round_count=round_count):
+            with (
+                self.subTest(round_count=round_count),
+                mock.patch("uagent.tools._tool_load_util._find_tool_modules", list),
+            ):
                 selected = _select_registry_tool_specs(
                     specs,
                     discovery=native,
