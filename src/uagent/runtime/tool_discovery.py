@@ -86,6 +86,17 @@ def provider_converse_api_enabled(provider: str | None) -> bool:
         return False
 
 
+def native_message_api(provider: str | None) -> str:
+    """The provider-native message API in use: "messages", "converse" or "".
+
+    Their adapters send the request themselves and return the complete answer.
+    An empty result means one of the OpenAI-compatible APIs, or another adapter.
+    """
+    if provider_converse_api_enabled(provider):
+        return "converse"
+    return "messages" if provider_messages_api_enabled(provider) else ""
+
+
 @dataclass(frozen=True)
 class ToolDiscoveryDecision:
     """The single discovery decision shared by round and command paths."""

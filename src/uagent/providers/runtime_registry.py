@@ -19,6 +19,7 @@ from ..runtime.round_contracts import (
     RoundIdentifiers,
     RoundTransportSelection,
 )
+from ..runtime.tool_discovery import native_message_api
 from .claude_runtime import ClaudeRuntime
 from .collected_chat_runtime import CollectedChatRuntime
 from .foundry_local_runtime import FoundryLocalRuntime
@@ -115,6 +116,7 @@ def build_provider_runtime_registry(
         transport = transport_selection.transport
         streaming = transport_selection.streaming
 
+    message_api = "" if transport == "responses" else native_message_api(provider_key)
     if provider_key == "inception":
         runtime = InceptionProviderRuntime(
             client=client,
@@ -157,8 +159,13 @@ def build_provider_runtime_registry(
             options=_foundry_local_options(options),
             capability_resolver=capability_resolver,
         )
-    elif provider_key == "claude":
-        runtime = ClaudeRuntime(
+    elif message_api:
+        if message_api == "converse":
+            # Only these rounds need this module.
+            from .converse_runtime import ConverseRuntime as runtime_class
+        else:
+            runtime_class = ClaudeRuntime
+        runtime = runtime_class(
             client=client,
             provider=provider_key,
             model=model,

@@ -6,6 +6,7 @@ from typing import Any, Iterator, Mapping
 
 from ..runtime.round_contracts import (
     CancellationToken,
+    ProviderProjection,
     SerializedRequest,
     StreamEvent,
 )
@@ -26,6 +27,24 @@ class AdapterRuntime(OpenAICompatibleRuntime):
     def __init__(self, *, core: Any = None, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self._core = core
+
+    def serialize(self, projection: ProviderProjection) -> SerializedRequest:
+        """Hand over the conversation without any Chat Completions options."""
+        payload = {
+            "model": projection.model,
+            "messages": list(projection.messages),
+            **projection.options,
+        }
+        if projection.tool_specs:
+            payload["tools"] = list(projection.tool_specs)
+        return SerializedRequest(
+            identifiers=self._identifiers,
+            plan_id=projection.plan_id,
+            projection_id=projection.projection_id,
+            provider=projection.provider,
+            model=projection.model,
+            payload=payload,
+        )
 
     def _ask(self, payload: Mapping[str, Any]) -> Any:
         """Send the request. This may run in another thread."""

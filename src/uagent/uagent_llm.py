@@ -61,6 +61,7 @@ from .providers.responses_runtime import (  # noqa: F401  (re-exported for tests
 from .runtime.legacy_openai_round import call_legacy_openai_compatible_outcome
 from .runtime.legacy_round_registry import run_legacy_provider_outcome
 from .runtime.legacy_tool_continuation import execute_tool_continuation
+from .runtime.tool_discovery import native_message_api
 from .providers.llm_deepseek import build_assistant_message_with_reasoning
 from .providers.gemini_round import GEMINI_PROVIDERS
 from .providers.provider_caps import (
@@ -915,7 +916,6 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
     ctx.assistant_text: str = ""
 
     from .runtime.provider_round_dispatcher import (
-        RegistryRoundRoute,
         dispatch_provider_round,
         resolve_registry_round_route,
     )
@@ -947,22 +947,6 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
             # The registry route is advisory until all providers are migrated.
             # Let the compatibility runner retain its own safety gate.
             registry_route = None
-    try:
-        from .runtime.tool_discovery import provider_messages_api_enabled
-
-        # Claude's own runtime uses the Messages API; the others have none for it.
-        if ctx.provider != "claude" and provider_messages_api_enabled(ctx.provider):
-            registry_route = RegistryRoundRoute(False, "messages_api_selected")
-    except Exception:
-        pass
-    try:
-        from .runtime.tool_discovery import provider_converse_api_enabled
-
-        if provider_converse_api_enabled(ctx.provider):
-            registry_route = RegistryRoundRoute(False, "converse_api_selected")
-    except Exception:
-        pass
-
     # The registry retries provider failures itself, so a request that failed
     # there is not sent a second time through the older path.
     registry_recovery = RoundErrorRecovery(
@@ -1106,10 +1090,16 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
                 ctx.assistant_text,
             )
         reasoning_fields = reasoning_history_fields(ctx.provider, ctx.reasoning_content)
-        # Later requests repeat Claude's signed thinking and tool-search blocks.
+        # Later requests repeat signed thinking and tool-search blocks.
+        message_api = native_message_api(ctx.provider)
         claude_blocks = (
             getattr(ctx.core, "_last_claude_content_blocks", None)
-            if ctx.provider == "claude"
+            if message_api == "messages"
+            else None
+        )
+        converse_blocks = (
+            getattr(ctx.core, "_last_converse_content_blocks", None)
+            if message_api == "converse"
             else None
         )
         gemini_content = (
@@ -1138,6 +1128,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
                     responses_output_items=responses_output_items,
                     reasoning_fields=reasoning_fields,
                     anthropic_content_blocks=claude_blocks,
+                    converse_content_blocks=converse_blocks,
                     gemini_content_dump=gemini_content,
                 )
             if not ctx.judgment_mode:
@@ -1175,6 +1166,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
                 responses_output_items=responses_output_items,
                 reasoning_fields=reasoning_fields,
                 anthropic_content_blocks=claude_blocks,
+                converse_content_blocks=converse_blocks,
                 gemini_content_dump=gemini_content,
             )
         ctx.empty_no_tool_rounds = 0
@@ -1380,7 +1372,11 @@ def _execute_round_tools(ctx: _RoundContext) -> _RoundOutcome:
         ],
     )
 
-    if not supports_generate_image_continuation(ctx.provider) and any(
+    # These APIs have no server-side session that the tool could break.
+    continues_after_image = supports_generate_image_continuation(
+        ctx.provider
+    ) or bool(native_message_api(ctx.provider))
+    if not continues_after_image and any(
         isinstance(tc, dict)
         and (tc.get("function") or {}).get("name") == "generate_image"
         for tc in ctx.tool_calls_list
@@ -1431,7 +1427,7 @@ def _execute_round_tools(ctx: _RoundContext) -> _RoundOutcome:
             return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
 
         guarded_calls = fresh_tool_calls
-        if ctx.provider in {"claude", *GEMINI_PROVIDERS}:
+        if ctx.provider in GEMINI_PROVIDERS or native_message_api(ctx.provider):
             # Scrolling or taking a screenshot again is normal work on a screen.
             # The computer-use policy limits the number of actions.
             guarded_calls = [

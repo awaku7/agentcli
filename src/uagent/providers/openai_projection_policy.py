@@ -23,6 +23,7 @@ from ..llm_helpers import (
 from ..runtime.capability_resolver import (
     native_structured_output_request_for_runtime,
 )
+from ..runtime.tool_discovery import native_message_api
 from .gemini_round import GEMINI_PROVIDERS
 from .llm_muse_inference import muse_inference_effort
 from .provider_caps import (
@@ -483,15 +484,13 @@ def build_openai_projection(
     """
     use_responses_api = (transport or "").strip().lower() == "responses"
     provider_key = (provider or "").strip().lower()
-    if provider_key in REASONING_CHAT_PROVIDERS and not use_responses_api:
-        return build_reasoning_chat_projection(
-            provider=provider_key,
-            model=model,
-            messages=messages,
-            send_tools=send_tools,
-            disable_reasoning=disable_reasoning,
+    message_api = "" if use_responses_api else native_message_api(provider_key)
+    if message_api == "converse" or provider_key in GEMINI_PROVIDERS:
+        # Their adapters choose every option.
+        return OpenAIProjection(
+            options={}, reasoning="", auto_user_text="", effort_used=None
         )
-    if provider_key == "claude":
+    if message_api == "messages":
         from .claude_runtime import build_claude_output_config
 
         output_config, reasoning, effort_used = build_claude_output_config(
@@ -506,10 +505,13 @@ def build_openai_projection(
             auto_user_text="",
             effort_used=effort_used,
         )
-    if provider_key in GEMINI_PROVIDERS:
-        # Its adapter chooses every option.
-        return OpenAIProjection(
-            options={}, reasoning="", auto_user_text="", effort_used=None
+    if provider_key in REASONING_CHAT_PROVIDERS and not use_responses_api:
+        return build_reasoning_chat_projection(
+            provider=provider_key,
+            model=model,
+            messages=messages,
+            send_tools=send_tools,
+            disable_reasoning=disable_reasoning,
         )
     vllm_budget_text = (
         (env_get("UAGENT_VLLM_THINKING_TOKEN_BUDGET", "") or "").strip()
