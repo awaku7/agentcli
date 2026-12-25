@@ -52,7 +52,8 @@ Claude uses `ClaudeRuntime`. It calls `claude_chat_with_tools`, which still
 converts the conversation, chooses the tools, thinking and cache options, and
 leaves out an option that a model refuses. Claude answers in one piece, and
 `UAGENT_REASONING=auto` does not repeat a weak answer.
-`tests/test_claude_registry.py` compares it with the legacy path.
+Unlike on the legacy path, the tool-loop guards stop a repeating Claude, except
+in its `computer` actions. `tests/test_claude_registry.py` compares it with the legacy path.
 
 Use these opt-out switches to return a specific path to the legacy executor:
 
