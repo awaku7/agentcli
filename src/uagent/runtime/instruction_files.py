@@ -343,7 +343,7 @@ def find_instruction_files(
     trusted = _is_trusted(workdir)
     candidates: list[InstructionCandidate] = []
     seen_paths: set[str] = set()
-    seen_texts: set[str] = set()
+    seen_texts: set[tuple[str | None, str, str]] = set()
 
     def exists(path: str) -> bool:
         return (
@@ -383,12 +383,14 @@ def find_instruction_files(
             candidate.scope = "local"
         seen_paths.add(_key(path))
         body = candidate.content.strip()
-        # The same text twice: CLAUDE.md as a copy of, or a link to, AGENTS.md.
-        if body in seen_texts:
+        # A CLAUDE.md that is a copy of the AGENTS.md beside it. The same text
+        # in another folder stays: it may undo what a file between them says.
+        same = (folder, candidate.scope, body)
+        if same in seen_texts:
             return True
         seen_paths.update(_key(item) for item in candidate.resolved_includes)
         if body:
-            seen_texts.add(body)
+            seen_texts.add(same)
         candidates.append(candidate)
         return True
 

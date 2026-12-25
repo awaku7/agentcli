@@ -132,6 +132,17 @@ def test_the_same_text_is_read_once(repo, monkeypatch) -> None:
     assert text_of(repo).count("IDENTICAL") == 1
 
 
+def test_a_repeated_text_keeps_its_later_place(repo) -> None:
+    write(repo / "AGENTS.md", "Use tabs.")
+    write(repo / "app" / "AGENTS.md", "Use spaces.")
+    write(repo / "app" / "AGENTS.local.md", "Use tabs.")
+    assert found(repo / "app", repo) == [
+        "AGENTS.md",
+        "app/AGENTS.md",
+        "app/AGENTS.local.md",
+    ]
+
+
 def test_imports_anywhere_in_a_line_up_to_four_deep(repo) -> None:
     write(
         repo / "AGENTS.md",
