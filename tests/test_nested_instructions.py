@@ -350,3 +350,26 @@ def test_a_long_result_does_not_push_the_instructions_out(
     )
     assert "i" * 5000 in str(request)
     assert "r" * 2001 not in str(request)
+
+
+def test_reload_also_refreshes_what_tool_calls_added(repo, monkeypatch) -> None:
+    write(repo / "web" / "CLAUDE.local.md", "PRIVATE")
+    messages: list[dict] = []
+    _call(monkeypatch, messages)
+    before = copy.deepcopy(messages)
+    assert nested.refresh_added_instructions(messages) is None
+    assert messages == before
+
+    # The working directory may have changed since.
+    monkeypatch.chdir(repo / "api")
+    write(repo / "web" / "CLAUDE.md", "EDITED")
+    assert nested.refresh_added_instructions(messages) == 1
+    text = messages[0][nested.INSTRUCTIONS_KEY]["text"]
+    assert "EDITED" in text and "PRIVATE" in text and "WEB" not in text
+
+    (repo / "web" / "CLAUDE.md").unlink()
+    assert nested.refresh_added_instructions(messages) == 0
+    assert "EDITED" not in str(messages)
+    (repo / "web" / "CLAUDE.local.md").unlink()
+    nested.refresh_added_instructions(messages)
+    assert nested.INSTRUCTIONS_KEY not in messages[0]

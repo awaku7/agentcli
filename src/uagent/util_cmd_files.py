@@ -86,10 +86,15 @@ def _handle_cmd_reload(
     ``reload_instruction_files``.
     """
     try:
+        from .runtime.nested_instructions import refresh_added_instructions
         from .runtime.runtime_instructions import reload_instruction_files
 
-        count = reload_instruction_files(messages_ref)
-        if count is not None:
+        counts = [
+            reload_instruction_files(messages_ref),
+            refresh_added_instructions(messages_ref),
+        ]
+        count = sum(item or 0 for item in counts)
+        if any(item is not None for item in counts):
             # Replaced and removed files must not come back on a resume.
             from .util_cmd_session import _persist_messages_with_warn
 

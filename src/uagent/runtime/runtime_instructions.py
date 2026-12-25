@@ -621,7 +621,7 @@ def _is_instruction_message(message: Any) -> bool:
 def reload_instruction_files(
     messages: list[dict[str, Any]], *, workdir: str | None = None
 ) -> int | None:
-    """Read the instruction files again for the current working directory.
+    """Read the startup instruction files again for the working directory.
 
     The instruction messages in ``messages`` are replaced as a whole, so new,
     changed and removed files all end up in the right order. Returns how many

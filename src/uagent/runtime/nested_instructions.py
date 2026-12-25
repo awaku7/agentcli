@@ -137,7 +137,7 @@ def _block(candidate: InstructionCandidate) -> str:
 def instructions_for_call(
     name: str, args: dict[str, Any], messages: list[dict[str, Any]]
 ) -> dict[str, Any] | None:
-    """What a tool call adds: ``{"files": [paths], "text": ...}``, or None.
+    """What a tool call adds, or None: ``files`` (paths), ``text`` and more.
 
     Nothing is added where instruction files are off, or where the user asked
     to choose them (``UAGENT_INSTRUCTIONS_SKIP_PROMPT=0``).
@@ -160,7 +160,7 @@ def instructions_for_call(
         args = resolve_tool_args(args)
 
     given: set[str] | None = None
-    files: list[str] = []
+    parts: list[dict[str, Any]] = []
     texts: list[str] = []
     for path in used_files(name, args, workdir):
         found = find_instructions_for_file(
@@ -178,13 +178,71 @@ def instructions_for_call(
         assert given is not None
         for item in new:
             given.update(map(_key, (item.path, *item.resolved_includes)))
-            files.append(item.path)
-        texts.append(
-            "\n".join([_INTRODUCTION.format(target=path) + "\n", *map(_block, new)])
-        )
-    if not files:
+        parts.append({"target": path, "files": [item.path for item in new]})
+        texts.append(_section(path, new))
+    return _added(workdir, parts, texts)
+
+
+def _section(target: str, files: list[InstructionCandidate]) -> str:
+    return "\n".join([_INTRODUCTION.format(target=target) + "\n", *map(_block, files)])
+
+
+def _added(
+    workdir: str, parts: list[dict[str, Any]], texts: list[str]
+) -> dict[str, Any] | None:
+    if not parts:
         return None
-    return {"files": files, "text": "\n\n".join(texts)}
+    return {
+        "files": [path for part in parts for path in part["files"]],
+        "text": "\n\n".join(texts),
+        # What it takes to read the same files again.
+        "workdir": workdir,
+        "parts": parts,
+    }
+
+
+def refresh_added_instructions(messages: list[dict[str, Any]]) -> int | None:
+    """Read again what tool calls added to the conversation, for ``:reload``.
+
+    Changed files are replaced where they stand, and deleted ones are taken
+    out. Returns how many files changed, or None when nothing did.
+    """
+    from .runtime_instructions import _sandbox_workspace_root
+
+    workspace = _sandbox_workspace_root()
+    count: int | None = None
+    for message in messages:
+        old = message.get(INSTRUCTIONS_KEY) if isinstance(message, dict) else None
+        if not isinstance(old, dict) or not old.get("parts"):
+            continue
+        workdir = str(old.get("workdir") or os.getcwd())
+        parts: list[dict[str, Any]] = []
+        texts: list[str] = []
+        changed = 0
+        for part in old["parts"]:
+            wanted = set(map(_key, part["files"]))
+            files = [
+                item
+                for item in find_instructions_for_file(
+                    part["target"], workdir, stop_at=workspace, confine_to=workspace
+                )
+                if item.content.strip() and _key(item.path) in wanted
+            ]
+            changed += sum(_block(item) not in old["text"] for item in files)
+            if files:
+                parts.append(
+                    {"target": part["target"], "files": [item.path for item in files]}
+                )
+                texts.append(_section(part["target"], files))
+        new = _added(workdir, parts, texts)
+        if new == old:
+            continue
+        count = (count or 0) + changed
+        if new is None:
+            del message[INSTRUCTIONS_KEY]
+        else:
+            message[INSTRUCTIONS_KEY] = new
+    return count
 
 
 def with_instructions(content: str, added: Any) -> str:
