@@ -6,6 +6,7 @@ owns the command registry; the package re-exports the same objects.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 # Dynamic commands registered by tool modules
@@ -224,6 +225,65 @@ def get_dynamic_command_catalog() -> list[dict[str, Any]]:
                 )
             catalog.append({"name": command, "subcommands": choices})
     return catalog
+
+
+def get_dynamic_command_summaries(*, block: bool = False) -> dict[str, str]:
+    """Return short help summaries for currently registered dynamic commands.
+
+    Unlike the full catalog, this helper can be used by interactive completion
+    with ``block=False`` so opening a completion menu never waits for plugin
+    loading. The returned values are derived from CMD_SPEC help metadata.
+    """
+    # Read from the package at call time so patches on ``uagent.tools`` apply.
+    from . import (
+        _TOOLS_LOCK,
+        _ensure_loaded,
+    )
+
+    if block:
+        _ensure_loaded()
+
+    summaries: dict[str, str] = {}
+    with _TOOLS_LOCK:
+        for command, subcommands in sorted(_DYNAMIC_COMMANDS.items()):
+            candidates: list[str] = []
+            default_info = subcommands.get("") or {}
+            candidates.extend(
+                str(default_info.get(key) or "")
+                for key in ("help_text", "help_detail", "usage")
+            )
+            for subcommand, info in sorted(subcommands.items()):
+                if not subcommand:
+                    continue
+                candidates.extend(
+                    str(info.get(key) or "")
+                    for key in ("help_text", "help_detail", "usage")
+                )
+
+            for candidate in candidates:
+                summary = _dynamic_command_summary(candidate, command)
+                if summary:
+                    summaries[command] = summary
+                    break
+    return summaries
+
+
+def _dynamic_command_summary(text: str, command: str) -> str:
+    """Extract a compact display label from one CMD_SPEC help string."""
+    first_line = next((line.strip() for line in text.splitlines() if line.strip()), "")
+    if not first_line:
+        return ""
+
+    command_prefix = f":{command}"
+    if first_line.lower().startswith(command_prefix.lower()):
+        remainder = first_line[len(command_prefix) :].strip()
+        columns = [part.strip() for part in re.split(r"\s{2,}", remainder, maxsplit=1)]
+        if len(columns) > 1 and columns[-1]:
+            first_line = columns[-1]
+        elif remainder:
+            first_line = remainder
+
+    return first_line[:120]
 
 
 def get_dynamic_subcommands(cmd: str, *, block: bool = True) -> list[str]:

@@ -80,6 +80,57 @@ def test_command_completer_tool_create(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "active" in completed(":skills a")
 
 
+def test_top_level_command_completions_show_help_metadata(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import uagent.cli as cli
+    import uagent.tools as tools_mod
+    from prompt_toolkit.formatted_text import to_formatted_text
+
+    class MockEvent:
+        pass
+
+    tools_mod.register_dynamic_command(
+        command="completion_meta_test",
+        subcommand="list",
+        handler=lambda args: "",
+        help_text="  :completion_meta_test list  List completion metadata test entries",
+        source="test_completion_meta",
+        overwrite=True,
+    )
+    monkeypatch.setattr(cli, "_PROMPT_SESSION", None)
+
+    def mock_prompt_session(*args, **kwargs):
+        return kwargs["completer"]
+
+    monkeypatch.setattr("prompt_toolkit.PromptSession", mock_prompt_session)
+    completer = cli._get_prompt_session()
+    assert completer is not None
+
+    try:
+        doc = Document(text=":", cursor_position=1)
+        completions = list(completer.get_completions(doc, MockEvent()))
+        metadata = {
+            item.text: "".join(
+                fragment[1] for fragment in to_formatted_text(item.display_meta)
+            )
+            for item in completions
+        }
+
+        assert metadata[":help"]
+        assert metadata[":tools"]
+        assert (
+            metadata[":mem-restore"]
+            == "List or restore a deleted long-term memory entry"
+        )
+        assert (
+            metadata[":completion_meta_test"] == "List completion metadata test entries"
+        )
+        assert all(metadata.values())
+    finally:
+        tools_mod.unregister_dynamic_commands_by_source("test_completion_meta")
+
+
 def test_tools_create_routes_through_tools_namespace(monkeypatch, capsys) -> None:
     from types import SimpleNamespace
 

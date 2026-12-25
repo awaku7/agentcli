@@ -312,6 +312,13 @@ def _static_help_catalog(*, tr: Any) -> dict[str, dict[str, Any]]:
             usage=(":mem-del <index>"),
             detail=tr("Index from :mem-list."),
         ),
+        "mem-restore": e(
+            tr("List or restore a deleted long-term memory entry"),
+            usage=(":mem-restore [memory_id]"),
+            detail=tr(
+                "Without an ID, list deleted entries. Supply a memory ID to restore it."
+            ),
+        ),
         "mem-vacuum": e(
             tr("Reclaim unused SQLite pages for personal memory"),
             usage=(":mem-vacuum"),

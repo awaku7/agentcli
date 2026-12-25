@@ -236,6 +236,7 @@ from ._dynamic_commands import (  # noqa: E402,F401
     get_dynamic_command_catalog,
     get_dynamic_command_detail,
     get_dynamic_command_sources,
+    get_dynamic_command_summaries,
     get_dynamic_commands_help,
     get_dynamic_commands_map,
     get_dynamic_subcommands,

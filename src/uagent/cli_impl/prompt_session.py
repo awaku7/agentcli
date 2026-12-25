@@ -127,6 +127,22 @@ def _get_prompt_session(*, reply: bool = False) -> Any:
                 except Exception:
                     return []
 
+            try:
+                from ..i18n import _ as _tr
+                from ..util_help import _static_help_catalog
+
+                static_command_summaries = {
+                    name: str(info.get("summary") or "").strip()
+                    for name, info in _static_help_catalog(tr=_tr).items()
+                    if str(info.get("summary") or "").strip()
+                }
+            except Exception:
+
+                def _tr(text: str) -> str:
+                    return text
+
+                static_command_summaries = {}
+
             # Custom completer: :ls/:cd → path completion, others → command completion
             class _CommandCompleter(Completer):
                 def get_completions(self, document, complete_event):
@@ -136,6 +152,30 @@ def _get_prompt_session(*, reply: bool = False) -> Any:
                     # block=False: never block on first-time plugin import; the
                     # background warmup keeps loading and partial results are fine.
                     dyn_map = tools.get_dynamic_commands_map(block=False)
+                    try:
+                        dynamic_command_summaries = tools.get_dynamic_command_summaries(
+                            block=False
+                        )
+                    except Exception:
+                        dynamic_command_summaries = {}
+
+                    def command_display_meta(command: str) -> str:
+                        summary = static_command_summaries.get(
+                            command
+                        ) or dynamic_command_summaries.get(command)
+                        if not summary and command in dyn_map:
+                            summary = _tr(
+                                "Dynamic command with %(count)s subcommands; "
+                                "see :help %(command)s"
+                            ) % {
+                                "count": len(dyn_map[command]),
+                                "command": command,
+                            }
+                        if not summary:
+                            summary = _tr("Command shortcut; see :help %(command)s") % {
+                                "command": command
+                            }
+                        return " ".join(str(summary).split())[:80]
 
                     # Path completion for file-operating commands
                     path_cmds = (
@@ -799,7 +839,11 @@ def _get_prompt_session(*, reply: bool = False) -> Any:
                                 cmds.append(dyn_cmd)
                         for c in cmds:
                             if c.startswith(word):
-                                yield Completion(":" + c, start_position=-len(text))
+                                yield Completion(
+                                    ":" + c,
+                                    start_position=-len(text),
+                                    display_meta=command_display_meta(c),
+                                )
                         # :<skill-name> shortcuts, except names a command
                         # takes (commands always win).
                         taken = {c.lower() for c in cmds}
