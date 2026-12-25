@@ -3455,8 +3455,8 @@ msgid "Load a past log into this session"
 msgstr "Tải nhật ký trước đây vào phiên này"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "Tiếp tục từ nhật ký mới nhất (:load 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "Tiếp tục phiên mới nhất trong workdir này"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3596,10 +3596,6 @@ msgid ""
 msgstr ""
 "idx đến từ :logs. Sau khi tải, bạn có thể được yêu cầu thêm vào nhật ký "
 "phiên hiện tại."
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "Tải nhật ký mới nhất (:load 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"

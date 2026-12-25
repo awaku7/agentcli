@@ -2680,7 +2680,16 @@ def _handle_cmd_load(
     core: Any,
     tr: Any,
     use_last_displayed_view: bool = True,
+    workdir: str | None = None,
 ) -> bool:
+    """Load a stored session into the current conversation.
+
+    ``workdir`` limits numeric selection to sessions whose final workdir
+    equals it (:cont). ``None`` considers every workdir.
+    """
+    no_workdir_sessions = tr(
+        "[logs] No sessions found for this workdir. Use :logs --global to list all workdirs."
+    )
     if (
         os.environ.get("UAGENT_SESSION_BACKEND", "sqlite").strip().lower() == "sqlite"
         and getattr(core, "session_store", None) is not None
@@ -2689,7 +2698,11 @@ def _handle_cmd_load(
         try:
             sessions = [
                 row
-                for row in store.list_sessions()
+                for row in (
+                    store.list_sessions()
+                    if workdir is None
+                    else store.list_sessions(workdir=workdir)
+                )
                 if row["session_id"]
                 != getattr(_session_selection_owner(core), "session_id", None)
             ]
@@ -2698,6 +2711,9 @@ def _handle_cmd_load(
                 _("[load error] SQLite session listing failed: %(error)s")
                 % {"error": exc}
             )
+            return True
+        if workdir is not None and not sessions:
+            print(no_workdir_sessions)
             return True
         target = (arg or "").strip()
         # The web UI quotes session IDs when sending :load. Remove only a
@@ -2784,6 +2800,13 @@ def _handle_cmd_load(
             files = None
     if files is None:
         files = core.find_log_files(exclude_current=True)
+    if workdir is not None:
+        from .core_impl.logs import filter_logs_by_workdir
+
+        files = filter_logs_by_workdir(files, workdir)
+        if not files:
+            print(no_workdir_sessions)
+            return True
     if arg.isdigit():
         idx = int(arg)
         if idx < 0 or idx >= len(files):

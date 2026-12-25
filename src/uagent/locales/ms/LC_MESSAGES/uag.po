@@ -3372,8 +3372,8 @@ msgid "Load a past log into this session"
 msgstr "Muatkan log yang lalu ke dalam sesi ini"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "Teruskan dari log terkini (:muatan 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "Teruskan sesi terbaharu dalam workdir ini"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3514,10 +3514,6 @@ msgid ""
 msgstr ""
 "idx adalah daripada :logs. Selepas memuatkan anda mungkin diminta untuk "
 "memasukkan log sesi semasa."
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "Muatkan log terbaru (:load 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"

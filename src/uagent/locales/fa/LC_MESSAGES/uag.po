@@ -3539,8 +3539,8 @@ msgid "Load a past log into this session"
 msgstr "یک ورود به سیستم گذشته را در این جلسه بارگیری کنید"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "ادامه از آخرین گزارش (:load 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "ادامه جدیدترین نشست در این workdir"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3678,10 +3678,6 @@ msgid ""
 msgstr ""
 "idx از :logs است. پس از بارگذاری، ممکن است از شما خواسته شود که به گزارش "
 "جلسه جاری بپیوندید."
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "بارگیری جدیدترین گزارش (:load 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"

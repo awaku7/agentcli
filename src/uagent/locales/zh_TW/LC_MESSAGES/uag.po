@@ -3444,8 +3444,8 @@ msgid "Load a past log into this session"
 msgstr "將過去的日誌載入到此會話中"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "從最新日誌繼續 (:load 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "繼續此 workdir 中的最新工作階段"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3582,10 +3582,6 @@ msgid ""
 "idx is from :logs. After load you may be asked to prepend into the current "
 "session log."
 msgstr "idx 來自：logs。載入後，可能會要求您新增到目前會話日誌中。"
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "載入最新的日誌(:load 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"

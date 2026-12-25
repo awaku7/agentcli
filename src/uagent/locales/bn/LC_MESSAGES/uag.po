@@ -3576,8 +3576,8 @@ msgid "Load a past log into this session"
 msgstr "এই অধিবেশনে একটি অতীত লগ লোড করুন"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "সর্বশেষ লগ থেকে চালিয়ে যান (:লোড 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "এই workdir-এর সর্বশেষ সেশন চালিয়ে যান"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3717,10 +3717,6 @@ msgid ""
 msgstr ""
 "idx হল :logs থেকে। লোড হওয়ার পরে আপনাকে বর্তমান সেশন লগে প্রিপেন্ড করতে বলা"
 " হতে পারে।"
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "নতুন লগ লোড করুন (:লোড 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"

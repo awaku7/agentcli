@@ -3632,8 +3632,8 @@ msgid "Load a past log into this session"
 msgstr "Завантажити попередній журнал у цей сеанс"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "Продовжити з останнього журналу (:load 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "Продовжити найновіший сеанс у цьому workdir"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3775,10 +3775,6 @@ msgid ""
 msgstr ""
 "idx походить від :logs. Після завантаження вас можуть попросити додати до "
 "поточного журналу сеансу."
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "Завантажити найновіший журнал (:load 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"

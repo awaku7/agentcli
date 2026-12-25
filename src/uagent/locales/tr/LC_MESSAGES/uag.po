@@ -3597,8 +3597,8 @@ msgid "Load a past log into this session"
 msgstr "Bu oturuma geçmiş bir günlüğü yükle"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "En son günlükten devam et (:load 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "Bu workdir içindeki en yeni oturuma devam et"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3739,10 +3739,6 @@ msgid ""
 msgstr ""
 "idx :logs'tandır. Yüklemeden sonra geçerli oturum günlüğünün başına "
 "eklemeniz istenebilir."
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "En yeni günlüğü yükle (:load 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"

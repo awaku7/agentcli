@@ -33,7 +33,7 @@ def format_help(*, core: Any, topic: str | None = None) -> str:
         "  :ls [path]            " + tr("List directory"),
         "  :logs                 " + tr("List conversation logs"),
         "  :load <idx|path>      " + tr("Load a past log into this session"),
-        "  :cont                 " + tr("Continue from latest log (:load 0)"),
+        "  :cont                 " + tr("Continue the newest session in this workdir"),
         "  :clean [N]            " + tr("Delete short logs (default N=5 user turns)"),
         "  :shrink [N]           " + tr("Shrink history (keep last N)"),
         "  :shrink_llm [N]       " + tr("LLM-summarize older history"),
@@ -161,7 +161,7 @@ def _static_help_catalog(*, tr: Any) -> dict[str, dict[str, Any]]:
             ),
         ),
         "cont": e(
-            tr("Load the newest log (:load 0)"),
+            tr("Continue the newest session in this workdir"),
             usage=(":cont"),
         ),
         "clean": e(

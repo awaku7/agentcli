@@ -3617,8 +3617,8 @@ msgid "Load a past log into this session"
 msgstr "Korábbi bejelentkezés betöltése ebbe a munkamenetbe"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "Folytatás a legutóbbi naplóból (:load 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "A workdir legújabb munkamenetének folytatása"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3762,10 +3762,6 @@ msgid ""
 msgstr ""
 "Az idx a :logs-ból származik. Betöltés után előfordulhat, hogy a rendszer "
 "felkéri, hogy írja be az aktuális munkamenet naplójába."
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "A legújabb napló betöltése (:load 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"

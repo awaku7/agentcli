@@ -3639,8 +3639,8 @@ msgid "Load a past log into this session"
 msgstr "Charger un ancien journal dans cette session"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "Continuer à partir du dernier journal (:load 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "Reprendre la session la plus récente de ce workdir"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3784,10 +3784,6 @@ msgid ""
 msgstr ""
 "idx vient de :logs. Après le chargement, il vous sera peut-être demandé "
 "d'ajouter un préfixe au journal de la session en cours."
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "Charger le journal le plus récent (:load 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"

@@ -219,7 +219,7 @@ def test_cont_ignores_displayed_indices_and_loads_newest_inactive(
             {"session_id": wanted.session_id},
             {"session_id": other.session_id},
         ]
-        monkeypatch.setattr(db, "list_sessions", lambda: rows)
+        monkeypatch.setattr(db, "list_sessions", lambda **_: rows)
         core = SimpleNamespace(session_store=db, session_id=active.session_id)
         messages = [{"role": "user", "content": "current"}]
         assert _handle_cmd_sessions("list", core=core, tr=lambda text, **_: text)
@@ -231,6 +231,81 @@ def test_cont_ignores_displayed_indices_and_loads_newest_inactive(
         # :cont deliberately chooses the newest inactive session instead.
         assert handle_command(":cont", messages, None, "", core=core)
         assert [message["content"] for message in messages] == ["wanted"]
+    finally:
+        db.close()
+
+
+def test_cont_stays_in_current_workdir(monkeypatch, tmp_path, capsys):
+    from uagent.util_tools import handle_command
+
+    monkeypatch.setenv("UAGENT_SESSION_BACKEND", "sqlite")
+    here = tmp_path / "here"
+    elsewhere = tmp_path / "elsewhere"
+    empty = tmp_path / "empty"
+    for directory in (here, elsewhere, empty):
+        directory.mkdir()
+    monkeypatch.chdir(here)
+    db = SessionStore(tmp_path / "sessions.sqlite3")
+    try:
+        for content, path in (
+            ("older here", here),
+            ("newest here", here),
+            ("newest overall", elsewhere),
+        ):
+            session = db.create_session(
+                project=content, entry_point="cli", project_path=str(path)
+            )
+            db.append_message(session.session_id, "user", content)
+        active = db.create_session(
+            project="active", entry_point="cli", project_path=str(here)
+        )
+        core = SimpleNamespace(session_store=db, session_id=active.session_id)
+        messages = [{"role": "user", "content": "current"}]
+
+        # A newer session exists in another workdir, but :cont skips it.
+        assert handle_command(":cont", messages, None, "", core=core)
+        assert [m["content"] for m in messages if m["role"] == "user"] == [
+            "newest here"
+        ]
+        assert os.path.samefile(os.getcwd(), here)
+
+        # With nothing to continue here, the conversation stays untouched
+        # instead of falling back to another workdir.
+        monkeypatch.chdir(empty)
+        core.session_id = active.session_id
+        messages = [{"role": "user", "content": "current"}]
+        capsys.readouterr()
+        assert handle_command(":cont", messages, None, "", core=core)
+        assert messages == [{"role": "user", "content": "current"}]
+        assert core.session_id == active.session_id
+        assert os.path.samefile(os.getcwd(), empty)
+        assert ":logs --global" in capsys.readouterr().out
+    finally:
+        db.close()
+
+
+def test_cont_uses_bound_web_room_workdir(monkeypatch, tmp_path):
+    from uagent.util_tools import handle_command
+
+    monkeypatch.setenv("UAGENT_SESSION_BACKEND", "sqlite")
+    server = tmp_path / "server"
+    room_dir = tmp_path / "room"
+    server.mkdir()
+    room_dir.mkdir()
+    monkeypatch.chdir(server)
+    db = SessionStore(tmp_path / "sessions.sqlite3")
+    try:
+        for content, path in (("room", room_dir), ("server", server)):
+            session = db.create_session(
+                project=content, entry_point="web", project_path=str(path)
+            )
+            db.append_message(session.session_id, "user", content)
+        core = SimpleNamespace(session_store=db, session_id=None)
+        room = SimpleNamespace(session_id=None, base_dir=str(room_dir))
+        messages: list = []
+        with bind_session_selection_context(room):
+            assert handle_command(":cont", messages, None, "", core=core)
+        assert [m["content"] for m in messages if m["role"] == "user"] == ["room"]
     finally:
         db.close()
 
@@ -790,7 +865,6 @@ def test_logs_defaults_to_current_workdir_and_global_lists_all(
 
 
 def test_logs_scopes_to_bound_room_base_dir(monkeypatch, tmp_path, capsys):
-    from uagent.util_cmd_session import bind_session_selection_context
     from uagent.util_tools import handle_command
 
     monkeypatch.setenv("UAGENT_SESSION_BACKEND", "sqlite")

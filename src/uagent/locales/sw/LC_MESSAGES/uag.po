@@ -3497,8 +3497,8 @@ msgid "Load a past log into this session"
 msgstr "Pakia kumbukumbu ya zamani kwenye kipindi hiki"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "Endelea kutoka kwa kumbukumbu ya hivi punde (:load 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "Endelea na kipindi kipya zaidi katika workdir hii"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3638,10 +3638,6 @@ msgid ""
 msgstr ""
 "idx inatoka kwa :logs. Baada ya kupakia unaweza kuulizwa kutayarisha logi ya"
 " kipindi cha sasa."
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "Pakia logi mpya zaidi (: mzigo 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"

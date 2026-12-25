@@ -3596,8 +3596,8 @@ msgid "Load a past log into this session"
 msgstr "Carregar um log anterior nesta sessão"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "Continuar a partir do último log (:load 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "Continuar a sessão mais recente deste workdir"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3740,10 +3740,6 @@ msgid ""
 msgstr ""
 "idx é de: logs. Após o carregamento, você pode ser solicitado a inserir o "
 "registro da sessão atual."
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "Carregue o log mais recente (:load 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"

@@ -15,7 +15,8 @@ view. Both load
 commands retain that view's number-to-ID mapping on the core, so excluding the
 active session or a later change in store ordering cannot shift displayed indices.
 The `:cont` shortcut is different: it always selects the newest **inactive**
-session, ignoring the last displayed view.
+session whose final workdir is the current one (the same scope as `:logs`),
+ignoring the last displayed view. It never falls back to another workdir.
 An empty search retains the prior numbered view. Web HTTP and WebSocket commands
 bind selection state to their room, so rooms sharing core cannot overwrite each
 other's displayed indices.
