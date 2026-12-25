@@ -512,6 +512,13 @@ def _normalise_tool_call(step: Any) -> dict[str, Any] | None:
     }
 
 
+class InteractionNotCompletedError(RuntimeError):
+    """The API ended the interaction without a complete answer."""
+
+    # It has already used tokens, so the same request is not sent again.
+    may_repeat = False
+
+
 def _read_response(
     response: Any, *, callbacks: Any, core: Any, stream: bool
 ) -> tuple[str, list[dict[str, Any]], dict[str, Any]]:
@@ -847,7 +854,7 @@ def gemini_interactions_chat_with_tools(
         )
         if not isinstance(continuation_token, str) or not continuation_token:
             _notify_stream_failure("requires_continuation")
-            raise RuntimeError(
+            raise InteractionNotCompletedError(
                 "Gemini Interactions API requires continuation but returned no "
                 "continuation token."
             )
@@ -868,7 +875,7 @@ def gemini_interactions_chat_with_tools(
             == "requires_continuation"
         ):
             _notify_stream_failure("requires_continuation")
-            raise RuntimeError(
+            raise InteractionNotCompletedError(
                 "Gemini Interactions API exceeded UAG's continuation limit (16)."
             )
 
@@ -896,7 +903,7 @@ def gemini_interactions_chat_with_tools(
     status = str(_get(response, "status") or "").strip().lower()
     if status == "requires_continuation" and not stopped_before_continuation:
         _notify_stream_failure(status)
-        raise RuntimeError(
+        raise InteractionNotCompletedError(
             "Gemini Interactions API still requires continuation after UAG's "
             "continuation limit."
         )
@@ -914,7 +921,7 @@ def gemini_interactions_chat_with_tools(
         errors = _get(response, "errors") or []
         error_text = "; ".join(str(_get(error, "message") or error) for error in errors)
         _notify_stream_failure(status)
-        raise RuntimeError(
+        raise InteractionNotCompletedError(
             f"Gemini Interactions API returned status {status}"
             + (f": {error_text}" if error_text else ".")
         )

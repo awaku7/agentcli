@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Iterator, Mapping
+from typing import Any, Mapping
 
 from ..env_utils import env_get
 from ..llm_helpers import (
@@ -10,13 +10,8 @@ from ..llm_helpers import (
     _extract_latest_user_text,
     _is_thinking_task,
 )
-from ..runtime.round_contracts import (
-    CancellationToken,
-    SerializedRequest,
-    StreamEvent,
-)
+from .adapter_runtime import AdapterRuntime
 from .llm_claude import build_claude_output_config_for_effort, claude_chat_with_tools
-from .openai_compatible_runtime import OpenAICompatibleRuntime
 from .structured_output import structured_output_request
 
 
@@ -65,7 +60,7 @@ def build_claude_output_config(
     return config, reasoning, effort
 
 
-class ClaudeRuntime(OpenAICompatibleRuntime):
+class ClaudeRuntime(AdapterRuntime):
     """Ask Claude for one complete reply through ``claude_chat_with_tools``.
 
     That function converts the conversation, chooses the tools, thinking and
@@ -73,99 +68,27 @@ class ClaudeRuntime(OpenAICompatibleRuntime):
     It also shows the thinking and keeps the reply's native blocks on ``core``.
     """
 
-    # The older round calls the same function: it could only repeat a failure of
-    # our own code, and pay for the reply again.
-    shares_older_adapter = True
-
-    def __init__(self, *, core: Any = None, **kwargs: Any) -> None:
+    def __init__(self, **kwargs: Any) -> None:
         kwargs["streaming"] = False
         super().__init__(**kwargs)
-        self._core = core
 
     def _show_info(self, message: str) -> None:
         """Print a note about the request, but not again in every round."""
         if getattr(self._core, "_last_claude_outcfg_info", None) != message:
             print(message)
-        try:
-            self._core._last_claude_outcfg_info = message
-        except (AttributeError, TypeError):
-            pass
+        self._set_on_core("_last_claude_outcfg_info", message)
 
-    def run(
-        self, request: SerializedRequest, cancellation: CancellationToken
-    ) -> Iterator[StreamEvent]:
-        yield self._event("ResponseStarted", {"stream_mode": "delta"})
-        if cancellation.is_cancelled():
-            yield self._event("ResponseCancelled", {"reason": "cancelled"})
-            return
-        payload = request.payload
-        try:
-            self._core._last_responses_usage = None
-        except (AttributeError, TypeError):
-            pass
-        try:
-            text, tool_calls = self._call_maybe_thread(
-                lambda: claude_chat_with_tools(
-                    self._client,
-                    self._model,
-                    list(payload.get("messages") or ()),
-                    output_config=payload.get("output_config"),
-                    on_output_config_info=self._show_info,
-                    on_output_config_fallback=print,
-                    send_tools=bool(payload.get("tools")),
-                    core=self._core,
-                    provider=self._provider,
-                )
-            )
-        except TimeoutError as exc:
-            self.last_error = exc
-            yield self._event("ResponseTimedOut", {"reason": "timeout"})
-            return
-        except Exception as exc:
-            self.last_error = exc
-            yield self._event(
-                "ResponseFailed",
-                {"error_type": type(exc).__name__, "message": str(exc)},
-            )
-            return
-        if cancellation.is_cancelled():
-            yield self._event("ResponseCancelled", {"reason": "cancelled"})
-            return
-        if text:
-            yield self._event("TextDelta", {"text": text})
-        for index, call in enumerate(tool_calls):
-            yield from self._tool_call_events(index, call)
-        # The token counts, together with the ID and model of the response.
-        reported = getattr(self._core, "_last_responses_usage", None) or {}
-        usage = {key: value for key, value in reported.items() if type(value) is int}
-        metadata = {key: reported[key] for key in reported if key not in usage}
-        yield self._event(
-            "ResponseCompleted", {**({"usage": usage} if usage else {}), **metadata}
-        )
-
-    def _tool_call_events(
-        self, index: int, call: Mapping[str, Any]
-    ) -> Iterator[StreamEvent]:
-        function = call["function"]
-        yield self._event(
-            "ToolCallDelta",
-            {
-                "index": index,
-                "tool_call_id": call["id"],
-                "name_fragment": function["name"],
-                "arguments_fragment": function["arguments"],
-            },
-        )
-        yield self._event(
-            "ToolCallCompleted",
-            {
-                # A computer action also carries its place in the native batch.
-                **{key: value for key, value in call.items() if key != "id"},
-                "index": index,
-                "tool_call_id": call["id"],
-                "name": function["name"],
-                "arguments": function["arguments"],
-            },
+    def _ask(self, payload: Mapping[str, Any]) -> Any:
+        return claude_chat_with_tools(
+            self._client,
+            self._model,
+            list(payload.get("messages") or ()),
+            output_config=payload.get("output_config"),
+            on_output_config_info=self._show_info,
+            on_output_config_fallback=print,
+            send_tools=bool(payload.get("tools")),
+            core=self._core,
+            provider=self._provider,
         )
 
 

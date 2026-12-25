@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import json
 from typing import Any, Callable
 
+from ..providers.gemini_round import missing_discovery_call
 from .legacy_provider_dispatch import call_legacy_gemini_round
 from .legacy_round_support import (
     consume_legacy_interrupt,
@@ -94,51 +94,16 @@ def run_legacy_gemini_round(
     except Exception:
         use_tool_retrieval = False
 
-    # Some Vertex/Gemini models emit only thought parts even when ANY/tool
-    # selection is requested. Complete the discovery boundary host-side rather
-    # than retrying the same thought-only request indefinitely. Native Tool
-    # Retrieval has no tool_catalog discovery boundary; synthesizing one here
-    # would execute a management tool that was deliberately not advertised.
-    if (
-        provider in ("gemini", "vertexai")
-        and not use_tool_retrieval
-        and send_tools_this_round
-        and not judgment_mode
-        and not tool_calls_list
-        and not getattr(core, "_gemini_tool_catalog_ready", False)
-    ):
-        discovery_specs = getattr(core, "context_tool_specs", None)
-        if discovery_specs is None:
-            try:
-                from .. import tools
-
-                discovery_specs = tools.get_tool_specs()
-            except Exception:
-                discovery_specs = []
-        has_catalog = isinstance(discovery_specs, list) and any(
-            isinstance(spec, dict)
-            and (spec.get("function") or {}).get("name") == "tool_catalog"
-            for spec in discovery_specs
+    if not judgment_mode and not tool_calls_list:
+        discovery_call = missing_discovery_call(
+            provider=provider,
+            model=depname,
+            core=core,
+            messages=messages,
+            send_tools=send_tools_this_round,
         )
-        if has_catalog:
-            query = next(
-                (
-                    str(message.get("content") or "")[-4000:]
-                    for message in reversed(messages)
-                    if isinstance(message, dict) and message.get("role") == "user"
-                ),
-                "",
-            )
-            tool_calls_list = [
-                {
-                    "id": f"gemini_discovery_{len(messages)}",
-                    "type": "function",
-                    "function": {
-                        "name": "tool_catalog",
-                        "arguments": json.dumps({"query": query}, ensure_ascii=False),
-                    },
-                }
-            ]
+        if discovery_call is not None:
+            tool_calls_list = [discovery_call]
 
     assistant_text = translate_and_append_legacy_assistant(
         assistant_text=assistant_text,

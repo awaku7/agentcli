@@ -162,9 +162,9 @@ def test_registry_keeps_inception_adapter_registration() -> None:
 def test_registry_rejects_unmigrated_provider_instead_of_guessing() -> None:
     with pytest.raises(ValueError, match="not migrated"):
         build_provider_runtime_registry(
-            provider="gemini",
+            provider="no-such-provider",
             client=SimpleNamespace(),
-            model="gemini-test",
+            model="some-model",
             identifiers=_identifiers(),
         )
 
@@ -176,7 +176,9 @@ def test_registry_support_check_is_normalized_and_has_one_source_of_truth(
     assert supports_provider_runtime("Azure") is True
     assert supports_provider_runtime("inception") is True
     assert supports_provider_runtime("nvidia") is True
-    assert supports_provider_runtime("gemini") is False
+    assert supports_provider_runtime("gemini") is True
+    assert supports_provider_runtime("vertexai") is True
+    assert supports_provider_runtime("no-such-provider") is False
     assert supports_provider_runtime("openrouter") is True
     assert supports_provider_runtime("perplexity") is True
     assert supports_provider_runtime("moonshot") is True

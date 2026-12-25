@@ -62,6 +62,7 @@ from .runtime.legacy_openai_round import call_legacy_openai_compatible_outcome
 from .runtime.legacy_round_registry import run_legacy_provider_outcome
 from .runtime.legacy_tool_continuation import execute_tool_continuation
 from .providers.llm_deepseek import build_assistant_message_with_reasoning
+from .providers.gemini_round import GEMINI_PROVIDERS
 from .providers.provider_caps import (
     reasoning_history_fields,
     supports_generate_image_continuation,
@@ -997,6 +998,8 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
             "recovery": registry_recovery,
             "call_maybe_thread_fn": _call_maybe_thread_fn,
             "adopt_client_fn": partial(setattr, ctx, "client"),
+            "history_messages": ctx.messages,
+            "gemini_cache_name": ctx.gemini_cache_name,
         },
         legacy_kwargs={
             "provider": ctx.provider,
@@ -1109,6 +1112,11 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
             if ctx.provider == "claude"
             else None
         )
+        gemini_content = (
+            getattr(ctx.core, "_last_gemini_content", None)
+            if ctx.provider in GEMINI_PROVIDERS
+            else None
+        )
         # The text that comes with tool calls is shown and stored as well.
         ctx.assistant_text = _translate_assistant_if_needed(
             assistant_text=ctx.assistant_text,
@@ -1130,6 +1138,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
                     responses_output_items=responses_output_items,
                     reasoning_fields=reasoning_fields,
                     anthropic_content_blocks=claude_blocks,
+                    gemini_content_dump=gemini_content,
                 )
             if not ctx.judgment_mode:
                 _emit_final_answer_if_any(
@@ -1166,6 +1175,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
                 responses_output_items=responses_output_items,
                 reasoning_fields=reasoning_fields,
                 anthropic_content_blocks=claude_blocks,
+                gemini_content_dump=gemini_content,
             )
         ctx.empty_no_tool_rounds = 0
 
@@ -1421,7 +1431,7 @@ def _execute_round_tools(ctx: _RoundContext) -> _RoundOutcome:
             return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
 
         guarded_calls = fresh_tool_calls
-        if ctx.provider == "claude":
+        if ctx.provider in {"claude", *GEMINI_PROVIDERS}:
             # Scrolling or taking a screenshot again is normal work on a screen.
             # The computer-use policy limits the number of actions.
             guarded_calls = [
