@@ -1145,7 +1145,6 @@ class _StreamAssembler:
         self._text_parts: list[str] = []
         self._tool_calls: list[dict[str, Any]] = []
         self._blocks: dict[int, dict[str, Any]] = {}
-        self._reasoning_text = ""
         self._reasoning_shown = 0
         # Native Converse blocks in completion order, kept so signed
         # reasoning can be preserved through history (see
@@ -1299,7 +1298,6 @@ class _StreamAssembler:
                 )
             if not text:
                 return
-            self._reasoning_text += text
             if text.strip():
                 try:
                     show_reasoning(
@@ -1316,12 +1314,7 @@ class _StreamAssembler:
         for index in sorted(self._blocks):
             self._finish_block(self._blocks[index])
         self._blocks.clear()
-        assistant_text = "".join(self._text_parts)
-        if self._reasoning_text:
-            assistant_text = (
-                f"<thinking>\n{self._reasoning_text}\n</thinking>\n" + assistant_text
-            )
-        return assistant_text, self._tool_calls
+        return "".join(self._text_parts), self._tool_calls
 
 
 def _assemble_converse_response(
@@ -1338,7 +1331,6 @@ def _assemble_converse_response(
     message = ((response.get("output") or {}).get("message")) or {}
     text_parts: list[str] = []
     tool_calls: list[dict[str, Any]] = []
-    reasoning_text = ""
     native_blocks: list[dict[str, Any]] = []
     for block in message.get("content") or []:
         if not isinstance(block, dict):
@@ -1362,16 +1354,21 @@ def _assemble_converse_response(
             )
         elif "reasoningContent" in block:
             native_blocks.append(copy.deepcopy(block))
-            reasoning = block.get("reasoningContent") or {}
-            reasoning_text_obj = reasoning.get("reasoningText") or {}
-            if isinstance(reasoning_text_obj, dict):
-                reasoning_text += str(reasoning_text_obj.get("text") or "")
     assistant_text = "".join(text_parts)
-    if reasoning_text:
-        assistant_text = f"<thinking>\n{reasoning_text}\n</thinking>\n" + assistant_text
     stop_reason = str(response.get("stopReason") or "")
     usage = converse_usage_to_dict(response.get("usage"))
     return assistant_text, tool_calls, stop_reason, usage, native_blocks
+
+
+def _show_converse_reasoning(blocks: list[dict[str, Any]], core: Any) -> None:
+    """Show the readable reasoning of a complete response."""
+    shown = 0
+    for block in blocks:
+        reasoning = (block.get("reasoningContent") or {}).get("reasoningText")
+        text = str(reasoning.get("text") or "") if isinstance(reasoning, dict) else ""
+        if text.strip():
+            show_reasoning(text, provider="Bedrock", is_first=not shown, core=core)
+            shown += 1
 
 
 # ---------------------------------------------------------------------------
@@ -1547,6 +1544,7 @@ def _run_converse_round(
         # The blocking call returned after a Stop: same publication
         # guard as the streaming path above.
         return assistant_text, tool_calls_list
+    _show_converse_reasoning(native_blocks, core)
     _notify_stop_reason(stop_reason, on_output_config_fallback)
     _record_usage(core, usage)
     _publish_converse_blocks(core, native_blocks)

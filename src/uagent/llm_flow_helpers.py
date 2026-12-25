@@ -375,22 +375,21 @@ def _emit_final_answer_if_any(
                     provider=provider,
                     core=core,
                 )
-                # The line-state check below must observe the rendered
-                # reasoning, not the queued relay events.
-                _drain_relayed_stream()
-                if bool(getattr(core, "_reasoning_stream_open", False)):
-                    # The final answer is printed below with print(), not through
-                    # print_stream_delta(). Close the reasoning line first so
-                    # the answer cannot continue on the same line.
-                    close_line = getattr(core, "print_stream_delta", None)
-                    if callable(close_line):
-                        close_line("\n")
-                    else:
-                        print()
             # Any relayed deltas (the reasoning above, or reasoning
             # streamed live during the call) render before this direct
-            # print, so the answer cannot jump ahead of them.
+            # print, so the answer cannot jump ahead of them. The line-state
+            # check below must observe them as well.
             _drain_relayed_stream()
+            if bool(getattr(core, "_reasoning_stream_open", False)):
+                # The final answer is printed below with print(), not through
+                # print_stream_delta(). Close the reasoning line first so
+                # the answer cannot continue on the same line.
+                close_line = getattr(core, "print_stream_delta", None)
+                if callable(close_line):
+                    close_line("\n")
+                else:
+                    print()
+                _drain_relayed_stream()
             _print_final_answer(assistant_text)
         elif skip_print and render_reasoning_when_skip_print and reasoning_content:
             # Registry TextDelta events already showed the answer, but that

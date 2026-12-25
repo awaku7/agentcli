@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import time
 
+import pytest
+
 from uagent import core
 from uagent.llm_flow_helpers import _emit_final_answer_if_any
 from uagent.runtime import display_channel as dc
@@ -84,3 +86,38 @@ def test_final_answer_is_kept_in_the_document_while_the_view_is_suspended(
     llm_flow_helpers._print_final_answer("ACTIVE ANSWER")
     assert "ACTIVE ANSWER" in _document_text()
     assert "ACTIVE ANSWER" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("relayed", [False, True])
+def test_the_answer_starts_below_reasoning_shown_by_the_adapter(relayed, capsys):
+    # The Claude and Bedrock adapters show the reasoning themselves, so the
+    # final answer arrives here without it.
+    from contextlib import nullcontext
+
+    from uagent.reasoning_display import show_reasoning
+
+    channel = dc.default_channel()
+    if relayed:
+        dc.ensure_pump()
+    channel.wait_for_stream_drain(timeout=5.0)
+    was_enabled = get_display_reasoning()
+    set_display_reasoning(True)
+    try:
+        with dc.bind_stream_relay(channel) if relayed else nullcontext():
+            show_reasoning("THINKING", provider="Claude", is_first=True, core=core)
+            _emit_final_answer_if_any(
+                assistant_text="FINAL ANSWER",
+                use_responses_api=False,
+                stream_responses=False,
+                append_result_to_outfile_fn=lambda text: None,
+                try_open_images_from_text_fn=lambda text: None,
+                core=core,
+                provider="claude",
+            )
+    finally:
+        set_display_reasoning(was_enabled)
+    channel.wait_for_stream_drain(timeout=5.0)
+
+    lines = capsys.readouterr().out.splitlines()
+    assert "[Claude Reasoning] THINKING" in lines
+    assert lines[-1] == "FINAL ANSWER"

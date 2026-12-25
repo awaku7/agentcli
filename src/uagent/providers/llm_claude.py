@@ -1860,7 +1860,6 @@ def claude_chat_with_tools(
 
     assistant_text = ""
     tool_calls_list: list[dict[str, Any]] = []
-    thinking_text = ""
     _thinking_blocks = 0
     _response_blocks = getattr(response, "content", None) or []
     _preserve_reasoning_blocks = (
@@ -1915,7 +1914,6 @@ def claude_chat_with_tools(
             assistant_text += block.text
         elif block.type == "thinking":
             _t = getattr(block, "thinking", None) or ""
-            thinking_text += _t
             # 思考プロセスをコンソールに表示する（空ブロックは見出しを出さない）
             if _t.strip():
                 show_reasoning(
@@ -1971,11 +1969,6 @@ def claude_chat_with_tools(
                     }
                 )
             tool_calls_list.append(tool_call)
-
-    # 思考プロセスが検出された場合、assistant_text の先頭に埋め込むことで
-    # 上位モジュールや会話履歴に思考プロセスを正しく伝播させる
-    if thinking_text:
-        assistant_text = f"<thinking>\n{thinking_text}\n</thinking>\n" + assistant_text
 
     # A refusal carries no text; surface it instead of looping on an empty round.
     if _stop_reason == "refusal" and not assistant_text.strip() and not tool_calls_list:
