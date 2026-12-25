@@ -409,6 +409,20 @@ def test_the_request_after_a_tool_call_is_unchanged(turn, streaming, provider):
     assert current.calls == older.calls
 
 
+@pytest.mark.parametrize("provider", PROVIDERS)
+def test_the_turn_after_an_image_is_unchanged(turn, provider):
+    def steps():
+        call = _call('{"prompt": "a cat"}', name="generate_image")
+        return (_reply("", tool_calls=[call]),)
+
+    older, current = _both(turn, provider, steps)
+
+    assert len(current.calls) == len(older.calls)
+    assert _wire(current.history) == _wire(older.history)
+    # These have always commented on the image.
+    assert len(current.calls) == (2 if provider in REASONING else 1)
+
+
 @pytest.mark.parametrize("provider", REASONING)
 def test_the_usage_is_counted_the_same_way(turn, streaming, provider):
     def steps():
