@@ -5,19 +5,21 @@ import pytest
 from uagent.runtime import legacy_provider_dispatch as dispatch
 
 
-def test_gemini_dispatch_uses_provider_registry(monkeypatch) -> None:
+@pytest.mark.parametrize("provider", ["gemini", "vertexai"])
+def test_gemini_dispatch_names_the_provider(monkeypatch, provider) -> None:
+    """Vertex AI requests were built as Gemini API requests without the name."""
     calls: list[dict[str, object]] = []
 
     def fake_caller(**kwargs):
         calls.append(kwargs)
         return "gemini-result"
 
-    monkeypatch.setitem(dispatch._LEGACY_GEMINI_ROUND_CALLERS, "gemini", fake_caller)
+    monkeypatch.setitem(dispatch._LEGACY_GEMINI_ROUND_CALLERS, provider, fake_caller)
 
-    result = dispatch.call_legacy_gemini_round(provider="gemini", marker=1)
+    result = dispatch.call_legacy_gemini_round(provider=provider, marker=1)
 
     assert result == "gemini-result"
-    assert calls == [{"marker": 1}]
+    assert calls == [{"marker": 1, "provider": provider}]
 
 
 def test_gemini_dispatch_rejects_unknown_provider() -> None:
