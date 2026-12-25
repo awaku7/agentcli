@@ -47,7 +47,12 @@ _DEFAULT_BASE_URLS = {
 # character bound keeps a request under OpenAI's 300,000-token total.
 REQUEST_MAX_TEXTS = 100
 REQUEST_MAX_CHARS = 200_000
-_REQUEST_TIMEOUT_SECONDS = 30
+_CONNECT_TIMEOUT_SECONDS = 10
+
+
+def _read_timeout(texts: list[str]) -> int:
+    """A local model without a GPU can take seconds for each text."""
+    return 30 + 3 * len(texts)
 
 
 class EmbeddingError(RuntimeError):
@@ -202,7 +207,7 @@ def _embed_openai_compatible(
             str(cfg["endpoint"]),
             json=payload,
             headers=dict(cfg["headers"]),
-            timeout=_REQUEST_TIMEOUT_SECONDS,
+            timeout=(_CONNECT_TIMEOUT_SECONDS, _read_timeout(texts)),
         )
     except Exception as exc:
         # The exception text can carry the endpoint; its type is enough.

@@ -207,6 +207,11 @@ def run_tool(args: dict[str, Any]) -> str:
         result.append(
             _("out.fail", default="Failed: {count}").format(count=error_count)
         )
+        result.extend(f"  {detail}" for detail in error_details[:5])
+
+    if success_count == 0:
+        _text = "\n".join(result)
+        return make_std_response(False, error_details[0], {"text": _text})
 
     result.append(
         _(

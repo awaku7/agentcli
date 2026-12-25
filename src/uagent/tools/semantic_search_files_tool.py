@@ -17,11 +17,14 @@ _ = make_tool_translator(__file__)
 import os
 from ..embeddings import embed_texts, embedding_provider, resolve_embedding_config
 from ..env_utils import env_get
+from ..text_chunks import chunk_text
 import json
 import sqlite3
 import math
 import threading
+import time
 import hashlib
+from contextlib import closing
 from ..lazy_import import lazy_module
 
 requests = lazy_module("requests")
@@ -62,6 +65,11 @@ _BM25_MODE = str(env_get("UAGENT_SEMANTIC_SEARCH_MODE") or "").strip().lower() =
 LOAD_DISABLED_REASON = ""
 
 _DB_LOCK = threading.RLock()
+_SYNC_LOCK = threading.Lock()
+
+# Part of the index file names. Raise it when the chunks change, so that
+# old and new chunks are never searched together.
+_CHUNKING_VERSION = 2
 
 
 def _resolve_embedding_config() -> dict[str, Any]:
@@ -122,9 +130,11 @@ def _get_db_path(root_dir: str) -> str:
     root_abs = os.path.abspath(root_dir)
     root_hash = hashlib.sha256(root_abs.encode("utf-8")).hexdigest()[:12]
     if _BM25_MODE:
-        return os.path.join(dbs_dir, f"bm25_{root_hash}.db")
+        return os.path.join(dbs_dir, f"bm25_{root_hash}_c{_CHUNKING_VERSION}.db")
     embed_hash = _embedding_identity()
-    return os.path.join(dbs_dir, f"vectors_{root_hash}_{embed_hash}.db")
+    return os.path.join(
+        dbs_dir, f"vectors_{root_hash}_{embed_hash}_c{_CHUNKING_VERSION}.db"
+    )
 
 
 def _init_db(db_path: str):
@@ -242,25 +252,30 @@ def _bm25_score(
     return score
 
 
-def _chunk_text(text: str, chunk_size: int = 500, overlap: int = 100) -> list[str]:
-    if not text:
+def _chunk_text(text: str, chunk_size: int = 500, *, overlap: bool = True) -> list[str]:
+    """Chunks of about ``chunk_size`` characters that end between sentences.
+
+    A file must not fail to index because of one odd passage, so one
+    without any sentence end or line break is cut.
+    """
+    chunks = chunk_text(
+        text,
+        size=max(1, chunk_size),
+        overlap_sentences=1 if overlap else 0,
+        split_oversize=True,
+    )
+    return [chunk.text for chunk in chunks]
+
+
+def _embed_chunks(chunks: list[str]) -> list[list[float]]:
+    """One vector per chunk, with as few provider requests as possible."""
+    if not chunks:
         return []
-    chunks = []
-    start = 0
-    text_len = len(text)
-    while start < text_len:
-        end = min(start + chunk_size, text_len)
-        chunks.append(text[start:end])
-        if end == text_len:
-            break
-        start += chunk_size - overlap
-    return chunks
+    return embed_texts(chunks, config=_resolve_embedding_config()).vectors
 
 
 def _sync_file_bm25(fpath_abs: str, root_abs: str, db_path: str):
     """Index a file using BM25 tokenization (no embedding API call)."""
-    import time
-
     _init_db(db_path)
     max_attempts = 5
     backoff_s = 0.2
@@ -355,83 +370,71 @@ def sync_file(fpath: str, root_dir: str = "."):
     if _BM25_MODE:
         return _sync_file_bm25(fpath_abs, root_abs, db_path)
 
-    import time
-
     _init_db(db_path)
-
-    max_attempts = 5
-    backoff_s = 0.2
-
-    for attempt in range(1, max_attempts + 1):
-        with _DB_LOCK:
-            conn = sqlite3.connect(db_path, timeout=30)
-            cur = conn.cursor()
-            try:
-                cur.execute("PRAGMA journal_mode=WAL")
-                cur.execute("PRAGMA busy_timeout=30000")
-            except Exception:
-                pass
-
-            try:
-                mtime = os.path.getmtime(fpath_abs)
-                size = os.path.getsize(fpath_abs)
-
-                cur.execute("SELECT id, mtime FROM files WHERE path=?", (fpath_abs,))
-                row = cur.fetchone()
-
-                needs_update = False
-                file_id = None
-                if row:
-                    if abs(mtime - row[1]) > 1.0:
-                        needs_update = True
-                        file_id = row[0]
-                else:
-                    needs_update = True
-
-                if needs_update:
-                    with open(fpath_abs, "r", encoding="utf-8", errors="ignore") as f:
-                        content = f.read()
-
-                    if file_id:
-                        cur.execute("DELETE FROM vectors WHERE file_id=?", (file_id,))
-                        cur.execute(
-                            "UPDATE files SET mtime=?, file_size=? WHERE id=?",
-                            (mtime, size, file_id),
-                        )
-                    else:
-                        cur.execute(
-                            "INSERT INTO files (path, mtime, file_size) VALUES (?, ?, ?)",
-                            (fpath_abs, mtime, size),
-                        )
-                        file_id = cur.lastrowid
-
-                    chunks = _chunk_text(content)
-                    for i, chunk in enumerate(chunks):
-                        try:
-                            vec = _get_embedding(chunk)
-                        except Exception:
-                            continue
-                        if not vec:
-                            continue
-                        embedding_json = json.dumps(vec)
-                        cur.execute(
-                            "INSERT INTO vectors (file_id, chunk_index, text_content, embedding_json) VALUES (?, ?, ?, ?)",
-                            (file_id, i, chunk, embedding_json),
-                        )
-
-                    conn.commit()
+    # One file at a time, so that two reads of a file do not embed it twice.
+    with _SYNC_LOCK:
+        try:
+            mtime = os.path.getmtime(fpath_abs)
+            size = os.path.getsize(fpath_abs)
+            if not _needs_update(db_path, fpath_abs, mtime):
                 return
-            except sqlite3.OperationalError as e:
-                msg = str(e).lower()
-                if "database is locked" in msg or "database table is locked" in msg:
-                    if attempt < max_attempts:
-                        time.sleep(backoff_s * attempt)
-                        continue
-                raise RuntimeError(f"Failed to index {fpath_abs}: {e}") from e
-            except Exception as e:
-                raise RuntimeError(f"Failed to index {fpath_abs}: {e}") from e
-            finally:
-                conn.close()
+            with open(fpath_abs, "r", encoding="utf-8", errors="ignore") as f:
+                chunks = _chunk_text(f.read())
+            # The provider is called before the database is touched: the
+            # call can be slow, and when it fails the old vectors stay and
+            # the file is tried again next time.
+            vectors = _embed_chunks(chunks)
+            _store_vectors(db_path, fpath_abs, mtime, size, chunks, vectors)
+        except Exception as e:
+            raise RuntimeError(f"Failed to index {fpath_abs}: {e}") from e
+
+
+def _needs_update(db_path: str, fpath_abs: str, mtime: float) -> bool:
+    with _DB_LOCK, closing(sqlite3.connect(db_path, timeout=30)) as conn:
+        row = conn.execute(
+            "SELECT mtime FROM files WHERE path=?", (fpath_abs,)
+        ).fetchone()
+    return row is None or abs(mtime - row[0]) > 1.0
+
+
+def _store_vectors(
+    db_path: str,
+    fpath_abs: str,
+    mtime: float,
+    size: int,
+    chunks: list[str],
+    vectors: list[list[float]],
+) -> None:
+    """Replace the vectors of one file in a single transaction."""
+    rows = [
+        (index, chunk, json.dumps(vector))
+        for index, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True))
+    ]
+    max_attempts = 5
+    for attempt in range(1, max_attempts + 1):
+        try:
+            with _DB_LOCK, closing(sqlite3.connect(db_path, timeout=30)) as conn:
+                with conn:
+                    conn.execute(
+                        "INSERT INTO files (path, mtime, file_size) VALUES (?, ?, ?) "
+                        "ON CONFLICT(path) DO UPDATE SET "
+                        "mtime=excluded.mtime, file_size=excluded.file_size",
+                        (fpath_abs, mtime, size),
+                    )
+                    file_id = conn.execute(
+                        "SELECT id FROM files WHERE path=?", (fpath_abs,)
+                    ).fetchone()[0]
+                    conn.execute("DELETE FROM vectors WHERE file_id=?", (file_id,))
+                    conn.executemany(
+                        "INSERT INTO vectors (file_id, chunk_index, text_content, "
+                        "embedding_json) VALUES (?, ?, ?, ?)",
+                        [(file_id, *row) for row in rows],
+                    )
+            return
+        except sqlite3.OperationalError as e:
+            if "locked" not in str(e).lower() or attempt == max_attempts:
+                raise
+            time.sleep(0.2 * attempt)
 
 
 def _semantic_search_bm25(

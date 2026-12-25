@@ -43,6 +43,20 @@ except ImportError:
 sync_file: Optional[Callable[[str, str], Any]] = cast(
     Optional[Callable[[str, str], Any]], _sync_file
 )
+
+
+def _index_quietly(filename: str, root_dir: str) -> None:
+    """Index a file that was read; a failure must not disturb the session."""
+    if sync_file is None:
+        return
+    try:
+        sync_file(filename, root_dir)
+    except Exception as exc:
+        from ..runtime.logging_setup import log_event
+
+        log_event("semantic_search.index_failed", error=str(exc)[:300])
+
+
 BUSY_LABEL = True
 STATUS_LABEL = "tool:read_file"
 
@@ -409,7 +423,7 @@ def run_tool(args: dict[str, Any]) -> str:
         if sync_file is not None and os.path.isfile(filename):
             try:
                 threading.Thread(
-                    target=sync_file, args=(filename, os.getcwd()), daemon=True
+                    target=_index_quietly, args=(filename, os.getcwd()), daemon=True
                 ).start()
             except Exception:
                 pass

@@ -27,6 +27,7 @@ import os
 import re
 import sqlite3
 from ..env_utils import env_get
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
@@ -235,49 +236,47 @@ def _extract_xlsx_text(path: str) -> tuple[str, list[tuple[str, str]], list[str]
 # -------------------------
 
 
-def _chunk_text(text: str, chunk_size: int, overlap: int) -> list[str]:
-    return vec_tool._chunk_text(text, chunk_size=chunk_size, overlap=overlap)
-
-
-def _ensure_vector_index_for_text(
+def _index_sections(
     *,
     db_path: str,
     file_id: int,
     file_kind: str,
-    text: str,
-    page_index: Optional[int] = None,
-    sheet_name: Optional[str] = None,
+    sections: list[tuple[str, Optional[int], Optional[str]]],
     chunk_size: int = 800,
     overlap: int = 150,
 ) -> list[int]:
-    """Insert vectors rows for the given (text) and return inserted vector ids."""
+    """Index the (text, page index, sheet name) sections of a file.
 
-    chunks = _chunk_text(text, chunk_size=chunk_size, overlap=overlap)
-    if not chunks:
-        return []
-
-    conn = sqlite3.connect(db_path)
-    cur = conn.cursor()
+    Returns the ids of the inserted vectors. All sections are embedded
+    together, so a document with many pages needs few provider requests.
+    ``overlap`` only tells whether chunks overlap: they repeat a whole
+    sentence, not a number of characters.
+    """
+    chunks = [
+        (index, chunk, page_index, sheet_name)
+        for text, page_index, sheet_name in sections
+        for index, chunk in enumerate(
+            vec_tool._chunk_text(text, chunk_size, overlap=overlap > 0)
+        )
+    ]
+    vectors = vec_tool._embed_chunks([chunk for _index, chunk, _page, _sheet in chunks])
 
     inserted_ids: list[int] = []
-    for idx, chunk in enumerate(chunks):
-        vec = vec_tool._get_embedding(chunk)
-        embedding_json = json.dumps(vec) if vec else None
-
-        cur.execute(
-            "INSERT INTO vectors (file_id, chunk_index, text_content, embedding_json) VALUES (?, ?, ?, ?)",
-            (file_id, idx, chunk, embedding_json),
-        )
-        vector_id = int(cur.lastrowid)
-        inserted_ids.append(vector_id)
-
-        cur.execute(
-            "INSERT OR REPLACE INTO vector_meta (vector_id, file_kind, page_index, sheet_name, extra_json) VALUES (?, ?, ?, ?, ?)",
-            (vector_id, file_kind, page_index, sheet_name, None),
-        )
-
-    conn.commit()
-    conn.close()
+    with closing(sqlite3.connect(db_path)) as conn, conn:
+        cur = conn.cursor()
+        for (index, chunk, page_index, sheet_name), vector in zip(
+            chunks, vectors, strict=True
+        ):
+            cur.execute(
+                "INSERT INTO vectors (file_id, chunk_index, text_content, embedding_json) VALUES (?, ?, ?, ?)",
+                (file_id, index, chunk, json.dumps(vector)),
+            )
+            vector_id = int(cur.lastrowid)
+            inserted_ids.append(vector_id)
+            cur.execute(
+                "INSERT OR REPLACE INTO vector_meta (vector_id, file_kind, page_index, sheet_name, extra_json) VALUES (?, ?, ?, ?, ?)",
+                (vector_id, file_kind, page_index, sheet_name, None),
+            )
     return inserted_ids
 
 
@@ -506,17 +505,18 @@ def _sync_file_all_types(
         needs_update = True
 
     if needs_update:
+        # The time is stored at the end: a file that fails is tried again.
         if file_id:
             cur.execute("DELETE FROM vectors WHERE file_id=?", (file_id,))
             cur.execute("DELETE FROM graph_files WHERE file_id=?", (file_id,))
             cur.execute(
-                "UPDATE files SET mtime=?, file_size=? WHERE id=?",
-                (mtime, size, file_id),
+                "UPDATE files SET mtime=0, file_size=? WHERE id=?",
+                (size, file_id),
             )
         else:
             cur.execute(
-                "INSERT INTO files (path, mtime, file_size) VALUES (?, ?, ?)",
-                (fpath_abs, mtime, size),
+                "INSERT INTO files (path, mtime, file_size) VALUES (?, 0, ?)",
+                (fpath_abs, size),
             )
             file_id = int(cur.lastrowid)
 
@@ -530,11 +530,11 @@ def _sync_file_all_types(
             except Exception as e:
                 warnings.append(f"text read failed: {e}")
                 content = ""
-            inserted_vector_ids = _ensure_vector_index_for_text(
+            inserted_vector_ids = _index_sections(
                 db_path=db_path,
                 file_id=file_id,
                 file_kind=ext.lstrip("."),
-                text=content,
+                sections=[(content, None, None)],
                 chunk_size=chunk_size,
                 overlap=overlap,
             )
@@ -559,28 +559,15 @@ def _sync_file_all_types(
         elif ext in (".pdf", ".pptx"):
             text_all, pages, w = _extract_pdf_pptx_text(fpath_abs)
             warnings.extend(w)
-            if pages:
-                for page_index, ptext in pages:
-                    inserted_vector_ids.extend(
-                        _ensure_vector_index_for_text(
-                            db_path=db_path,
-                            file_id=file_id,
-                            file_kind=ext.lstrip("."),
-                            text=ptext,
-                            page_index=page_index,
-                            chunk_size=chunk_size,
-                            overlap=overlap,
-                        )
-                    )
-            elif text_all:
-                inserted_vector_ids = _ensure_vector_index_for_text(
-                    db_path=db_path,
-                    file_id=file_id,
-                    file_kind=ext.lstrip("."),
-                    text=text_all,
-                    chunk_size=chunk_size,
-                    overlap=overlap,
-                )
+            inserted_vector_ids = _index_sections(
+                db_path=db_path,
+                file_id=file_id,
+                file_kind=ext.lstrip("."),
+                sections=[(ptext, page_index, None) for page_index, ptext in pages]
+                or [(text_all, None, None)],
+                chunk_size=chunk_size,
+                overlap=overlap,
+            )
 
             for vid in inserted_vector_ids:
                 cur.execute("SELECT text_content FROM vectors WHERE id=?", (vid,))
@@ -607,28 +594,15 @@ def _sync_file_all_types(
         elif ext == ".xlsx":
             text_all, sheets, w = _extract_xlsx_text(fpath_abs)
             warnings.extend(w)
-            if sheets:
-                for sname, stext in sheets:
-                    inserted_vector_ids.extend(
-                        _ensure_vector_index_for_text(
-                            db_path=db_path,
-                            file_id=file_id,
-                            file_kind="xlsx",
-                            text=stext,
-                            sheet_name=sname,
-                            chunk_size=chunk_size,
-                            overlap=overlap,
-                        )
-                    )
-            elif text_all:
-                inserted_vector_ids = _ensure_vector_index_for_text(
-                    db_path=db_path,
-                    file_id=file_id,
-                    file_kind="xlsx",
-                    text=text_all,
-                    chunk_size=chunk_size,
-                    overlap=overlap,
-                )
+            inserted_vector_ids = _index_sections(
+                db_path=db_path,
+                file_id=file_id,
+                file_kind="xlsx",
+                sections=[(stext, None, sname) for sname, stext in sheets]
+                or [(text_all, None, None)],
+                chunk_size=chunk_size,
+                overlap=overlap,
+            )
 
             for vid in inserted_vector_ids:
                 cur.execute("SELECT text_content FROM vectors WHERE id=?", (vid,))
@@ -659,6 +633,7 @@ def _sync_file_all_types(
             "INSERT OR REPLACE INTO graph_files (file_id, graph_mtime, graph_version) VALUES (?, ?, ?)",
             (file_id, mtime, 1),
         )
+        cur.execute("UPDATE files SET mtime=? WHERE id=?", (mtime, file_id))
         conn.commit()
 
     conn.close()
