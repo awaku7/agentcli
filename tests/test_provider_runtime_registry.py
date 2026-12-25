@@ -189,7 +189,7 @@ def test_registry_support_check_is_normalized_and_has_one_source_of_truth(
     assert supports_provider_runtime("lmstudio") is True
     assert supports_provider_runtime("vllm") is True
     monkeypatch.setenv("UAGENT_LMSTUDIO_TRANSPORT", "sdk")
-    assert supports_provider_runtime("lmstudio") is False
+    assert supports_provider_runtime("lmstudio") is True
     assert supports_provider_runtime("meta") is True
     assert supports_provider_runtime("") is False
 

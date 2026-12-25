@@ -21,6 +21,7 @@ from .responses_common import (
     show_output_item,
     show_stream_event,
 )
+from .stream_reader import close_stream, read_until_cancelled
 from .llm_vllm_usage import request_vllm_chat_stream_usage
 from .llm_openrouter_usage import request_openrouter_stream_usage
 from .llm_nvidia_usage import create_nvidia_chat_completion
@@ -634,15 +635,22 @@ class OpenAICompatibleRuntime:
                     stream_options.setdefault("include_usage", True)
                     chat_payload["stream_options"] = stream_options
                 if self._provider == "nvidia":
-                    stream = create_nvidia_chat_completion(
-                        self._client, chat_payload, streaming=self._streaming
+                    stream = self._call_maybe_thread(
+                        lambda: create_nvidia_chat_completion(
+                            self._client, chat_payload, streaming=self._streaming
+                        )
                     )
                 else:
-                    stream = self._client.chat.completions.create(
-                        **chat_payload, stream=self._streaming
+                    stream = self._call_maybe_thread(
+                        lambda: self._client.chat.completions.create(
+                            **chat_payload, stream=self._streaming
+                        )
                     )
                 if self._streaming:
-                    yield from self._chat_events(stream, cancellation)
+                    chunks = stream
+                    if self._reads_in_thread:
+                        chunks = read_until_cancelled(stream, cancellation)
+                    yield from self._chat_events(chunks, cancellation)
                 else:
                     yield from self._chat_response_events(stream, cancellation)
         except TimeoutError as exc:
@@ -672,9 +680,8 @@ class OpenAICompatibleRuntime:
                 {"error_type": type(exc).__name__, "message": str(exc)},
             )
         finally:
-            close = getattr(stream, "close", None)
-            if callable(close):
-                close()
+            # After Stop a thread may still be reading it.
+            close_stream(stream)
 
     def _chat_response_events(
         self, response: Any, cancellation: CancellationToken
@@ -981,7 +988,7 @@ class OpenAICompatibleRuntime:
             return
         events = stream.iter_events() if hasattr(stream, "iter_events") else stream
         if self._reads_in_thread:
-            events = self._cancellable(events, cancellation)
+            events = read_until_cancelled(events, cancellation)
         for event in events:
             if cancellation.is_cancelled():
                 yield self._event("ResponseCancelled", {"reason": "cancelled"})
@@ -1159,15 +1166,6 @@ class OpenAICompatibleRuntime:
                 return
         yield from self._complete_tools(tool_calls)
         yield self._event("ResponseCompleted", {})
-
-    @staticmethod
-    def _cancellable(events: Any, cancellation: CancellationToken) -> Iterator[Any]:
-        """Read ``events`` in a thread; a cancelled read ends with one None."""
-        from .stream_reader import read_in_thread
-
-        yield from read_in_thread(events, cancellation)
-        if cancellation.is_cancelled():
-            yield None
 
     def _complete_tools(
         self, tool_calls: Mapping[Any, Mapping[str, str]]

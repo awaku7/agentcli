@@ -26,10 +26,14 @@ def read_in_thread(stream: Any, cancellation: CancellationToken) -> Iterator[Any
     A provider can be silent for a long time between two items. The thread that
     is left waiting then closes the stream at the next one.
     """
+    from ..llm_helpers import _LLM_CALL_ABANDONED
+
     items: queue.SimpleQueue[tuple[str, Any]] = queue.SimpleQueue()
     abandoned = threading.Event()
 
     def read() -> None:
+        # Code that the stream itself runs can see that nobody waits any more.
+        _LLM_CALL_ABANDONED.set(abandoned)
         try:
             for item in stream:
                 if abandoned.is_set():
@@ -61,4 +65,11 @@ def read_in_thread(stream: Any, cancellation: CancellationToken) -> Iterator[Any
         abandoned.set()
 
 
-__all__ = ["close_stream", "read_in_thread"]
+def read_until_cancelled(stream: Any, cancellation: CancellationToken) -> Iterator[Any]:
+    """``read_in_thread``, with a last None for a reader that checks for Stop."""
+    yield from read_in_thread(stream, cancellation)
+    if cancellation.is_cancelled():
+        yield None
+
+
+__all__ = ["close_stream", "read_in_thread", "read_until_cancelled"]

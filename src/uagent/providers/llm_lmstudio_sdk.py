@@ -165,6 +165,11 @@ def _sdk_tools(specs: Any, core: Any = None) -> list[Any]:
         }
 
         def implementation(_name: str = name, **arguments: Any) -> Any:
+            from ..llm_helpers import llm_call_abandoned
+
+            if llm_call_abandoned():
+                # The SDK goes on after Stop, but no more tools may run then.
+                return "[stopped by the user]"
             # Reuse uag's normal executor so hooks, computer handling, output
             # normalization, and session messages remain consistent with the
             # OpenAI-compatible transports.
@@ -215,6 +220,10 @@ def _sdk_tools(specs: Any, core: Any = None) -> list[Any]:
 
 class LMStudioSDKClient:
     """OpenAI-shaped adapter backed by LM Studio's native Python SDK."""
+
+    # The SDK runs the tools within one request. A plain repeat of the request
+    # would run them again.
+    runs_tools = True
 
     def __init__(self, model_name: str) -> None:
         import lmstudio as lms

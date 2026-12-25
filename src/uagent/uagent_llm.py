@@ -922,26 +922,25 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
 
     registry_discovery = None
     registry_route = None
-    if not ctx.judgment_mode:
-        try:
-            registry_discovery = resolve_tool_discovery(
-                provider=ctx.provider,
-                depname=ctx.depname,
-                use_responses_api=True,
-            )
-            registry_route = resolve_registry_round_route(
-                provider=ctx.provider,
-                configured_providers=env_get("UAGENT_PROVIDER_REGISTRY", "") or "",
-                use_responses_api=ctx.use_responses_api,
-                responses_enabled=_env_default_on("UAGENT_PROVIDER_REGISTRY_RESPONSES"),
-                send_tools=bool(send_tools_this_round),
-                tools_enabled=_env_default_on("UAGENT_PROVIDER_REGISTRY_TOOLS"),
-                transport_selection=transport_selection,
-            )
-        except Exception:
-            # The registry route is advisory until all providers are migrated.
-            # Let the compatibility runner retain its own safety gate.
-            registry_route = None
+    try:
+        registry_discovery = resolve_tool_discovery(
+            provider=ctx.provider,
+            depname=ctx.depname,
+            use_responses_api=True,
+        )
+        registry_route = resolve_registry_round_route(
+            provider=ctx.provider,
+            configured_providers=env_get("UAGENT_PROVIDER_REGISTRY", "") or "",
+            use_responses_api=ctx.use_responses_api,
+            responses_enabled=_env_default_on("UAGENT_PROVIDER_REGISTRY_RESPONSES"),
+            send_tools=bool(send_tools_this_round),
+            tools_enabled=_env_default_on("UAGENT_PROVIDER_REGISTRY_TOOLS"),
+            transport_selection=transport_selection,
+        )
+    except Exception:
+        # The registry route is advisory until all providers are migrated.
+        # Let the compatibility runner retain its own safety gate.
+        registry_route = None
     # The registry retries provider failures itself, so a request that failed
     # there is not sent a second time through the older path.
     registry_recovery = RoundErrorRecovery(
@@ -953,11 +952,10 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
         retry_base=retry_base,
         retry_cap=retry_cap,
         responses_state=ctx.core.responses_state,
-        retry_once=True,
+        retry_once=getattr(ctx.client, "runs_tools", False) is not True,
     )
     ctx.dispatch = dispatch_provider_round(
         registry_runner=_try_registry_simple_chat_round,
-        registry_allowed=not ctx.judgment_mode,
         registry_route=registry_route,
         legacy_runner=run_legacy_provider_outcome,
         openai_runner=call_legacy_openai_compatible_outcome,
@@ -1421,15 +1419,13 @@ def _execute_round_tools(ctx: _RoundContext) -> _RoundOutcome:
             )
             return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
 
-        guarded_calls = fresh_tool_calls
-        if ctx.provider in GEMINI_PROVIDERS or native_message_api(ctx.provider):
-            # Scrolling or taking a screenshot again is normal work on a screen.
-            # The computer-use policy limits the number of actions.
-            guarded_calls = [
-                tool_call
-                for tool_call in fresh_tool_calls
-                if (tool_call.get("function") or {}).get("name") != "computer"
-            ]
+        # Scrolling or taking a screenshot again is normal work on a screen. The
+        # computer-use policy limits the number of actions.
+        guarded_calls = [
+            tool_call
+            for tool_call in fresh_tool_calls
+            if (tool_call.get("function") or {}).get("name") != "computer"
+        ]
 
         # Exact tool+argument repeats are the narrowest loop signal.
         blocked, blocked_name, blocked_count = check_general_tool_loop(guarded_calls)
@@ -1628,11 +1624,15 @@ def run_llm_rounds(
     preserve_tool_loop_state: bool = False,
 ) -> str | None:
     global _TOOL_AUTO_UNLOAD_ROUNDS, _TOOL_SPECS
-    # Judgment mode: swap messages so all side effects go to judgment_messages
+    # Judgment mode: swap messages so all side effects go to judgment_messages,
+    # and keep the session, the screen and the Responses state out of it.
     if judgment_mode:
         if not judgment_messages:
             return ""
         messages = judgment_messages
+        from .runtime.judgment_core import JudgmentCore
+
+        core = JudgmentCore(core)
 
     # Drop a stale interrupt left over from before this turn. Do it before the
     # turn preparation below: a Stop pressed while the turn is being prepared

@@ -28,6 +28,7 @@ from .llm_pfn import (
 )
 from ..runtime.provider_usage import openai_compatible_usage_to_dict
 from .openai_compatible_runtime import OpenAICompatibleRuntime
+from .stream_reader import read_in_thread
 from ..llm_helpers import stream_stop_requested
 
 
@@ -68,9 +69,11 @@ class PfnProviderRuntime(OpenAICompatibleRuntime):
                 options = dict(payload.get("stream_options") or {})
                 options.setdefault("include_usage", True)
                 payload["stream_options"] = options
-            response = self._client.chat.completions.create(
-                **payload,
-                stream=use_stream,
+            response = self._call_maybe_thread(
+                lambda: self._client.chat.completions.create(
+                    **payload,
+                    stream=use_stream,
+                )
             )
             measured_usage: dict[str, int] = {}
             response_metadata: dict[str, Any] = {}
@@ -81,8 +84,11 @@ class PfnProviderRuntime(OpenAICompatibleRuntime):
 
                 def chunks_with_usage() -> Iterator[Any]:
                     nonlocal measured_usage
+                    chunks = response
+                    if self._reads_in_thread:
+                        chunks = read_in_thread(response, cancellation)
                     try:
-                        for chunk in response:
+                        for chunk in chunks:
                             chunk_metadata = response_metadata_snapshot(chunk)
                             if chunk_metadata:
                                 response_metadata.update(chunk_metadata)
@@ -111,7 +117,7 @@ class PfnProviderRuntime(OpenAICompatibleRuntime):
                     yield self._event("TextDelta", {"text": text})
                 # iter_pfn_stream_content also ends early on Stop; that is a
                 # cancellation, not a completed (truncated) response.
-                if stream_stop_requested():
+                if stream_stop_requested() or cancellation.is_cancelled():
                     yield self._event("ResponseCancelled", {"reason": "cancelled"})
                     return
             else:

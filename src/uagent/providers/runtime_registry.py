@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Mapping
 
-from ..env_utils import env_get
 from .provider_caps import (
     COLLECTED_CHAT_PROVIDERS,
     REASONING_CHAT_PROVIDERS,
@@ -70,11 +69,7 @@ def supports_provider_runtime(provider: str) -> bool:
     set avoids duplicating a provider allow-list in the round loop.
     """
 
-    provider_key = canonical_provider_name(provider)
-    if provider_key == "lmstudio":
-        transport = (env_get("UAGENT_LMSTUDIO_TRANSPORT", "") or "").strip().lower()
-        return transport != "sdk" and provider_key in _SUPPORTED
-    return provider_key in _SUPPORTED
+    return canonical_provider_name(provider) in _SUPPORTED
 
 
 def _foundry_local_options(options: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -124,6 +119,7 @@ def build_provider_runtime_registry(
             identifiers=identifiers,
             options=options,
             capability_resolver=capability_resolver,
+            call_maybe_thread_fn=call_maybe_thread_fn,
         )
     elif provider_key == "grok":
         runtime = GrokGrpcProviderRuntime(
@@ -135,6 +131,7 @@ def build_provider_runtime_registry(
             streaming=streaming,
             options=options,
             capability_resolver=capability_resolver,
+            call_maybe_thread_fn=call_maybe_thread_fn,
             core=core,
         )
     elif provider_key == "pfn":
@@ -147,6 +144,7 @@ def build_provider_runtime_registry(
             streaming=streaming,
             options=options,
             capability_resolver=capability_resolver,
+            call_maybe_thread_fn=call_maybe_thread_fn,
         )
     elif provider_key == "foundry_local":
         runtime = FoundryLocalRuntime(
@@ -158,6 +156,7 @@ def build_provider_runtime_registry(
             streaming=streaming,
             options=_foundry_local_options(options),
             capability_resolver=capability_resolver,
+            call_maybe_thread_fn=call_maybe_thread_fn,
         )
     elif message_api:
         if message_api == "converse":
@@ -226,9 +225,7 @@ def build_provider_runtime_registry(
             streaming=streaming,
             options=options,
             capability_resolver=capability_resolver,
-            call_maybe_thread_fn=(
-                call_maybe_thread_fn if provider_key == "deepseek" else None
-            ),
+            call_maybe_thread_fn=call_maybe_thread_fn,
         )
 
     registry = ProviderRuntimeRegistry()
