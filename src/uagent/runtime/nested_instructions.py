@@ -21,6 +21,7 @@ import re
 import shlex
 from typing import Any
 
+from .history import ResultWithInstructions
 from .instruction_files import (
     LARGE_FILE_CHARS,
     InstructionCandidate,
@@ -189,4 +190,6 @@ def instructions_for_call(
 def with_instructions(content: str, added: Any) -> str:
     """A tool result as the model sees it, with what came along."""
     text = added.get("text") if isinstance(added, dict) else None
-    return f"{content}\n\n{text}" if isinstance(text, str) and text else content
+    if not isinstance(text, str) or not text:
+        return content
+    return ResultWithInstructions(content, text)

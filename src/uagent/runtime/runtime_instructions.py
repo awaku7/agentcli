@@ -619,17 +619,18 @@ def _is_instruction_message(message: Any) -> bool:
 
 
 def reload_instruction_files(
-    messages: list[dict[str, Any]], *, core: Any, workdir: str | None = None
-) -> int:
+    messages: list[dict[str, Any]], *, workdir: str | None = None
+) -> int | None:
     """Read the instruction files again for the current working directory.
 
     The instruction messages in ``messages`` are replaced as a whole, so new,
     changed and removed files all end up in the right order. Returns how many
-    files are new or changed. Nothing is touched when nothing changed: a new
-    system prompt costs the provider's prompt cache.
+    files are new or changed, or None when the messages are as they were: then
+    nothing is touched, because a new system prompt costs the provider's prompt
+    cache. Otherwise the caller has to save the conversation again.
     """
     if _is_non_interactive_mode():
-        return 0
+        return None
     stop_at = _sandbox_workspace_root()
     workdir = stop_at or workdir or os.getcwd()
     candidates = _find_instruction_files(workdir, stop_at=stop_at, confine_to=stop_at)
@@ -638,7 +639,7 @@ def reload_instruction_files(
     places = [i for i, m in enumerate(messages) if _is_instruction_message(m)]
     current = [messages[i]["content"] for i in places]
     if contents == current:
-        return 0
+        return None
     known = {text.removeprefix(f"{_PREAMBLE}\n\n") for text in current}
     changed = [
         text for text in contents if text.removeprefix(f"{_PREAMBLE}\n\n") not in known
@@ -652,8 +653,5 @@ def reload_instruction_files(
             index += 1
     for place in reversed(places):
         del messages[place]
-    fresh = [{"role": "system", "content": text} for text in contents]
-    messages[index:index] = fresh
-    for message in fresh:
-        core.log_message(message)
+    messages[index:index] = [{"role": "system", "content": text} for text in contents]
     return len(changed)

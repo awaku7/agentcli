@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 from types import SimpleNamespace
@@ -272,19 +273,80 @@ def test_reload_puts_new_and_changed_files_in_order(repo) -> None:
         {"role": "system", "content": "SKILLS"},
         {"role": "user", "content": "hi"},
     ]
-    core = SimpleNamespace(log_message=lambda _m: None)
     before = list(messages)
-    assert ri.reload_instruction_files(messages, core=core) == 0
+    assert ri.reload_instruction_files(messages) is None
     assert messages == before
 
     write(repo / "AGENTS.local.md", "LOCAL")
     write(repo / "AGENTS.md", "CHANGED")
-    assert ri.reload_instruction_files(messages, core=core) == 2
+    assert ri.reload_instruction_files(messages) == 2
     texts = [m["content"] for m in messages]
     assert texts[0] == "BASE" and texts[3:] == ["SKILLS", "hi"]
     assert "CHANGED" in texts[1] and texts[1].startswith("# Instruction files")
     assert "LOCAL" in texts[2]
 
     (repo / "AGENTS.local.md").unlink()
-    ri.reload_instruction_files(messages, core=core)
+    assert ri.reload_instruction_files(messages) == 0
     assert "LOCAL" not in str(messages)
+
+
+def test_reload_saves_the_conversation_again(repo, monkeypatch) -> None:
+    from uagent import util_cmd_session
+    from uagent.util_cmd_files import _handle_cmd_reload
+
+    monkeypatch.setattr(
+        util_cmd_session, "get_callbacks", lambda: SimpleNamespace(), raising=True
+    )
+    saved: list[str] = []
+    core = SimpleNamespace(
+        rewrite_current_log_from_messages=lambda m: saved.append(str(m))
+    )
+    messages = [
+        {"role": "system", "content": text}
+        for text in ri.load_project_instruction_files(skip_prompt=True)
+    ]
+    _handle_cmd_reload("", messages, core=core, tr=str)
+    assert saved == []
+    # Also when the last file is gone.
+    (repo / "AGENTS.md").unlink()
+    _handle_cmd_reload("", messages, core=core, tr=str)
+    assert saved == ["[]"]
+
+
+@pytest.mark.parametrize("provider", ["openai", "openrouter", "deepseek"])
+def test_a_long_result_does_not_push_the_instructions_out(
+    monkeypatch, provider
+) -> None:
+    from uagent.providers.llm_openai_responses import build_responses_request
+
+    monkeypatch.setenv("UAGENT_TOOL_RESULT_MAX_CHARS", "2000")
+    messages = [
+        {"role": "user", "content": "go"},
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {"name": "read_file", "arguments": "{}"},
+                }
+            ],
+        },
+        {
+            "role": "tool",
+            "tool_call_id": "c1",
+            "name": "read_file",
+            "content": "r" * 5000,
+            nested.INSTRUCTIONS_KEY: {"files": ["x"], "text": "i" * 5000},
+        },
+    ]
+    projected = project_messages_for_provider(
+        messages, provider=provider, use_responses_api=True
+    )
+    # Later steps copy the messages before the adapter sees them.
+    request = build_responses_request(
+        copy.deepcopy(projected), send_tools_this_round=False, provider=provider
+    )
+    assert "i" * 5000 in str(request)
+    assert "r" * 2001 not in str(request)

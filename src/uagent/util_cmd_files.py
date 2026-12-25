@@ -88,7 +88,12 @@ def _handle_cmd_reload(
     try:
         from .runtime.runtime_instructions import reload_instruction_files
 
-        count = reload_instruction_files(messages_ref, core=core)
+        count = reload_instruction_files(messages_ref)
+        if count is not None:
+            # Replaced and removed files must not come back on a resume.
+            from .util_cmd_session import _persist_messages_with_warn
+
+            _persist_messages_with_warn(messages_ref, core=core, label="reload")
         if not count:
             print(tr("[reload] No new instruction files found."))
             return True
