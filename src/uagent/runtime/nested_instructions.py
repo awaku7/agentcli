@@ -51,8 +51,9 @@ _INTRODUCTION = """\
 
 These were loaded because you used that file, and are not part of the tool's \
 result. Follow them for work in the folders and on the files they are for. \
-There they win over the instruction files given earlier, but not over what the \
-user asks for or the safety, confirmation and tool rules."""
+Where instruction files conflict, the one from the folder closest to the file \
+wins, whichever was given first. What the user asks for and the safety, \
+confirmation and tool rules come before all of them."""
 
 
 def _shell_file(command: str, cwd: str) -> str | None:
@@ -249,6 +250,18 @@ def refresh_added_instructions(messages: list[dict[str, Any]]) -> int | None:
         else:
             message[INSTRUCTIONS_KEY] = new
     return count
+
+
+def attached_text(message: Any) -> str:
+    """The instructions on a message; they are sent along with its content."""
+    added = message.get(INSTRUCTIONS_KEY) if isinstance(message, dict) else None
+    text = added.get("text") if isinstance(added, dict) else None
+    return text if isinstance(text, str) else ""
+
+
+def message_chars(message: Any) -> int:
+    """How long a message is when it is sent."""
+    return len(str(message.get("content") or "")) + len(attached_text(message))
 
 
 def with_instructions(content: str, added: Any) -> str:

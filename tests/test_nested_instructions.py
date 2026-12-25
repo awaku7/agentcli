@@ -63,6 +63,7 @@ def test_folders_between_the_working_directory_and_the_file(repo) -> None:
     assert f"# Instruction files for {repo / 'api' / 'v1' / 'a.py'}" in text
     assert text.index("API") < text.index("V1")
     assert "ROOT" not in text
+    assert "closest to the file wins, whichever was given first" in text
     assert f"Contents of {repo / 'api' / 'AGENTS.md'} (project instructions" in text
     # A folder without AGENTS.md brings its CLAUDE.md.
     assert given("read_file", {"filename": "web/a.ts"}) == ["web/CLAUDE.md"]
@@ -385,3 +386,53 @@ def test_reload_also_refreshes_what_tool_calls_added(repo, monkeypatch) -> None:
     (repo / "web" / "CLAUDE.local.md").unlink()
     nested.refresh_added_instructions(messages)
     assert nested.INSTRUCTIONS_KEY not in messages[0]
+
+
+def _with_instructions(content: str, text: str) -> dict:
+    return {
+        "role": "tool",
+        "tool_call_id": "c",
+        "content": content,
+        nested.INSTRUCTIONS_KEY: {"files": ["x"], "text": text},
+    }
+
+
+def test_context_limits_count_the_instructions() -> None:
+    from uagent.runtime.active_context import ActiveContextBuilder
+    from uagent.runtime.context_budget import ContextBudget
+
+    messages = [
+        {"role": "system", "content": "s" * 100},
+        _with_instructions("r" * 1000, "i" * 1000),
+    ]
+    context = ActiveContextBuilder(
+        budget=ContextBudget(total_chars=1500)
+    ).build_message_context(messages)
+    assert context.report.raw_chars == 2100
+    assert context.report.active_chars <= 1500
+    # The result gives way first, and the system prompt last.
+    system, tool = context.messages
+    assert system["content"] == "s" * 100
+    assert len(tool["content"]) < 1000
+    assert tool[nested.INSTRUCTIONS_KEY]["text"] == "i" * 1000
+    # The conversation itself is untouched.
+    assert messages[1]["content"] == "r" * 1000
+
+    context = ActiveContextBuilder(
+        budget=ContextBudget(total_chars=600)
+    ).build_message_context(messages)
+    assert context.report.active_chars <= 600
+
+
+def test_an_evicted_result_takes_its_instructions_along() -> None:
+    from uagent.llm_turn_context import _apply_context_budget
+    from uagent.runtime.context_policy import ContextPolicy
+
+    policy = SimpleNamespace(
+        budget_enabled=True, budget_unlimited=False, budget_chars=1000
+    )
+    assert hasattr(ContextPolicy.from_environment(), "budget_chars")
+    messages = [_with_instructions("ok", "i" * 2000), _with_instructions("ok", "n")]
+    assert _apply_context_budget(messages, SimpleNamespace(context_policy=policy))
+    assert nested.INSTRUCTIONS_KEY not in messages[0]
+    assert nested.INSTRUCTIONS_KEY in messages[1]

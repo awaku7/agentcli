@@ -14,6 +14,7 @@ from .runtime.context_budget import ContextBudget
 from .runtime.context_plan_builder import build_context_plan
 from .runtime.context_policy import ContextPolicy
 from .runtime.memory_projection import prepare_memory_projection
+from .runtime.nested_instructions import INSTRUCTIONS_KEY, message_chars
 
 
 def _build_round_context_plan(
@@ -83,18 +84,17 @@ def _apply_context_budget(messages: list[dict[str, Any]], core: Any) -> bool:
     except (TypeError, ValueError):
         total_limit = 100_000
     budget = ContextBudget(total_chars=total_limit)
-    total = sum(len(str(message.get("content") or "")) for message in messages)
+    total = sum(message_chars(message) for message in messages)
     if total <= budget.total_chars:
         return False
     tool_records: list[dict[str, Any]] = []
     for index, message in enumerate(messages):
         if message.get("role") != "tool":
             continue
-        content = str(message.get("content") or "")
         tool_records.append(
             {
                 "message_index": index,
-                "size_bytes": len(content),
+                "size_bytes": message_chars(message),
                 "importance": "normal",
                 "evictable": True,
                 "created_at": str(index),
@@ -125,6 +125,8 @@ def _apply_context_budget(messages: list[dict[str, Any]], core: Any) -> bool:
         )
         suffix = f"\nartifact_ref: {artifact_ref}" if artifact_ref else ""
         message["content"] = "[tool result evicted by ContextBudget]" + suffix
+        # Using a file there again brings its instructions back.
+        message.pop(INSTRUCTIONS_KEY, None)
         changed = True
     return changed
 
@@ -139,7 +141,7 @@ def _record_context_telemetry(
         if not isinstance(message, dict):
             continue
         role = str(message.get("role") or "unknown")
-        chars = len(str(message.get("content") or ""))
+        chars = message_chars(message)
         active_chars += chars
         stats = sections.setdefault(role, {"message_count": 0, "active_chars": 0})
         stats["message_count"] += 1

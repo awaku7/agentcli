@@ -9,6 +9,7 @@ from typing import Any, Literal, Sequence
 
 from .context_budget import ContextBudget
 from .context_tokens import estimate_tokens
+from .nested_instructions import INSTRUCTIONS_KEY, attached_text, message_chars
 
 ContextAction = Literal["KEEP", "COMPACT", "EXCLUDE", "RETRIEVE_MORE"]
 
@@ -353,6 +354,29 @@ class ActiveContextBuilder:
             decisions=list(decisions),
         )
 
+    def _message_tokens(self, message: dict[str, Any]) -> int:
+        return self._token_count(message.get("content")) + self._token_count(
+            attached_text(message)
+        )
+
+    @staticmethod
+    def _compactable_texts(
+        messages: list[dict[str, Any]],
+    ) -> list[tuple[tuple[int, int, int, int], dict[str, Any], str]]:
+        """Every text that may be shortened: (priority, holder, key).
+
+        Instruction files that came with a tool result outlast the result.
+        """
+        texts = []
+        for index, message in enumerate(messages):
+            priority = _history_priority(message, index, len(messages))
+            texts.append((priority, message, "content"))
+            if attached_text(message):
+                texts.append(
+                    ((0, priority[1], 2, index), message[INSTRUCTIONS_KEY], "text")
+                )
+        return texts
+
     def build_message_context(
         self,
         messages: Sequence[dict[str, Any]],
@@ -373,9 +397,9 @@ class ActiveContextBuilder:
         ]
         active_budget = budget or self.budget
         sections: dict[str, dict[str, int]] = {}
-        raw_chars = sum(len(str(message.get("content") or "")) for message in projected)
+        raw_chars = sum(message_chars(message) for message in projected)
         raw_tokens = (
-            sum(self._token_count(message.get("content")) for message in projected)
+            sum(self._message_tokens(message) for message in projected)
             if count_tokens
             else None
         )
@@ -387,44 +411,37 @@ class ActiveContextBuilder:
         # Optimize history by semantic importance, recency, and role rather
         # than FIFO alone. Tool output is cheapest to compact; requirements,
         # decisions, errors, and dependencies survive longer.
-        compaction_order = sorted(
-            range(len(projected)),
-            key=lambda index: _history_priority(
-                projected[index], index, len(projected)
-            ),
-        )
-        for index in compaction_order:
+        texts = sorted(self._compactable_texts(projected), key=lambda item: item[0])
+        for _priority, holder, key in texts:
             if excess <= 0:
                 break
-            message = projected[index]
-            content = message.get("content")
+            content = holder.get(key)
             if not isinstance(content, str) or not content:
                 continue
             reduction = min(len(content), excess)
-            message["content"] = _truncate(content, len(content) - reduction)
+            holder[key] = _truncate(content, len(content) - reduction)
             excess -= reduction
 
         if not active_budget.unlimited and active_budget.total_tokens is not None:
             token_remaining = active_budget.total_tokens
-            for index in compaction_order:
-                message = projected[index]
-                content = message.get("content")
+            for _priority, holder, key in texts:
+                content = holder.get(key)
                 if not isinstance(content, str) or not content:
                     continue
                 compacted = _truncate_to_tokens(
                     content, max(0, token_remaining), self._token_count
                 )
-                message["content"] = compacted
+                holder[key] = compacted
                 token_remaining -= self._token_count(compacted)
 
         active_chars = 0
         active_tokens = 0
         for message in projected:
             role = str(message.get("role") or "unknown")
-            chars = len(str(message.get("content") or ""))
+            chars = message_chars(message)
             active_chars += chars
             if count_tokens:
-                active_tokens += self._token_count(message.get("content"))
+                active_tokens += self._message_tokens(message)
             stats = sections.setdefault(role, {"message_count": 0, "active_chars": 0})
             stats["message_count"] += 1
             stats["active_chars"] += chars
