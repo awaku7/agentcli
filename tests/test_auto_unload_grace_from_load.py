@@ -4,12 +4,22 @@ from uagent import uagent_llm as llm
 from uagent.tools import _tool_load_util as gcu
 
 
-def setup_function() -> None:
+def _reset_auto_unload() -> None:
     llm._auto_unload_state().last_round.clear()
     llm._auto_unload_state().total_rounds = 0
     llm._auto_unload_state().productive_rounds = 0
     gcu._LOADED_SINGLE_TOOLS.clear()
     gcu._TOOL_DYNAMIC_THRESHOLDS.clear()
+
+
+def setup_function() -> None:
+    _reset_auto_unload()
+
+
+def teardown_function() -> None:
+    # The state is process-wide: a tool left loaded here is unloaded, with a
+    # message, in the middle of whichever test runs rounds next.
+    _reset_auto_unload()
 
 
 def test_never_used_uses_load_round_not_process_start() -> None:
