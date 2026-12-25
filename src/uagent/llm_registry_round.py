@@ -267,7 +267,7 @@ def _attempt_failure(
             if status == "timed_out"
             else ProviderStreamError(error)
         )
-    if is_adapter_defect(exc):
+    if is_adapter_defect(exc) and not getattr(runtime, "shares_older_adapter", False):
         attempt.defect = type(exc).__name__
         return
     attempt.error = exc
@@ -478,6 +478,11 @@ def _registry_attempt(
         stream_responses = False
     reasoning_chat = provider in REASONING_CHAT_PROVIDERS and not use_responses_api
     live_reasoning = provider in REASONING_CHAT_PROVIDERS
+    claude = provider == "claude"
+    if claude:
+        stream_responses = False
+    # These requests take every tool as it is, and a weak answer is not repeated.
+    plain_request = reasoning_chat or claude
     discovery = tool_discovery
     if discovery is None:
         discovery = resolve_tool_discovery(
@@ -552,7 +557,7 @@ def _registry_attempt(
             from . import tools as _tools
 
             tool_specs = tuple(_tools.get_tool_specs() or ())
-        if send_tools_this_round and not reasoning_chat:
+        if send_tools_this_round and not plain_request:
             tool_specs = _select_registry_tool_specs(
                 tool_specs,
                 discovery=discovery,
@@ -571,7 +576,7 @@ def _registry_attempt(
             )
             from . import tools as _tools
 
-            if not (collected_chat or reasoning_chat):
+            if not (collected_chat or plain_request):
                 # The tool-count limit is OpenAI's.
                 tool_specs = tuple(
                     _limit_chat_completion_tools(list(tool_specs), call_messages)
@@ -619,7 +624,7 @@ def _registry_attempt(
         reasoning = projection.reasoning
         auto_user_text = projection.auto_user_text
         effort_used = projection.effort_used
-        if live_reasoning and effort_used:
+        if (live_reasoning or claude) and effort_used:
             prefix = "auto->" if reasoning == "auto" else ""
             try:
                 core.set_status(True, f"LLM:{prefix}{effort_used}")
@@ -704,7 +709,7 @@ def _registry_attempt(
         )
         if (
             reasoning == "auto"
-            and not reasoning_chat
+            and not plain_request
             and effort_used is not None
             and not attempt.disable_reasoning
             and result.status == "completed"
@@ -773,69 +778,40 @@ def _registry_attempt(
         _finish_registry_stream(core, terminal_status=result.status)
         if result.status == "failed":
             core.context_projection_id = result.projection_id
-            from .runtime.context_recovery import ContextRecoveryManager
             from .runtime.llm_error_classifier import LLMErrorClassifier
-            from .runtime.round_runtime import RoundAttemptBudget, RetryRequest
 
             # Keep structured provider fields (notably OpenAI's
             # context_length_exceeded error code) visible to the recovery
             # classifier, not just the human-readable message.
             error_text = str(result.error or "")
+            # Compact the stored Responses session first. Shortening the local
+            # history is the job of the round's error recovery.
             if (
-                LLMErrorClassifier().classify(RuntimeError(error_text)).kind
+                use_responses_api
+                and not attempt.remote_recovery_used
+                and LLMErrorClassifier().classify(RuntimeError(error_text)).kind
                 == "context_overflow"
             ):
-                budget = RoundAttemptBudget(total_limit=1)
-                if budget.try_consume(
-                    RetryRequest("context_overflow", "registry local recovery")
-                ):
-                    recovery = ContextRecoveryManager().plan(
-                        context_plan=plan,
-                        projection_id=result.projection_id,
-                        error_text=error_text,
-                        attempt_id=identifiers.attempt_id,
-                        preserve_latest_user=True,
-                    )
-                    if use_responses_api and not attempt.remote_recovery_used:
-                        from dataclasses import replace
+                from dataclasses import replace
 
-                        remote_plan = replace(
-                            recovery,
-                            strategy="provider_compact",
-                            remote_session_mutation=True,
-                        )
-                        attempt.remote_recovery_used = True
-                        if _try_responses_remote_recovery(core, client, remote_plan):
-                            attempt.resend = True
-                            return None
-                    if recovery.omitted_message_indexes:
-                        recovery_hint = {
-                            "recovery_id": recovery.recovery_id,
-                            "strategy": recovery.strategy,
-                            "omitted_message_indexes": recovery.omitted_message_indexes,
-                            "omitted_message_ids": recovery.omitted_message_ids,
-                            "source_plan_id": recovery.plan_id,
-                        }
-                        core.last_recovery_plan = recovery
-                        runtime.last_error = None
-                        result = (
-                            RoundOrchestrator(registry)
-                            .run(
-                                plan,
-                                provider=provider,
-                                session={
-                                    "identity_factory": identity_factory,
-                                    "responses_runtime": getattr(
-                                        core, "responses_runtime", None
-                                    ),
-                                    "recovery_hint": recovery_hint,
-                                },
-                                cancellation=cancellation,
-                                on_event=foundry_progress_observer,
-                            )
-                            .result
-                        )
-                        core.context_projection_id = result.projection_id
+                from .runtime.context_recovery import ContextRecoveryManager
+
+                recovery = ContextRecoveryManager().plan(
+                    context_plan=plan,
+                    projection_id=result.projection_id,
+                    error_text=error_text,
+                    attempt_id=identifiers.attempt_id,
+                    preserve_latest_user=True,
+                )
+                remote_plan = replace(
+                    recovery,
+                    strategy="provider_compact",
+                    remote_session_mutation=True,
+                )
+                attempt.remote_recovery_used = True
+                if _try_responses_remote_recovery(core, client, remote_plan):
+                    attempt.resend = True
+                    return None
         # A non-completed registry response is not a usable assistant turn. The
         # caller decides whether to send it again.
         if result.status != "completed":

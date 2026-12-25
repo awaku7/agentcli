@@ -48,6 +48,13 @@ Its replies are stored with their raw output items, and the next request repeats
 them with the reasoning. A model with native tool search (`deepseek-flash`)
 still runs on the legacy path; `tests/test_deepseek_registry.py` covers both.
 
+Claude uses `ClaudeRuntime`. It calls `claude_chat_with_tools`, which still
+converts the conversation, chooses the tools, thinking and cache options, and
+leaves out an option that a model refuses. Claude answers in one piece, and
+`UAGENT_REASONING=auto` does not repeat a weak answer.
+Unlike on the legacy path, the tool-loop guards stop a repeating Claude, except
+in its `computer` actions. `tests/test_claude_registry.py` compares it with the legacy path.
+
 Use these opt-out switches to return a specific path to the legacy executor:
 
 | Variable | Set to `0` / `off` to disable |
@@ -85,7 +92,7 @@ when the registry's own code fails. The second case is logged as
 
 ## Remaining migration
 
-1. Claude, Gemini and Vertex AI.
+1. Gemini and Vertex AI.
 1. Modes that bypass the registry: the Messages and Converse APIs, the LM Studio
    SDK, native tool search with a replayed history, and judgment rounds.
 1. Remove the legacy path and the opt-out switches above.

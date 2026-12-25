@@ -490,6 +490,21 @@ def build_openai_projection(
             send_tools=send_tools,
             disable_reasoning=disable_reasoning,
         )
+    if provider_key == "claude":
+        from .claude_runtime import build_claude_output_config
+
+        output_config, reasoning, effort_used = build_claude_output_config(
+            provider=provider_key,
+            model=model,
+            messages=messages,
+            disable_reasoning=disable_reasoning,
+        )
+        return OpenAIProjection(
+            options={"output_config": output_config} if output_config else {},
+            reasoning=reasoning,
+            auto_user_text="",
+            effort_used=effort_used,
+        )
     vllm_budget_text = (
         (env_get("UAGENT_VLLM_THINKING_TOKEN_BUDGET", "") or "").strip()
         if provider_key == "vllm"

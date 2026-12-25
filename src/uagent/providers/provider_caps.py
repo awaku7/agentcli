@@ -91,8 +91,9 @@ def supports_responses_output_item_replay(provider: str) -> bool:
 
 
 # Meta keeps the Responses session alive after image generation so that a
-# follow-up turn can be sent. Other providers finish the round after the tool.
-_GENERATE_IMAGE_CONTINUATION_PROVIDERS: frozenset[str] = frozenset({"meta"})
+# follow-up turn can be sent. Claude has no server-side session to protect and
+# comments on the image. Other providers finish the round after the tool.
+_GENERATE_IMAGE_CONTINUATION_PROVIDERS: frozenset[str] = frozenset({"claude", "meta"})
 
 
 def supports_generate_image_continuation(provider: str) -> bool:
