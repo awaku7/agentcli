@@ -1,3 +1,26 @@
+## [0.8.40] - 2026-12-25
+
+### Added
+
+- Let OpenAI models with `video_read` support read attached videos over the Responses API. Local tools are paused for the turn that brings the video and return with the next question.
+
+### Changed
+
+- Run every chat provider, Auto-Pilot's reviewer, and the LM Studio SDK transport on the shared provider registry, with the same retry rules for failed requests.
+- Offer every tool to models with native tool search, even when the session started with another model.
+
+### Fixed
+
+- Keep Claude's thinking out of the answer, the conversation history, and output files on the Claude and Bedrock Converse APIs.
+- Send reasoning back to DeepSeek and MiMo, which could refuse requests that combine reasoning and tools, and keep it for Sarashina.
+- Apply `UAGENT_REASONING=off` to DeepSeek over the Responses API.
+- Use Vertex AI's own model data and try another region after a 404.
+- Restore Computer Use and the web search and compaction notices for the Responses API.
+- Translate the text of replies that also call tools, so that a conversation no longer mixes languages.
+- Let Stop interrupt a provider that sends nothing.
+- A2A: report the provider's reason when a turn fails without an answer.
+- List only folders that are plugins, not the folders Claude Code keeps for itself.
+
 ## [0.8.39] - 2026-12-24
 
 ### Fixed
