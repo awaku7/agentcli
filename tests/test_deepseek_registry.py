@@ -334,3 +334,13 @@ def test_a_saved_tool_call_loses_the_fields_of_the_stream_event():
     )
 
     assert sent["tool_calls"] == [call]
+
+
+@pytest.mark.parametrize("registry", [False, True])
+def test_deepseek_goes_on_after_an_image(turn, streaming, registry):
+    call = _function_call()
+    call.name = "generate_image"
+
+    result = turn(_response(call), registry=registry)
+
+    assert len(result.calls) == 2
