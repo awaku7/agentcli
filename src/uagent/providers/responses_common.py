@@ -1007,6 +1007,65 @@ def merge_tool_buf(
 
 
 # ---------------------------------------------------------------------------
+# Output items that both parsers and the registry runtime handle alike
+# ---------------------------------------------------------------------------
+
+
+def parse_computer_call(item: Any, provider: str) -> tuple[str, dict[str, Any]]:
+    """The call ID and the ``computer`` arguments of a native computer call."""
+    if (provider or "").strip().lower() == "meta":
+        from ..computer_use.adapters.meta import MetaComputerAdapter
+
+        item_dict = responses_item_to_dict(item)
+        if item_dict is None:
+            raise ValueError("Meta computer_call could not be decoded")
+        call = MetaComputerAdapter().parse_call(item_dict)
+        arguments: dict[str, Any] = {
+            "actions": list(call.raw_actions),
+            "pending_safety_checks": list(call.pending_safety_checks),
+        }
+        if call.meta_safety_replay_receipt is not None:
+            arguments["meta_safety_replay_receipt"] = call.meta_safety_replay_receipt
+        return call.call_id, arguments
+    call_id = get_any(item, "call_id") or get_any(item, "id")
+    actions = [
+        responses_item_to_dict(action) or {}
+        for action in (get_any(item, "actions") or [])
+    ]
+    return as_str(call_id or f"computer_{int(time.time() * 1000)}"), {
+        "actions": actions
+    }
+
+
+def show_output_item(item: Any, core: Any) -> None:
+    """Tell the user about a web search or a compaction in the output."""
+    item_type = as_str(get_any(item, "type")).lower()
+    if "web_search_call" in item_type:
+        info = extract_web_search_call_info(item)
+        if info:
+            emit_web_search_event(core, "update", **info)
+    elif item_type == "compaction":
+        _emit_compaction_notice(core)
+
+
+def show_stream_event(event: Any, core: Any) -> None:
+    """The same for one event of a stream."""
+    event_type = as_str(get_any(event, "type")).lower()
+    if "web_search_call" in event_type:
+        info = extract_web_search_call_info(event)
+        if info:
+            emit_web_search_event(core, "update", **info)
+    elif event_type == "response.compaction.done":
+        _emit_compaction_notice(core)
+    elif event_type == "response.output_item.done":
+        show_output_item(get_any(event, "item"), core)
+    elif event_type == "response.output_item.added":
+        item = get_any(event, "item")
+        if as_str(get_any(item, "type")).lower() != "compaction":
+            show_output_item(item, core)
+
+
+# ---------------------------------------------------------------------------
 # Response parser (non-streaming)
 # ---------------------------------------------------------------------------
 
@@ -1095,33 +1154,7 @@ def parse_responses_response(
                             reasoning_content += text
 
             elif item_type == "computer_call":
-                if (provider or "").strip().lower() == "meta":
-                    from ..computer_use.adapters.meta import MetaComputerAdapter
-
-                    if item_dict is None:
-                        raise ValueError("Meta computer_call could not be decoded")
-                    meta_call = MetaComputerAdapter().parse_call(item_dict)
-                    call_args: dict[str, Any] = {
-                        "actions": list(meta_call.raw_actions),
-                        "pending_safety_checks": list(meta_call.pending_safety_checks),
-                    }
-                    if meta_call.meta_safety_replay_receipt is not None:
-                        call_args["meta_safety_replay_receipt"] = (
-                            meta_call.meta_safety_replay_receipt
-                        )
-                    cid = meta_call.call_id
-                else:
-                    cid = (
-                        getattr(item, "call_id", None)
-                        or getattr(item, "id", None)
-                        or f"computer_{int(time.time() * 1000)}"
-                    )
-                    call_args = {
-                        "actions": [
-                            responses_item_to_dict(a) or {}
-                            for a in (getattr(item, "actions", None) or [])
-                        ]
-                    }
+                cid, call_args = parse_computer_call(item, provider)
                 tool_calls_list.append(
                     {
                         "id": cid,
@@ -1612,20 +1645,9 @@ def parse_responses_stream(
                     and isinstance(item_dict, dict)
                     and item_dict.get("type") == "computer_call"
                 ):
-                    from ..computer_use.adapters.meta import MetaComputerAdapter
-
-                    meta_call = MetaComputerAdapter().parse_call(item_dict)
-                    cid_candidate = meta_call.call_id
+                    cid_candidate, final_args = parse_computer_call(item, provider)
                     iid_candidate = as_str(item_dict.get("id") or "") or None
                     fn_name = "computer"
-                    final_args = {
-                        "actions": list(meta_call.raw_actions),
-                        "pending_safety_checks": list(meta_call.pending_safety_checks),
-                    }
-                    if meta_call.meta_safety_replay_receipt is not None:
-                        final_args["meta_safety_replay_receipt"] = (
-                            meta_call.meta_safety_replay_receipt
-                        )
                 item_type = getattr(item, "type", None) if item is not None else None
                 client_search_call = (
                     item_type == "tool_search_call"

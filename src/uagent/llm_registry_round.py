@@ -742,6 +742,7 @@ def _registry_attempt(
                 plan,
                 provider=provider,
                 session={
+                    "core": core,
                     "identity_factory": identity_factory,
                     "responses_runtime": getattr(core, "responses_runtime", None),
                     "recovery_hint": getattr(core, "last_recovery_update", None),
@@ -801,6 +802,7 @@ def _registry_attempt(
                         plan,
                         provider=provider,
                         session={
+                            "core": core,
                             "identity_factory": identity_factory,
                             "responses_runtime": getattr(
                                 core, "responses_runtime", None
@@ -874,6 +876,20 @@ def _registry_attempt(
             _attempt_failure(attempt, runtime, status=result.status, error=result.error)
             return None
 
+        if send_tools_this_round and not (
+            collected_chat or plain_request or result.tool_calls
+        ):
+            # Some models write a tool call into their text.
+            from dataclasses import replace
+
+            from .providers.responses_common import parse_assistant_text_tool_calls
+
+            text, written_calls = parse_assistant_text_tool_calls(result.assistant_text)
+            if written_calls:
+                result = replace(
+                    result, assistant_text=text, tool_calls=tuple(written_calls)
+                )
+
         # A completed registry response without text or tool calls is not a
         # usable assistant turn. Let the caller retry it rather than treating
         # an empty response as a successful final answer.
@@ -906,6 +922,13 @@ def _registry_attempt(
                     )
                 except (TypeError, ValueError):
                     pass
+            # The session record of this response. Without it a reopened session
+            # would continue from an older one.
+            record_response = getattr(core, "set_active_response", None)
+            if callable(record_response):
+                record_response(
+                    result.continuation_update["response_id"], status="completed"
+                )
         elif use_responses_api:
             _sync_registry_responses_terminal(core, result.status)
         from .runtime.provider_round_dispatcher import (

@@ -16,6 +16,11 @@ from typing import TYPE_CHECKING, Any, Callable, Iterator, Mapping
 from ..env_utils import env_get
 from ..llm_helpers import _env_default_on
 from ..runtime.provider_usage import openai_compatible_usage_to_dict
+from .responses_common import (
+    parse_computer_call,
+    show_output_item,
+    show_stream_event,
+)
 from .llm_vllm_usage import request_vllm_chat_stream_usage
 from .llm_openrouter_usage import request_openrouter_stream_usage
 from .llm_nvidia_usage import create_nvidia_chat_completion
@@ -197,12 +202,17 @@ class OpenAICompatibleRuntime:
         self._transport = transport
         self._streaming = streaming
         self._options = dict(options or {})
+        # The host, for the notices about a web search or a compaction.
+        self._host: Any = None
+        self._announced_calls: set[str] = set()
 
     def project(
         self, plan: ContextPlan, session: Mapping[str, Any]
     ) -> ProviderProjection:
         from ..runtime.message_transform import MessageTransformPipeline
 
+        self._host = session.get("core")
+        self._announced_calls.clear()
         source_messages = apply_recovery_projection(
             plan.messages,
             session.get("recovery_hint"),
@@ -717,13 +727,20 @@ class OpenAICompatibleRuntime:
                         "arguments": str(arguments or "{}"),
                     }
                 continue
-            if item_type != "function_call":
+            if item_type == "computer_call":
+                call_id, arguments = parse_computer_call(item, self._provider)
+                name = "computer"
+            elif item_type == "function_call":
+                call_id = str(
+                    getattr(item, "call_id", "") or getattr(item, "id", "") or ""
+                )
+                name = str(getattr(item, "name", "") or "")
+                arguments = getattr(item, "arguments", "")
+            else:
+                show_output_item(item, self._host)
                 continue
-            call_id = str(getattr(item, "call_id", "") or getattr(item, "id", "") or "")
             if not call_id:
                 continue
-            name = str(getattr(item, "name", "") or "")
-            arguments = getattr(item, "arguments", "")
             if isinstance(arguments, dict):
                 arguments = json.dumps(arguments, ensure_ascii=False)
             arguments = str(arguments or "")
@@ -770,6 +787,8 @@ class OpenAICompatibleRuntime:
     def _event(self, event_type: str, data: Mapping[str, Any]) -> StreamEvent:
         sequence = getattr(self, "_sequence", 0)
         self._sequence = sequence + 1
+        if event_type == "ToolCallDelta":
+            self._announced_calls.add(str(data.get("tool_call_id") or ""))
         return StreamEvent(
             type=event_type,
             identifiers=self._identifiers,
@@ -878,7 +897,16 @@ class OpenAICompatibleRuntime:
         def record_function_item(
             item: Any, *, final: bool
         ) -> tuple[str, list[str]] | None:
-            item_type = str(getattr(item, "type", "") or "")
+            item_type = str(_mapping_value(item, "type") or "")
+            if item_type == "computer_call":
+                if not final:
+                    # The actions are only complete at the end.
+                    return None
+                call_id, actions = parse_computer_call(item, self._provider)
+                ensure_call(call_id).update(
+                    name="computer", arguments=json.dumps(actions, ensure_ascii=False)
+                )
+                return call_id, []
             # Client-executed tool_search_call items are fulfilled locally
             # for DeepSeek and Bedrock alike (see responses_common's
             # _CLIENT_TOOL_SEARCH_PROVIDERS and the non-streaming parser
@@ -923,6 +951,7 @@ class OpenAICompatibleRuntime:
                 yield self._event("ResponseCancelled", {"reason": "cancelled"})
                 return
             event_type = str(getattr(event, "type", "") or "")
+            show_stream_event(event, self._host)
             _debug_runtime(
                 "event",
                 event_type=event_type,
@@ -1115,11 +1144,23 @@ class OpenAICompatibleRuntime:
                 validated = None
             if validated is None:
                 continue
+            call_id = str(call.get("id") or index)
+            if call_id not in self._announced_calls:
+                # A search or computer call arrives in one piece.
+                yield self._event(
+                    "ToolCallDelta",
+                    {
+                        "index": index,
+                        "tool_call_id": call_id,
+                        "name_fragment": name,
+                        "arguments_fragment": arguments,
+                    },
+                )
             yield self._event(
                 "ToolCallCompleted",
                 {
                     "index": index,
-                    "tool_call_id": str(call.get("id") or index),
+                    "tool_call_id": call_id,
                     "name": name,
                     "arguments": arguments,
                     "validated_arguments": validated,

@@ -31,6 +31,7 @@ from .provider_caps import (
     REASONING_CHAT_PROVIDERS,
     temperature_env_name,
 )
+from .responses_manager import is_server_side_compaction_enabled
 
 
 @dataclass(frozen=True)
@@ -724,9 +725,14 @@ def build_openai_projection(
         options["service_tier"] = "fast"
 
     if use_responses_api:
-        # Perplexity Orchestrator's Responses endpoint is stateless and rejects
-        # unknown fields such as OpenAI's context_management extension.
-        if provider_key != "perplexity":
+        # Only some endpoints know this extension. The local history is not
+        # shortened for a request that has it.
+        if is_server_side_compaction_enabled(
+            provider_key,
+            use_responses_api=True,
+            compact_threshold=compaction_threshold,
+            model=model,
+        ):
             options["context_management"] = [
                 {"type": "compaction", "compact_threshold": compaction_threshold}
             ]
