@@ -39,7 +39,6 @@ TOOL_SPEC: dict[str, Any] = {
                 "Outlook calendar",
                 "Outlook schedule",
                 "calendar appointment",
-                "予定表の取得・作成・更新",
             ],
         ),
         "x_search_terms_en": [

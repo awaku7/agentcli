@@ -7,6 +7,7 @@ google-genai installed, the same comparisons also run with its real types.
 from __future__ import annotations
 
 import copy
+import importlib
 import importlib.util
 import json
 import re
@@ -85,6 +86,13 @@ def _sdk_is_installed():
 
 @pytest.fixture(params=["stand-in", "installed"])
 def sdk(request, monkeypatch):
+    # Finish loading the real SDK first. If a background thread is still
+    # importing it when the stand-in takes its place, that import fails and
+    # removes the stand-in from sys.modules.
+    try:
+        importlib.import_module("google.genai")
+    except ImportError:
+        pass
     if request.param == "stand-in":
         _stand_in_sdk(monkeypatch)
     elif not _sdk_is_installed():

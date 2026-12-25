@@ -1120,6 +1120,20 @@
             "maxTotalChars"
           ],
           "type": "object"
+        },
+        "chunking": {
+          "$comment": "What POST /agui/chunks accepts. Absent on servers without that endpoint.",
+          "additionalProperties": false,
+          "properties": {
+            "maxTextChars": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "maxTextChars"
+          ],
+          "type": "object"
         }
       },
       "required": [

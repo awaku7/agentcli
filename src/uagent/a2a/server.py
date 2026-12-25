@@ -59,6 +59,7 @@ from ..runtime.runtime_env import validate_or_exit_startup_env
 from ..runtime.logging_setup import bind_event_context, log_event, reset_event_context
 from ..runtime.observability.bootstrap import get_observability_backend
 from .auth import require_bearer_auth
+from .agui_chunks import chunking_capabilities, register_agui_chunks_routes
 from .agui_embeddings import embedding_capabilities, register_agui_embeddings_routes
 from .agui_me_memories import register_agui_me_memories_routes
 from .agui_memories import register_agui_memories_routes
@@ -2887,7 +2888,7 @@ def build_app(
             # The limits this server applies to a run's attachments, so a
             # client can check before sending (they are configurable:
             # runtime/attachment_settings.py), and those of
-            # POST /agui/embeddings.
+            # POST /agui/embeddings and POST /agui/chunks.
             from ..runtime.attachment_settings import attachment_settings
             from .agui_attachments import MEDIA_TYPE_MAX_CHARS, NAME_MAX_CHARS
 
@@ -2901,6 +2902,7 @@ def build_app(
                     "mediaTypeMaxChars": MEDIA_TYPE_MAX_CHARS,
                 },
                 "embeddings": embedding_capabilities(),
+                "chunking": chunking_capabilities(),
             }
 
         @app.post("/agui/run")
@@ -3604,6 +3606,10 @@ def build_app(
         # Text embeddings for SDK clients, with the provider the
         # semantic-search tools use (see a2a/agui_embeddings.py).
         register_agui_embeddings_routes(app, bearer_auth=require_bearer_auth)
+
+        # Splitting long texts before embedding them (see
+        # a2a/agui_chunks.py).
+        register_agui_chunks_routes(app, bearer_auth=require_bearer_auth)
 
     shutdown_callback = _shutdown_job_manager
     return app
