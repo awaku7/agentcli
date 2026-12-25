@@ -45,9 +45,6 @@ _SHELLS = frozenset({"bash_exec", "cmd_exec_json", "pwsh_exec"})
 _READERS = frozenset(
     {"cat", "head", "tail", "less", "nl", "sed", "grep", "type", "get-content"}
 )
-_PATCHED = re.compile(
-    r"^(?:\*\*\* (?:Update|Add) File:|\+\+\+)[ \t]*([^\t\r\n]+)", re.M
-)
 
 _INTRODUCTION = """\
 # Instruction files for {target}
@@ -78,16 +75,25 @@ def _shell_file(command: str, cwd: str) -> str | None:
     return files[0] if len(files) == 1 else None
 
 
+def _patched_files(args: dict[str, Any]) -> list[str]:
+    """The files a patch changes, named the way the patch tool names them."""
+    from ..tools.apply_patch_tool import _parse_patch, _strip_path
+
+    try:
+        strip = int(args.get("strip") or 0)
+        patches = _parse_patch(str(args.get("patch_text") or ""))
+    except (TypeError, ValueError):
+        return []
+    return [_strip_path(patch.target_path, strip) for patch in patches]
+
+
 def used_files(name: str, args: dict[str, Any], workdir: str) -> list[str]:
     """The files a tool call reads or changes, as absolute paths."""
     names: list[str] = []
     if name in _PATH_ARGUMENTS:
         names = [str(args.get(_PATH_ARGUMENTS[name]) or "")]
     elif name == "apply_patch":
-        for match in _PATCHED.finditer(str(args.get("patch_text") or "")):
-            path = match[1].strip()
-            # Git writes the new name as b/path.
-            names.append(path[2:] if path.startswith("b/") else path)
+        names = _patched_files(args)
     elif name in _SHELLS:
         cwd = os.path.join(workdir, str(args.get("cwd") or ""))
         names = [_shell_file(str(args.get("command") or ""), cwd) or ""]

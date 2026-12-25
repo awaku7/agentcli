@@ -71,14 +71,22 @@ def test_folders_between_the_working_directory_and_the_file(repo) -> None:
     assert given("read_file", {"filename": "api/AGENTS.md"}) == []
 
 
+UNIFIED = "--- {0}\n+++ {1}\n@@ -1 +1 @@\n-code\n+new\n"
+UPDATE = "*** Begin Patch\n*** Update File: {0}\n@@\n-code\n+new\n*** End Patch\n"
+
+
 @pytest.mark.parametrize(
     ("name", "args"),
     [
         ("create_file", {"filename": "web/a.ts"}),
         ("replace_in_file", {"path": "web/a.ts"}),
         ("file_grep", {"path": "web/a.ts"}),
-        ("apply_patch", {"patch_text": "--- a/web/a.ts\n+++ b/web/a.ts\n@@\n"}),
-        ("apply_patch", {"patch_text": "*** Begin Patch\n*** Update File: web/a.ts\n"}),
+        ("apply_patch", {"patch_text": UNIFIED.format("a/web/a.ts", "b/web/a.ts")}),
+        ("apply_patch", {"patch_text": UPDATE.format("web/a.ts")}),
+        (
+            "apply_patch",
+            {"patch_text": UNIFIED.format("x/web/a.ts", "x/web/a.ts"), "strip": 1},
+        ),
         ("bash_exec", {"command": "cat web/a.ts"}),
         ("bash_exec", {"command": "sed -n 1,5p web/a.ts"}),
         ("cmd_exec_json", {"command": "head a.ts", "cwd": "web"}),
@@ -97,6 +105,9 @@ def test_the_ways_to_use_a_file(name, args) -> None:
         ("file_grep", {"path": "web"}),
         ("read_file", {"filename": "web/missing.ts"}),
         ("web_search", {"path": "web/a.ts"}),
+        # This patch format has no a/ and b/ prefixes: the file is b/web/a.ts.
+        ("apply_patch", {"patch_text": UPDATE.format("b/web/a.ts")}),
+        ("apply_patch", {"patch_text": "*** Begin Patch\n"}),
     ],
 )
 def test_what_does_not_count_as_using_a_file(name, args) -> None:
@@ -299,7 +310,8 @@ def test_reload_saves_the_conversation_again(repo, monkeypatch) -> None:
     )
     saved: list[str] = []
     core = SimpleNamespace(
-        rewrite_current_log_from_messages=lambda m: saved.append(str(m))
+        rewrite_current_log_from_messages=lambda m: saved.append(str(m)),
+        clear_responses_continuation=lambda: saved.append("continuation cleared"),
     )
     messages = [
         {"role": "system", "content": text}
@@ -310,7 +322,7 @@ def test_reload_saves_the_conversation_again(repo, monkeypatch) -> None:
     # Also when the last file is gone.
     (repo / "AGENTS.md").unlink()
     _handle_cmd_reload("", messages, core=core, tr=str)
-    assert saved == ["[]"]
+    assert saved == ["[]", "continuation cleared"]
 
 
 @pytest.mark.parametrize("provider", ["openai", "openrouter", "deepseek"])

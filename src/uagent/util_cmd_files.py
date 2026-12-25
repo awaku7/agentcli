@@ -99,6 +99,11 @@ def _handle_cmd_reload(
             from .util_cmd_session import _persist_messages_with_warn
 
             _persist_messages_with_warn(messages_ref, core=core, label="reload")
+            # A Responses API server remembers the earlier text: send the
+            # whole conversation again instead of continuing from it.
+            clear = getattr(core, "clear_responses_continuation", None)
+            if callable(clear):
+                clear()
         if not count:
             print(tr("[reload] No new instruction files found."))
             return True
