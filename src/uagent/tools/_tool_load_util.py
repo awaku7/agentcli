@@ -7,6 +7,7 @@ import os
 import pkgutil
 import sys
 import threading
+from collections.abc import Iterable
 from typing import Any
 
 # Track individually loaded tools and remaining uses (persists across plugin reloads)
@@ -140,6 +141,48 @@ def is_tool_loadable(spec: dict[str, Any] | None, mod: Any = None) -> bool:
         except Exception:
             return False
     return True
+
+
+def with_on_demand_tool_specs(specs: Iterable[Any]) -> list[Any]:
+    """Return ``specs`` plus the tools that are only loaded when they are called.
+
+    Native tool search needs every schema. All of them are registered when the
+    process starts with such a model, but not when the model was changed later.
+    ``run_tool`` loads a tool on its first call.
+    """
+    from . import (
+        _EMBEDDED_EXCLUDED_TOOLS,
+        _filter_sub_agent_job_tools,
+        _is_embedded_mode,
+        is_computer_use_conflict,
+    )
+    from ..runtime.execution_broker import current_sandbox_enabled
+
+    offered = list(specs)
+    if current_sandbox_enabled():
+        # Only the tools of the sandbox worker can run.
+        return offered
+
+    def name_of(spec: Any) -> str:
+        function = spec.get("function") if isinstance(spec, dict) else None
+        return str(function.get("name") or "") if isinstance(function, dict) else ""
+
+    known = {name_of(spec) for spec in offered}
+    if _is_embedded_mode():
+        known |= set(_EMBEDDED_EXCLUDED_TOOLS)
+    missing = []
+    for _module_name, mod in _find_tool_modules():
+        spec = getattr(mod, "TOOL_SPEC", None)
+        name = name_of(spec)
+        if (
+            name
+            and name not in known
+            and is_tool_loadable(spec, mod)
+            and not is_computer_use_conflict(spec)
+        ):
+            known.add(name)
+            missing.append(spec)
+    return offered + _filter_sub_agent_job_tools(missing)
 
 
 # Sequence for tools loaded with ``append=True``: positive, so they sort

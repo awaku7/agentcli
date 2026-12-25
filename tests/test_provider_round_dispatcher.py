@@ -212,8 +212,6 @@ def _registry_gate_defaults() -> dict[str, object]:
         "responses_enabled": False,
         "send_tools": False,
         "tools_enabled": False,
-        "has_context_tools": False,
-        "uses_legacy_catalog": False,
     }
 
 
@@ -231,42 +229,6 @@ def test_registry_round_gate_centralizes_route_policy() -> None:
     responses_without_flag = _registry_gate_defaults()
     responses_without_flag["use_responses_api"] = True
     assert registry_round_allowed(**responses_without_flag) is False
-
-    legacy_catalog = _registry_gate_defaults()
-    legacy_catalog["uses_legacy_catalog"] = True
-    assert registry_round_allowed(**legacy_catalog) is False
-
-
-def test_registry_route_keeps_native_deferred_search_on_full_history_path(
-    monkeypatch,
-) -> None:
-    from uagent.providers import runtime_registry
-    from uagent.runtime import tool_discovery
-
-    monkeypatch.setattr(
-        runtime_registry, "supports_provider_runtime", lambda _provider: True
-    )
-    monkeypatch.setattr(
-        tool_discovery,
-        "openrouter_responses_tool_search_variant",
-        lambda *_args, **_kwargs: "regex",
-    )
-    gate = _registry_gate_defaults()
-    gate.update(
-        provider="openrouter",
-        use_responses_api=True,
-        responses_enabled=True,
-        send_tools=True,
-        tools_enabled=True,
-        has_context_tools=True,
-        model_name="openrouter/free",
-    )
-
-    route = resolve_registry_round_route(**gate)
-
-    assert route == RegistryRoundRoute(
-        False, "native_tool_search_requires_full_history"
-    )
 
 
 def test_registry_route_uses_transport_selection_as_the_shared_boundary() -> None:
@@ -307,7 +269,7 @@ def test_dispatcher_prefers_explicit_registry_route_contract() -> None:
     result = dispatch_provider_round(
         registry_runner=registry,
         registry_allowed=True,
-        registry_route=RegistryRoundRoute(False, "legacy_catalog_conflict"),
+        registry_route=RegistryRoundRoute(False, "disabled_by_configuration"),
         legacy_runner=legacy,
         openai_runner=lambda **kwargs: "openai-result",
         registry_kwargs={},
@@ -319,12 +281,12 @@ def test_dispatcher_prefers_explicit_registry_route_contract() -> None:
     assert calls == ["legacy"]
 
 
-def test_registry_round_gate_requires_context_tools_when_tools_are_sent() -> None:
+def test_registry_round_gate_can_be_closed_for_tools() -> None:
     gate = _registry_gate_defaults()
-    gate.update(send_tools=True, tools_enabled=True)
+    gate.update(send_tools=True)
     assert registry_round_allowed(**gate) is False
 
-    gate["has_context_tools"] = True
+    gate["tools_enabled"] = True
     assert registry_round_allowed(**gate) is True
 
 

@@ -272,6 +272,8 @@ class OpenAICompatibleRuntime:
 
             messages = normalize_muse_inference_messages(messages)
         tool_specs = plan.tool_specs
+        # A Responses round can have the provider's own tools without any of ours.
+        send_tools = bool(session.get("send_tools", tool_specs))
         options = dict(self._options)
         if self._transport == "responses":
             if self._provider == "perplexity":
@@ -307,7 +309,7 @@ class OpenAICompatibleRuntime:
 
                 bedrock_request = build_bedrock_responses_request(
                     messages,
-                    send_tools_this_round=bool(tool_specs),
+                    send_tools_this_round=send_tools,
                     tool_specs=list(tool_specs),
                 )
                 messages = []
@@ -320,7 +322,7 @@ class OpenAICompatibleRuntime:
 
                 instructions, messages, response_tools = build_responses_request(
                     messages,
-                    send_tools_this_round=bool(tool_specs),
+                    send_tools_this_round=send_tools,
                     provider=self._provider,
                     tool_specs=list(tool_specs),
                     previous_response_id=options.get("previous_response_id"),
@@ -337,6 +339,7 @@ class OpenAICompatibleRuntime:
                 tool_specs = tuple(response_tools or ())
                 if instructions:
                     options.setdefault("instructions", instructions)
+        self._record_sent_tools(tool_specs, session, send_tools)
         identity_factory = session.get("identity_factory")
         make_projection_id = getattr(identity_factory, "projection_id", None)
         if not callable(make_projection_id):
@@ -370,6 +373,37 @@ class OpenAICompatibleRuntime:
                 "deepseek_tool_search_enabled": deepseek_tool_search_enabled,
                 "bedrock_tool_search_enabled": bedrock_tool_search_enabled,
             },
+        )
+
+    def _record_sent_tools(
+        self, tool_specs: Any, session: Mapping[str, Any], send_tools: bool
+    ) -> None:
+        """The opt-in record of ``UAGENT_DEBUG_TOOL_DISCOVERY``."""
+        from ..runtime.tool_discovery import (
+            record_tool_discovery_debug,
+            resolve_tool_discovery,
+            tool_discovery_debug_enabled,
+        )
+
+        if not send_tools or not tool_discovery_debug_enabled():
+            return
+        from ..tools import format_tool_names_for_log
+
+        responses = self._transport == "responses"
+        decision = session.get("tool_discovery") if responses else None
+        record_tool_discovery_debug(
+            decision
+            or resolve_tool_discovery(
+                provider=self._provider,
+                depname=self._model,
+                use_responses_api=responses,
+            ),
+            provider=self._provider,
+            depname=self._model,
+            use_responses_api=responses,
+            tool_names=format_tool_names_for_log(list(tool_specs)),
+            where="responses" if responses else "chatcompletions",
+            session_id=str(getattr(self._host, "SESSION_ID", "") or ""),
         )
 
     def serialize(self, projection: ProviderProjection) -> SerializedRequest:
@@ -916,21 +950,23 @@ class OpenAICompatibleRuntime:
                 "deepseek",
                 "bedrock",
             }
-            if item_type != "function_call" and not client_search_call:
+            if item_type != "function_call" and not (
+                client_search_call and _mapping_value(item, "execution") == "client"
+            ):
                 return None
-            item_id = str(getattr(item, "id", "") or "")
-            call_id = str(getattr(item, "call_id", "") or item_id)
+            item_id = str(_mapping_value(item, "id") or "")
+            call_id = str(_mapping_value(item, "call_id") or item_id)
             if not call_id:
                 return None
             call = bind_item(item_id, call_id) if item_id else ensure_call(call_id)
             name = (
                 "tool_catalog"
-                if client_search_call and _mapping_value(item, "execution") == "client"
-                else str(getattr(item, "name", "") or "")
+                if client_search_call
+                else str(_mapping_value(item, "name") or "")
             )
             if name:
                 call["name"] = name
-            arguments = getattr(item, "arguments", None)
+            arguments = _mapping_value(item, "arguments")
             if isinstance(arguments, dict):
                 arguments = json.dumps(arguments, ensure_ascii=False)
             if isinstance(arguments, str) and arguments:
@@ -1055,8 +1091,11 @@ class OpenAICompatibleRuntime:
                     _reasoning_item_debug_texts,
                 )
 
+                ordered_calls: dict[str, dict[str, str]] = {}
                 for output_item in response_output:
-                    record_function_item(output_item, final=True)
+                    recorded = record_function_item(output_item, final=True)
+                    if recorded is not None:
+                        ordered_calls[recorded[0]] = tool_calls[recorded[0]]
                     if _mapping_value(output_item, "type") != "reasoning":
                         continue
                     raw_text, summary_text = _reasoning_item_debug_texts(output_item)
@@ -1093,7 +1132,7 @@ class OpenAICompatibleRuntime:
                         else False
                     ),
                 )
-                yield from self._complete_tools(tool_calls)
+                yield from self._complete_tools({**ordered_calls, **tool_calls})
                 response_id = getattr(response, "id", None) if response else None
                 data = {"response_id": str(response_id)} if response_id else {}
                 data.update(
@@ -1133,7 +1172,10 @@ class OpenAICompatibleRuntime:
     def _complete_tools(
         self, tool_calls: Mapping[Any, Mapping[str, str]]
     ) -> Iterator[StreamEvent]:
-        for index, call in sorted(tool_calls.items(), key=lambda item: str(item[0])):
+        # Chat Completions numbers its calls; the others keep the model's order.
+        numbered = all(isinstance(key, int) for key in tool_calls)
+        calls = sorted(tool_calls.items()) if numbered else list(tool_calls.items())
+        for index, call in calls:
             name = str(call.get("name") or "")
             arguments = str(call.get("arguments") or "")
             if not name:

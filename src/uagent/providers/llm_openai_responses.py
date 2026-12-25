@@ -683,6 +683,8 @@ def build_responses_request(
             isinstance(_responses_items, list)
             and _responses_items
             and supports_responses_output_item_replay(provider)
+            # Bedrock gets raw items only as a complete search turn, above.
+            and provider_name != "bedrock"
         ):
             # Full-history fallback must not replay bare function_call items:
             # without matching function_call_output the Responses API rejects

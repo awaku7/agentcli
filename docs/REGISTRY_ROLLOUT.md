@@ -45,8 +45,13 @@ not get it.
 
 DeepSeek uses the Responses API by default (llmcapa lists it for its models).
 Its replies are stored with their raw output items, and the next request repeats
-them with the reasoning. A model with native tool search (`deepseek-flash`)
-still runs on the legacy path; `tests/test_deepseek_registry.py` covers both.
+them with the reasoning; see `tests/test_deepseek_registry.py`.
+
+With native tool search the request offers every tool, also those that are not
+loaded yet because the session started with another model. OpenRouter, DeepSeek
+and Bedrock get the complete history with the raw search items. With
+`UAGENT_GPT54_TOOL_SEARCH=legacy` the local catalog chooses the tools.
+`tests/test_responses_registry_parity.py` compares both paths.
 
 Claude uses `ClaudeRuntime`. It calls `claude_chat_with_tools`, which still
 converts the conversation, chooses the tools, thinking and cache options, and
@@ -108,8 +113,7 @@ when the registry's own code fails. The second case is logged as
 
 ## Remaining migration
 
-1. Modes that bypass the registry: the LM Studio SDK, native tool search with a
-   replayed history, and judgment rounds.
+1. Modes that bypass the registry: the LM Studio SDK and judgment rounds.
 1. Remove the legacy path and the opt-out switches above.
 
 Providers that do not yet have a registered runtime continue to use their

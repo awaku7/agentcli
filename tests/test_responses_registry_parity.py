@@ -12,7 +12,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests.test_deepseek_registry import _events, _function_call, _item, _message
+from tests.test_deepseek_registry import (
+    _events,
+    _function_call,
+    _item,
+    _message,
+    _reasoning,
+)
 from tests.test_registry_chat_parity import SPEC, _Core, _wire
 from uagent import core as core_mod
 from uagent import llm_errors, tools, uagent_llm
@@ -64,8 +70,16 @@ def turn(monkeypatch):
     )
 
     older_round = uagent_llm.call_legacy_openai_compatible_outcome
+    older_adapter = uagent_llm.run_legacy_provider_outcome
 
-    def run(*steps, registry=True, provider="openai", model=None, **core_attributes):
+    def run(
+        *steps,
+        registry=True,
+        provider="openai",
+        model=None,
+        history=None,
+        **core_attributes,
+    ):
         monkeypatch.setenv("UAGENT_PROVIDER", provider)
         monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "" if registry else "off")
         model = model or MODELS.get(provider, "some-model")
@@ -79,12 +93,18 @@ def turn(monkeypatch):
 
         older: list[bool] = []
 
-        def counted(**kwargs):
-            older.append(True)
-            return older_round(**kwargs)
+        def counted(runner):
+            def run_older(**kwargs):
+                older.append(True)
+                return runner(**kwargs)
+
+            return run_older
 
         monkeypatch.setattr(
-            uagent_llm, "call_legacy_openai_compatible_outcome", counted
+            uagent_llm, "call_legacy_openai_compatible_outcome", counted(older_round)
+        )
+        monkeypatch.setattr(
+            uagent_llm, "run_legacy_provider_outcome", counted(older_adapter)
         )
         client = SimpleNamespace(responses=SimpleNamespace(create=create))
         core = _Core()
@@ -95,7 +115,7 @@ def turn(monkeypatch):
         core.print_stream_delta = lambda text: print(text, end="")
         vars(core).update(core_attributes)
         monkeypatch.setattr(core_mod, "responses_state", core.responses_state)
-        history = [{"role": "user", "content": "hello"}]
+        history = [*(history or []), {"role": "user", "content": "hello"}]
         uagent_llm.run_llm_rounds(
             provider,
             client,
@@ -108,13 +128,32 @@ def turn(monkeypatch):
         )
         # A round that falls back sends its request twice.
         assert bool(older) is not registry
-        return SimpleNamespace(calls=calls, history=history, core=core)
+        return SimpleNamespace(
+            calls=calls, history=history, core=core, provider=provider
+        )
 
     return run
 
 
 def _request(call):
     return {key: call.get(key) for key in ("tools", "input", "previous_response_id")}
+
+
+def _kept(result):
+    """The history, without the reasoning that only the older round keeps.
+
+    These providers never get it back in this form.
+    """
+    fields = {"reasoning_content"} if result.provider != "deepseek" else set()
+    return [
+        {key: value for key, value in message.items() if key not in fields}
+        for message in _wire(result.history)
+    ]
+
+
+def _shown(result):
+    """The output; only the registry ends the line after the reasoning."""
+    return "".join(result.shown.out.lower().split())
 
 
 def _both(turn, capsys, make_steps=lambda: (), **kwargs):
@@ -130,8 +169,8 @@ def _both(turn, capsys, make_steps=lambda: (), **kwargs):
         results.append(result)
     older, current = results
     assert [_request(c) for c in current.calls] == [_request(c) for c in older.calls]
-    assert _wire(current.history) == _wire(older.history)
-    assert current.shown.out == older.shown.out
+    assert _kept(current) == _kept(older)
+    assert _shown(current) == _shown(older)
     return older, current
 
 
@@ -369,3 +408,232 @@ def test_the_latest_response_is_recorded(turn, streaming):
         (("resp_1",), {"status": "completed"}),
         (("resp_9",), {"status": "completed"}),
     ]
+
+
+# --- tool search ---------------------------------------------------------
+
+SEARCH_MODELS = {
+    "deepseek": "deepseek-flash",
+    "bedrock": "openai.gpt-5.6-sol",
+    "openrouter": "openai/gpt-5.4",
+    "openai": "gpt-5.4",
+}
+REPLAYED = ["deepseek", "bedrock", "openrouter"]
+
+
+def _spec(name):
+    return {
+        "type": "function",
+        "function": {
+            "name": name,
+            "description": f"{name} for the weather.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    }
+
+
+SPECS = [SPEC, _spec("weather_now"), _spec("human_ask"), _spec("tool_catalog")]
+
+
+@pytest.fixture
+def tool_search(monkeypatch, turn):
+    """All tools are known; the registered ones can be fewer."""
+    registered = copy.deepcopy(SPECS)
+    monkeypatch.setenv("UAGENT_GPT54_TOOL_SEARCH", "native")
+    for provider in REPLAYED:
+        monkeypatch.delenv(f"UAGENT_{provider.upper()}_TOOL_SEARCH", raising=False)
+    monkeypatch.setenv(
+        "UAGENT_BEDROCK_BASE_URL",
+        "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1",
+    )
+    monkeypatch.setattr(tools, "get_tool_specs", lambda: copy.deepcopy(registered))
+    monkeypatch.setattr(
+        "uagent.tools._tool_load_util._find_tool_modules",
+        lambda skip_lazy=False: [
+            (spec["function"]["name"], SimpleNamespace(TOOL_SPEC=copy.deepcopy(spec)))
+            for spec in SPECS
+        ],
+    )
+    return registered
+
+
+def _client_search(number=1):
+    return _item(
+        type="tool_search_call",
+        id=f"ts_{number}",
+        call_id=f"search_{number}",
+        execution="client",
+        arguments={"query": "weather"},
+    )
+
+
+def _server_search():
+    return _item(type="openrouter:tool_search", id="ts_1", signature="sig")
+
+
+def _searching_turn(provider):
+    if provider == "openrouter":
+        return (_response(_reasoning(), _server_search(), _function_call()),)
+    return (
+        _response(_reasoning(), _client_search()),
+        _response(_reasoning(), _client_search(2), _function_call(), number=2),
+    )
+
+
+@pytest.mark.parametrize("provider", REPLAYED)
+def test_a_tool_is_searched_and_called(turn, streaming, tool_search, capsys, provider):
+    _older, current = _both(
+        turn,
+        capsys,
+        lambda: _searching_turn(provider),
+        provider=provider,
+        model=SEARCH_MODELS[provider],
+    )
+
+    assert "tool_catalog" not in str(current.calls[0]["tools"])
+    assert "tool_search" in str(current.calls[0]["tools"])
+    assert "no_such_tool" in str(current.calls[-1]["input"])
+
+    # A later turn, also in a session that was opened again.
+    _older, later = _both(
+        turn,
+        capsys,
+        provider=provider,
+        model=SEARCH_MODELS[provider],
+        history=current.history,
+    )
+    sent = [item.get("type") for item in later.calls[0]["input"]]
+    assert "reasoning" in sent
+    assert "function_call_output" in sent
+    assert ("tool_search_output" in sent) is (provider != "openrouter")
+
+
+@pytest.mark.parametrize("provider", sorted(SEARCH_MODELS))
+def test_tools_are_found_after_a_change_of_the_model(
+    turn, streaming, tool_search, capsys, provider
+):
+    """Only the catalog tools are registered for a model without tool search."""
+    tool_search[:] = [_spec("tool_catalog")]
+
+    _older, current = _both(
+        turn,
+        capsys,
+        lambda: () if provider == "openai" else _searching_turn(provider),
+        provider=provider,
+        model=SEARCH_MODELS[provider],
+    )
+
+    assert "weather_now" in str(current.calls)
+    assert "tool_catalog" not in str(current.calls[0]["tools"])
+
+
+@pytest.mark.parametrize("provider", sorted(SEARCH_MODELS))
+@pytest.mark.parametrize("query", ["weather", "xyzzy", ""])
+def test_the_local_catalog_chooses_the_tools(
+    monkeypatch, turn, streaming, tool_search, capsys, provider, query
+):
+    monkeypatch.setenv("UAGENT_GPT54_TOOL_SEARCH", "legacy")
+    for name in REPLAYED:
+        monkeypatch.setenv(f"UAGENT_{name.upper()}_TOOL_SEARCH", "legacy")
+    hits = [{"name": "weather_now"}] if query == "weather" else []
+    monkeypatch.setattr(tools, "get_tool_catalog", lambda **_kwargs: hits)
+
+    _older, current = _both(
+        turn,
+        capsys,
+        lambda: (_response(_function_call()),),
+        provider=provider,
+        model=SEARCH_MODELS[provider],
+        history=[{"role": "user", "content": f"{query} please find this"}],
+    )
+
+    assert "weather_now" in str(current.calls[0]["tools"])
+    assert len(current.calls) == 2
+
+
+@pytest.mark.parametrize("provider", ["openai", "bedrock"])
+def test_a_round_without_own_tools(monkeypatch, turn, streaming, capsys, provider):
+    monkeypatch.setattr(tools, "get_tool_specs", lambda: [])
+
+    _older, current = _both(turn, capsys, provider=provider)
+
+    assert "no_such_tool" not in str(current.calls)
+
+
+def test_tools_run_in_the_order_of_the_model(turn, streaming, capsys):
+    calls = [
+        _item(
+            type="function_call",
+            id=f"fc_{call_id}",
+            call_id=call_id,
+            name=name,
+            arguments="{}",
+        )
+        for call_id, name in (("call_z", "first_tool"), ("call_a", "second_tool"))
+    ]
+
+    _older, current = _both(turn, capsys, lambda: (_response(*calls),))
+
+    names = [m["name"] for m in current.history if m["role"] == "tool"]
+    assert names == ["first_tool", "second_tool"]
+
+
+def test_bedrock_gets_no_reasoning_without_its_call(turn, streaming, tool_search):
+    """A turn without a search goes back as text."""
+    current = turn(
+        _response(_reasoning(), _function_call()),
+        provider="bedrock",
+        model=SEARCH_MODELS["bedrock"],
+    )
+
+    assert len(current.calls) == 2
+    assert {item.get("type") for item in current.calls[1]["input"]} == {None}
+    assert "unknown tool: no_such_tool" in str(current.calls[1]["input"])
+
+
+def test_only_usable_tools_are_added_to_a_tool_search(monkeypatch):
+    from uagent.runtime import execution_broker
+    from uagent.tools import _tool_load_util as util
+
+    def module(name, **attributes):
+        return name, SimpleNamespace(TOOL_SPEC=_spec(name), **attributes)
+
+    hidden = module("a_dummy")
+    hidden[1].TOOL_SPEC["tool_level"] = -1
+    modules = [
+        module("weather_now"),
+        module("windows_only", is_loadable=lambda: False),
+        module("spawn_sub_agent"),
+        hidden,
+        module("on_demand"),
+    ]
+    monkeypatch.setattr(util, "_find_tool_modules", lambda: modules)
+    monkeypatch.setattr(tools, "_sub_agent_job_tools_visible", lambda: False)
+
+    def names():
+        specs = util.with_on_demand_tool_specs([_spec("weather_now")])
+        return [spec["function"]["name"] for spec in specs]
+
+    assert names() == ["weather_now", "on_demand"]
+
+    monkeypatch.setattr(execution_broker, "current_sandbox_enabled", lambda: True)
+    assert names() == ["weather_now"]
+
+
+@pytest.mark.parametrize("registry", [True, False])
+def test_the_sent_tools_can_be_recorded(
+    monkeypatch, tmp_path, turn, streaming, tool_search, registry
+):
+    path = tmp_path / "tool_discovery.jsonl"
+    monkeypatch.setenv("UAGENT_DEBUG_TOOL_DISCOVERY", "1")
+    monkeypatch.setattr(
+        "uagent.runtime.tool_discovery._tool_discovery_debug_path", lambda: path
+    )
+
+    turn(registry=registry)
+
+    record = json.loads(path.read_text(encoding="utf-8"))
+    assert record["where"] == "responses"
+    assert record["mode"] == "native_search"
+    assert record["tool_count"] > 1
+    assert record["catalog_sent"] is False

@@ -936,12 +936,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
                 responses_enabled=_env_default_on("UAGENT_PROVIDER_REGISTRY_RESPONSES"),
                 send_tools=bool(send_tools_this_round),
                 tools_enabled=_env_default_on("UAGENT_PROVIDER_REGISTRY_TOOLS"),
-                has_context_tools=bool(getattr(ctx.core, "context_tool_specs", None)),
-                uses_legacy_catalog=(
-                    ctx.use_responses_api and registry_discovery.uses_legacy_catalog
-                ),
                 transport_selection=transport_selection,
-                model_name=ctx.depname,
             )
         except Exception:
             # The registry route is advisory until all providers are migrated.
