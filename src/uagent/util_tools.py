@@ -102,6 +102,7 @@ from .util_cmd_files import (
     _handle_cmd_reload,
     _handle_cmd_ls,
     _handle_cmd_logs,
+    _logs_scope_workdir,
     _handle_cmd_tools,
     _strip_outer_quotes,
     _normalize_cp_mv_args,
@@ -318,8 +319,14 @@ def handle_command(
         return _handle_cmd_clean(arg, core=core, tr=tr)
 
     if cmd == "cont":
+        # Same scope as :logs, so :cont never jumps to another workdir.
         result = _handle_cmd_load(
-            "0", messages_ref, core=core, tr=tr, use_last_displayed_view=False
+            "0",
+            messages_ref,
+            core=core,
+            tr=tr,
+            use_last_displayed_view=False,
+            workdir=_logs_scope_workdir(core),
         )
         _refresh_token_status_line(messages_ref, depname)
         return result

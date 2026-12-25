@@ -3600,8 +3600,8 @@ msgid "Load a past log into this session"
 msgstr "Lataa aiempi kirjautuminen tähän istuntoon"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "Jatka viimeisimmästä lokista (:load 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "Jatka tämän workdir-hakemiston uusinta istuntoa"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3742,10 +3742,6 @@ msgid ""
 msgstr ""
 "idx on lähteestä :logs. Latauksen jälkeen sinua voidaan pyytää lisäämään "
 "nykyiseen istuntolokiin."
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "Lataa uusin loki (:load 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"

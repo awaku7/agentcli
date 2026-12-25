@@ -201,8 +201,8 @@ def test_load_index_ignores_displayed_view_when_opted_out(tmp_path, monkeypatch)
         or [{"role": "user", "content": "hi"}],
     )
     messages: list = []
-    # :cont passes use_last_displayed_view=False: index 0 is the newest
-    # log overall, not the first row of the displayed listing.
+    # Without the displayed view, index 0 is the newest log overall, not
+    # the first row of the listing.
     assert _handle_cmd_load(
         "0",
         messages,
@@ -211,6 +211,45 @@ def test_load_index_ignores_displayed_view_when_opted_out(tmp_path, monkeypatch)
         use_last_displayed_view=False,
     )
     assert loaded == [str(newest)]
+
+
+def test_cont_stays_in_current_workdir_for_jsonl(tmp_path, monkeypatch, capsys):
+    from types import SimpleNamespace
+
+    from uagent.util_tools import handle_command
+
+    monkeypatch.setenv("UAGENT_SESSION_BACKEND", "jsonl")
+    here = tmp_path / "here"
+    elsewhere = tmp_path / "elsewhere"
+    empty = tmp_path / "empty"
+    for directory in (here, elsewhere, empty):
+        directory.mkdir()
+
+    def write(name, workdir):
+        path = tmp_path / name
+        _write_log(path, [{"role": "system", "content": _cwd_content(str(workdir))}])
+        return str(path)
+
+    other = write("scheck_log_20260103_000000.jsonl", elsewhere)
+    newest_here = write("scheck_log_20260102_000000.jsonl", here)
+    older_here = write("scheck_log_20260101_000000.jsonl", here)
+    loaded: list[str] = []
+    core = SimpleNamespace(
+        session_store=None,
+        find_log_files=lambda exclude_current=True: [other, newest_here, older_here],
+        load_conversation_from_log=lambda path: loaded.append(path)
+        or [{"role": "user", "content": "hi"}],
+    )
+
+    monkeypatch.chdir(here)
+    assert handle_command(":cont", [], None, "", core=core)
+    assert loaded == [newest_here]
+
+    monkeypatch.chdir(empty)
+    capsys.readouterr()
+    assert handle_command(":cont", [], None, "", core=core)
+    assert loaded == [newest_here]
+    assert ":logs --global" in capsys.readouterr().out
 
 
 def test_log_view_is_kept_per_owner(tmp_path, monkeypatch):

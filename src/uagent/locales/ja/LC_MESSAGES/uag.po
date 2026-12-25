@@ -3382,8 +3382,8 @@ msgid "Load a past log into this session"
 msgstr "過去のログをこのセッションにロードします"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "最新ログから継続(:load 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "このworkdirの最新セッションを再開"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3531,10 +3531,6 @@ msgid ""
 "idx is from :logs. After load you may be asked to prepend into the current "
 "session log."
 msgstr "idx は :logs からのものです。ロード後、現在のセッション ログの先頭に追加するように求められる場合があります。"
-
-#: src/uagent/util_help.py:144
-msgid "Load the newest log (:load 0)"
-msgstr "最新のログをロード (:load 0)"
 
 #: src/uagent/util_help.py:148
 msgid "Delete short conversation logs"

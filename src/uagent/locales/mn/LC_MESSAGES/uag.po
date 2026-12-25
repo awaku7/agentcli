@@ -3603,8 +3603,8 @@ msgid "Load a past log into this session"
 msgstr "Энэ сесс рүү өнгөрсөн бүртгэлийг ачаална уу"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "Сүүлийн бүртгэлээс үргэлжлүүлэх (:ачаалах 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "Энэ workdir дахь хамгийн сүүлийн сессийг үргэлжлүүлэх"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3746,10 +3746,6 @@ msgid ""
 msgstr ""
 "idx нь :logs-ээс. Ачаалсны дараа танаас одоогийн сессийн бүртгэлд оруулахыг "
 "хүсэх болно."
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "Хамгийн сүүлийн бүртгэлийг ачаалах (:ачаалах 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"

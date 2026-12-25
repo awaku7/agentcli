@@ -3629,8 +3629,8 @@ msgid "Load a past log into this session"
 msgstr "Laden Sie ein früheres Protokoll in diese Sitzung"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "Vom letzten Protokoll fortfahren (:load 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "Neueste Sitzung in diesem workdir fortsetzen"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3775,10 +3775,6 @@ msgid ""
 msgstr ""
 "idx ist von :logs. Nach dem Laden werden Sie möglicherweise aufgefordert, "
 "das aktuelle Sitzungsprotokoll voranzustellen."
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "Laden Sie das neueste Protokoll (:load 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"

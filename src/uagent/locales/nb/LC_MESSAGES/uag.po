@@ -3563,8 +3563,8 @@ msgid "Load a past log into this session"
 msgstr "Last inn en tidligere logg inn i denne økten"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "Fortsett fra siste logg (:last 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "Fortsett den nyeste økten i denne workdir"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3706,10 +3706,6 @@ msgid ""
 msgstr ""
 "idx er fra :logs. Etter lasting kan du bli bedt om å legge inn i gjeldende "
 "øktlogg."
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "Last inn den nyeste loggen (:last 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"

@@ -184,6 +184,22 @@ def log_final_workdir(path: str) -> str:
     return workdir
 
 
+def filter_logs_by_workdir(files: list[str], workdir: str) -> list[str]:
+    """Keep the logs whose final workdir equals ``workdir``, in order.
+
+    Paths are normalized first; logs with an unknown workdir never match.
+    """
+
+    from ..runtime.session_store import normalize_workdir_key
+
+    target_key = normalize_workdir_key(workdir)
+    return [
+        path
+        for path in files
+        if normalize_workdir_key(log_final_workdir(path)) == target_key
+    ]
+
+
 def read_responses_state_records(path: str) -> list[dict[str, Any]]:
     """Read Responses API metadata records from a JSONL conversation log."""
     records: list[dict[str, Any]] = []
@@ -434,14 +450,7 @@ def list_logs(
         return []
 
     if workdir is not None:
-        from ..runtime.session_store import normalize_workdir_key
-
-        target_key = normalize_workdir_key(workdir)
-        files = [
-            path
-            for path in files
-            if normalize_workdir_key(log_final_workdir(path)) == target_key
-        ]
+        files = filter_logs_by_workdir(files, workdir)
         print(_("[logs] workdir: %(path)s") % {"path": workdir})
         if not files:
             print(

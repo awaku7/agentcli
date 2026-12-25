@@ -3523,8 +3523,8 @@ msgid "Load a past log into this session"
 msgstr "טען יומן עבר להפעלה זו"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "המשך מהיומן האחרון (:טען 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "המשך ההפעלה החדשה ביותר ב-workdir זה"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3662,10 +3662,6 @@ msgid ""
 "session log."
 msgstr ""
 "idx הוא מ-:logs. לאחר הטעינה, ייתכן שתתבקשו להכניס אותו ליומן ההפעלה הנוכחי."
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "טען את היומן החדש ביותר (:טען 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"

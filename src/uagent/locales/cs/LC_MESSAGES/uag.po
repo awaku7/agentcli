@@ -3597,8 +3597,8 @@ msgid "Load a past log into this session"
 msgstr "Načtěte dřívější přihlášení do této relace"
 
 #: src/uagent/util_help.py:36
-msgid "Continue from latest log (:load 0)"
-msgstr "Pokračovat od posledního protokolu (:načíst 0)"
+msgid "Continue the newest session in this workdir"
+msgstr "Pokračovat v nejnovější relaci v tomto workdir"
 
 #: src/uagent/util_help.py:37
 msgid "Delete short logs (default N=5 user turns)"
@@ -3741,10 +3741,6 @@ msgid ""
 msgstr ""
 "idx je z :logs. Po načtení můžete být požádáni o přidání do aktuálního "
 "protokolu relace."
-
-#: src/uagent/util_help.py:143
-msgid "Load the newest log (:load 0)"
-msgstr "Načíst nejnovější protokol (:načíst 0)"
 
 #: src/uagent/util_help.py:147
 msgid "Delete short conversation logs"
