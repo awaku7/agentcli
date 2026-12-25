@@ -532,6 +532,11 @@ class RunScope:
     # it through permission_from_environment(): "plan" caps the
     # run at read-only, "default" changes nothing.
     permission_mode: str | None = None
+    # A run that makes one tool call and never asks a model (see
+    # a2a/direct_tool.py): the tool's name and arguments, and
+    # afterwards its {"status", "content"}.
+    tool_call: tuple[str, dict[str, Any]] | None = None
+    tool_result: dict[str, str] | None = None
     usage_totals: dict[str, int] = field(default_factory=dict)
     stop_reason: str = ""
     structured_output: Any = field(default_factory=lambda: _STRUCTURED_UNSET)

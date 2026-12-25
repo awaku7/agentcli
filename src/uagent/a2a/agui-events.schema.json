@@ -602,6 +602,23 @@
         "runId": {
           "type": "string"
         },
+        "toolResult": {
+          "$comment": "The result of a run started with toolCall. status is success, failed, timeout, cancelled, denied, policy or invalid_args; content is the tool's whole result, usually JSON text.",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "content"
+          ],
+          "type": "object"
+        },
         "structuredOutput": {},
         "threadId": {
           "type": "string"

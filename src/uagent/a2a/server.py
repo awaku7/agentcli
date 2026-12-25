@@ -60,6 +60,12 @@ from ..runtime.logging_setup import bind_event_context, log_event, reset_event_c
 from ..runtime.observability.bootstrap import get_observability_backend
 from .auth import require_bearer_auth
 from .agui_chunks import chunking_capabilities, register_agui_chunks_routes
+from .direct_tool import (
+    CONVERSATION_ONLY_TOOLS,
+    finished_message,
+    list_direct_tools,
+    run_direct_tool,
+)
 from .agui_embeddings import embedding_capabilities, register_agui_embeddings_routes
 from .agui_me_memories import register_agui_me_memories_routes
 from .agui_memories import register_agui_memories_routes
@@ -1358,13 +1364,25 @@ def build_app(
                         conversation = str(stored_input.get("contextId") or "")
 
                         def _run(**kwargs: Any) -> Any:
+                            from ..runtime.identity_context import current_run_scope
+
                             with (
                                 conversation_commands.use(
                                     conversation or f"task:{task_id}"
                                 ) as commands,
                                 bind_notice_sink(commands),
                             ):
-                                return run_once(**kwargs)
+                                scope = current_run_scope()
+                                if scope is None or scope.tool_call is None:
+                                    return run_once(**kwargs)
+                                name, args = scope.tool_call
+                                result, error = run_direct_tool(
+                                    task_id=task_id, name=name, args=args
+                                )
+                                if result is None:
+                                    return {}, error
+                                scope.tool_result = result
+                                return finished_message(result["status"]), None
 
                         if scenario is not None:
                             assistant_msg, err = await _scripted_output(scenario)
@@ -2310,11 +2328,14 @@ def build_app(
                     )
                     if agent_msg is not None:
                         result_text = agent_msg.text_content()
+                    outcome = "success"
+                    scope = run.run_scope
+                    if scope is not None and scope.tool_call is not None:
+                        # No assistant spoke: the result is toolResult.
+                        result_text = ""
                     # Answers that never streamed (e.g. streaming
                     # disabled) still surface as a text message.
                     run.emit_answer_if_not_streamed(result_text)
-                    outcome = "success"
-                    scope = run.run_scope
                     if scope is not None and scope.stop_reason == "max_tool_rounds":
                         # The final turn stopped at the tool-round
                         # limit: the harder fact, reported first —
@@ -2861,6 +2882,114 @@ def build_app(
                 permission_mode=permission_mode,
             )
 
+        def _agui_parse_tool_call(payload: dict[str, Any]) -> Any:
+            """Validate a direct tool call; returns its RunScope.
+
+            Everything that shapes a conversation is rejected, so that
+            no option is silently ignored.
+            """
+            from ..runtime.identity_context import RunScope
+
+            def invalid(message: str) -> A2AHttpError:
+                return A2AHttpError(
+                    status_code=400, code="INVALID_ARGUMENT", message=message
+                )
+
+            extra = sorted(
+                set(payload) - {"toolCall", "runId", "hooks", "permissionMode"}
+            )
+            if extra:
+                raise invalid(f"{extra[0][:64]} cannot be combined with toolCall")
+            call = payload["toolCall"]
+            if not isinstance(call, dict) or set(call) - {"name", "args"}:
+                raise invalid("toolCall must be an object with name and args")
+            name = call.get("name")
+            args = call.get("args", {})
+            if not isinstance(name, str) or not name.strip():
+                raise invalid("toolCall.name must be a non-empty string")
+            if not isinstance(args, dict):
+                raise invalid("toolCall.args must be an object")
+            if name in CONVERSATION_ONLY_TOOLS:
+                raise invalid(f"{name} only works inside a conversation")
+            permission_mode = payload.get("permissionMode")
+            if permission_mode not in (None, "default", "plan"):
+                raise invalid('permissionMode must be "default" or "plan"')
+            from .. import core as _core
+
+            if not getattr(_core, "tools_enabled", True):
+                raise A2AHttpError(
+                    status_code=409,
+                    code="FAILED_PRECONDITION",
+                    message="Tools are disabled on this server.",
+                )
+            return RunScope(permission_mode=permission_mode, tool_call=(name, args))
+
+        def _agui_start(
+            rec: TaskRecord,
+            run: AguiRun,
+            request: Request,
+            user_text: str,
+            attachments: list[Any] | None = None,
+        ) -> StreamingResponse:
+            # Nothing here awaits: the caller's runId check still holds.
+            store.create(rec)
+            log_event("a2a.agui.run_created", task_id=rec.id, run_id=run.run_id)
+            runtime = TaskRuntime(
+                cancel_event=asyncio.Event(),
+                locale=(
+                    request.headers.get("accept-language", "").split(",")[0]
+                    or detect_lang()
+                ),
+            )
+            store.register_runtime(rec.id, runtime)
+            _agui_register_run(run)
+            runtime.asyncio_task = asyncio.create_task(
+                _agui_execute(rec.id, user_text, run, attachments)
+            )
+            return StreamingResponse(_agui_sse(run, 0), media_type="text/event-stream")
+
+        def _agui_start_tool_call(
+            payload: dict[str, Any], request: Request
+        ) -> StreamingResponse:
+            run_scope = _agui_parse_tool_call(payload)
+            hook_matchers, hook_points = _agui_parse_hooks(payload)
+            if hook_points:
+                raise A2AHttpError(
+                    status_code=400,
+                    code="INVALID_ARGUMENT",
+                    message="a direct tool call only takes PreToolUse hooks",
+                )
+            run_id = str(payload.get("runId") or "") or str(uuid4())
+            existing_run = _agui_get_run(run_id)
+            if existing_run is not None and not existing_run.buffer.finished:
+                raise A2AHttpError(
+                    status_code=409,
+                    code="CONFLICT",
+                    message="runId is already in use by an active run",
+                )
+            task_id = str(uuid4())
+            text = f"Tool call: {run_scope.tool_call[0]}"
+            # Without a contextId the task belongs to no session. The
+            # arguments are not stored: they may hold secrets.
+            rec = TaskRecord(
+                id=task_id,
+                input_message={
+                    "role": "ROLE_USER",
+                    "parts": [{"text": text}],
+                    "messageId": str(uuid4()),
+                    "taskId": task_id,
+                },
+            )
+            run = AguiRun(
+                run_id=run_id,
+                # The key _execute_task uses for a task without a context.
+                thread_id=f"task:{task_id}",
+                task_id=task_id,
+                hook_matchers=hook_matchers,
+                run_scope=run_scope,
+            )
+            return _agui_start(rec, run, request, text)
+
         def _agui_user_text(payload: dict[str, Any]) -> str:
             messages = payload.get("messages")
             if isinstance(messages, list):
@@ -2905,12 +3034,24 @@ def build_app(
                 "chunking": chunking_capabilities(),
             }
 
+        @app.get("/agui/tools")
+        async def agui_tools(_auth: Any = Depends(require_bearer_auth)):
+            # The first listing loads the tool plugins.
+            return {
+                "ok": True,
+                "tools": await asyncio.to_thread(
+                    list_direct_tools, resolved_sandbox_mode
+                ),
+            }
+
         @app.post("/agui/run")
         async def agui_run(
             payload: dict[str, Any],
             request: Request,
             _auth: Any = Depends(require_bearer_auth),
         ):
+            if "toolCall" in payload:
+                return _agui_start_tool_call(payload, request)
             user_text = _agui_user_text(payload)
             try:
                 attachments = _agui_parse_attachments(payload.get("attachments"))
@@ -2989,31 +3130,16 @@ def build_app(
                         attachments
                     )
                 }
-            store.create(rec)
-            log_event("a2a.agui.run_created", task_id=task_id, run_id=run_id)
-            runtime = TaskRuntime(
-                cancel_event=asyncio.Event(),
-                locale=(
-                    request.headers.get("accept-language", "").split(",")[0]
-                    or detect_lang()
-                ),
+            run = AguiRun(
+                run_id=run_id,
+                thread_id=thread_id,
+                task_id=task_id,
+                hook_matchers=hook_matchers,
+                hook_points=hook_points,
+                run_scope=run_scope,
+                external_tools=external_tools,
             )
-            store.register_runtime(task_id, runtime)
-            run = _agui_register_run(
-                AguiRun(
-                    run_id=run_id,
-                    thread_id=thread_id,
-                    task_id=task_id,
-                    hook_matchers=hook_matchers,
-                    hook_points=hook_points,
-                    run_scope=run_scope,
-                    external_tools=external_tools,
-                )
-            )
-            runtime.asyncio_task = asyncio.create_task(
-                _agui_execute(task_id, user_text, run, attachments)
-            )
-            return StreamingResponse(_agui_sse(run, 0), media_type="text/event-stream")
+            return _agui_start(rec, run, request, user_text, attachments)
 
         @app.get("/agui/runs/{run_id}/events")
         async def agui_run_events(
