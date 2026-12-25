@@ -6536,3 +6536,8 @@ msgstr "muse-inference suhu (pilihan)"
 #, python-format
 msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
 msgstr "[WARN] Tidak dimuatkan kerana berada di luar projek ini: %(files)s\nUntuk memuatkannya, jalankan :skills trust, yang turut membenarkan kemahiran projek ini, dan mulakan semula."
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large file: %(n)s characters)"
+msgstr " (fail besar: %(n)s aksara)"

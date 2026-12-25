@@ -6715,3 +6715,8 @@ msgstr "muse-inference halijoto (si lazima)"
 #, python-format
 msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
 msgstr "[WARN] Hazikupakiwa kwa sababu ziko nje ya mradi huu: %(files)s\nIli kuzipakia, endesha :skills trust, ambayo pia inaruhusu ujuzi wa mradi huu, kisha anzisha upya."
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large file: %(n)s characters)"
+msgstr " (faili kubwa: herufi %(n)s)"

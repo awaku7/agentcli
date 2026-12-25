@@ -7149,3 +7149,8 @@ msgstr "配色: 暗い"
 #, python-format
 msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
 msgstr "[WARN] このプロジェクトの外にあるため、読み込みませんでした: %(files)s\n読み込むには、:skills trust を実行して再起動してください。このプロジェクトのスキルも使えるようになります。"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large file: %(n)s characters)"
+msgstr "（大きいファイル: %(n)s 文字）"

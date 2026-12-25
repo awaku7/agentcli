@@ -6757,3 +6757,8 @@ msgstr "muse-inference دما (اختیاری)"
 #, python-format
 msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
 msgstr "[WARN] بارگذاری نشد، چون بیرون از این پروژه است: %(files)s\nبرای بارگذاری، :skills trust را اجرا کنید که مهارت‌های این پروژه را هم مجاز می‌کند، سپس دوباره راه‌اندازی کنید."
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large file: %(n)s characters)"
+msgstr " (فایل بزرگ: %(n)s نویسه)"

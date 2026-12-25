@@ -414,3 +414,36 @@ def test_the_model_is_told_which_files_it_has_and_whose_they_are(workdir):
         "(the user's private instructions for this project):\n\nlocal body\n"
     )
     assert f"Contents of {workdir / 'AGENTS.md'} (project" in "".join(contents)
+
+
+@pytest.mark.parametrize("lang", ["en", "ja", "de"])
+def test_notices_follow_the_ui_language(monkeypatch, workdir, lang):
+    from uagent.i18n import _, set_thread_lang
+
+    outside = workdir.parent / f"{workdir.name}-outside.md"
+    outside.write_text("OUTSIDE", encoding="utf-8")
+    (workdir / "AGENTS.md").write_text(f"@{outside}" + "x" * 40_001, "utf-8")
+    (workdir / "CLAUDE.md").write_text(f"@{outside}\n" + "x" * 40_001, "utf-8")
+    try:
+        set_thread_lang("en")
+        contents = ri.load_project_instruction_files(
+            workdir=str(workdir), skip_prompt=True
+        )
+        english = ri.last_blocked_notice()
+        set_thread_lang(lang)
+        notice = ri.last_blocked_notice()
+        lines = "\n".join(
+            ri._format_candidate_lines(ri._last_load.candidates, workdir=str(workdir))
+        )
+        size = _(" (large file: %(n)s characters)")
+    finally:
+        set_thread_lang(None)
+    assert str(outside) in notice and ":skills trust" in notice
+    assert (notice == english) == (lang == "en")
+    assert notice in lines and size.split("%")[0] in lines
+    # What the model reads does not depend on the language.
+    assert "Contents of" in contents[0]
+
+    (workdir / "CLAUDE.md").write_text("fine", encoding="utf-8")
+    ri.load_project_instruction_files(workdir=str(workdir), skip_prompt=True)
+    assert ri.last_blocked_notice() == ""

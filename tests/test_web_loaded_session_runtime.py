@@ -366,3 +366,38 @@ def test_web_bootstrap_disables_input_before_starting_thread(monkeypatch):
     assert room.status["label"] == "INIT"
     assert room._bootstrap_started is True
     assert len(started) == 1
+
+
+def test_web_chat_tells_what_was_left_out_in_the_room_language(monkeypatch, tmp_path):
+    # What the loader prints only reaches the server's console.
+    from uagent.runtime import runtime_instructions
+    from uagent.web_impl import history
+    from uagent.web_impl.rooms import WebManager
+
+    project = tmp_path / "project"
+    project.mkdir()
+    (tmp_path / "outside.md").write_text("OUTSIDE", encoding="utf-8")
+    (project / "AGENTS.md").write_text("@../outside.md", encoding="utf-8")
+    monkeypatch.setenv("UAGENT_STATE_DIR", str(tmp_path / "state"))
+    for name in ("UAGENT_NON_INTERACTIVE", "UAGENT_EMBEDDED"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(runtime_instructions, "_loaded_paths", set())
+    monkeypatch.setattr(history, "web_manager", WebManager())
+    monkeypatch.setattr(
+        history.tools_util,
+        "build_initial_messages",
+        lambda **_kwargs: [
+            {"role": "system", "content": text}
+            for text in runtime_instructions.load_project_instruction_files(
+                workdir=str(project), skip_prompt=True
+            )
+        ],
+    )
+    room = WebRoom("instructions")
+    room.base_dir = str(project)
+    room.lang = "ja"
+    history._ensure_room_history_initialized(room)
+
+    assert "OUTSIDE" not in str(room.history)
+    shown = str(room.messages)
+    assert "outside.md" in shown and "プロジェクトの外" in shown

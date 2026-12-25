@@ -6802,3 +6802,8 @@ msgstr "muse-inference তাপমাত্রা (ঐচ্ছিক)"
 #, python-format
 msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
 msgstr "[WARN] এই প্রকল্পের বাইরে হওয়ায় লোড করা হয়নি: %(files)s\nলোড করতে :skills trust চালান, যা এই প্রকল্পের স্কিলগুলোকেও অনুমতি দেয়, তারপর পুনরায় চালু করুন।"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large file: %(n)s characters)"
+msgstr " (বড় ফাইল: %(n)s অক্ষর)"

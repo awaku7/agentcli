@@ -38,6 +38,7 @@ _deferral_armed = False
 _resolved_contents: list[str] = []
 _resolution_event = threading.Event()
 _initial_prompt_context = threading.local()
+_last_load = threading.local()
 
 # Host-provided ask hook: Web/GUI registers a callable(message: str) -> str JSON.
 # Avoid importing uagent.web from here (circular import during bootstrap).
@@ -63,6 +64,26 @@ def _shown_path(path: str, base: str) -> str:
         return path
 
 
+def _blocked_notice(candidates: list[InstructionCandidate]) -> str:
+    """What was left out for being outside the project; empty if nothing."""
+    blocked = [path for c in candidates for path in c.blocked_includes]
+    if not blocked:
+        return ""
+    return _(
+        "[WARN] Not loaded, because they are outside this project: %(files)s\n"
+        "To load them, run :skills trust, which also allows this project's skills, and restart."
+    ) % {"files": ", ".join(dict.fromkeys(blocked))}
+
+
+def last_blocked_notice() -> str:
+    """The notice for this thread's last load, in the current language.
+
+    The Web UI shows it in the chat: what is printed only reaches the
+    server's console there.
+    """
+    return _blocked_notice(getattr(_last_load, "candidates", []))
+
+
 def _format_candidate_lines(
     candidates: list[InstructionCandidate], *, workdir: str | None = None
 ) -> list[str]:
@@ -75,21 +96,17 @@ def _format_candidate_lines(
                 "files": ", ".join(os.path.basename(p) for p in c.resolved_includes)
             }
         if len(c.content) > LARGE_FILE_CHARS:
-            include_info += f" [! {len(c.content):,}]"
+            include_info += _(" (large file: %(n)s characters)") % {
+                "n": f"{len(c.content):,}"
+            }
         rel = _shown_path(c.path, base)
         lines.append(
             _("  [%(idx)d] %(rel)s%(inc)s")
             % {"idx": idx, "rel": rel, "inc": include_info}
         )
-    blocked = [path for c in candidates for path in c.blocked_includes]
-    if blocked:
-        lines.append(
-            _(
-                "[WARN] Not loaded, because they are outside this project: %(files)s\n"
-                "To load them, run :skills trust, which also allows this project's skills, and restart."
-            )
-            % {"files": ", ".join(blocked)}
-        )
+    notice = _blocked_notice(candidates)
+    if notice:
+        lines.append(notice)
     return lines
 
 
@@ -503,6 +520,7 @@ def load_project_instruction_files(
     host keeps the choice the user made at startup this way.
     """
     global _pending_candidates, _pending_workdir, _deferral_armed, _resolved_contents
+    _last_load.candidates = []
     # Non-interactive runs are deliberately independent of repository-local instructions.
     if _is_non_interactive_mode():
         return []
@@ -528,6 +546,7 @@ def load_project_instruction_files(
         workdir = stop_at
 
     candidates = _find_instruction_files(workdir, stop_at=stop_at, confine_to=stop_at)
+    _last_load.candidates = candidates
     if not candidates:
         return []
 

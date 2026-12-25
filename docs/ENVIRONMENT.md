@@ -687,7 +687,7 @@ Instruction files tell the model how to work for you and in a project. They are 
 - The model is told which files it was given, whose they are, that a later file wins over an earlier one, and that your requests come before all of them.
 - HTML comments that start a line are removed before the model reads the file.
 - A rule whose frontmatter has `paths` is not loaded at startup.
-- A file over 4 MiB is not loaded. One over 40,000 characters is marked with its size (`[! 52,000]`) in the list, because it takes that much of every request.
+- A file over 4 MiB is not loaded. One over 40,000 characters is marked as a large file in the list, because it takes that much of every request.
 - In Sandbox mode only the files inside the workspace are read. In non-interactive mode none are.
 
 #### LLM Parameters (OpenAI-compatible)
