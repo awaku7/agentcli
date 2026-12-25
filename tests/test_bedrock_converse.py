@@ -900,7 +900,7 @@ _TOOL_USE_BLOCK = {
 
 
 def test_converse_round_non_streaming_preserves_signed_reasoning(
-    monkeypatch,
+    monkeypatch, capsys
 ) -> None:
     from uagent.providers.llm_bedrock_converse import (
         bedrock_converse_chat_with_tools,
@@ -934,7 +934,9 @@ def test_converse_round_non_streaming_preserves_signed_reasoning(
         core=core,
     )
 
-    assert text == "<thinking>\ndeep thought\n</thinking>\nfinal"
+    # The reasoning is shown, but it is not part of the answer.
+    assert text == "final"
+    assert "[Bedrock Reasoning] deep thought" in capsys.readouterr().out
     assert tool_calls and tool_calls[0]["id"] == "tooluse_1"
     # The native blocks (signature included) are published for history.
     assert core._last_converse_content_blocks == [
@@ -1205,7 +1207,9 @@ def test_converse_replay_keeps_marker_shaped_tool_input() -> None:
     }
 
 
-def test_converse_round_streaming_preserves_signed_reasoning(monkeypatch) -> None:
+def test_converse_round_streaming_preserves_signed_reasoning(
+    monkeypatch, capsys
+) -> None:
     from uagent.providers.llm_bedrock_converse import bedrock_converse_chat_with_tools
 
     _clear_bedrock_env(monkeypatch)
@@ -1276,7 +1280,8 @@ def test_converse_round_streaming_preserves_signed_reasoning(monkeypatch) -> Non
         core=core,
     )
 
-    assert text == "<thinking>\nthink hard\n</thinking>\nanswer"
+    assert text == "answer"
+    assert "[Bedrock Reasoning] think hard" in capsys.readouterr().out
     assert tool_calls and tool_calls[0]["id"] == "tooluse_1"
     # Redacted reasoning arrives as raw bytes (a boto3 Blob); the
     # preserved history form is JSON-safe, with the bytes held as a

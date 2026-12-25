@@ -209,8 +209,7 @@ def test_enabled_rejected_falls_back_to_adaptive_and_memoizes():
     out_cfg = build_claude_output_config_for_effort(model, "high")
 
     text, _ = claude_chat_with_tools(client, model, MSGS, output_config=out_cfg)
-    assert "answer" in text
-    assert "<thinking>" in text
+    assert text == "answer"
     # Two calls: enabled (400) then adaptive (success).
     assert len(client.messages.calls) == 2
     assert client.messages.calls[0]["thinking"]["type"] == "enabled"
@@ -237,7 +236,7 @@ def test_enabled_rejected_falls_back_to_adaptive_and_memoizes():
 # ---------------------------------------------------------------------------
 
 
-def test_nonempty_thinking_is_printed_and_embedded(capsys):
+def test_thinking_is_printed_but_not_part_of_the_answer(capsys):
     content = [
         Block("thinking", thinking="ここが思考です"),
         Block("text", text="final"),
@@ -247,8 +246,7 @@ def test_nonempty_thinking_is_printed_and_embedded(capsys):
     out = capsys.readouterr().out
     assert "[Claude Reasoning]" in out
     assert "ここが思考です" in out
-    assert text.startswith("<thinking>")
-    assert "final" in text
+    assert text == "final"
 
 
 def test_empty_thinking_block_prints_no_header(capsys, monkeypatch):
