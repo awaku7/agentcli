@@ -228,9 +228,7 @@ CONVERSATION = [
 @pytest.mark.parametrize("provider", MESSAGES)
 @pytest.mark.parametrize("reply", REPLIES)
 def test_a_messages_reply_is_read_the_same_way(turn, capsys, provider, reply):
-    _both(
-        turn, capsys, lambda: (REPLIES[reply](),), provider=provider, api="messages"
-    )
+    _both(turn, capsys, lambda: (REPLIES[reply](),), provider=provider, api="messages")
 
 
 @pytest.mark.parametrize("provider", MESSAGES)

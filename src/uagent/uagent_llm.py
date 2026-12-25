@@ -1373,10 +1373,10 @@ def _execute_round_tools(ctx: _RoundContext) -> _RoundOutcome:
     )
 
     # These APIs have no server-side session that the tool could break.
-    continues_after_image = supports_generate_image_continuation(
-        ctx.provider
-    ) or bool(native_message_api(ctx.provider))
-    if not continues_after_image and any(
+    goes_on = bool(native_message_api(ctx.provider))
+    if not goes_on:
+        goes_on = supports_generate_image_continuation(ctx.provider)
+    if not goes_on and any(
         isinstance(tc, dict)
         and (tc.get("function") or {}).get("name") == "generate_image"
         for tc in ctx.tool_calls_list
