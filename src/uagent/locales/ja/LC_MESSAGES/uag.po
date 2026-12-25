@@ -7148,3 +7148,13 @@ msgstr "配色: 明るい"
 #: src/uagent/scheckgui_impl
 msgid "Theme: dark"
 msgstr "配色: 暗い"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large: %(n)d characters)"
+msgstr "（大きいファイル: %(n)d 文字）"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] このプロジェクトの外にあるため、読み込みませんでした: %(files)s\n読み込むには、:skills trust を実行して再起動してください。このプロジェクトのスキルも使えるようになります。"

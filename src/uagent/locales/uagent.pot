@@ -6540,3 +6540,13 @@ msgstr ""
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr ""
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large: %(n)d characters)"
+msgstr ""
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr ""

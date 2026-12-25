@@ -5730,3 +5730,13 @@ msgstr "muse-inference request timeout in seconds (default: 300)"
 #: src/uagent/setup_cli.py
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference temperature (optional)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid " (large: %(n)d characters)"
+msgstr " (large: %(n)d characters)"
+
+#: src/uagent/runtime/runtime_instructions.py
+#, python-format
+msgid "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."
+msgstr "[WARN] Not loaded, because they are outside this project: %(files)s\nTo load them, run :skills trust, which also allows this project's skills, and restart."

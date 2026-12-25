@@ -36,7 +36,13 @@ class _FakeCore:
 
 
 @pytest.fixture(autouse=True)
-def _reset_state(monkeypatch):
+def _reset_state(monkeypatch, tmp_path_factory):
+    # The user's own instruction files must not reach the tests, and the
+    # selection needs a project that offers more than one file.
+    monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path_factory.mktemp("home")))
+    monkeypatch.delenv("UAGENT_STATE_DIR", raising=False)
+    monkeypatch.setenv("UAGENT_INSTRUCTION_FILES", "agents-md-and-claude-md")
     saved = (
         ri._pending_candidates,
         ri._pending_workdir,
@@ -364,3 +370,26 @@ def test_ctrl_c_at_instruction_prompt_resolves_and_queues_exit(monkeypatch, work
     assert not ri.has_pending_instructions()
     assert ri.wait_for_resolved_contents() == []
     assert events.get_nowait() == {"kind": "command", "text": ":exit"}
+
+
+def test_the_user_is_told_what_was_left_out(monkeypatch, workdir, capsys):
+    monkeypatch.delenv("UAGENT_INSTRUCTIONS_SKIP_PROMPT")
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    outside = workdir.parent / f"{workdir.name}-outside.md"
+    outside.write_text("OUTSIDE", encoding="utf-8")
+    (workdir / "AGENTS.md").write_text(f"@{outside}", encoding="utf-8")
+    contents = ri.load_project_instruction_files(workdir=str(workdir))
+    assert "OUTSIDE" not in str(contents)
+    shown = capsys.readouterr().out
+    assert str(outside) in shown and ":skills trust" in shown
+
+
+def test_a_file_on_another_drive_is_loaded(monkeypatch, workdir):
+    def fail(*_args):
+        raise ValueError("path is on mount 'C:', start on mount 'D:'")
+
+    monkeypatch.delenv("UAGENT_INSTRUCTIONS_SKIP_PROMPT")
+    monkeypatch.setattr(sys, "stdin", _Tty())
+    monkeypatch.setattr(ri.os.path, "relpath", fail)
+    contents = ri.load_project_instruction_files(workdir=str(workdir))
+    assert str(workdir / "AGENTS.md") in "\n".join(contents)

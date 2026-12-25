@@ -1,8 +1,7 @@
-"""Project instruction file loader (CLAUDE.md / AGENTS.md).
+"""Project instruction file loader (AGENTS.md / CLAUDE.md).
 
-Walks up from workdir to root, finds instruction files, resolves @-includes,
-and loads them into the system prompt. UAGENT_INSTRUCTIONS_SKIP_PROMPT=0 makes
-interactive hosts ask first.
+Loads the files that ``instruction_files`` finds into the system prompt.
+UAGENT_INSTRUCTIONS_SKIP_PROMPT=0 makes interactive hosts ask first.
 """
 
 from __future__ import annotations
@@ -12,11 +11,14 @@ import os
 import re
 import sys
 import threading
-from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
 from ..i18n import _
+from .instruction_files import (
+    LARGE_FILE_CHARS,
+    InstructionCandidate,
+)
+from .instruction_files import find_instruction_files as _find_instruction_files
 
 # Tracks absolute paths of instruction files already loaded in this session.
 # Used by reload_instruction_files() to skip duplicates after workdir changes.
@@ -53,194 +55,12 @@ def get_loaded_instruction_paths() -> list[str]:
     return sorted(_loaded_paths)
 
 
-@dataclass
-class InstructionCandidate:
-    """A single instruction file found in the directory hierarchy."""
-
-    path: str  # absolute file path
-    basename: str  # e.g. "CLAUDE.md" or "AGENTS.md"
-    content: str  # resolved content (after @-include expansion)
-    resolved_includes: list[str] = field(default_factory=list)
-    # list of file paths that were inlined via @-include
-
-
-def _is_within(path: str, root: str) -> bool:
-    """True when path's real location is root or inside it.
-
-    Symlinks and junctions are resolved, so a link inside the root
-    that points outside does not count as within.
-    """
+def _shown_path(path: str, base: str) -> str:
+    """The path from base, or the whole path on another Windows drive."""
     try:
-        resolved = os.path.realpath(path)
-        base = os.path.realpath(root)
-        return os.path.commonpath([resolved, base]) == base
-    except (OSError, ValueError):
-        return False
-
-
-def _find_instruction_files(
-    workdir: str, *, stop_at: str | None = None, confine_to: str | None = None
-) -> list[InstructionCandidate]:
-    """Walk from workdir up to root, collect CLAUDE.md / AGENTS.md files.
-
-    Priority per directory:
-      - If CLAUDE.md exists and contains @AGENTS.md, load CLAUDE.md with include resolved.
-      - If both exist but no @AGENTS.md in CLAUDE.md, add both as separate candidates.
-      - If only one exists, add it.
-
-    With ``stop_at``, the walk stops after that directory (inclusive)
-    instead of continuing to the filesystem root. With ``confine_to``,
-    instruction files and their @-includes are only read when their
-    real path stays inside that directory (Sandbox mode: a workspace
-    file must not pull host files into the model context).
-    """
-    candidates: list[InstructionCandidate] = []
-    seen_dirs: set[str] = set()
-
-    current = os.path.abspath(workdir)
-    while True:
-        norm = os.path.normcase(os.path.normpath(current))
-        if norm in seen_dirs:
-            break
-        seen_dirs.add(norm)
-
-        claude_path = os.path.join(current, "CLAUDE.md")
-        agents_path = os.path.join(current, "AGENTS.md")
-
-        has_claude = os.path.isfile(claude_path)
-        has_agents = os.path.isfile(agents_path)
-        if confine_to is not None:
-            if has_claude and not _is_within(claude_path, confine_to):
-                has_claude = False
-            if has_agents and not _is_within(agents_path, confine_to):
-                has_agents = False
-
-        if has_claude:
-            raw = _read_file(claude_path)
-            resolved, included = _resolve_includes(
-                raw, os.path.dirname(claude_path), confine_to=confine_to
-            )
-            has_agents_ref = any(
-                os.path.basename(p).lower() == "agents.md" for p in included
-            )
-
-            if has_agents and has_agents_ref:
-                # AGENTS.md is already included via @AGENTS.md in CLAUDE.md.
-                candidates.append(
-                    InstructionCandidate(
-                        path=claude_path,
-                        basename="CLAUDE.md",
-                        content=resolved,
-                        resolved_includes=included,
-                    )
-                )
-            elif has_claude and has_agents:
-                # Both exist but no @AGENTS.md reference: add both separately.
-                claude_content, _ = _resolve_includes(
-                    raw, os.path.dirname(claude_path), confine_to=confine_to
-                )
-                agents_content = _read_file(agents_path)
-                candidates.append(
-                    InstructionCandidate(
-                        path=claude_path,
-                        basename="CLAUDE.md",
-                        content=claude_content,
-                    )
-                )
-                candidates.append(
-                    InstructionCandidate(
-                        path=agents_path,
-                        basename="AGENTS.md",
-                        content=agents_content,
-                    )
-                )
-            else:
-                # Only CLAUDE.md
-                candidates.append(
-                    InstructionCandidate(
-                        path=claude_path,
-                        basename="CLAUDE.md",
-                        content=resolved,
-                        resolved_includes=included,
-                    )
-                )
-        elif has_agents:
-            agents_content = _read_file(agents_path)
-            candidates.append(
-                InstructionCandidate(
-                    path=agents_path,
-                    basename="AGENTS.md",
-                    content=agents_content,
-                )
-            )
-
-        # Move to parent directory, unless the walk is bounded here.
-        if stop_at is not None and norm == os.path.normcase(
-            os.path.normpath(os.path.abspath(stop_at))
-        ):
-            break
-        parent = os.path.dirname(current)
-        if parent == current:
-            break
-        current = parent
-
-    return candidates
-
-
-def _read_file(path: str) -> str:
-    """Read a text file, return empty string on error."""
-    try:
-        return Path(path).read_text(encoding="utf-8")
-    except Exception:
-        return ""
-
-
-def _resolve_includes(
-    content: str, base_dir: str, *, confine_to: str | None = None
-) -> tuple[str, list[str]]:
-    """Process @-include directives in instruction file content.
-
-    Supported patterns:
-      @AGENTS.md           -> include AGENTS.md from the same directory
-      @agents.md           -> case-insensitive variant
-
-    Returns (resolved_content, list_of_included_file_paths).
-
-    With ``confine_to``, an include whose real path leaves that
-    directory is not inlined (the directive line is kept as-is,
-    exactly like a missing include).
-    """
-    lines = content.splitlines(keepends=True)
-    result: list[str] = []
-    included: list[str] = []
-
-    for line in lines:
-        stripped = line.strip()
-        # Match @filename.md or @path/to/something
-        if stripped.startswith("@"):
-            include_target = stripped[1:].strip()
-            # Skip empty or directory-only patterns (e.g. @agents/skills/)
-            if not include_target or include_target.endswith("/"):
-                result.append(line)
-                continue
-
-            # Resolve relative to the base directory
-            target_path = os.path.normpath(os.path.join(base_dir, include_target))
-            if confine_to is not None and not _is_within(target_path, confine_to):
-                result.append(line)
-                continue
-            if os.path.isfile(target_path):
-                included_content = _read_file(target_path)
-                if included_content:
-                    result.append(included_content)
-                    if not included_content.endswith("\n"):
-                        result.append("\n")
-                    included.append(target_path)
-                    continue
-
-        result.append(line)
-
-    return "".join(result), included
+        return os.path.relpath(path, base)
+    except ValueError:
+        return path
 
 
 def _format_candidate_lines(
@@ -254,13 +74,21 @@ def _format_candidate_lines(
             include_info = _(" (includes: %(files)s)") % {
                 "files": ", ".join(os.path.basename(p) for p in c.resolved_includes)
             }
-        try:
-            rel = os.path.relpath(c.path, base)
-        except Exception:
-            rel = c.path
+        if len(c.content) > LARGE_FILE_CHARS:
+            include_info += _(" (large: %(n)d characters)") % {"n": len(c.content)}
+        rel = _shown_path(c.path, base)
         lines.append(
             _("  [%(idx)d] %(rel)s%(inc)s")
             % {"idx": idx, "rel": rel, "inc": include_info}
+        )
+    blocked = [path for c in candidates for path in c.blocked_includes]
+    if blocked:
+        lines.append(
+            _(
+                "[WARN] Not loaded, because they are outside this project: %(files)s\n"
+                "To load them, run :skills trust, which also allows this project's skills, and restart."
+            )
+            % {"files": ", ".join(blocked)}
         )
     return lines
 
@@ -355,14 +183,12 @@ def _build_contents(selected: list[InstructionCandidate], workdir: str) -> list[
     """Format selected candidates as system-message contents."""
     contents: list[str] = []
     for c in selected:
+        if not c.content.strip():
+            continue
         header = _("[Project instructions from %(file)s]") % {
-            "file": os.path.relpath(c.path, workdir)
+            "file": _shown_path(c.path, workdir)
         }
-        content_block = f"--- {header} ---\n{c.content}"
-        # Truncate to 100KB per file
-        if len(content_block) > 100_000:
-            content_block = content_block[:100_000] + "\n...[truncated at 100KB]"
-        contents.append(content_block)
+        contents.append(f"--- {header} ---\n{c.content}")
         _loaded_paths.add(c.path)
     return contents
 
@@ -744,7 +570,7 @@ def reload_instruction_files(
 ) -> list[str]:
     """Discover and load NEW instruction files after a workdir change.
 
-    Walks up from the given workdir to root, but skips files that were
+    Finds the files for the given workdir, but skips those that were
     already loaded in this session (tracked by _loaded_paths).
 
     Returns a list of content strings to inject as additional system messages.
