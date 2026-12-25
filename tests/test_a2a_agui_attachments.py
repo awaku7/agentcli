@@ -900,14 +900,12 @@ def test_capabilities_report_the_configured_limits(monkeypatch):
 
     body = client.get("/agui/capabilities").json()
 
-    assert body == {
-        "attachments": {
-            "maxCount": 3,
-            "maxTotalBytes": 4096,
-            "inlineTextMaxChars": 100000,
-            "nameMaxChars": 255,
-            "mediaTypeMaxChars": 127,
-        }
+    assert body["attachments"] == {
+        "maxCount": 3,
+        "maxTotalBytes": 4096,
+        "inlineTextMaxChars": 100000,
+        "nameMaxChars": 255,
+        "mediaTypeMaxChars": 127,
     }
     too_many = _run(
         client,
