@@ -145,7 +145,8 @@ def call_legacy_gemini_round(*, provider: str, **kwargs: Any) -> Any:
     return _call_with_fallback_chat_span(
         provider=provider,
         caller=caller,
-        kwargs=kwargs,
+        # Vertex AI has its own models, regions and request options.
+        kwargs={**kwargs, "provider": provider},
     )
 
 
