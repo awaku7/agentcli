@@ -768,14 +768,14 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             elif applied_hunks > 0 and not deletion_blocked:
                 try:
                     if is_deletion:
-                        backup = make_backup_before_overwrite(target)
+                        backup = make_backup_before_overwrite(abspath)
                         _remove_file(target)
                         if backup is not None:
                             file_result["backup"] = backup
                     elif is_creation:
                         _write_file(target, current, encoding, preserve_line_endings)
                     else:
-                        backup = make_backup_before_overwrite(target)
+                        backup = make_backup_before_overwrite(abspath)
                         _write_file(target, current, encoding, preserve_line_endings)
                         if backup is not None:
                             file_result["backup"] = backup

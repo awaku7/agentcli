@@ -115,6 +115,40 @@ def test_worktree_mode_suppresses_apply_patch_backup(tmp_path):
     assert not (workspace_root / "notes.txt.org").exists()
 
 
+def test_apply_patch_backups_resolved_file_in_bound_shared_root(tmp_path, monkeypatch):
+    parent_root = tmp_path / "parent"
+    parent_root.mkdir()
+    workspace_root = tmp_path / "shared-root"
+    workspace_root.mkdir()
+    monkeypatch.chdir(parent_root)
+    parent_target = parent_root / "notes.txt"
+    parent_target.write_text("parent baseline\n", encoding="utf-8")
+    target = workspace_root / "notes.txt"
+    target.write_text("workspace baseline\n", encoding="utf-8")
+    patch_text = "\n".join(
+        [
+            "--- a/notes.txt",
+            "+++ b/notes.txt",
+            "@@ -1 +1 @@",
+            "-workspace baseline",
+            "+workspace updated",
+            "",
+        ]
+    )
+    context = WorkspaceExecutionContext(root=workspace_root, mode="shared")
+
+    with bind_workspace_context(context):
+        data = _response_data(apply_patch({"patch_text": patch_text, "dry_run": False}))
+
+    assert data["files"][0]["backup"] == str(target) + ".org"
+    assert target.read_text(encoding="utf-8") == "workspace updated\n"
+    assert (workspace_root / "notes.txt.org").read_text(encoding="utf-8") == (
+        "workspace baseline\n"
+    )
+    assert parent_target.read_text(encoding="utf-8") == "parent baseline\n"
+    assert not (parent_root / "notes.txt.org").exists()
+
+
 def test_worktree_mode_suppresses_replace_in_file_backup(tmp_path):
     workspace_root = tmp_path / "worktree"
     workspace_root.mkdir()
