@@ -265,13 +265,19 @@ class WorkspaceManager:
             ) from exc
 
     def _run_git(
-        self, args: Sequence[str], *, cwd: Path, env: dict[str, str] | None = None
+        self,
+        args: Sequence[str],
+        *,
+        cwd: Path,
+        env: dict[str, str] | None = None,
+        stdin: str = "",
     ) -> str:
         self._ensure_open()
         try:
             result = subprocess.run(
                 [self._git_executable, *args],
                 cwd=cwd,
+                input=stdin,
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
@@ -887,6 +893,36 @@ class WorkspaceManager:
 
             self._delete_record(workspace_id)
 
+    def _stage_all(
+        self, root: Path, *options: str, env: dict[str, str] | None = None
+    ) -> None:
+        """Stage the files of a worktree as they are, whatever Git was told.
+
+        Files can be marked as not to be looked at: "S" for skip-worktree, a
+        small letter for assume-unchanged. What the user or an agent sees
+        counts, so the marks are removed. Only a missing "S" file keeps it: it
+        is not deleted, but left out by a sparse checkout.
+        """
+        git = ["-c", "core.safecrlf=false", "-c", "core.hooksPath=/dev/null"]
+        # Otherwise Git refuses new files outside of a sparse checkout.
+        git += ["-c", "core.sparseCheckout=false"]
+        listed = self._run_git([*git, "ls-files", "-v", "-z"], cwd=root, env=env)
+        names = "".join(
+            f"{entry[2:]}\0"
+            for entry in listed.split("\0")
+            if (entry[:1] == "S" or entry[:1].islower())
+            and (entry[:1] not in "Ss" or os.path.lexists(root / entry[2:]))
+        )
+        if names:
+            for flag in ("--no-assume-unchanged", "--no-skip-worktree"):
+                self._run_git(
+                    [*git, "update-index", flag, "-z", "--stdin"],
+                    cwd=root,
+                    env=env,
+                    stdin=names,
+                )
+        self._run_git([*git, "add", "-A", *options], cwd=root, env=env)
+
     def snapshot(self, repository_path: str | Path) -> tuple[Path, str]:
         """The files as they are now, as a commit that no branch points to.
 
@@ -914,9 +950,7 @@ class WorkspaceManager:
             if (repo_root / index).is_file():
                 shutil.copy2(repo_root / index, own_index)
             env = {"GIT_INDEX_FILE": str(own_index)}
-            self._run_git(
-                ["-c", "core.safecrlf=false", "add", "-A"], cwd=repo_root, env=env
-            )
+            self._stage_all(repo_root, env=env)
             tree = self._run_git(["write-tree"], cwd=repo_root, env=env)
         # Also a repository inside this one, which Git records as a submodule.
         self._check_supported(repo_root, tree)
@@ -940,7 +974,7 @@ class WorkspaceManager:
         workspace = self.get_workspace(workspace_id)
         self._verify_worktree(workspace)
         cwd = workspace.workspace_path
-        self._run_git(["-c", "core.safecrlf=false", "add", "-A", "-f"], cwd=cwd)
+        self._stage_all(cwd, "-f")
         diff = ["diff", "--cached", "--no-renames"]
         names = self._run_git(
             [*diff, "--name-only", "-z", workspace.base_commit], cwd=cwd

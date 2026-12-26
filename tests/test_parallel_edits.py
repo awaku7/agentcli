@@ -181,6 +181,38 @@ def test_uncommitted_work_is_carried_over_and_stays(repo, monkeypatch) -> None:
     nothing_left(repo)
 
 
+@pytest.mark.parametrize("flag", ["assume-unchanged", "skip-worktree"])
+def test_files_that_git_does_not_look_at_are_carried_over(
+    repo, monkeypatch, flag
+) -> None:
+    git(repo, "update-index", f"--{flag}", "a.txt")
+    git(repo, "update-index", "--assume-unchanged", "sub/b.txt")
+    (repo / "sub" / "b.txt").unlink()
+    (repo / "a.txt").write_text("one\nTWO\nthree\n", "utf-8")
+    flags = git(repo, "ls-files", "-v")
+    agents(
+        monkeypatch,
+        first=[[replace("a.txt", "TWO", "2")]],
+        second=[[create("sub/b.txt", "new\n")]],
+    )
+    assert len(run("first", "second")["d"]["done"]) == 2
+    assert (repo / "a.txt").read_text("utf-8") == "one\n2\nthree\n"
+    assert (repo / "sub" / "b.txt").read_text("utf-8") == "new\n"
+    assert git(repo, "ls-files", "-v") == flags
+
+
+def test_a_sparse_checkout_stays_sparse(repo, monkeypatch) -> None:
+    git(repo, "sparse-checkout", "set", "--no-cone", "/a.txt", "/.gitignore")
+    assert not (repo / "sub").exists()
+    agents(
+        monkeypatch, first=[[replace("a.txt", "two", "2")]], second=[[create("c.txt")]]
+    )
+    out = run("first", "second")["d"]
+    # The files that are not checked out do not count as deleted.
+    assert [entry["files"] for entry in out["done"]] == [["a.txt"], ["c.txt"]]
+    assert "sub/b.txt" in git(repo, "ls-files") and not (repo / "sub").exists()
+
+
 def test_changes_at_the_same_place_are_handed_back(repo, monkeypatch) -> None:
     agents(
         monkeypatch,
