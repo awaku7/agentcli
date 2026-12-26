@@ -537,7 +537,23 @@ class SessionStore(
             return
         if version < 1:
             self._migrate_tool_identity_to_session_scope()
+        if version < 2:
+            self._migrate_last_used_to_last_turn()
         self._connection.execute(f"PRAGMA user_version = {int(_SCHEMA_VERSION)}")
+
+    def _migrate_last_used_to_last_turn(self) -> None:
+        """Move ``last_used_at`` on to the last turn of each session.
+
+        Older builds set it only when a session was created or loaded.
+        """
+        last_turn = (
+            "(SELECT MAX(m.created_at) FROM messages m "
+            "WHERE m.session_id = sessions.session_id AND m.role <> 'system')"
+        )
+        self._execute(
+            f"UPDATE sessions SET last_used_at = {last_turn} "
+            f"WHERE {last_turn} > COALESCE(last_used_at, '')"
+        )
 
     def _has_session_scoped_primary_key(self, table: str, column: str) -> bool:
         """Return True when ``table`` already keys on (session_id, column)."""
@@ -1132,6 +1148,9 @@ class SessionStore(
     def touch_session(self, session_id: str) -> None:
         """Mark a session as most recently used."""
         self._require_session(session_id)
+        self._touch_session_unlocked(session_id)
+
+    def _touch_session_unlocked(self, session_id: str) -> None:
         self._execute(
             "UPDATE sessions SET last_used_at = strftime('%Y-%m-%d %H:%M:%f', 'now') "
             "WHERE session_id = ?",
@@ -1230,6 +1249,10 @@ class SessionStore(
             message_id = self._append_message_unlocked(
                 session_id, role, content, payload=payload
             )
+            # A turn counts as use. System messages do not: starting uag
+            # writes some, and must not move a session ahead by itself.
+            if role != "system":
+                self._touch_session_unlocked(session_id)
             self._connection.execute("COMMIT")
         except Exception:
             try:
@@ -1360,6 +1383,7 @@ class SessionStore(
             message_id = self._append_message_unlocked(
                 session_id, "assistant", content, payload=payload
             )
+            self._touch_session_unlocked(session_id)
             self._connection.execute("COMMIT")
             return message_id
         except Exception:

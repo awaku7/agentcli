@@ -856,6 +856,10 @@ Key modules:
   `list_messages()` and `list_indexed_messages()` return a user message's original
   parts; show content with `content_text()` from `runtime/message_text.py`. On
   resume, images become a text note when the current model does not take them.
+  `last_used_at` moves on when a session is resumed and when a message other than
+  a system one is stored; the "most recent first" order of `:cont`, `:logs`,
+  `:sessions prune` and others is by this column. System messages do not count, so
+  that a session that was only started does not come first.
 - Decision-provider core: `src/uagent/decision/`
   - `settings.py` resolves `--decision-provider` > `UAGENT_DECISION_PROVIDER` >
     the main-provider default > `none` consistently across CLI/GUI/Web/A2A.

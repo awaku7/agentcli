@@ -177,6 +177,74 @@ def test_list_sessions_orders_by_last_used_at(tmp_path):
     assert rows[0]["last_used_at"] == "2026-09-22 11:00:00"
 
 
+def _two_sessions_a_older(store):
+    ids = []
+    for hour in (10, 11):
+        session = store.create_session(project="demo", entry_point="cli")
+        store.append_message(session.session_id, "user", f"hello {hour}")
+        ids.append(session.session_id)
+        store._execute(
+            "UPDATE sessions SET last_used_at = ? WHERE session_id = ?",
+            (f"2026-09-22 {hour}:00:00", session.session_id),
+        )
+    return ids
+
+
+@pytest.mark.parametrize("role", ["user", "assistant", "tool"])
+def test_a_turn_makes_its_session_the_most_recent(tmp_path, role):
+    from uagent.runtime.session_command_service import SessionCommandService
+
+    store = SessionStore(tmp_path / "sessions.sqlite3")
+    older, newer = _two_sessions_a_older(store)
+    store.append_message(older, role, "again")
+
+    rows = store.list_sessions()
+
+    assert [row["session_id"] for row in rows] == [older, newer]
+    plan = SessionCommandService.plan_prune(rows, 1)
+    assert [row["session_id"] for row in plan.candidates] == [newer]
+
+
+def test_starting_uag_does_not_make_a_session_the_most_recent(tmp_path):
+    store = SessionStore(tmp_path / "sessions.sqlite3")
+    older, newer = _two_sessions_a_older(store)
+    store.append_message(older, "system", "[CWD] startup: /tmp")
+    assert [row["session_id"] for row in store.list_sessions()] == [newer, older]
+
+
+def test_an_older_store_gets_the_time_of_the_last_turn_once(tmp_path):
+    path = tmp_path / "sessions.sqlite3"
+    store = SessionStore(path)
+    talked, resumed = _two_sessions_a_older(store)
+    store.append_message(talked, "system", "started")
+    for role, session_id, when in (
+        ("user", talked, "2026-09-22 12:00:00"),
+        ("system", talked, "2026-09-22 15:00:00"),
+        ("user", resumed, "2026-09-22 09:00:00"),
+    ):
+        store._execute(
+            "UPDATE messages SET created_at = ? WHERE session_id = ? AND role = ?",
+            (when, session_id, role),
+        )
+    store._execute(
+        "UPDATE sessions SET last_used_at = ? WHERE session_id = ?",
+        ("2026-09-22 10:00:00", talked),
+    )
+    store._execute("PRAGMA user_version = 1")
+
+    store = SessionStore(path)
+    # The last turn, not the system message; and never back in time.
+    assert store.get_session(talked)["last_used_at"] == "2026-09-22 12:00:00"
+    assert store.get_session(resumed)["last_used_at"] == "2026-09-22 11:00:00"
+
+    store._execute(
+        "UPDATE sessions SET last_used_at = ? WHERE session_id = ?",
+        ("2026-09-22 10:00:00", talked),
+    )
+    store = SessionStore(path)
+    assert store.get_session(talked)["last_used_at"] == "2026-09-22 10:00:00"
+
+
 def test_list_sessions_exposes_latest_message_activity(tmp_path):
     store = SessionStore(tmp_path / "sessions.sqlite3")
     session = store.create_session(project="demo", entry_point="cli")
