@@ -70,6 +70,8 @@ _ALLOWED_PACKAGES = {
         "xverter",
         "CairoSVG",
         # Computer/network/automation packages.
+        "fonttools",
+        "mermaidx",
         "playwright",
         "pyautogui",
         "pygetwindow",

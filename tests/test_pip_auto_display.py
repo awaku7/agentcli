@@ -149,3 +149,8 @@ def test_installers_never_write_to_the_terminal() -> None:
                 if not ("capture_output" in given or {"stdout", "stderr"} <= given):
                     direct.append(f"{path.name}:{node.lineno}")
     assert direct == []
+
+
+def test_packages_of_the_diagram_tool_may_be_installed() -> None:
+    for name in ("mermaidx", "fonttools", "playwright"):
+        assert name in _pip_auto._ALLOWED_PACKAGES
