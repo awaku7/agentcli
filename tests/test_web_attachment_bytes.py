@@ -19,9 +19,9 @@ _MP3_BYTES = b"ID3\x03\x00fake-audio-bytes"
 _PDF_BYTES = b"%PDF-1.4 fake-pdf-bytes"
 
 
-def _enrich(attachments: list) -> list:
+def _enrich(attachments: list, base_dir: str | None = None) -> list:
     msg = {"role": "tool", "content": "done", "attachments": attachments}
-    return _enrich_message_attachments(msg)["attachments"]
+    return _enrich_message_attachments(msg, base_dir)["attachments"]
 
 
 def test_image_file_goes_out_as_bytes_without_path(tmp_path) -> None:
@@ -35,7 +35,8 @@ def test_image_file_goes_out_as_bytes_without_path(tmp_path) -> None:
                 "name": "gen_001.png",
                 "path": str(image),
             }
-        ]
+        ],
+        str(tmp_path),
     )
     assert entry["data_url"] == "data:image/png;base64," + base64.b64encode(
         _PNG_BYTES
@@ -47,7 +48,8 @@ def test_audio_file_goes_out_as_bytes(tmp_path) -> None:
     audio = tmp_path / "voice.mp3"
     audio.write_bytes(_MP3_BYTES)
     (entry,) = _enrich(
-        [{"type": "audio", "name": "voice.mp3", "saved_path": str(audio)}]
+        [{"type": "audio", "name": "voice.mp3", "saved_path": str(audio)}],
+        str(tmp_path),
     )
     assert entry["data_url"] == "data:audio/mpeg;base64," + base64.b64encode(
         _MP3_BYTES
@@ -58,7 +60,7 @@ def test_audio_file_goes_out_as_bytes(tmp_path) -> None:
 def test_generic_file_goes_out_as_bytes(tmp_path) -> None:
     pdf = tmp_path / "report.pdf"
     pdf.write_bytes(_PDF_BYTES)
-    (entry,) = _enrich([{"type": "file", "path": str(pdf)}])
+    (entry,) = _enrich([{"type": "file", "path": str(pdf)}], str(tmp_path))
     assert entry["data_url"] == "data:application/pdf;base64," + base64.b64encode(
         _PDF_BYTES
     ).decode("ascii")
@@ -89,7 +91,8 @@ def test_missing_file_keeps_no_path(tmp_path) -> None:
                 "mime": "image/png",
                 "path": str(tmp_path / "gone.png"),
             }
-        ]
+        ],
+        str(tmp_path),
     )
     assert "data_url" not in entry
     assert "path" not in entry
@@ -100,7 +103,9 @@ def test_oversize_file_keeps_no_path(tmp_path) -> None:
     big = tmp_path / "big.bin"
     with open(big, "wb") as handle:
         handle.truncate(10_000_001)
-    (entry,) = _enrich([{"type": "file", "name": "big.bin", "path": str(big)}])
+    (entry,) = _enrich(
+        [{"type": "file", "name": "big.bin", "path": str(big)}], str(tmp_path)
+    )
     assert "data_url" not in entry
     assert "path" not in entry
 
