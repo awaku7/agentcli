@@ -18,7 +18,7 @@ did before); for the other kinds an unknown model goes by path, so a
 guess never turns into a failed request.
 
 The adapter support table lists only what an adapter already sends
-natively (Gemini / Vertex AI audio, Claude, Gemini API and OpenAI PDFs); further pairs are added one at a
+natively (Gemini / Vertex AI audio, Claude, Gemini, Vertex AI and OpenAI PDFs); further pairs are added one at a
 time as each adapter gains its native part shape (issue #680, route
 A).  A message attachment routed to the path is marked
 ``"native": False`` so no adapter sends it natively anyway.
@@ -76,6 +76,8 @@ class NativeInput:
     max_pages: int = 0
     # Exact types the adapter sends natively only on the Responses API.
     responses_media_types: frozenset[str] = frozenset()
+    # Only for Gemini models whose output is text alone.
+    text_gemini_only: bool = False
 
     def accepts(self, media_type: str) -> bool:
         if media_type in self.media_types:
@@ -116,6 +118,19 @@ _GEMINI_PDF = NativeInput(
     max_pages=1000,
 )
 
+# Vertex AI: the limits differ by model.  Those for text take 1000 or 3000
+# pages per PDF and at least 50 MiB inline, but some image models take 3
+# pages or what fits a small context (docs: Document understanding).  llmcapa
+# has no page limits for this provider, so models that output more than text
+# stay on the path (``text_gemini_only``).  Google's documents disagree about the size of a
+# whole request (20 MB in Firebase's); 14 MiB stays below that as base64.
+_VERTEX_PDF = NativeInput(
+    media_types=frozenset({"application/pdf"}),
+    max_bytes=14 * 1024 * 1024,
+    max_pages=1000,
+    text_gemini_only=True,
+)
+
 # OpenAI (Chat Completions ``file`` parts, Responses ``input_file``): each
 # file under 50 MB and 50 MB across the request's files (docs: File
 # inputs); no page limit is documented.  One file is capped at 32 MiB, like
@@ -154,7 +169,11 @@ ADAPTER_NATIVE_INPUTS: dict[str, dict[str, NativeInput]] = {
         "document": _GEMINI_PDF,
         "video": _GEMINI_VIDEO,
     },
-    "vertexai": {"audio": _GEMINI_AUDIO, "video": _GEMINI_VIDEO},
+    "vertexai": {
+        "audio": _GEMINI_AUDIO,
+        "document": _VERTEX_PDF,
+        "video": _GEMINI_VIDEO,
+    },
     "claude": {"document": _CLAUDE_PDF},
     "openai": {"document": _OPENAI_PDF, "video": _OPENAI_VIDEO},
 }
@@ -366,6 +385,9 @@ def request_pdf_budget(provider: str, model: Any = None) -> tuple[int, int] | No
             from .providers import llm_gemini as adapter
 
             byte_budget = adapter._REQUEST_PDF_BYTE_BUDGET
+        elif prov == "vertexai":
+            # One file may use the whole of it.
+            byte_budget = _VERTEX_PDF.max_bytes
         elif prov == "openai":
             from .runtime import provider_context as adapter
 
@@ -441,6 +463,19 @@ def _model_supports(kind: str, media_type: str, size: int, model: Any, provider:
     return None
 
 
+def _is_text_gemini(model: Any, provider: str) -> bool:
+    """Whether the model is a Gemini one that llmcapa knows to output text only."""
+    try:
+        from . import llmcapa_util
+
+        mid = (model or "").strip() or llmcapa_util.current_model(provider)
+        cap = llmcapa_util.get_capability(mid, provider) if mid else None
+        outputs = tuple(getattr(cap, "output_modalities", ()) or ())
+    except Exception:
+        return False
+    return "gemini" in mid.lower() and outputs == ("text",)
+
+
 def route_attachment(
     *,
     media_type: str,
@@ -500,6 +535,8 @@ def route_attachment(
         if limit and page_count > limit:
             return PATH
     model_support = _model_supports(kind, mt, size, model, prov)
+    if entry.text_gemini_only and not _is_text_gemini(model, prov):
+        return PATH
     if model_support is not True:
         normalized_model = str(model or "").strip().lower()
         if not (
