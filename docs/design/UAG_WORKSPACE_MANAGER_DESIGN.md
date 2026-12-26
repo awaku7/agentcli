@@ -4,7 +4,7 @@
 - 対象: ローカルGitリポジトリで実行するUAGセッション、サブエージェント、ファイル変更
 - 関連: `docs/design/NEW_ARCHITECTURE.md` の Artifact & Workspace Manager
 
-Phase 1ではWorkspaceManagerのruntime APIとGit worktreeのregistry管理を実装した。Phase 2では`AgentTask`/`run_agents()`の明示的なworktree割当、task-scoped workspace context、主要なファイル編集・コマンド実行toolへのroot伝播を試作した。既存のSub-Agent tool dispatch/CLIへの接続、ユーザー向けworkspaceコマンド、WorkspaceCheckpoint/rewindは未実装。managed worktreeではUAGが自動生成する`.org`バックアップを抑止し、`shared`では既存動作を維持する。既存の`.org*`ファイルは自動削除しない。
+Phase 1ではWorkspaceManagerのruntime APIとGit worktreeのregistry管理を実装した。Phase 2では`AgentTask`/`run_agents()`の明示的なworktree割当、task-scoped workspace context、主要なファイル編集・コマンド実行toolへのroot伝播を試作した。既存のSub-Agent tool dispatch/CLIへの接続、ユーザー向けworkspaceコマンド、WorkspaceCheckpoint/rewindは未実装。managed worktree内への書き込みではUAGが自動生成する`.org`バックアップを抑止し、明示的にworktree外を指定した書き込みと`shared`では既存動作を維持する。既存の`.org*`ファイルは自動削除しない。
 
 ## 1. 目的
 

@@ -13,6 +13,7 @@ from uagent.runtime.workspace_context import (
 )
 from uagent.tools.create_file_tool import run_tool as create_file
 from uagent.tools.apply_patch_tool import run_tool as apply_patch
+from uagent.tools.excel_ops_tool import run_tool as excel_ops
 from uagent.tools.replace_in_file_tool import run_tool as replace_in_file
 from uagent.tools.run_tests_tool import run_tool as run_tests
 from uagent.tools.safe_file_ops import safe_rename_path
@@ -251,3 +252,73 @@ def test_relative_rename_uses_bound_worktree_and_preserves_parent_files(
     assert workspace_target.read_text(encoding="utf-8") == "workspace source"
     assert parent_source.read_text(encoding="utf-8") == "parent source"
     assert parent_target.read_text(encoding="utf-8") == "parent target"
+
+
+def test_excel_paths_follow_bound_worktree_and_backup_external_destination(
+    tmp_path, monkeypatch
+):
+    import openpyxl
+
+    parent_root = tmp_path / "parent"
+    parent_root.mkdir()
+    workspace_root = tmp_path / "worktree"
+    workspace_root.mkdir()
+    monkeypatch.chdir(parent_root)
+
+    def write_workbook(path: Path, value: str) -> None:
+        workbook = openpyxl.Workbook()
+        sheet = workbook.active
+        sheet.title = "Data"
+        sheet["A1"] = value
+        workbook.save(path)
+        workbook.close()
+
+    def read_cell(path: Path) -> str:
+        workbook = openpyxl.load_workbook(path, data_only=True)
+        try:
+            return str(workbook["Data"]["A1"].value)
+        finally:
+            workbook.close()
+
+    write_workbook(parent_root / "input.xlsx", "parent input")
+    write_workbook(parent_root / "output.xlsx", "parent output")
+    write_workbook(workspace_root / "input.xlsx", "worktree input")
+    write_workbook(workspace_root / "output.xlsx", "worktree output")
+    write_workbook(parent_root / "external.xlsx", "external old")
+    context = WorkspaceExecutionContext(
+        root=workspace_root,
+        mode="worktree",
+        workspace_id="workspace-1",
+    )
+
+    with bind_workspace_context(context):
+        inside = _response_data(
+            excel_ops(
+                {
+                    "action": "keep_only_sheets",
+                    "file_path": "input.xlsx",
+                    "output_path": "output.xlsx",
+                    "keep_sheets": ["Data"],
+                }
+            )
+        )
+        outside = _response_data(
+            excel_ops(
+                {
+                    "action": "keep_only_sheets",
+                    "file_path": "input.xlsx",
+                    "output_path": str(parent_root / "external.xlsx"),
+                    "keep_sheets": ["Data"],
+                }
+            )
+        )
+
+    assert inside["backup"] is None
+    assert read_cell(workspace_root / "output.xlsx") == "worktree input"
+    assert read_cell(parent_root / "output.xlsx") == "parent output"
+    assert not (workspace_root / "output.xlsx.org").exists()
+    assert outside["backup"] == str(parent_root / "external.xlsx.org")
+    external_backup = tmp_path / "external-backup.xlsx"
+    external_backup.write_bytes((parent_root / "external.xlsx.org").read_bytes())
+    assert read_cell(external_backup) == "external old"
+    assert read_cell(parent_root / "external.xlsx") == "worktree input"

@@ -49,10 +49,31 @@ def current_workdir_root() -> Path:
     return context.root if context is not None else Path.cwd().resolve()
 
 
-def automatic_backups_enabled() -> bool:
-    """Keep legacy backups in shared workdirs, but avoid duplicates in worktrees."""
+def resolve_workspace_path(path: str | Path) -> str:
+    """Resolve a relative path against the bound task workspace when present."""
     context = current_workspace_context()
-    return context is None or context.mode != "worktree"
+    raw_path = str(path)
+    if context is None:
+        return raw_path
+    candidate = Path(raw_path).expanduser()
+    if not candidate.is_absolute():
+        candidate = context.root / candidate
+    return str(candidate)
+
+
+def automatic_backups_enabled(path: str | Path | None = None) -> bool:
+    """Keep shared backups and backups for writes outside a managed worktree."""
+    context = current_workspace_context()
+    if context is None or context.mode != "worktree":
+        return True
+    if path is None:
+        return False
+    try:
+        candidate = Path(resolve_workspace_path(path)).resolve(strict=False)
+        candidate.relative_to(context.root)
+    except (OSError, RuntimeError, ValueError):
+        return True
+    return False
 
 
 @contextmanager
@@ -78,4 +99,5 @@ __all__ = [
     "bind_workspace_context",
     "current_workdir_root",
     "current_workspace_context",
+    "resolve_workspace_path",
 ]

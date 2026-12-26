@@ -8,6 +8,7 @@ from typing import Any
 
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
+from ..runtime.workspace_context import resolve_workspace_path
 from .safe_file_ops_extras import make_backup_before_overwrite
 
 try:
@@ -185,6 +186,8 @@ def _load_workbook_with_password(
 def _run_tool_impl(args: dict[str, Any]) -> str:
     action = args.get("action")
     file_path = str(args.get("file_path", "") or "").strip()
+    if file_path:
+        file_path = resolve_workspace_path(file_path)
     sheet_name = args.get("sheet_name")
     data_str = args.get("data")
     password = str(args.get("password") or "").strip() or None
@@ -227,6 +230,8 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     if action == "keep_only_sheets":
         keep_sheets = args.get("keep_sheets")
         output_path = str(args.get("output_path", "") or "").strip()
+        if output_path:
+            output_path = resolve_workspace_path(output_path)
 
         if (
             not isinstance(keep_sheets, list)

@@ -136,7 +136,7 @@ def run_tool(args: dict[str, Any]) -> str:
             )
 
         backup_path = None
-        backups_enabled = automatic_backups_enabled()
+        backups_enabled = automatic_backups_enabled(safe_path)
         if existed_before and overwrite and backups_enabled:
             backup_path = _backup_path(safe_path)
             with open(safe_path, "rb") as fsrc, open(backup_path, "wb") as fdst:

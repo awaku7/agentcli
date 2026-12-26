@@ -144,8 +144,8 @@ def ensure_within_workdir(p: str) -> str:
 
 
 def make_backup_before_overwrite(filename: str) -> str | None:
-    """Create a backup unless the current task runs in a managed worktree."""
-    if not automatic_backups_enabled():
+    """Create a backup unless the destination is inside a managed worktree."""
+    if not automatic_backups_enabled(filename):
         return None
     if not os.path.exists(filename):
         raise FileNotFoundError(

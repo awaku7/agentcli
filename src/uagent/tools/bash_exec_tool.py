@@ -273,11 +273,22 @@ def _scope_tokens(command: str) -> tuple[list[str], str | None]:
 
 
 def _split_scope_values(name: str) -> list[str]:
-    return [
-        os.path.abspath(os.path.expanduser(item.strip()))
-        for item in os.environ.get(name, "").split(os.pathsep)
-        if item.strip()
-    ]
+    roots: list[str] = []
+    for item in os.environ.get(name, "").split(os.pathsep):
+        if not item.strip():
+            continue
+        expanded = os.path.expanduser(item.strip())
+        if not os.path.isabs(expanded):
+            expanded = os.path.join(str(current_workdir_root()), expanded)
+        roots.append(os.path.realpath(os.path.abspath(expanded)))
+    return roots
+
+
+def _scope_path(path: str) -> str:
+    expanded = os.path.expanduser(path)
+    if not os.path.isabs(expanded):
+        expanded = os.path.join(str(current_workdir_root()), expanded)
+    return os.path.realpath(os.path.abspath(expanded))
 
 
 def _path_scope_reason(command: str) -> str | None:
@@ -293,14 +304,14 @@ def _path_scope_reason(command: str) -> str | None:
             continue
         if "://" in token or _ASSIGNMENT_RE.match(token):
             continue
+        candidate = _scope_path(token)
         looks_like_path = (
             token.startswith(("/", "./", "../", "~/"))
             or bool(re.match(r"^[A-Za-z]:[\\/]", token))
-            or os.path.exists(os.path.expanduser(token))
+            or os.path.exists(candidate)
         )
         if not looks_like_path:
             continue
-        candidate = os.path.abspath(os.path.expanduser(token))
         try:
             in_scope = any(
                 os.path.commonpath((candidate, root)) == root for root in roots

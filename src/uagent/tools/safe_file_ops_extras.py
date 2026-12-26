@@ -102,8 +102,8 @@ def _next_backup_name(filename: str) -> str:
 
 
 def make_backup_before_overwrite(filename: str) -> str | None:
-    """Create a backup outside managed worktrees and return its path."""
-    if not automatic_backups_enabled():
+    """Suppress worktree-local backups; otherwise return the created backup path."""
+    if not automatic_backups_enabled(filename):
         return None
     if not os.path.exists(filename):
         raise FileNotFoundError(

@@ -295,6 +295,43 @@ def test_bash_exec_allowed_path_scope(monkeypatch, tmp_path):
     assert "outside UAGENT_BASH_EXEC_ALLOWED_PATHS" in reason
 
 
+def test_bash_exec_allowed_paths_use_bound_workspace(monkeypatch, tmp_path):
+    from uagent.runtime.workspace_context import (
+        WorkspaceExecutionContext,
+        bind_workspace_context,
+    )
+    from uagent.tools import bash_exec_tool as mod
+
+    parent_root = tmp_path / "parent"
+    parent_root.mkdir()
+    workspace_root = tmp_path / "worktree"
+    workspace_root.mkdir()
+    (workspace_root / "secret.txt").write_text("private", encoding="utf-8")
+    monkeypatch.chdir(parent_root)
+    monkeypatch.setenv("UAGENT_NON_INTERACTIVE", "1")
+    monkeypatch.setenv("UAGENT_ALLOW_BASH_EXEC", "1")
+    monkeypatch.setenv("UAGENT_BASH_EXEC_ALLOWLIST", "cat")
+    monkeypatch.setenv("UAGENT_BASH_EXEC_ALLOWED_PATHS", str(parent_root))
+    monkeypatch.delenv("UAGENT_BASH_EXEC_POLICY", raising=False)
+    context = WorkspaceExecutionContext(
+        root=workspace_root,
+        mode="worktree",
+        workspace_id="workspace-1",
+    )
+
+    with bind_workspace_context(context):
+        reason = mod._policy_block_reason("cat ./secret.txt")
+        bare_path_reason = mod._policy_block_reason("cat secret.txt")
+        monkeypatch.setenv("UAGENT_BASH_EXEC_ALLOWED_PATHS", ".")
+        workspace_scope_reason = mod._policy_block_reason("cat ./secret.txt")
+
+    assert reason is not None
+    assert "outside UAGENT_BASH_EXEC_ALLOWED_PATHS" in reason
+    assert bare_path_reason is not None
+    assert "outside UAGENT_BASH_EXEC_ALLOWED_PATHS" in bare_path_reason
+    assert workspace_scope_reason is None
+
+
 def test_bash_exec_allowed_host_scope(monkeypatch):
     from uagent.tools import bash_exec_tool as mod
 
