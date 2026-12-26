@@ -27,6 +27,7 @@ from typing import Any
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .safe_file_ops_extras import ensure_within_workdir, is_path_dangerous
+from ..runtime.workspace_context import current_workdir_root
 
 BUSY_LABEL = True
 STATUS_LABEL = "tool:zip_ops"
@@ -528,7 +529,7 @@ def _run_create(
         if safe_rel_base:
             arc = os.path.relpath(path, safe_rel_base)
         else:
-            arc = os.path.relpath(path, os.getcwd())
+            arc = os.path.relpath(path, current_workdir_root())
         return arc.replace("\\", "/")
 
     try:

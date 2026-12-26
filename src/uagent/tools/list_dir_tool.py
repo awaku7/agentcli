@@ -6,6 +6,7 @@ from typing import Any
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .pagination_util import paginate_results
+from ..runtime.workspace_context import resolve_workspace_path
 
 _ = make_tool_translator(__file__)
 
@@ -171,7 +172,7 @@ def run_tool(args: dict[str, Any]) -> str:
     if page <= 0:
         page = 1
 
-    root_abs = os.path.abspath(root_path)
+    root_abs = os.path.abspath(resolve_workspace_path(root_path))
 
     if not os.path.isdir(root_abs):
         return make_std_response(

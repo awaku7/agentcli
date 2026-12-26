@@ -14,9 +14,11 @@ from uagent.runtime.workspace_context import (
 from uagent.tools.create_file_tool import run_tool as create_file
 from uagent.tools.apply_patch_tool import run_tool as apply_patch
 from uagent.tools.excel_ops_tool import run_tool as excel_ops
+from uagent.tools.list_dir_tool import run_tool as list_dir
 from uagent.tools.read_file_tool import run_tool as read_file
 from uagent.tools.replace_in_file_tool import run_tool as replace_in_file
 from uagent.tools.run_tests_tool import run_tool as run_tests
+from uagent.tools.search_files_tool import run_tool as search_files
 from uagent.tools.safe_file_ops import safe_rename_path
 
 
@@ -41,6 +43,52 @@ def test_workspace_context_sets_root_and_restores_previous_context(tmp_path):
 
     assert current_workdir_root() == original_root
     assert automatic_backups_enabled() is True
+
+
+def test_discovery_tools_use_bound_worktree_root(tmp_path, monkeypatch):
+    parent_root = tmp_path / "parent"
+    parent_root.mkdir()
+    workspace_root = tmp_path / "worktree"
+    workspace_root.mkdir()
+    (parent_root / "parent-only.txt").write_text("parent marker", encoding="utf-8")
+    (workspace_root / "workspace-only.txt").write_text(
+        "workspace marker", encoding="utf-8"
+    )
+    parent_sub = parent_root / "sub"
+    parent_sub.mkdir()
+    (parent_sub / "parent-nested.txt").write_text("parent marker", encoding="utf-8")
+    workspace_sub = workspace_root / "sub"
+    workspace_sub.mkdir()
+    (workspace_sub / "workspace-nested.txt").write_text(
+        "workspace marker", encoding="utf-8"
+    )
+    monkeypatch.chdir(parent_root)
+    context = WorkspaceExecutionContext(
+        root=workspace_root,
+        mode="worktree",
+        workspace_id="workspace-1",
+    )
+
+    with bind_workspace_context(context):
+        listing = _response_data(list_dir({}))["text"]
+        nested_listing = _response_data(list_dir({"path": "sub"}))["text"]
+        matches = _response_data(
+            search_files({"name_pattern": "*.txt", "content_pattern": "marker"})
+        )["text"]
+        nested_matches = _response_data(
+            search_files(
+                {"path": "sub", "name_pattern": "*.txt", "content_pattern": "marker"}
+            )
+        )["text"]
+
+    assert "workspace-only.txt" in listing
+    assert "parent-only.txt" not in listing
+    assert "workspace-nested.txt" in nested_listing
+    assert "parent-nested.txt" not in nested_listing
+    assert "workspace-only.txt" in matches
+    assert "parent-only.txt" not in matches
+    assert "workspace-nested.txt" in nested_matches
+    assert "parent-nested.txt" not in nested_matches
 
 
 def test_workspace_context_can_clear_an_inherited_context(tmp_path):
