@@ -48,6 +48,7 @@ from ..runtime.sub_agent_autonomy import (
     parse_reviewer_judgment,
     strip_sentinel,
 )
+from ..runtime.workspace_context import resolve_workspace_path
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -2865,6 +2866,9 @@ def run_tool(
     sub_agent_token = set_active_sub_agent(agent_name)
     try:
         current_file = args.get("current_file")
+        if isinstance(current_file, str):
+            # sub_agent_chain passes the file of a step without the dispatcher.
+            current_file = resolve_workspace_path(current_file)
         response_mode = args.get("response_mode")
         response_schema = args.get("response_schema")
         required_fields = args.get("required_fields")

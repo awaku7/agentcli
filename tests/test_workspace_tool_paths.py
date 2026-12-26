@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import importlib
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,8 @@ from uagent.runtime import runtime_instructions as ri
 from uagent.runtime.workspace_context import (
     WorkspaceExecutionContext,
     bind_workspace_context,
+    current_workdir,
+    existing_workspace_path,
 )
 from uagent.tools.path_alias_shared import resolve_tool_args
 
@@ -196,3 +199,105 @@ def test_coverage_is_read_from_the_worktree(bound, monkeypatch) -> None:
     out = json.loads(coverage_report_tool.run_tool({"language": "php"}))
     assert ran_in and out["ok"], out
     assert out["d"]["coverage"]["statements_percent"] == 75
+
+
+def test_paths_with_their_own_argument_names(bound) -> None:
+    args = resolve_tool_args({"save_as": "a.bin", "storage_state": "s.json"})
+    assert args == {
+        "save_as": str(bound[1] / "a.bin"),
+        "storage_state": str(bound[1] / "s.json"),
+    }
+
+
+def test_an_artifact_is_exported_to_the_worktree(bound, monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from uagent.tools import artifact_export_tool
+
+    payload = bound[0].parent / "payload.txt"
+    payload.write_text("saved", "utf-8")
+    item = SimpleNamespace(artifact_id="a", media_type="text/plain", name="payload.txt")
+    manager = SimpleNamespace(close=lambda: None)
+    monkeypatch.setattr(
+        artifact_export_tool,
+        "get_owned_artifact",
+        lambda _ref: (manager, item, payload, None),
+    )
+    monkeypatch.setenv("UAGENT_WORKDIR", str(bound[0]))
+    for name in ("one.txt", "docs/two.txt"):
+        args = resolve_tool_args({"artifact_id": "a", "output_path": name})
+        out = json.loads(artifact_export_tool.run_tool(args))
+        assert out["ok"], out
+        assert (bound[1] / name).read_text("utf-8") == "saved"
+        assert not (bound[0] / name).exists()
+    # The parent is outside the folder of the task.
+    args = {"artifact_id": "a", "output_path": str(bound[0] / "no.txt")}
+    assert not json.loads(artifact_export_tool.run_tool(args))["ok"]
+
+
+def test_browser_files_stay_in_the_worktree(bound) -> None:
+    from types import SimpleNamespace
+
+    from uagent.tools import browser_playwright_tool as browser
+
+    resolve = browser.ActionRuntime.resolve_download_path
+    runtime = SimpleNamespace(download_dir="browser_downloads")
+    assert resolve(runtime, {"path": "x/a.zip"}, "a.zip") == str(
+        bound[1] / "x" / "a.zip"
+    )
+    assert resolve(runtime, {}, "a.zip") == str(
+        bound[1] / "browser_downloads" / "a.zip"
+    )
+    assert not (bound[0] / "x").exists()
+
+    async def inside_a_running_loop() -> str:
+        async def root() -> str:
+            return current_workdir()
+
+        return browser._run_async_blocking(root)
+
+    assert asyncio.run(inside_a_running_loop()) == str(bound[1])
+
+
+def test_processes_start_in_the_worktree(bound, monkeypatch) -> None:
+    from uagent.tools import spawn_process_tool
+
+    started: list[str] = []
+    monkeypatch.setattr(
+        spawn_process_tool.subprocess,
+        "Popen",
+        lambda *_a, **kw: started.append(kw["cwd"]),
+    )
+    spawn_process_tool.run_tool({"command": "echo hi"})
+    assert started == [str(bound[1])]
+
+
+def test_a_source_is_a_path_only_when_it_exists(bound) -> None:
+    assert existing_workspace_path("docs") == str(bound[1] / "docs")
+    for source in ("owner/repo", "https://example.com/a.git", ""):
+        assert existing_workspace_path(source) == source
+
+
+# Tools that use the process directory on purpose, and why.
+_PROCESS_DIRECTORY = {
+    "_catalog.py": "an old location of downloaded data",
+    "agent_skills_shared.py": "project skills are those the process loaded",
+    "artifact_access.py": "saved results belong to the session, not the task",
+    "artifact_export_tool.py": "without a worktree only",
+    "artifact_read_tool.py": "saved results belong to the session, not the task",
+    "change_workdir_tool.py": "moves the process",
+    "plugin_manage_tool.py": "project plugins are those the process loaded",
+    "set_timer_tool.py": "runs later, when the worktree may be gone",
+    "skills_apm_tool.py": "project skills are those the process loaded",
+}
+
+
+def test_tools_use_the_process_directory_only_on_purpose() -> None:
+    folder = Path(tools.__file__).parent
+    found = {
+        path.relative_to(folder).as_posix()
+        for path in folder.rglob("*.py")
+        if re.search(r"\bgetcwd\(\)|\bPath\.cwd\(\)", path.read_text("utf-8"))
+    }
+    # browser_playwright names it only after the task's root is applied.
+    assert found - {"browser_playwright_tool.py"} == set(_PROCESS_DIRECTORY)

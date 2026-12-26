@@ -72,6 +72,15 @@ def resolve_workspace_path(path: str | Path) -> str:
     return str(candidate)
 
 
+def existing_workspace_path(value: str) -> str:
+    """Resolve ``value`` only when it names something in the task workspace.
+
+    For arguments that can also be a URL or a short name such as ``owner/repo``.
+    """
+    path = resolve_workspace_path(value)
+    return path if path != value and os.path.exists(path) else value
+
+
 def automatic_backups_enabled(path: str | Path | None = None) -> bool:
     """Keep shared backups and backups for writes outside a managed worktree."""
     context = current_workspace_context()
@@ -111,5 +120,6 @@ __all__ = [
     "current_workdir",
     "current_workdir_root",
     "current_workspace_context",
+    "existing_workspace_path",
     "resolve_workspace_path",
 ]

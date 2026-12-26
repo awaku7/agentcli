@@ -13,6 +13,7 @@ import urllib.request
 import zipfile
 from typing import Any
 
+from ..runtime.workspace_context import existing_workspace_path
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .agent_skills_shared import load_skill_frontmatter_only
@@ -569,7 +570,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         )
 
     selector, source = _split_selector_source(raw_source)
-    source = _normalize_source(source)
+    source = _normalize_source(existing_workspace_path(source))
 
     if selector and not name and not _is_all_selector(selector):
         name = selector

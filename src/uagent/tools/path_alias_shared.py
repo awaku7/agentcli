@@ -286,6 +286,8 @@ _WORKDIR_FIELD_NAMES = {
     "sheets_dir",
     "print_areas_dir",
     "auto_page_breaks_dir",
+    "save_as",
+    "storage_state",
 }
 
 

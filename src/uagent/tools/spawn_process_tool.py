@@ -5,6 +5,7 @@ import os
 import subprocess
 from typing import Any
 
+from ..runtime.workspace_context import current_workdir
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -98,6 +99,7 @@ def run_tool(args: dict[str, Any]) -> str:
             subprocess.Popen(
                 cmdline,
                 shell=False,
+                cwd=current_workdir(),
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
@@ -106,6 +108,7 @@ def run_tool(args: dict[str, Any]) -> str:
             subprocess.Popen(
                 cmdline,
                 shell=True,
+                cwd=current_workdir(),
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )

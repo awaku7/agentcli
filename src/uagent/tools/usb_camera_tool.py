@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from ..runtime.workspace_context import resolve_workspace_path
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -304,7 +305,7 @@ def _capture(
     fps: int | None,
     outdir: str,
 ) -> dict[str, Any]:
-    out_path = Path(outdir)
+    out_path = Path(resolve_workspace_path(outdir))
     out_path.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     filename = f"usb_cam_{ts}.jpg"
