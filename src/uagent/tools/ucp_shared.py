@@ -578,6 +578,61 @@ def convert_line_items(line_items: Any) -> Any:
     return converted
 
 
+def _line_product_id(entry: Any) -> Any:
+    """Product identifier (``item.id`` / ``item_id``) of a line entry."""
+    if not isinstance(entry, dict):
+        return None
+    item = entry.get("item")
+    if isinstance(item, dict) and item.get("id"):
+        return item.get("id")
+    return entry.get("item_id")
+
+
+def preserve_line_ids(current_line_items: Any, new_line_items: Any) -> Any:
+    """Carry the existing line ``id`` over to retained update lines.
+
+    An update's line items arrive without the business-assigned line
+    ``id`` (the tool input has only ``item_id`` / quantity), but the
+    Line Item Update shape accepts that ``id``, and the business keeps
+    a line whose ``id`` is resent instead of minting a new one.
+    Retained items — matched by product, in order, so duplicate lines
+    for one product each keep their own ``id`` — therefore keep their
+    identity across the update, and fulfillment references to them
+    stay valid. Lines with no match are genuinely new: they carry no
+    ``id`` and the business assigns one on the PUT.
+    """
+    if not isinstance(new_line_items, list):
+        return new_line_items
+    pool = [
+        entry
+        for entry in current_line_items or []
+        if isinstance(entry, dict) and entry.get("id")
+    ]
+    used: set[int] = set()
+    preserved: list[Any] = []
+    for entry in new_line_items:
+        if not isinstance(entry, dict):
+            preserved.append(entry)
+            continue
+        entry = copy.deepcopy(entry)
+        if entry.get("id"):
+            for index, old in enumerate(pool):
+                if index not in used and old.get("id") == entry.get("id"):
+                    used.add(index)
+                    break
+            preserved.append(entry)
+            continue
+        product_id = _line_product_id(entry)
+        if product_id is not None:
+            for index, old in enumerate(pool):
+                if index not in used and _line_product_id(old) == product_id:
+                    used.add(index)
+                    entry["id"] = old["id"]
+                    break
+        preserved.append(entry)
+    return preserved
+
+
 # ---------------------------------------------------------------------------
 # HTTP helper
 # ---------------------------------------------------------------------------

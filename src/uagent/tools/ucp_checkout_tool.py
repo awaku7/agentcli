@@ -19,6 +19,7 @@ from .ucp_shared import (
     build_payment_instrument,
     convert_line_items,
     discover_business,
+    preserve_line_ids,
     ucp_request,
     UCPBuyerInputError,
     UCPError,
@@ -209,61 +210,6 @@ def _fulfillment_with_shipping_address(
     return result
 
 
-def _line_product_id(entry: Any) -> Any:
-    """Product identifier (``item.id`` / ``item_id``) of a line entry."""
-    if not isinstance(entry, dict):
-        return None
-    item = entry.get("item")
-    if isinstance(item, dict) and item.get("id"):
-        return item.get("id")
-    return entry.get("item_id")
-
-
-def _preserve_line_ids(current_line_items: Any, new_line_items: Any) -> Any:
-    """Carry the existing line ``id`` over to retained update lines.
-
-    An update's line items arrive without the business-assigned line
-    ``id`` (the tool input has only ``item_id`` / quantity), but the
-    Line Item Update shape accepts that ``id``, and the business keeps
-    a line whose ``id`` is resent instead of minting a new one.
-    Retained items — matched by product, in order, so duplicate lines
-    for one product each keep their own ``id`` — therefore keep their
-    identity across the update, and fulfillment references to them
-    stay valid. Lines with no match are genuinely new: they carry no
-    ``id`` and the business assigns one on the PUT.
-    """
-    if not isinstance(new_line_items, list):
-        return new_line_items
-    pool = [
-        entry
-        for entry in current_line_items or []
-        if isinstance(entry, dict) and entry.get("id")
-    ]
-    used: set[int] = set()
-    preserved: list[Any] = []
-    for entry in new_line_items:
-        if not isinstance(entry, dict):
-            preserved.append(entry)
-            continue
-        entry = copy.deepcopy(entry)
-        if entry.get("id"):
-            for index, old in enumerate(pool):
-                if index not in used and old.get("id") == entry.get("id"):
-                    used.add(index)
-                    break
-            preserved.append(entry)
-            continue
-        product_id = _line_product_id(entry)
-        if product_id is not None:
-            for index, old in enumerate(pool):
-                if index not in used and _line_product_id(old) == product_id:
-                    used.add(index)
-                    entry["id"] = old["id"]
-                    break
-        preserved.append(entry)
-    return preserved
-
-
 def _reconcile_fulfillment_line_ids(
     fulfillment: Any, surviving_line_ids: list[str]
 ) -> Any:
@@ -413,11 +359,11 @@ def _merged_update_body(
     if line_items is not None:
         # Retained lines keep their business-assigned line IDs, so the
         # business does not mint new IDs for them and fulfillment
-        # references to them stay valid (see _preserve_line_ids).
+        # references to them stay valid (see preserve_line_ids).
         current_line_items = (
             current.get("line_items") if isinstance(current, dict) else None
         )
-        body["line_items"] = _preserve_line_ids(
+        body["line_items"] = preserve_line_ids(
             current_line_items, convert_line_items(line_items)
         )
     if currency:
@@ -656,16 +602,25 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     try:
         if mode == "create":
             body: dict[str, Any] = {}
-            if cart_id:
-                body["cart_id"] = cart_id
-            if line_items:
-                body["line_items"] = convert_line_items(line_items)
             if currency:
                 body["currency"] = currency
-            if buyer:
-                body["buyer"] = buyer
-            if extensions:
-                body["extensions"] = extensions
+            # What an update has to add once the session exists.
+            changes: dict[str, Any] = {"shipping_address": shipping_address}
+            if cart_id:
+                # The cart is the only source: the specification does not
+                # allow line_items or a buyer next to cart_id, and a business
+                # rejects or drops them.
+                body["cart_id"] = cart_id
+                changes.update(
+                    line_items=line_items or None, buyer=buyer, extensions=extensions
+                )
+            else:
+                if line_items:
+                    body["line_items"] = convert_line_items(line_items)
+                if buyer:
+                    body["buyer"] = buyer
+                if extensions:
+                    body["extensions"] = extensions
             resp = ucp_request(
                 business_url,
                 "checkout-sessions",
@@ -674,7 +629,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                 profile=profile,
                 idempotent=True,
             )
-            if shipping_address and isinstance(resp, dict) and resp.get("id"):
+            if any(changes.values()) and isinstance(resp, dict) and resp.get("id"):
                 # The shipping destination's fulfillment method must
                 # reference the checkout lines by the IDs the business
                 # assigned (line_items[].id). Those IDs do not exist
@@ -694,9 +649,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                     business_url,
                     "checkout-sessions/{id}".format(id=created_id),
                     method="PUT",
-                    body=_merged_update_body(
-                        current, shipping_address=shipping_address
-                    ),
+                    body=_merged_update_body(current, **changes),
                     profile=profile,
                     idempotent=True,
                 )
@@ -941,8 +894,21 @@ def _extract_continue_url(exc: UCPBuyerInputError) -> str | None:
 
 
 def _build_escalation_response(checkout_id: str, exc: UCPBuyerInputError) -> str:
-    """Build a structured escalation response with user instructions."""
+    """Build a structured escalation response with user instructions.
+
+    Without a ``continue_url`` there is no page to open. A declined payment
+    arrives like this too, so it is an error with the reason of the business.
+    """
     continue_url = _extract_continue_url(exc)
+    if not continue_url:
+        return json.dumps(
+            {
+                "ok": False,
+                "error": {"code": "buyer_input_required", "message": str(exc)},
+                "checkout_id": checkout_id,
+            },
+            ensure_ascii=False,
+        )
     result: dict[str, Any] = {
         "ok": True,
         "requires_escalation": True,
@@ -961,9 +927,9 @@ def _build_escalation_response(checkout_id: str, exc: UCPBuyerInputError) -> str
             ),
             checkout_id=checkout_id,
         ),
+        "continue_url": continue_url,
+        "reason": str(exc),
     }
-    if continue_url:
-        result["continue_url"] = continue_url
     return json.dumps(result, ensure_ascii=False, indent=2)
 
 

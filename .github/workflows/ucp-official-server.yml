@@ -1,0 +1,76 @@
+name: UCP tools against the official sample server
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/ucp-official-server.yml"
+      - "tests/test_ucp_official_server.py"
+      - "src/uagent/tools/ucp_*"
+  workflow_dispatch:
+    inputs:
+      samples_ref:
+        description: "Commit or branch of Universal-Commerce-Protocol/samples"
+        default: "main"
+
+jobs:
+  interoperability:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Checkout the official samples
+        uses: actions/checkout@v5
+        with:
+          repository: Universal-Commerce-Protocol/samples
+          # Raise this on purpose; a manual run can try a newer one.
+          ref: ${{ inputs.samples_ref || '63b930a220d00c5837e237be2e88849371462fe0' }}
+          path: ucp-samples
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install UAG
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[core,test]"
+
+      - name: Start the server
+        working-directory: ucp-samples/rest/python/server
+        run: |
+          python -m venv /tmp/ucp-venv
+          # The server is no package of its own; only its requirements are needed.
+          /tmp/ucp-venv/bin/python - <<'PY' > /tmp/requirements.txt
+          import tomllib
+          with open("pyproject.toml", "rb") as file:
+              print("\n".join(tomllib.load(file)["project"]["dependencies"]))
+          PY
+          /tmp/ucp-venv/bin/python -m pip install -q -r /tmp/requirements.txt
+          mkdir /tmp/ucp-data
+          /tmp/ucp-venv/bin/python import_csv.py \
+            --products_db_path=/tmp/ucp-data/products.db \
+            --transactions_db_path=/tmp/ucp-data/transactions.db \
+            --data_dir=../test_data/flower_shop
+          nohup /tmp/ucp-venv/bin/python server.py \
+            --products_db_path=/tmp/ucp-data/products.db \
+            --transactions_db_path=/tmp/ucp-data/transactions.db \
+            --port=8182 > /tmp/ucp-server.log 2>&1 &
+          for attempt in $(seq 30); do
+            curl -sf http://localhost:8182/.well-known/ucp > /dev/null && exit 0
+            sleep 1
+          done
+          cat /tmp/ucp-server.log
+          exit 1
+
+      - name: Shop with the tools
+        env:
+          PYTHONPATH: src
+          UCP_OFFICIAL_SERVER: http://localhost:8182
+        run: python -m pytest -q -rs tests/test_ucp_official_server.py
+
+      - name: Show the log of the server
+        if: failure()
+        run: tail -200 /tmp/ucp-server.log || true

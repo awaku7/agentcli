@@ -16,6 +16,7 @@ from .response_util import make_std_response
 from .ucp_shared import (
     convert_line_items,
     discover_business,
+    preserve_line_ids,
     resolve_business_profile,
     ucp_request,
     UCPError,
@@ -226,7 +227,10 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                         body[key] = value
             if version == "2026-04-08":
                 body["id"] = cart_id
-            body["line_items"] = convert_line_items(line_items)
+            # Without its ID, the business makes a new line of a retained one.
+            body["line_items"] = preserve_line_ids(
+                body.get("line_items"), convert_line_items(line_items)
+            )
             if currency:
                 body["currency"] = currency
             resp = ucp_request(

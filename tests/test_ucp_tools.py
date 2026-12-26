@@ -304,6 +304,18 @@ def test_cart_update_preserves_context_and_buyer(business_url):
         },
     )
     cart_id = created["id"]
+    line_id = created["line_items"][0]["id"]
+    cart = _run_ok(
+        ucp_cart_tool,
+        {
+            "mode": "update",
+            "business_url": business_url,
+            "cart_id": cart_id,
+            "line_items": [{"item_id": "item_001", "quantity": 5}],
+        },
+    )["result"]
+    # The same line with a new quantity, not a new line.
+    assert [li["id"] for li in cart["line_items"]] == [line_id]
 
     _run_ok(
         ucp_cart_tool,
@@ -1070,6 +1082,40 @@ def test_checkout_create_from_cart_shipping_address_uses_line_ids(business_url):
     assert methods[0]["line_item_ids"] == line_ids
 
 
+def test_checkout_create_from_cart_keeps_the_buyer(business_url):
+    # The buyer and changed items must not be sent next to cart_id (the mock
+    # answers 422); they follow in an update.
+    cart = _raw(
+        business_url,
+        "POST",
+        "/carts",
+        {"line_items": [{"item": {"id": "item_001"}, "quantity": 1}]},
+    )
+    checkout = _run_ok(
+        ucp_checkout_tool,
+        {
+            "mode": "create",
+            "business_url": business_url,
+            "cart_id": cart["id"],
+            "line_items": [{"item_id": "item_001", "quantity": 3}],
+            "buyer": {"email": "buyer@example.com"},
+        },
+    )["result"]
+    assert checkout["buyer"] == {"email": "buyer@example.com"}
+    (line,) = checkout["line_items"]
+    assert (line["id"], line["quantity"]) == (cart["line_items"][0]["id"], 3)
+
+
+def test_a_page_to_continue_on_is_still_handed_over():
+    error = ucp_shared.UCPBuyerInputError(
+        "[requires_buyer_input] 3ds: confirm the payment",
+        body={"continue_url": "https://shop.example/c/1"},
+    )
+    out = json.loads(ucp_checkout_tool._build_escalation_response("chk_1", error))
+    assert out["ok"] and out["continue_url"] == "https://shop.example/c/1"
+    assert "confirm the payment" in out["reason"]
+
+
 def test_mock_checkout_put_is_full_replacement(business_url):
     created = _raw(
         business_url,
@@ -1441,7 +1487,10 @@ def test_checkout_complete_against_mock(business_url):
             }
         )
     )
+    # Not "open the page in your browser": there is no page.
     assert payload["ok"] is False
+    assert payload["d"]["error"]["code"] == "buyer_input_required"
+    assert "insufficient funds" in payload["msg"]
 
     # success_token completes the checkout and produces an order that
     # the order endpoint can fetch.
@@ -2409,3 +2458,30 @@ def test_mcp_complete_with_declined_token_errors(mcp_business_url):
     )
     assert payload["ok"] is False
     assert "declined" in payload["d"]["error"]["message"]
+
+
+@pytest.mark.parametrize("offered", [True, False])
+def test_identity_only_reports_what_the_business_offers(monkeypatch, offered):
+    """The old identity-link endpoints are not in the specification."""
+    from uagent.tools import ucp_identity_tool
+
+    capabilities = {"dev.ucp.common.identity_linking": [{}]} if offered else {}
+    monkeypatch.setattr(
+        ucp_shared,
+        "discover_business",
+        lambda _url: {"ucp": {"version": "2026-08-25", "capabilities": capabilities}},
+    )
+
+    def no_request(*_args, **_named):
+        raise AssertionError("only the profile may be read")
+
+    monkeypatch.setattr(ucp_shared, "_request", no_request)
+    out = json.loads(ucp_identity_tool.run_tool({"business_url": "https://a.example"}))
+    assert out["ok"]
+    assert out["d"]["offered_by_business"] is offered
+    assert out["d"]["supported"] is False
+    assert "guest" in out["msg"]
+    assert ("not supported here yet" in out["msg"]) is offered
+
+    missing = json.loads(ucp_identity_tool.run_tool({}))
+    assert missing["st"] == "args"

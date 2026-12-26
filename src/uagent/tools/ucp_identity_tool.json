@@ -1,261 +1,224 @@
 {
   "ar": {
-    "tool.description": "إدارة ربط هوية المستخدم عبر UCP. استخدم الوضع = \"الرابط\" للحصول على عنوان URL لتفويض OAuth للمستخدم للمصادقة في متصفحه، أو الوضع = \"الحالة\" للتحقق من حالة الارتباط الحالية.",
-    "param.mode.description": "\"رابط\" للحصول على عنوان URL لـ OAuth، و\"الحالة\" للتحقق من حالة الربط. (values: link/status)",
+    "tool.description": "يتحقق مما إذا كان المتجر يوفّر ربط الحساب (UCP identity linking). لا يمكن ربط الحسابات هنا بعد؛ تُذكر فقط إتاحة المتجر لذلك من عدمها. الشراء كضيف لا يتطلب الربط.",
     "param.business_url.description": "عنوان URL الأساسي للنشاط التجاري.",
-    "param.redirect_uri.description": "إعادة توجيه URI لرد اتصال OAuth (مطلوب للوضع = 'الرابط').",
-    "param.link_id.description": "معرف الارتباط من محاولة الارتباط السابقة (مطلوب للوضع = \"الحالة\")."
+    "msg.offered": "يوفّر المتجر ربط الحساب، لكنه غير مدعوم هنا بعد. اشترِ كضيف أو سجّل الدخول في موقع المتجر.",
+    "msg.not_offered": "لا يوفّر المتجر ربط الحساب. اشترِ كضيف أو سجّل الدخول في موقع المتجر."
   },
   "bn": {
-    "tool.description": "UCP এর মাধ্যমে ব্যবহারকারী পরিচয় লিঙ্কিং পরিচালনা করুন। ব্যবহারকারীর ব্রাউজারে প্রমাণীকরণের জন্য একটি OAuth অনুমোদনের URL পেতে mode='link' ব্যবহার করুন, অথবা বর্তমান লিঙ্কিং স্থিতি পরীক্ষা করতে mode='status' ব্যবহার করুন।",
-    "param.mode.description": "OAuth URL পেতে 'লিঙ্ক', লিঙ্ক করার স্থিতি পরীক্ষা করতে 'স্থিতি'। (values: link/status)",
+    "tool.description": "ব্যবসাটি অ্যাকাউন্ট সংযোগের সুবিধা (UCP identity linking) দেয় কি না তা যাচাই করে। এখানে এখনও অ্যাকাউন্ট সংযোগ করা যায় না; ব্যবসাটি এটি দেয় কি না শুধু তা-ই জানানো হয়। অতিথি হিসেবে কেনাকাটায় সংযোগ লাগে না।",
     "param.business_url.description": "ব্যবসার মূল URL।",
-    "param.redirect_uri.description": "OAuth কলব্যাকের জন্য URI রিডাইরেক্ট (মোড='লিঙ্ক'-এর জন্য প্রয়োজনীয়)।",
-    "param.link_id.description": "পূর্ববর্তী লিঙ্কের প্রচেষ্টা থেকে লিঙ্ক আইডি (মোড='স্থিতি'র জন্য প্রয়োজনীয়)।"
+    "msg.offered": "ব্যবসাটি অ্যাকাউন্ট সংযোগের সুবিধা দেয়, তবে এখানে এটি এখনও সমর্থিত নয়। অতিথি হিসেবে কিনুন অথবা ব্যবসার ওয়েবসাইটে সাইন ইন করুন।",
+    "msg.not_offered": "ব্যবসাটি অ্যাকাউন্ট সংযোগের সুবিধা দেয় না। অতিথি হিসেবে কিনুন অথবা ব্যবসার ওয়েবসাইটে সাইন ইন করুন।"
   },
   "cs": {
-    "tool.description": "Spravujte propojení identity uživatele pomocí UCP. Použijte mode='link' k získání autorizační adresy URL OAuth, aby se uživatel mohl ověřit ve svém prohlížeči, nebo mode='status' ke kontrole aktuálního stavu propojení.",
-    "param.mode.description": "'link' pro získání OAuth URL, 'status' pro kontrolu stavu propojení.",
+    "tool.description": "Zjistí, zda obchod nabízí propojení účtu (UCP identity linking). Účty zde zatím nelze propojit; nástroj pouze oznámí, zda to obchod nabízí. Nákup jako host propojení nevyžaduje.",
     "param.business_url.description": "Základní adresa URL firmy.",
-    "param.redirect_uri.description": "Přesměrování URI pro zpětné volání OAuth (vyžadováno pro mode='link').",
-    "param.link_id.description": "ID propojení z předchozího pokusu o propojení (vyžadováno pro mode='status')."
+    "msg.offered": "Obchod nabízí propojení účtu, ale zde zatím není podporováno. Nakupte jako host nebo se přihlaste na webu obchodu.",
+    "msg.not_offered": "Obchod propojení účtu nenabízí. Nakupte jako host nebo se přihlaste na webu obchodu."
   },
   "da": {
-    "tool.description": "Administrer brugeridentitetslinkning via UCP. Brug mode='link' for at få en OAuth-autorisations-URL, som brugeren kan godkende i deres browser, eller mode='status' for at kontrollere den aktuelle linkingsstatus.",
-    "param.mode.description": "'link' for at få OAuth URL, 'status' for at kontrollere linkingsstatus.",
+    "tool.description": "Tjekker, om en virksomhed tilbyder kontotilknytning (UCP identity linking). Konti kan endnu ikke tilknyttes her; det oplyses kun, om virksomheden tilbyder det. Køb som gæst kræver ingen tilknytning.",
     "param.business_url.description": "Virksomhedens basis-URL.",
-    "param.redirect_uri.description": "Omdiriger URI for OAuth-tilbagekald (påkrævet for mode='link').",
-    "param.link_id.description": "Link-id fra et tidligere linkforsøg (påkrævet for mode='status')."
+    "msg.offered": "Virksomheden tilbyder kontotilknytning, men det understøttes endnu ikke her. Køb som gæst, eller log ind på virksomhedens eget websted.",
+    "msg.not_offered": "Virksomheden tilbyder ikke kontotilknytning. Køb som gæst, eller log ind på virksomhedens eget websted."
   },
   "de": {
-    "tool.description": "Verwalten Sie die Verknüpfung der Benutzeridentität über UCP. Verwenden Sie mode='link', um eine OAuth-Autorisierungs-URL für die Authentifizierung des Benutzers in seinem Browser abzurufen, oder mode='status', um den aktuellen Verknüpfungsstatus zu überprüfen.",
-    "param.mode.description": "„link“, um die OAuth-URL abzurufen, „status“, um den Verknüpfungsstatus zu überprüfen.",
+    "tool.description": "Prüft, ob ein Unternehmen Kontoverknüpfung (UCP identity linking) anbietet. Konten können hier noch nicht verknüpft werden; es wird nur gemeldet, ob das Unternehmen es anbietet. Der Einkauf als Gast braucht keine Verknüpfung.",
     "param.business_url.description": "Basis-URL des Unternehmens.",
-    "param.redirect_uri.description": "Umleitungs-URI für OAuth-Rückruf (erforderlich für mode='link').",
-    "param.link_id.description": "Link-ID eines vorherigen Link-Versuchs (erforderlich für mode='status')."
+    "msg.offered": "Das Unternehmen bietet Kontoverknüpfung an, aber sie wird hier noch nicht unterstützt. Kaufen Sie als Gast ein oder melden Sie sich auf der Website des Unternehmens an.",
+    "msg.not_offered": "Das Unternehmen bietet keine Kontoverknüpfung an. Kaufen Sie als Gast ein oder melden Sie sich auf der Website des Unternehmens an."
   },
   "el": {
-    "tool.description": "Διαχειριστείτε τη σύνδεση ταυτότητας χρήστη μέσω UCP. Χρησιμοποιήστε mode='link' για να λάβετε μια διεύθυνση URL εξουσιοδότησης OAuth για έλεγχο ταυτότητας από τον χρήστη στο πρόγραμμα περιήγησής του ή mode='status' για να ελέγξετε την τρέχουσα κατάσταση σύνδεσης.",
-    "param.mode.description": "'σύνδεσμος' για λήψη διεύθυνσης URL OAuth, 'κατάσταση' για έλεγχο της κατάστασης σύνδεσης. (values: link/status)",
+    "tool.description": "Ελέγχει αν μια επιχείρηση προσφέρει σύνδεση λογαριασμού (UCP identity linking). Οι λογαριασμοί δεν μπορούν ακόμη να συνδεθούν εδώ· αναφέρεται μόνο αν η επιχείρηση το προσφέρει. Οι αγορές ως επισκέπτης δεν απαιτούν σύνδεση.",
     "param.business_url.description": "Βασική διεύθυνση URL της επιχείρησης.",
-    "param.redirect_uri.description": "Ανακατεύθυνση URI για επανάκληση OAuth (απαιτείται για λειτουργία='σύνδεσμος').",
-    "param.link_id.description": "Αναγνωριστικό συνδέσμου από προηγούμενη προσπάθεια σύνδεσης (απαιτείται για λειτουργία='κατάσταση')."
+    "msg.offered": "Η επιχείρηση προσφέρει σύνδεση λογαριασμού, αλλά εδώ δεν υποστηρίζεται ακόμη. Αγοράστε ως επισκέπτης ή συνδεθείτε στον ιστότοπο της επιχείρησης.",
+    "msg.not_offered": "Η επιχείρηση δεν προσφέρει σύνδεση λογαριασμού. Αγοράστε ως επισκέπτης ή συνδεθείτε στον ιστότοπο της επιχείρησης."
   },
   "es": {
-    "tool.description": "Gestionar la vinculación de identidades de usuarios a través de UCP. Utilice mode='link' para obtener una URL de autorización de OAuth para que el usuario se autentique en su navegador, o mode='status' para comprobar el estado actual del enlace.",
-    "param.mode.description": "'enlace' para obtener la URL de OAuth, 'estado' para verificar el estado del enlace. (values: link/status)",
+    "tool.description": "Comprueba si un comercio ofrece vinculación de cuentas (UCP identity linking). Aquí todavía no se pueden vincular cuentas; solo se indica si el comercio lo ofrece. Comprar como invitado no requiere vinculación.",
     "param.business_url.description": "URL base del negocio.",
-    "param.redirect_uri.description": "URI de redirección para devolución de llamada de OAuth (obligatorio para mode='link').",
-    "param.link_id.description": "ID de enlace de un intento de enlace anterior (obligatorio para mode='status')."
+    "msg.offered": "El comercio ofrece vinculación de cuentas, pero aquí todavía no se admite. Compre como invitado o inicie sesión en el sitio web del comercio.",
+    "msg.not_offered": "El comercio no ofrece vinculación de cuentas. Compre como invitado o inicie sesión en el sitio web del comercio."
   },
   "fa": {
-    "tool.description": "پیوند هویت کاربر را از طریق UCP مدیریت کنید. از mode='link' برای دریافت یک URL مجوز OAuth برای تأیید هویت کاربر در مرورگر خود، یا mode='status برای بررسی وضعیت پیوند فعلی استفاده کنید.",
-    "param.mode.description": "\"پیوند\" برای دریافت URL OAuth، \"وضعیت\" برای بررسی وضعیت پیوند. (values: link/status)",
+    "tool.description": "بررسی می‌کند که آیا فروشگاه اتصال حساب (UCP identity linking) ارائه می‌دهد. هنوز نمی‌توان حساب‌ها را اینجا متصل کرد؛ فقط گزارش می‌شود که فروشگاه آن را ارائه می‌دهد یا نه. خرید به‌عنوان مهمان به اتصال نیاز ندارد.",
     "param.business_url.description": "URL پایه کسب و کار.",
-    "param.redirect_uri.description": "تغییر مسیر URI برای پاسخ به تماس OAuth (برای mode='link' لازم است).",
-    "param.link_id.description": "شناسه پیوند از تلاش پیوند قبلی (الزامی برای حالت = 'وضعیت')."
+    "msg.offered": "فروشگاه اتصال حساب را ارائه می‌دهد، اما اینجا هنوز پشتیبانی نمی‌شود. به‌عنوان مهمان خرید کنید یا در وب‌سایت فروشگاه وارد شوید.",
+    "msg.not_offered": "فروشگاه اتصال حساب را ارائه نمی‌دهد. به‌عنوان مهمان خرید کنید یا در وب‌سایت فروشگاه وارد شوید."
   },
   "fi": {
-    "tool.description": "Hallinnoi käyttäjän identiteetin linkittämistä UCP:n kautta. Käytä mode='link' saadaksesi OAuth-valtuutus-URL-osoitteen, jonka käyttäjä voi todentaa selaimessaan, tai mode='status' tarkistaaksesi linkin nykyisen tilan.",
-    "param.mode.description": "\"link\" saadaksesi OAuth-URL-osoitteen, \"status\" tarkistaaksesi linkin tilan.",
+    "tool.description": "Tarkistaa, tarjoaako yritys tilin linkitystä (UCP identity linking). Tilejä ei voi vielä linkittää täällä; työkalu kertoo vain, tarjoaako yritys sitä. Vieraana ostaminen ei vaadi linkitystä.",
     "param.business_url.description": "Yrityksen perus-URL-osoite.",
-    "param.redirect_uri.description": "Uudelleenohjaus URI OAuth-takaisinsoittoa varten (pakollinen mode='link').",
-    "param.link_id.description": "Linkkitunnus edellisestä linkitysyrityksestä (pakollinen mode='status')."
+    "msg.offered": "Yritys tarjoaa tilin linkitystä, mutta sitä ei vielä tueta täällä. Osta vieraana tai kirjaudu yrityksen omalla verkkosivustolla.",
+    "msg.not_offered": "Yritys ei tarjoa tilin linkitystä. Osta vieraana tai kirjaudu yrityksen omalla verkkosivustolla."
   },
   "fil": {
-    "tool.description": "Pamahalaan ang pag-link ng pagkakakilanlan ng user sa pamamagitan ng UCP. Gumamit ng mode='link' upang makakuha ng URL ng awtorisasyon ng OAuth para ma-authenticate ng user sa kanilang browser, o mode='status' upang suriin ang kasalukuyang status ng pag-link.",
-    "param.mode.description": "'link' para makakuha ng OAuth URL, 'status' para tingnan ang status ng pag-link.",
+    "tool.description": "Sinusuri kung nag-aalok ang isang negosyo ng pag-link ng account (UCP identity linking). Hindi pa maaaring mag-link ng account dito; iniuulat lang kung inaalok ito ng negosyo. Hindi kailangan ang pag-link para mamili bilang bisita.",
     "param.business_url.description": "Base URL ng negosyo.",
-    "param.redirect_uri.description": "I-redirect ang URI para sa OAuth callback (kinakailangan para sa mode='link').",
-    "param.link_id.description": "Link ID mula sa nakaraang pagtatangka sa link (kinakailangan para sa mode='status')."
+    "msg.offered": "Nag-aalok ang negosyo ng pag-link ng account, pero hindi pa ito suportado rito. Mamili bilang bisita o mag-sign in sa website ng negosyo.",
+    "msg.not_offered": "Hindi nag-aalok ang negosyo ng pag-link ng account. Mamili bilang bisita o mag-sign in sa website ng negosyo."
   },
   "fr": {
-    "tool.description": "Gérez la liaison de l’identité de l’utilisateur via UCP. Utilisez mode='link' pour obtenir une URL d'autorisation OAuth permettant à l'utilisateur de s'authentifier dans son navigateur, ou mode='status' pour vérifier l'état actuel de la liaison.",
-    "param.mode.description": "« lien » pour obtenir l'URL OAuth, « statut » pour vérifier l'état de la liaison. (values: link/status)",
+    "tool.description": "Vérifie si un commerce propose la liaison de compte (UCP identity linking). Les comptes ne peuvent pas encore être liés ici ; l'outil indique seulement si le commerce le propose. Acheter en tant qu'invité ne demande aucune liaison.",
     "param.business_url.description": "URL de base de l'entreprise.",
-    "param.redirect_uri.description": "URI de redirection pour le rappel OAuth (obligatoire pour mode='link').",
-    "param.link_id.description": "ID de lien d'une tentative de lien précédente (obligatoire pour mode='status')."
+    "msg.offered": "Le commerce propose la liaison de compte, mais elle n'est pas encore prise en charge ici. Achetez en tant qu'invité ou connectez-vous sur le site du commerce.",
+    "msg.not_offered": "Le commerce ne propose pas la liaison de compte. Achetez en tant qu'invité ou connectez-vous sur le site du commerce."
   },
   "he": {
-    "tool.description": "נהל קישור זהות משתמש באמצעות UCP. השתמש ב-mode='link' כדי לקבל כתובת URL להרשאת OAuth עבור המשתמש לאימות בדפדפן שלו, או ב-mode='status' כדי לבדוק את סטטוס הקישור הנוכחי.",
-    "param.mode.description": "'קישור' כדי לקבל כתובת URL של OAuth, 'סטטוס' כדי לבדוק את סטטוס הקישור. (values: link/status)",
+    "tool.description": "בודק אם עסק מציע קישור חשבון (UCP identity linking). עדיין אי אפשר לקשר חשבונות כאן; הכלי רק מדווח אם העסק מציע זאת. קנייה כאורח אינה דורשת קישור.",
     "param.business_url.description": "כתובת האתר הבסיסית של העסק.",
-    "param.redirect_uri.description": "הפניית URI עבור OAuth callback (נדרש עבור mode='link').",
-    "param.link_id.description": "מזהה קישור מניסיון קישור קודם (נדרש עבור mode='status')."
+    "msg.offered": "העסק מציע קישור חשבון, אך הוא עדיין אינו נתמך כאן. קנו כאורחים או התחברו באתר של העסק.",
+    "msg.not_offered": "העסק אינו מציע קישור חשבון. קנו כאורחים או התחברו באתר של העסק."
   },
   "hi": {
-    "tool.description": "यूसीपी के माध्यम से उपयोगकर्ता पहचान लिंकिंग प्रबंधित करें। उपयोगकर्ता को अपने ब्राउज़र में प्रमाणित करने के लिए OAuth प्राधिकरण URL प्राप्त करने के लिए mode='link' का उपयोग करें, या वर्तमान लिंकिंग स्थिति की जांच करने के लिए mode='status' का उपयोग करें।",
-    "param.mode.description": "OAuth URL प्राप्त करने के लिए 'लिंक', लिंकिंग स्थिति जांचने के लिए 'स्थिति'। (values: link/status)",
+    "tool.description": "जाँचता है कि व्यवसाय खाता लिंक करने की सुविधा (UCP identity linking) देता है या नहीं। यहाँ अभी खाते लिंक नहीं किए जा सकते; केवल यह बताया जाता है कि व्यवसाय यह सुविधा देता है या नहीं। अतिथि के रूप में ख़रीदारी के लिए लिंक करना ज़रूरी नहीं।",
     "param.business_url.description": "व्यवसाय का आधार URL.",
-    "param.redirect_uri.description": "OAuth कॉलबैक के लिए URI को पुनर्निर्देशित करें (मोड='लिंक' के लिए आवश्यक)।",
-    "param.link_id.description": "पिछले लिंक प्रयास से लिंक आईडी (मोड='स्थिति' के लिए आवश्यक)।"
+    "msg.offered": "व्यवसाय खाता लिंक करने की सुविधा देता है, लेकिन यहाँ यह अभी समर्थित नहीं है। अतिथि के रूप में ख़रीदें या व्यवसाय की वेबसाइट पर साइन इन करें।",
+    "msg.not_offered": "व्यवसाय खाता लिंक करने की सुविधा नहीं देता। अतिथि के रूप में ख़रीदें या व्यवसाय की वेबसाइट पर साइन इन करें।"
   },
   "hu": {
-    "tool.description": "Kezelje a felhasználói identitás összekapcsolását UCP-n keresztül. A mode='link' használatával szerezhet be egy OAuth-engedélyezési URL-t, amelyet a felhasználó hitelesíthet a böngészőjében, vagy a mode='status' használatával ellenőrizze az aktuális összekapcsolási állapotot.",
-    "param.mode.description": "„link” az OAuth URL lekéréséhez, „státusz” az összekapcsolás állapotának ellenőrzéséhez. (values: link/status)",
+    "tool.description": "Ellenőrzi, hogy egy üzlet kínál-e fiókösszekapcsolást (UCP identity linking). Fiókokat itt még nem lehet összekapcsolni; az eszköz csak azt jelzi, hogy az üzlet kínálja-e. Vendégként vásárolni összekapcsolás nélkül is lehet.",
     "param.business_url.description": "A vállalkozás alap URL-je.",
-    "param.redirect_uri.description": "Átirányítási URI az OAuth visszahíváshoz (szükséges a mode='link' esetén).",
-    "param.link_id.description": "Linkazonosító egy korábbi összekapcsolási kísérletből (szükséges a mode='status' esetén)."
+    "msg.offered": "Az üzlet kínál fiókösszekapcsolást, de ez itt még nem támogatott. Vásároljon vendégként, vagy jelentkezzen be az üzlet saját webhelyén.",
+    "msg.not_offered": "Az üzlet nem kínál fiókösszekapcsolást. Vásároljon vendégként, vagy jelentkezzen be az üzlet saját webhelyén."
   },
   "id": {
-    "tool.description": "Kelola tautan identitas pengguna melalui UCP. Gunakan mode='link' untuk mendapatkan URL otorisasi OAuth bagi pengguna untuk mengautentikasi di browser mereka, atau mode='status' untuk memeriksa status tautan saat ini.",
-    "param.mode.description": "'tautan' untuk mendapatkan URL OAuth, 'status' untuk memeriksa status tautan. (values: link/status)",
+    "tool.description": "Memeriksa apakah sebuah toko menawarkan penautan akun (UCP identity linking). Akun belum dapat ditautkan di sini; alat ini hanya melaporkan apakah toko menawarkannya. Berbelanja sebagai tamu tidak memerlukan penautan.",
     "param.business_url.description": "URL Dasar bisnis.",
-    "param.redirect_uri.description": "Redirect URI untuk panggilan balik OAuth (diperlukan untuk mode='link').",
-    "param.link_id.description": "ID Tautan dari upaya tautan sebelumnya (diperlukan untuk mode='status')."
+    "msg.offered": "Toko ini menawarkan penautan akun, tetapi belum didukung di sini. Berbelanjalah sebagai tamu atau masuk di situs web toko.",
+    "msg.not_offered": "Toko ini tidak menawarkan penautan akun. Berbelanjalah sebagai tamu atau masuk di situs web toko."
   },
   "it": {
-    "tool.description": "Gestire il collegamento dell'identità dell'utente tramite UCP. Utilizza mode='link' per ottenere un URL di autorizzazione OAuth affinché l'utente possa autenticarsi nel proprio browser oppure mode='status' per verificare lo stato corrente del collegamento.",
-    "param.mode.description": "\"link\" per ottenere l'URL OAuth, \"status\" per verificare lo stato del collegamento.",
+    "tool.description": "Verifica se un negozio offre il collegamento dell'account (UCP identity linking). Qui gli account non si possono ancora collegare; viene indicato solo se il negozio lo offre. Per acquistare come ospite non serve alcun collegamento.",
     "param.business_url.description": "URL di base dell'attività.",
-    "param.redirect_uri.description": "URI di reindirizzamento per la richiamata OAuth (richiesto per mode='link').",
-    "param.link_id.description": "ID collegamento da un precedente tentativo di collegamento (richiesto per mode='status')."
+    "msg.offered": "Il negozio offre il collegamento dell'account, ma qui non è ancora supportato. Acquista come ospite o accedi sul sito web del negozio.",
+    "msg.not_offered": "Il negozio non offre il collegamento dell'account. Acquista come ospite o accedi sul sito web del negozio."
   },
   "ja": {
-    "tool.description": "UCP 経由でユーザー ID リンクを管理します。 mode='link' を使用して、ユーザーがブラウザで認証するための OAuth 認証 URL を取得するか、mode='status' を使用して現在のリンク ステータスを確認します。",
-    "param.mode.description": "'link' で OAuth URL を取得し、'status' でリンクのステータスを確認します。",
+    "tool.description": "店がアカウント連携（UCP identity linking）に対応しているかを確認します。連携そのものはまだできず、対応の有無を返すだけです。ゲストとしての買い物に連携は不要です。",
     "param.business_url.description": "ビジネスのベース URL。",
-    "param.redirect_uri.description": "OAuth コールバックのリダイレクト URI (mode='link' に必要)。",
-    "param.link_id.description": "以前のリンク試行のリンク ID (mode='status' に必要)。"
+    "msg.offered": "この店はアカウント連携に対応していますが、こちらはまだ対応していません。ゲストとして買い物をするか、店のWebサイトでログインしてください。",
+    "msg.not_offered": "この店はアカウント連携に対応していません。ゲストとして買い物をするか、店のWebサイトでログインしてください。"
   },
   "ko": {
-    "tool.description": "UCP를 통해 사용자 ID 연결을 관리합니다. 사용자가 브라우저에서 인증할 OAuth 인증 URL을 얻으려면 mode='link'를 사용하고, 현재 연결 상태를 확인하려면 mode='status'를 사용하세요.",
-    "param.mode.description": "OAuth URL을 가져오려면 'link', 연결 상태를 확인하려면 'status'를 사용하세요.",
+    "tool.description": "상점이 계정 연결(UCP identity linking)을 제공하는지 확인합니다. 여기서는 아직 계정을 연결할 수 없으며, 상점의 제공 여부만 알려 줍니다. 비회원 구매에는 연결이 필요 없습니다.",
     "param.business_url.description": "비즈니스의 기본 URL입니다.",
-    "param.redirect_uri.description": "OAuth 콜백을 위한 리디렉션 URI(mode='link'에 필요)",
-    "param.link_id.description": "이전 링크 시도의 링크 ID(mode='status'에 필요)"
+    "msg.offered": "이 상점은 계정 연결을 제공하지만 여기서는 아직 지원하지 않습니다. 비회원으로 구매하거나 상점 웹사이트에서 로그인하세요.",
+    "msg.not_offered": "이 상점은 계정 연결을 제공하지 않습니다. 비회원으로 구매하거나 상점 웹사이트에서 로그인하세요."
   },
   "mn": {
-    "tool.description": "UCP-ээр дамжуулан хэрэглэгчийн таниулах холбоосыг удирдах. Хэрэглэгч хөтөч дээрээ баталгаажуулах OAuth зөвшөөрлийн URL-г авахын тулд mode='link' эсвэл одоогийн холбоосын статусыг шалгахын тулд mode='status'-г ашиглана уу.",
-    "param.mode.description": "OAuth URL авахын тулд 'холбоос', холбоосын статусыг шалгахын тулд 'статус'. (values: link/status)",
+    "tool.description": "Дэлгүүр бүртгэл холбох боломж (UCP identity linking) санал болгодог эсэхийг шалгана. Энд бүртгэл холбох боломжгүй хэвээр; зөвхөн дэлгүүр үүнийг санал болгодог эсэхийг мэдээлнэ. Зочноор худалдан авахад холбох шаардлагагүй.",
     "param.business_url.description": "Бизнесийн үндсэн URL.",
-    "param.redirect_uri.description": "OAuth дуудлагын URI-г дахин чиглүүлэх (горим='холбоос'-д шаардлагатай).",
-    "param.link_id.description": "Өмнөх холбоосын оролдлогын холбоосын ID (горим='status'-д шаардлагатай)."
+    "msg.offered": "Дэлгүүр бүртгэл холбохыг санал болгодог ч энд хараахан дэмжигдээгүй. Зочноор худалдан авах эсвэл дэлгүүрийн вэбсайтад нэвтэрнэ үү.",
+    "msg.not_offered": "Дэлгүүр бүртгэл холбохыг санал болгодоггүй. Зочноор худалдан авах эсвэл дэлгүүрийн вэбсайтад нэвтэрнэ үү."
   },
   "mr": {
-    "tool.description": "UCP द्वारे वापरकर्ता ओळख लिंकिंग व्यवस्थापित करा. वापरकर्त्याने त्यांच्या ब्राउझरमध्ये प्रमाणीकृत करण्यासाठी OAuth अधिकृतता URL मिळविण्यासाठी mode='link' किंवा वर्तमान लिंकिंग स्थिती तपासण्यासाठी mode='status' वापरा.",
-    "param.mode.description": "OAuth URL मिळविण्यासाठी 'लिंक', लिंकिंग स्थिती तपासण्यासाठी 'स्थिती'. (values: link/status)",
+    "tool.description": "व्यवसाय खाते जोडण्याची सुविधा (UCP identity linking) देतो का ते तपासते. येथे अजून खाती जोडता येत नाहीत; व्यवसाय ही सुविधा देतो की नाही एवढेच सांगितले जाते. अतिथी म्हणून खरेदीसाठी जोडणी लागत नाही.",
     "param.business_url.description": "व्यवसायाची मूळ URL.",
-    "param.redirect_uri.description": "OAuth कॉलबॅकसाठी URI पुनर्निर्देशित (mode='link' साठी आवश्यक).",
-    "param.link_id.description": "मागील लिंक प्रयत्नातून लिंक आयडी (mode='status' साठी आवश्यक)."
+    "msg.offered": "व्यवसाय खाते जोडण्याची सुविधा देतो, पण येथे ती अजून समर्थित नाही. अतिथी म्हणून खरेदी करा किंवा व्यवसायाच्या संकेतस्थळावर साइन इन करा.",
+    "msg.not_offered": "व्यवसाय खाते जोडण्याची सुविधा देत नाही. अतिथी म्हणून खरेदी करा किंवा व्यवसायाच्या संकेतस्थळावर साइन इन करा."
   },
   "ms": {
-    "tool.description": "Urus pemautan identiti pengguna melalui UCP. Gunakan mode='pautan' untuk mendapatkan URL kebenaran OAuth bagi pengguna untuk mengesahkan dalam penyemak imbas mereka, atau mode='status' untuk menyemak status pemautan semasa.",
-    "param.mode.description": "'pautan' untuk mendapatkan URL OAuth, 'status' untuk menyemak status pemautan. (values: link/status)",
+    "tool.description": "Menyemak sama ada sesebuah perniagaan menawarkan pautan akaun (UCP identity linking). Akaun belum boleh dipautkan di sini; alat ini hanya melaporkan sama ada perniagaan menawarkannya. Membeli sebagai tetamu tidak memerlukan pautan.",
     "param.business_url.description": "URL asas perniagaan.",
-    "param.redirect_uri.description": "Ubah hala URI untuk panggil balik OAuth (diperlukan untuk mod='pautan').",
-    "param.link_id.description": "ID pautan daripada percubaan pautan sebelumnya (diperlukan untuk mod='status')."
+    "msg.offered": "Perniagaan ini menawarkan pautan akaun, tetapi belum disokong di sini. Beli sebagai tetamu atau log masuk di laman web perniagaan.",
+    "msg.not_offered": "Perniagaan ini tidak menawarkan pautan akaun. Beli sebagai tetamu atau log masuk di laman web perniagaan."
   },
   "nb": {
-    "tool.description": "Administrer brukeridentitetskobling via UCP. Bruk mode='link' for å få en OAuth-autorisasjons-URL som brukeren kan autentisere i nettleseren sin, eller mode='status' for å sjekke gjeldende koblingsstatus.",
-    "param.mode.description": "'link' for å få OAuth URL, 'status' for å sjekke koblingsstatus.",
+    "tool.description": "Sjekker om en virksomhet tilbyr kontokobling (UCP identity linking). Kontoer kan ennå ikke kobles her; det oppgis bare om virksomheten tilbyr det. Å handle som gjest krever ingen kobling.",
     "param.business_url.description": "Grunnadressen til bedriften.",
-    "param.redirect_uri.description": "Omdiriger URI for OAuth-tilbakeringing (påkrevd for mode='link').",
-    "param.link_id.description": "Koblings-ID fra et tidligere koblingsforsøk (påkrevd for mode='status')."
+    "msg.offered": "Virksomheten tilbyr kontokobling, men det støttes ikke her ennå. Handle som gjest, eller logg inn på virksomhetens eget nettsted.",
+    "msg.not_offered": "Virksomheten tilbyr ikke kontokobling. Handle som gjest, eller logg inn på virksomhetens eget nettsted."
   },
   "nl": {
-    "tool.description": "Beheer de koppeling van gebruikersidentiteiten via UCP. Gebruik mode='link' om een ​​OAuth-autorisatie-URL te verkrijgen waarmee de gebruiker zich kan verifiëren in zijn browser, of mode='status' om de huidige koppelingsstatus te controleren.",
-    "param.mode.description": "'link' om de OAuth-URL op te halen, 'status' om de koppelingsstatus te controleren.",
+    "tool.description": "Controleert of een bedrijf accountkoppeling (UCP identity linking) aanbiedt. Accounts kunnen hier nog niet worden gekoppeld; er wordt alleen gemeld of het bedrijf het aanbiedt. Winkelen als gast vereist geen koppeling.",
     "param.business_url.description": "Basis-URL van het bedrijf.",
-    "param.redirect_uri.description": "Omleidings-URI voor OAuth-callback (vereist voor mode='link').",
-    "param.link_id.description": "Link-ID van een eerdere linkpoging (vereist voor mode='status')."
+    "msg.offered": "Het bedrijf biedt accountkoppeling aan, maar die wordt hier nog niet ondersteund. Winkel als gast of meld u aan op de website van het bedrijf.",
+    "msg.not_offered": "Het bedrijf biedt geen accountkoppeling aan. Winkel als gast of meld u aan op de website van het bedrijf."
   },
   "nn": {
-    "tool.description": "Administrer brukeridentitetskobling via UCP. Bruk mode='link' for å få en OAuth-godkjennings-URL for brukeren til å godkjenne i nettleseren, eller mode='status' for å sjekke gjeldende koblingsstatus.",
-    "param.mode.description": "'link' for å få OAuth URL, 'status' for å sjekke linking status.",
+    "tool.description": "Sjekkar om ei verksemd tilbyr kontokopling (UCP identity linking). Kontoar kan enno ikkje koplast her; det blir berre opplyst om verksemda tilbyr det. Å handle som gjest krev inga kopling.",
     "param.business_url.description": "Basis-URL for virksomheten.",
-    "param.redirect_uri.description": "Omdiriger URI for OAuth-tilbakekalling (kreves for mode='link').",
-    "param.link_id.description": "Link-ID frå eit tidlegare lenkeforsøk (påkravd for mode='status')."
+    "msg.offered": "Verksemda tilbyr kontokopling, men det er ikkje støtta her enno. Handle som gjest, eller logg inn på nettstaden til verksemda.",
+    "msg.not_offered": "Verksemda tilbyr ikkje kontokopling. Handle som gjest, eller logg inn på nettstaden til verksemda."
   },
   "pl": {
-    "tool.description": "Zarządzaj łączeniem tożsamości użytkowników za pośrednictwem UCP. Użyj mode='link', aby uzyskać adres URL autoryzacji OAuth, aby użytkownik mógł uwierzytelnić się w przeglądarce, lub mode='status', aby sprawdzić bieżący stan połączenia.",
-    "param.mode.description": "„link”, aby uzyskać adres URL OAuth, „status”, aby sprawdzić status połączenia.",
+    "tool.description": "Sprawdza, czy sklep oferuje łączenie kont (UCP identity linking). Kont nie można jeszcze tu łączyć; narzędzie informuje tylko, czy sklep to oferuje. Zakupy jako gość nie wymagają łączenia.",
     "param.business_url.description": "Podstawowy adres URL firmy.",
-    "param.redirect_uri.description": "URI przekierowania dla wywołania zwrotnego OAuth (wymagane dla mode='link').",
-    "param.link_id.description": "Identyfikator łącza z poprzedniej próby połączenia (wymagany dla mode='status')."
+    "msg.offered": "Sklep oferuje łączenie kont, ale nie jest ono tu jeszcze obsługiwane. Kup jako gość lub zaloguj się na stronie sklepu.",
+    "msg.not_offered": "Sklep nie oferuje łączenia kont. Kup jako gość lub zaloguj się na stronie sklepu."
   },
   "pt": {
-    "tool.description": "Gerencie a vinculação de identidade do usuário via UCP. Use mode='link' para obter um URL de autorização OAuth para o usuário autenticar em seu navegador ou mode='status' para verificar o status atual da vinculação.",
-    "param.mode.description": "'link' para obter URL OAuth, 'status' para verificar o status do link.",
+    "tool.description": "Verifica se uma loja oferece ligação de conta (UCP identity linking). Ainda não é possível ligar contas aqui; apenas é indicado se a loja o oferece. Comprar como convidado não exige ligação.",
     "param.business_url.description": "URL base da empresa.",
-    "param.redirect_uri.description": "Redirecionar URI para retorno de chamada OAuth (obrigatório para mode='link').",
-    "param.link_id.description": "ID do link de uma tentativa de link anterior (obrigatório para mode='status')."
+    "msg.offered": "A loja oferece ligação de conta, mas ainda não é suportada aqui. Compre como convidado ou inicie sessão no site da loja.",
+    "msg.not_offered": "A loja não oferece ligação de conta. Compre como convidado ou inicie sessão no site da loja."
   },
   "pt_BR": {
-    "tool.description": "Gerencie a vinculação de identidade do usuário via UCP. Use mode='link' para obter um URL de autorização OAuth para o usuário autenticar em seu navegador ou mode='status' para verificar o status atual da vinculação.",
-    "param.mode.description": "'link' para obter URL OAuth, 'status' para verificar o status do link.",
+    "tool.description": "Verifica se uma loja oferece vinculação de conta (UCP identity linking). Ainda não é possível vincular contas aqui; apenas é informado se a loja oferece isso. Comprar como convidado não exige vinculação.",
     "param.business_url.description": "URL base da empresa.",
-    "param.redirect_uri.description": "Redirecionar URI para retorno de chamada OAuth (obrigatório para mode='link').",
-    "param.link_id.description": "ID do link de uma tentativa de link anterior (obrigatório para mode='status')."
+    "msg.offered": "A loja oferece vinculação de conta, mas isso ainda não é compatível aqui. Compre como convidado ou faça login no site da loja.",
+    "msg.not_offered": "A loja não oferece vinculação de conta. Compre como convidado ou faça login no site da loja."
   },
   "ro": {
-    "tool.description": "Gestionați legătura identității utilizatorului prin UCP. Utilizați mode='link' pentru a obține o adresă URL de autorizare OAuth pentru ca utilizatorul să se autentifice în browser sau mode='status' pentru a verifica starea actuală a conectării.",
-    "param.mode.description": "„link” pentru a obține adresa URL OAuth, „status” pentru a verifica starea conectării.",
+    "tool.description": "Verifică dacă un magazin oferă asocierea contului (UCP identity linking). Conturile nu pot fi încă asociate aici; se indică doar dacă magazinul oferă acest lucru. Cumpărarea ca invitat nu necesită asociere.",
     "param.business_url.description": "Adresa URL de bază a companiei.",
-    "param.redirect_uri.description": "URI de redirecționare pentru apel invers OAuth (necesar pentru mode='link').",
-    "param.link_id.description": "ID de legătură dintr-o încercare anterioară de conectare (necesar pentru mode='status')."
+    "msg.offered": "Magazinul oferă asocierea contului, dar aici nu este încă acceptată. Cumpărați ca invitat sau conectați-vă pe site-ul magazinului.",
+    "msg.not_offered": "Magazinul nu oferă asocierea contului. Cumpărați ca invitat sau conectați-vă pe site-ul magazinului."
   },
   "ru": {
-    "tool.description": "Управляйте привязкой идентификаторов пользователей через UCP. Используйте mode='link', чтобы получить URL-адрес авторизации OAuth, по которому пользователь может пройти аутентификацию в своем браузере, или mode='status', чтобы проверить текущий статус связывания.",
-    "param.mode.description": "«ссылка», чтобы получить URL-адрес OAuth, «статус», чтобы проверить статус связи. (values: link/status)",
+    "tool.description": "Проверяет, предлагает ли магазин привязку аккаунта (UCP identity linking). Привязать аккаунт здесь пока нельзя; инструмент только сообщает, предлагает ли её магазин. Для покупки в качестве гостя привязка не нужна.",
     "param.business_url.description": "Базовый URL компании.",
-    "param.redirect_uri.description": "URI перенаправления для обратного вызова OAuth (обязательно для mode='link').",
-    "param.link_id.description": "Идентификатор ссылки из предыдущей попытки установления связи (обязательно для mode='status')."
+    "msg.offered": "Магазин предлагает привязку аккаунта, но здесь она пока не поддерживается. Купите как гость или войдите на сайте магазина.",
+    "msg.not_offered": "Магазин не предлагает привязку аккаунта. Купите как гость или войдите на сайте магазина."
   },
   "sv": {
-    "tool.description": "Hantera länkning av användaridentitet via UCP. Använd mode='link' för att få en OAuth-auktoriserings-URL som användaren kan autentisera i sin webbläsare, eller mode='status' för att kontrollera den aktuella länkningsstatusen.",
-    "param.mode.description": "'länk' för att få OAuth-URL, 'status' för att kontrollera länkningsstatus. (values: link/status)",
+    "tool.description": "Kontrollerar om ett företag erbjuder kontolänkning (UCP identity linking). Konton kan ännu inte länkas här; det anges bara om företaget erbjuder det. Att handla som gäst kräver ingen länkning.",
     "param.business_url.description": "Företagets basadress.",
-    "param.redirect_uri.description": "Omdirigera URI för OAuth-återuppringning (krävs för mode='link').",
-    "param.link_id.description": "Länk-ID från ett tidigare länkförsök (krävs för mode='status')."
+    "msg.offered": "Företaget erbjuder kontolänkning, men det stöds inte här ännu. Handla som gäst eller logga in på företagets egen webbplats.",
+    "msg.not_offered": "Företaget erbjuder inte kontolänkning. Handla som gäst eller logga in på företagets egen webbplats."
   },
   "sw": {
-    "tool.description": "Dhibiti utambulisho wa mtumiaji kuunganisha kupitia UCP. Tumia mode='link' kupata URL ya uidhinishaji wa OAuth ili mtumiaji aidhinishe katika kivinjari chake, au mode='status' ili kuangalia hali ya sasa ya kuunganisha.",
-    "param.mode.description": "'kiungo' ili kupata URL ya OAuth, 'hali' ya kuangalia hali ya kuunganisha. (values: link/status)",
+    "tool.description": "Huangalia kama biashara inatoa kuunganisha akaunti (UCP identity linking). Akaunti bado haziwezi kuunganishwa hapa; huripoti tu kama biashara inatoa huduma hiyo. Kununua kama mgeni hakuhitaji kuunganisha.",
     "param.business_url.description": "URL ya msingi ya biashara.",
-    "param.redirect_uri.description": "Elekeza upya URI kwa upigaji simu wa OAuth (inahitajika kwa modi='kiungo').",
-    "param.link_id.description": "Kitambulisho cha kiungo kutoka kwa jaribio la awali la kuunganisha (inahitajika kwa mode='status')."
+    "msg.offered": "Biashara inatoa kuunganisha akaunti, lakini bado hakutumiki hapa. Nunua kama mgeni au ingia kwenye tovuti ya biashara.",
+    "msg.not_offered": "Biashara haitoi kuunganisha akaunti. Nunua kama mgeni au ingia kwenye tovuti ya biashara."
   },
   "th": {
-    "tool.description": "จัดการข้อมูลประจำตัวผู้ใช้ที่เชื่อมโยงผ่าน UCP ใช้ mode='link' เพื่อรับ URL การให้สิทธิ์ OAuth สำหรับผู้ใช้ในการตรวจสอบสิทธิ์ในเบราว์เซอร์ หรือใช้ mode='status' เพื่อตรวจสอบสถานะการเชื่อมโยงปัจจุบัน",
-    "param.mode.description": "'ลิงก์' เพื่อรับ OAuth URL, 'สถานะ' เพื่อตรวจสอบสถานะการเชื่อมโยง (values: link/status)",
+    "tool.description": "ตรวจสอบว่าร้านค้ามีการเชื่อมบัญชี (UCP identity linking) หรือไม่ ที่นี่ยังเชื่อมบัญชีไม่ได้ เครื่องมือเพียงแจ้งว่าร้านค้ามีบริการนี้หรือไม่ การซื้อในฐานะผู้เยี่ยมชมไม่ต้องเชื่อมบัญชี",
     "param.business_url.description": "URL พื้นฐานของธุรกิจ",
-    "param.redirect_uri.description": "เปลี่ยนเส้นทาง URI สำหรับการเรียกกลับ OAuth (จำเป็นสำหรับ mode='link')",
-    "param.link_id.description": "ID ลิงก์จากการพยายามลิงก์ครั้งก่อน (จำเป็นสำหรับ mode='status')"
+    "msg.offered": "ร้านค้ามีการเชื่อมบัญชี แต่ที่นี่ยังไม่รองรับ ให้ซื้อในฐานะผู้เยี่ยมชมหรือลงชื่อเข้าใช้บนเว็บไซต์ของร้านค้า",
+    "msg.not_offered": "ร้านค้าไม่มีการเชื่อมบัญชี ให้ซื้อในฐานะผู้เยี่ยมชมหรือลงชื่อเข้าใช้บนเว็บไซต์ของร้านค้า"
   },
   "tr": {
-    "tool.description": "UCP aracılığıyla kullanıcı kimliği bağlantısını yönetin. Kullanıcının tarayıcısında kimlik doğrulaması yapmasına yönelik bir OAuth yetkilendirme URL'si almak için mode='link' kullanın veya mevcut bağlantı durumunu kontrol etmek için mode='status' kullanın.",
-    "param.mode.description": "OAuth URL'sini almak için 'bağlantı', bağlantı durumunu kontrol etmek için 'durum'. (values: link/status)",
+    "tool.description": "Bir işletmenin hesap bağlama (UCP identity linking) sunup sunmadığını denetler. Hesaplar burada henüz bağlanamaz; yalnızca işletmenin bunu sunup sunmadığı bildirilir. Misafir olarak alışveriş için bağlama gerekmez.",
     "param.business_url.description": "İşletmenin temel URL'si.",
-    "param.redirect_uri.description": "OAuth geri çağırma için yönlendirme URI'si (mode='link' için gereklidir).",
-    "param.link_id.description": "Önceki bir bağlantı denemesinden alınan bağlantı kimliği (mode='status' için gereklidir)."
+    "msg.offered": "İşletme hesap bağlama sunuyor, ancak burada henüz desteklenmiyor. Misafir olarak alışveriş yapın veya işletmenin kendi web sitesinde oturum açın.",
+    "msg.not_offered": "İşletme hesap bağlama sunmuyor. Misafir olarak alışveriş yapın veya işletmenin kendi web sitesinde oturum açın."
   },
   "uk": {
-    "tool.description": "Керуйте підключенням ідентифікаторів користувачів через UCP. Використовуйте mode='link', щоб отримати URL-адресу авторизації OAuth для автентифікації користувача у своєму браузері, або mode='status', щоб перевірити поточний статус зв'язування.",
-    "param.mode.description": "'link', щоб отримати URL-адресу OAuth, 'status', щоб перевірити статус зв'язування.",
+    "tool.description": "Перевіряє, чи пропонує магазин прив'язку облікового запису (UCP identity linking). Прив'язати обліковий запис тут поки не можна; інструмент лише повідомляє, чи пропонує її магазин. Для покупки як гість прив'язка не потрібна.",
     "param.business_url.description": "Основна URL-адреса компанії.",
-    "param.redirect_uri.description": "URI перенаправлення для зворотного виклику OAuth (потрібно для mode='link').",
-    "param.link_id.description": "Ідентифікатор посилання з попередньої спроби посилання (необхідний для mode='status')."
+    "msg.offered": "Магазин пропонує прив'язку облікового запису, але тут вона поки не підтримується. Купіть як гість або увійдіть на сайті магазину.",
+    "msg.not_offered": "Магазин не пропонує прив'язку облікового запису. Купіть як гість або увійдіть на сайті магазину."
   },
   "vi": {
-    "tool.description": "Quản lý liên kết danh tính người dùng thông qua UCP. Sử dụng mode='link' để nhận URL ủy quyền OAuth để người dùng xác thực trong trình duyệt của họ hoặc mode='status' để kiểm tra trạng thái liên kết hiện tại.",
-    "param.mode.description": "'link' để nhận URL OAuth, 'status' để kiểm tra trạng thái liên kết.",
+    "tool.description": "Kiểm tra xem cửa hàng có cung cấp liên kết tài khoản (UCP identity linking) hay không. Ở đây chưa thể liên kết tài khoản; công cụ chỉ cho biết cửa hàng có cung cấp hay không. Mua với tư cách khách không cần liên kết.",
     "param.business_url.description": "URL cơ sở của doanh nghiệp.",
-    "param.redirect_uri.description": "URI chuyển hướng cho lệnh gọi lại OAuth (bắt buộc đối với mode='link').",
-    "param.link_id.description": "ID liên kết từ lần thử liên kết trước đó (bắt buộc đối với mode='status')."
+    "msg.offered": "Cửa hàng có cung cấp liên kết tài khoản, nhưng ở đây chưa hỗ trợ. Hãy mua với tư cách khách hoặc đăng nhập trên trang web của cửa hàng.",
+    "msg.not_offered": "Cửa hàng không cung cấp liên kết tài khoản. Hãy mua với tư cách khách hoặc đăng nhập trên trang web của cửa hàng."
   },
   "zh_CN": {
-    "tool.description": "通过 UCP 管理用户身份链接。使用 mode='link' 获取 OAuth 授权 URL，以便用户在浏览器中进行身份验证，或使用 mode='status' 检查当前链接状态。",
-    "param.mode.description": "“link”用于获取 OAuth URL，“status”用于检查链接状态。",
+    "tool.description": "检查商家是否提供账户关联（UCP identity linking）。这里还不能关联账户，只报告商家是否提供。以访客身份购物无需关联。",
     "param.business_url.description": "企业的基本 URL。",
-    "param.redirect_uri.description": "OAuth 回调的重定向 URI（mode='link' 需要）。",
-    "param.link_id.description": "先前链接尝试的链接 ID（mode='status' 需要）。"
+    "msg.offered": "该商家提供账户关联，但这里尚不支持。请以访客身份购物，或在商家网站上登录。",
+    "msg.not_offered": "该商家不提供账户关联。请以访客身份购物，或在商家网站上登录。"
   },
   "zh_TW": {
-    "tool.description": "透過 UCP 管理使用者身分連結。使用 mode='link' 取得 OAuth 授權 URL，以便使用者在瀏覽器中進行身份驗證，或使用 mode='status' 檢查目前連結狀態。",
-    "param.mode.description": "「link」用於取得 OAuth URL，「status」用於檢查連結狀態。",
+    "tool.description": "檢查商家是否提供帳戶連結（UCP identity linking）。這裡還不能連結帳戶，只回報商家是否提供。以訪客身分購物無需連結。",
     "param.business_url.description": "企業的基本 URL。",
-    "param.redirect_uri.description": "OAuth 回呼的重定向 URI（mode='link' 需要）。",
-    "param.link_id.description": "先前連結嘗試的連結 ID（mode='status' 需要）。"
+    "msg.offered": "該商家提供帳戶連結，但這裡尚未支援。請以訪客身分購物，或在商家網站上登入。",
+    "msg.not_offered": "該商家不提供帳戶連結。請以訪客身分購物，或在商家網站上登入。"
   }
 }
