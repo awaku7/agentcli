@@ -715,21 +715,6 @@ def _max_output_tokens(model_name: str, provider: str, clamp: bool = False) -> i
     return limit
 
 
-def _unloaded_tool_spec(name: str) -> dict[str, Any]:
-    """The schema of a file tool that the parent has not loaded."""
-    from importlib import import_module
-
-    function = import_module(f"{__package__}.{name}_tool").TOOL_SPEC["function"]
-    return {
-        "type": "function",
-        "function": {
-            key: function[key]
-            for key in ("name", "description", "parameters")
-            if key in function
-        },
-    }
-
-
 def _is_git_data(name: str) -> bool:
     """Whether a file or folder name is Git's own (also as a Windows short name)."""
     return re.fullmatch(r"\.git|git~\d+", name.rstrip(" ."), re.IGNORECASE) is not None
@@ -1499,24 +1484,29 @@ class SubAgentRunner:
     def _native_tool_specs(
         self, spec: Optional[AgentSpec], permission_level: str
     ) -> list[dict[str, Any]]:
-        """Return the live function schemas used by the parent tool loop."""
+        """The schemas of the allowed tools, loaded by the parent or not.
+
+        With a tool catalog the parent starts with a few tools only, and a
+        sub-agent has no catalog to load the others from.
+        """
         from . import get_tool_specs
+        from ._tool_load_util import with_on_demand_tool_specs
 
         specs = get_tool_specs()
+        for item in with_on_demand_tool_specs(specs)[len(specs) :]:
+            # Strict providers refuse the internal keys of a raw spec.
+            function = {
+                key: value
+                for key, value in item["function"].items()
+                if key in {"name", "description", "parameters"}
+            }
+            specs = [*specs, {"type": "function", "function": function}]
         allowed = self._permission_visible_tool_names(permission_level, spec)
-        visible = [
+        return [
             item
             for item in specs
             if str(item.get("function", {}).get("name", "")) in allowed
         ]
-        if (
-            self._normalize_permission_level(permission_level)
-            == PermissionLevel.WORKTREE_WRITE.value
-        ):
-            # The parent may not have loaded its editing tools yet.
-            missing = allowed - {item["function"]["name"] for item in visible}
-            visible += [_unloaded_tool_spec(name) for name in sorted(missing)]
-        return visible
 
     def _call_responses_with_tools(
         self,
@@ -3066,6 +3056,8 @@ def publish_shared_result(store_key: str, result: str) -> None:
 def _worktree_report(agent_name: str, task: WorktreeTask) -> str:
     """Tell the user where a sub-agent's changes are and what to do with them."""
     workspace = task.workspace
+    if task.removed:
+        return f"{agent_name}: " + _("worktree.no_changes", default="(no changes)")
     files = "\n".join(f"  {path}" for path in task.changed_files)
     if task.status_error:
         files = f"  ({task.status_error})"
@@ -3142,6 +3134,13 @@ def run_tool(
             print(_worktree_report(agent_name, task), file=sys.stderr)
     workspace = task.workspace
     result = json.loads(response)
+    if task.removed:
+        result.setdefault("d", {})["worktree"] = {
+            "changed_files": [],
+            "removed": True,
+            "note": "The sub-agent changed no file. Its empty worktree was removed.",
+        }
+        return json.dumps(result, ensure_ascii=False)
     result.setdefault("d", {})["worktree"] = {
         "path": str(workspace.workspace_path),
         "branch": workspace.branch_name,

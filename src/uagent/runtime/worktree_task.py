@@ -23,6 +23,8 @@ class WorktreeTask:
     root: Path
     changed_files: tuple[str, ...] = ()
     status_error: str = ""
+    # Nothing was left in it, so the worktree and its branch are gone.
+    removed: bool = False
 
     def localize(self, path: str) -> str:
         """The worktree's copy of a file of the parent's checkout."""
@@ -63,8 +65,8 @@ def session_id_for_worktree() -> str:
 def worktree_task(name: str) -> Iterator[WorktreeTask]:
     """Bind a new worktree of the current repository while the block runs.
 
-    The worktree is kept afterwards, also when the block fails. Nothing here
-    merges or deletes it.
+    A worktree with changes is kept afterwards, also when the block fails.
+    One without any change or commit is removed with its branch.
     """
     from .execution_broker import current_sandbox_enabled
 
@@ -93,7 +95,11 @@ def worktree_task(name: str) -> Iterator[WorktreeTask]:
         finally:
             try:
                 manager.mark_completed(workspace.workspace_id)
-                task.changed_files = manager.status(workspace.workspace_id).dirty_paths
+                status = manager.status(workspace.workspace_id)
+                task.changed_files = status.dirty_paths
+                if not status.dirty and not status.ahead_commits:
+                    manager.remove_unused(workspace.workspace_id)
+                    task.removed = True
             except Exception as exc:
                 # Do not hide how the task itself ended.
                 task.status_error = f"{type(exc).__name__}: {exc}"

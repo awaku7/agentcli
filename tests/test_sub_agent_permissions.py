@@ -104,10 +104,19 @@ def test_native_tool_schemas_are_filtered_by_permission_and_role(monkeypatch):
 
     assert [spec["function"]["name"] for spec in read_only] == ["read_file"]
     assert [spec["function"]["name"] for spec in propose_only] == ["read_file"]
+    # Also the ones that the parent has not loaded, but nothing else.
     assert {spec["function"]["name"] for spec in proposal_specs} == {
-        "read_file",
+        "code_map",
         "create_file",
+        "file_exists",
+        "file_grep",
+        "file_hash",
+        "file_type",
+        "read_file",
+        "search_files",
     }
+    for spec in proposal_specs:
+        assert set(spec) <= {"type", "function"}
 
 
 def test_invalid_permission_level_fails_closed():
@@ -253,7 +262,7 @@ def test_final_native_tool_request_is_blocked_without_execution(monkeypatch):
         agent_name="test",
     )
 
-    assert tool_specs_seen[0] == [{"function": {"name": "read_file"}}]
+    assert tool_specs_seen[0][0] == {"function": {"name": "read_file"}}
     assert tool_specs_seen[1] == []
     assert executed == [("read_file", {"filename": "notes.txt"})]
     assert "tool-turn budget exhausted" in result[0]
