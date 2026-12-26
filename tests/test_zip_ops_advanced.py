@@ -1,5 +1,10 @@
 import json
 from pathlib import Path
+
+from uagent.runtime.workspace_context import (
+    WorkspaceExecutionContext,
+    bind_workspace_context,
+)
 from uagent.tools.zip_ops_tool import run_tool
 
 
@@ -63,6 +68,51 @@ def test_zip_ops_relative_to_and_strip_components(repo_tmp_path: Path) -> None:
     assert (out_dir / "main.py").exists()
     assert (out_dir / "readme.txt").exists()
     assert (out_dir / "main.py").read_text(encoding="utf-8") == "print('hello')"
+
+
+def test_zip_ops_default_arcname_uses_bound_workspace_root(
+    tmp_path: Path, monkeypatch
+) -> None:
+    parent_root = tmp_path / "parent"
+    parent_root.mkdir()
+    workspace_root = tmp_path / "worktree"
+    workspace_root.mkdir()
+    (workspace_root / "workspace-only.txt").write_text("worktree", encoding="utf-8")
+    nested = workspace_root / "sub"
+    nested.mkdir()
+    (nested / "nested.txt").write_text("nested", encoding="utf-8")
+    monkeypatch.chdir(parent_root)
+    context = WorkspaceExecutionContext(
+        root=workspace_root,
+        mode="worktree",
+        workspace_id="workspace-1",
+    )
+
+    with bind_workspace_context(context):
+        default_data = _parse(
+            run_tool(
+                {
+                    "action": "create",
+                    "zip_path": "default.zip",
+                    "sources": ["workspace-only.txt"],
+                }
+            )
+        )
+        explicit_data = _parse(
+            run_tool(
+                {
+                    "action": "create",
+                    "zip_path": "explicit.zip",
+                    "sources": ["sub/nested.txt"],
+                    "relative_to": "sub",
+                }
+            )
+        )
+
+    assert default_data["ok"] is True
+    assert default_data["added"] == ["workspace-only.txt"]
+    assert explicit_data["ok"] is True
+    assert explicit_data["added"] == ["nested.txt"]
 
 
 def test_tar_gz_lifecycle_and_extract_files(repo_tmp_path: Path) -> None:

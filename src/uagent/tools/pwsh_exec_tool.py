@@ -12,6 +12,7 @@ import subprocess
 import shutil
 
 from .context import get_callbacks
+from .safe_file_ops_extras import current_workdir_root
 
 BUSY_LABEL = True
 _TOOL_AVAILABLE = os.name == "nt"
@@ -216,6 +217,7 @@ def run_tool(args: dict[str, Any]) -> str:
             "-Command",
             command,
         ],
+        "cwd": str(current_workdir_root()),
         "stdin": subprocess.DEVNULL,
         "stdout": subprocess.PIPE,
         "stderr": subprocess.PIPE,

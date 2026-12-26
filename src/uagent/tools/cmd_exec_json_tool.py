@@ -16,7 +16,7 @@ from .safe_exec_ops import (
     decide_cmd_exec,
     run_interruptible,
 )
-from .safe_file_ops_extras import ensure_within_workdir
+from .safe_file_ops_extras import current_workdir_root, ensure_within_workdir
 
 _ = make_tool_translator(__file__)
 
@@ -368,11 +368,11 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
     cwd_raw = args.get("cwd", None)
     if cwd_raw is None:
-        cwd = None
+        cwd = str(current_workdir_root())
     elif not isinstance(cwd_raw, str):
         raise ValueError("cwd must be a string or null")
     elif cwd_raw.strip() == "":
-        cwd = None
+        cwd = str(current_workdir_root())
     else:
         cwd = ensure_within_workdir(cwd_raw)
 

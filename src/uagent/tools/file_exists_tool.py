@@ -9,6 +9,7 @@ from typing import Any, Optional
 from .arg_util import get_path
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
+from ..runtime.workspace_context import resolve_workspace_path
 
 _ = make_tool_translator(__file__)
 
@@ -200,7 +201,9 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             ensure_ascii=False,
         )
 
-    expanded_paths = [get_path({"path": path}, "path", "") for path in items]
+    expanded_paths = [
+        resolve_workspace_path(get_path({"path": path}, "path", "")) for path in items
+    ]
     if any(not path for path in expanded_paths):
         return json.dumps(
             {

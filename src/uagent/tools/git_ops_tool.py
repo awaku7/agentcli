@@ -30,6 +30,7 @@ _NEG_COUNT_RE = re.compile(r"^-\d+$")
 
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
+from .safe_file_ops_extras import current_workdir_root
 
 _ = make_tool_translator(__file__)
 
@@ -191,6 +192,7 @@ def run_git_command(args: list[str], timeout_sec: int = 30) -> dict[str, Any]:
     try:
         result = subprocess.run(
             ["git"] + args,
+            cwd=current_workdir_root(),
             capture_output=True,
             text=False,
             env=_env_for_git(),
@@ -257,6 +259,7 @@ def run_glab_command(args: list[str], timeout_sec: int = 60) -> dict[str, Any]:
     try:
         result = subprocess.run(
             [executable, *args],
+            cwd=current_workdir_root(),
             capture_output=True,
             text=False,
             env=env,

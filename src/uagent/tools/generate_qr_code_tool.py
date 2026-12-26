@@ -8,7 +8,10 @@ from typing import Any
 
 
 from .i18n_helper import make_tool_translator
-from .safe_file_ops_extras import ensure_within_workdir
+from .safe_file_ops_extras import (
+    ensure_within_workdir,
+    make_backup_before_overwrite,
+)
 from .response_util import make_std_response
 
 _ = make_tool_translator(__file__)
@@ -101,18 +104,6 @@ TOOL_SPEC: dict[str, Any] = {
 }
 
 
-def _backup_path(path: str) -> str:
-    base = path + ".org"
-    if not os.path.exists(base):
-        return base
-    i = 1
-    while True:
-        cand = f"{path}.org{i}"
-        if not os.path.exists(cand):
-            return cand
-        i += 1
-
-
 def run_tool(args: dict[str, Any]) -> str:
     try:
         import qrcode
@@ -170,9 +161,7 @@ def run_tool(args: dict[str, Any]) -> str:
 
     backup_path = None
     if existed_before and overwrite:
-        backup_path = _backup_path(safe_path)
-        with open(safe_path, "rb") as fsrc, open(backup_path, "wb") as fdst:
-            fdst.write(fsrc.read())
+        backup_path = make_backup_before_overwrite(safe_path)
 
     # Generate QR Code
     qr = qrcode.QRCode(

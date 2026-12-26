@@ -18,8 +18,10 @@ import os
 import re
 import shlex
 import subprocess
+from pathlib import Path
 from typing import Any, Optional
 
+from ..runtime.workspace_context import current_workdir_root
 from .safe_file_ops_extras import ensure_within_workdir, is_path_dangerous
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
@@ -144,16 +146,13 @@ def _reject_if_meta(s: str) -> Optional[str]:
     return None
 
 
-def _exists_any(names: list[str]) -> bool:
-    return any(os.path.exists(n) for n in names)
-
-
-def _detect_framework() -> str:
-    if _exists_any(["pytest.ini", "conftest.py"]):
+def _detect_framework(root: Path | None = None) -> str:
+    root = root or current_workdir_root()
+    if any((root / name).exists() for name in ("pytest.ini", "conftest.py")):
         return "pytest"
-    if os.path.exists("package.json"):
+    if (root / "package.json").exists():
         return "npm"
-    if os.path.isdir("tests"):
+    if (root / "tests").is_dir():
         return "unittest"
     return "auto"
 
@@ -318,7 +317,8 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
     detected = None
     if framework == "auto":
-        detected = _detect_framework()
+        detection_root = Path(run_cwd) if run_cwd else current_workdir_root()
+        detected = _detect_framework(detection_root)
         if detected == "auto":
             return json.dumps(
                 {

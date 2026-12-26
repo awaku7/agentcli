@@ -959,7 +959,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         anchor_after: str,
         mode_after: str | None = None,
     ) -> dict[str, Any]:
-        ensure_within_workdir(path)
+        path = ensure_within_workdir(path)
         original, nl, enc_used = _read_text_robust(
             path, encoding, cb.read_file_max_bytes
         )

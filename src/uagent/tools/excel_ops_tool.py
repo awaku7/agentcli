@@ -8,6 +8,8 @@ from typing import Any
 
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
+from ..runtime.workspace_context import resolve_workspace_path
+from .safe_file_ops_extras import make_backup_before_overwrite
 
 try:
     import msoffcrypto
@@ -115,25 +117,10 @@ TOOL_SPEC: dict[str, Any] = {
 }
 
 
-def _backup_path(path: str) -> str:
-    base = path + ".org"
-    if not os.path.exists(base):
-        return base
-    i = 1
-    while True:
-        cand = f"{path}.org{i}"
-        if not os.path.exists(cand):
-            return cand
-        i += 1
-
-
 def _backup_file_if_exists(path: str) -> str | None:
     if not os.path.exists(path):
         return None
-    backup = _backup_path(path)
-    with open(path, "rb") as fsrc, open(backup, "wb") as fdst:
-        fdst.write(fsrc.read())
-    return backup
+    return make_backup_before_overwrite(path)
 
 
 def _prompt_for_password(path: str) -> str | None:
@@ -199,6 +186,8 @@ def _load_workbook_with_password(
 def _run_tool_impl(args: dict[str, Any]) -> str:
     action = args.get("action")
     file_path = str(args.get("file_path", "") or "").strip()
+    if file_path:
+        file_path = resolve_workspace_path(file_path)
     sheet_name = args.get("sheet_name")
     data_str = args.get("data")
     password = str(args.get("password") or "").strip() or None
@@ -241,6 +230,8 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     if action == "keep_only_sheets":
         keep_sheets = args.get("keep_sheets")
         output_path = str(args.get("output_path", "") or "").strip()
+        if output_path:
+            output_path = resolve_workspace_path(output_path)
 
         if (
             not isinstance(keep_sheets, list)

@@ -9,6 +9,7 @@ from typing import Any, Optional
 
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
+from ..runtime.workspace_context import resolve_workspace_path
 
 _ = make_tool_translator(__file__)
 
@@ -377,7 +378,9 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     """Run file search."""
 
     try:
-        root_path = args.get("root_path") or args.get("path") or "."
+        root_path = resolve_workspace_path(
+            args.get("root_path") or args.get("path") or "."
+        )
         name_pattern = args.get("name_pattern") or args.get("glob") or "*"
         content_pattern = args.get("content_pattern") or args.get("re_content", "")
         case_sensitive = args.get("case_sensitive", args.get("cs", False))
