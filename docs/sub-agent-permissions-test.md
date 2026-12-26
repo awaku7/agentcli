@@ -2,7 +2,7 @@
 
 ## 目的と範囲
 
-`run_sub_agent` の `permission_level` が、ツールスキーマの提示時と実行時の両方で適用されることを確認する。対象は `none`、`read_only`、`propose_only` の3段階であり、特に native tool calling と互換（テキスト解析）経路のどちらからも権限を迂回できないことを検証する。
+`run_sub_agent` の `permission_level` が、ツールスキーマの提示時と実行時の両方で適用されることを確認する。対象は `none`、`read_only`、`propose_only` の3段階であり（`worktree_write` は `tests/test_sub_agent_worktree.py` で確認する）、特に native tool calling と互換（テキスト解析）経路のどちらからも権限を迂回できないことを検証する。
 
 この手順は、通常の自動テストと、実プロバイダを使う任意の対話型スモークテストを分けている。スモークテストでは破壊的な操作を実行せず、テスト用ファイルだけを対象にする。
 

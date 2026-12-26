@@ -48,7 +48,12 @@ from ..runtime.sub_agent_autonomy import (
     parse_reviewer_judgment,
     strip_sentinel,
 )
-from ..runtime.workspace_context import resolve_workspace_path
+from ..runtime.workspace_context import (
+    current_workspace_context,
+    resolve_workspace_path,
+)
+from ..runtime.workspace_manager import WorkspaceManagerError
+from ..runtime.worktree_task import WorktreeTask, worktree_task
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -75,6 +80,15 @@ _SUB_AGENT_READ_ONLY_TOOLS = frozenset(
     }
 )
 _SUB_AGENT_PROPOSAL_TOOLS = frozenset({"create_file"})
+# Only for "worktree_write". No shell: a command could leave the worktree.
+_SUB_AGENT_WORKTREE_TOOLS = frozenset({"apply_patch", "create_file", "replace_in_file"})
+_INVALID_TOOL_CALL = "invalid_tool_call"
+# Writing files takes more and longer turns than answering a question.
+_WORKTREE_DEFAULTS = {"max_tool_turns": 20, "timeout": 300}
+# Names Git's own data, in a path or in the header line of a patch.
+_GIT_DATA_RE = re.compile(
+    r"(?:^|[\s/\\\"])(?:\.git|git~\d+)(?=[\s/\\\"]|$)", re.IGNORECASE
+)
 _DEFAULT_CACHE_DIR = get_state_dir() / "subagent_cache"
 _SUB_AGENT_LOG_DIR = get_state_dir() / "subagent_logs"
 _SUB_AGENT_ROLES_DIR = get_state_dir() / "subagent_roles"
@@ -232,6 +246,7 @@ class PermissionLevel(str, Enum):
     NONE = "none"
     READ_ONLY = "read_only"
     PROPOSE_ONLY = "propose_only"
+    WORKTREE_WRITE = "worktree_write"
 
 
 @dataclass
@@ -587,10 +602,10 @@ TOOL_SPEC: Dict[str, Any] = {
                 },
                 "permission_level": {
                     "type": "string",
-                    "enum": ["none", "read_only", "propose_only"],
+                    "enum": ["none", "read_only", "propose_only", "worktree_write"],
                     "description": _(
                         "param.permission_level.description",
-                        default="Sub-agent tool access. 'read_only' permits a limited local-read allowlist; 'propose_only' also returns a create_file proposal without creating or overwriting a file.",
+                        default="Sub-agent tool access. 'read_only' permits a limited local-read allowlist; 'propose_only' also returns a create_file proposal without creating or overwriting a file. 'worktree_write' lets it create and edit files in a new Git worktree of its own, so the current files stay unchanged; it cannot run commands, and the repository must have no uncommitted changes.",
                     ),
                 },
                 "cache_ttl": {
@@ -644,7 +659,7 @@ TOOL_SPEC: Dict[str, Any] = {
                     "minimum": 2,
                     "description": _(
                         "param.max_tool_turns.description",
-                        default="Maximum LLM/tool turns inside one autonomous Sub-Agent round. Default 3.",
+                        default="Maximum LLM/tool turns inside one autonomous Sub-Agent round. Default 3, or 20 with permission_level worktree_write.",
                     ),
                 },
                 "max_agent_rounds": {
@@ -686,6 +701,40 @@ _SUB_AGENT_REASONING_OVERRIDE: ContextVar[str | None] = ContextVar(
 # ---------------------------------------------------------------------------
 # Runner
 # ---------------------------------------------------------------------------
+
+
+def _max_output_tokens(model_name: str, provider: str, clamp: bool = False) -> int:
+    """The output limit of one request; an agent with a worktree writes files."""
+    in_worktree = current_workspace_context() is not None
+    limit = 16000 if in_worktree else 4000
+    if clamp or in_worktree:
+        try:
+            from uagent.llmcapa_util import clamp_max_tokens
+
+            return clamp_max_tokens(limit, model_name, provider)
+        except Exception:
+            pass
+    return limit
+
+
+def _unloaded_tool_spec(name: str) -> dict[str, Any]:
+    """The schema of a file tool that the parent has not loaded."""
+    from importlib import import_module
+
+    function = import_module(f"{__package__}.{name}_tool").TOOL_SPEC["function"]
+    return {
+        "type": "function",
+        "function": {
+            key: function[key]
+            for key in ("name", "description", "parameters")
+            if key in function
+        },
+    }
+
+
+def _is_git_data(name: str) -> bool:
+    """Whether a file or folder name is Git's own (also as a Windows short name)."""
+    return re.fullmatch(r"\.git|git~\d+", name.rstrip(" ."), re.IGNORECASE) is not None
 
 
 class SubAgentRunner:
@@ -1061,6 +1110,8 @@ class SubAgentRunner:
         names = set(_SUB_AGENT_READ_ONLY_TOOLS)
         if level == PermissionLevel.PROPOSE_ONLY.value:
             names.update(_SUB_AGENT_PROPOSAL_TOOLS)
+        elif level == PermissionLevel.WORKTREE_WRITE.value:
+            names.update(_SUB_AGENT_WORKTREE_TOOLS)
         role_allowlist = (
             {str(name) for name in (spec.allowed_tools or []) if name}
             if spec
@@ -1097,6 +1148,9 @@ class SubAgentRunner:
         except Exception:
             return "deny", "tool policy could not be determined"
 
+        if level == PermissionLevel.WORKTREE_WRITE.value:
+            return self._worktree_decision(tool_name, args)
+
         if (
             tool_name in _SUB_AGENT_READ_ONLY_TOOLS
             and policy.side_effect is SideEffect.READ_ONLY
@@ -1119,8 +1173,53 @@ class SubAgentRunner:
 
         return "deny", f"{level} does not permit this tool operation"
 
+    @staticmethod
+    def _worktree_decision(tool_name: str, args: Dict[str, Any]) -> tuple[str, str]:
+        """Keep a "worktree_write" agent inside its worktree, failing closed."""
+        from .path_alias_shared import _WORKDIR_FIELD_NAMES
+
+        context = current_workspace_context()
+        if context is None or context.mode != "worktree":
+            return "deny", "this permission level needs a worktree"
+        writes = tool_name in _SUB_AGENT_WORKTREE_TOOLS
+        if not writes and tool_name not in _SUB_AGENT_READ_ONLY_TOOLS:
+            return "deny", "worktree_write does not permit this tool operation"
+
+        paths: list[str] = []
+        for key, value in args.items():
+            if key in _WORKDIR_FIELD_NAMES:
+                paths += [
+                    str(v) for v in (value if isinstance(value, list) else [value])
+                ]
+        for path in paths:
+            if not path or path == "None":
+                continue
+            try:
+                resolved = Path(resolve_workspace_path(path)).resolve()
+                inside = resolved.relative_to(context.root)
+            except (OSError, RuntimeError, ValueError):
+                return "deny", (
+                    f"{path} is outside your worktree; use a path relative to "
+                    f"{context.root}"
+                )
+            if any(_is_git_data(part) for part in inside.parts):
+                return "deny", "Git's own data must not be used"
+            if tool_name == "replace_in_file" and resolved.is_dir():
+                return "deny", "replace_in_file needs one file, not a folder"
+        if tool_name == "apply_patch":
+            for line in str(args.get("patch_text") or "").splitlines():
+                if line.startswith(("---", "+++", "***", "diff ", "rename ")):
+                    # "diff --git a/x b/x" names the format, not a file.
+                    if _GIT_DATA_RE.search(line.removeprefix("diff --git")):
+                        return "deny", "Git's own data must not be used"
+        return "allow", "inside the worktree"
+
     def _build_tool_list_prompt(
-        self, permission_level: str, spec: Optional[AgentSpec] = None
+        self,
+        permission_level: str,
+        spec: Optional[AgentSpec] = None,
+        *,
+        text_calls: bool = False,
     ) -> str:
         names = self._permission_visible_tool_names(permission_level, spec)
         if not names:
@@ -1132,6 +1231,11 @@ class SubAgentRunner:
             'Request a tool with {tool_name}(arg1="value", arg2=123). '
             "All other tools and side effects are denied."
         )
+        level = self._normalize_permission_level(permission_level)
+        if level == PermissionLevel.WORKTREE_WRITE.value:
+            return self._worktree_prompt(
+                self._native_tool_specs(spec, permission_level), text_calls
+            )
         if (
             self._normalize_permission_level(permission_level)
             == PermissionLevel.PROPOSE_ONLY.value
@@ -1143,6 +1247,47 @@ class SubAgentRunner:
             )
         return prompt
 
+    @staticmethod
+    def _worktree_prompt(tool_specs: list[dict[str, Any]], text_calls: bool) -> str:
+        """Tools and rules of a "worktree_write" agent.
+
+        The providers without native tool calls get the schemas here, and a
+        JSON form: file contents do not fit into ``tool(arg="value")``.
+        """
+        context = current_workspace_context()
+        root = str(context.root) if context is not None else ""
+        listed = ", ".join(f"`{item['function']['name']}`" for item in tool_specs)
+        prompt = (
+            "\n\n[Your worktree]\n"
+            f"You work in a Git worktree of your own: {root}\n"
+            "Create and edit the files there; do not only describe the changes. "
+            "Use paths relative to it. Paths outside it are refused.\n"
+            "`replace_in_file` only previews unless you pass preview=false, and "
+            "`apply_patch` only checks unless you pass dry_run=false.\n"
+            "You cannot run commands or tests. Say in your answer what you "
+            "changed and what should be tested. Do not claim that you tested it.\n"
+            f"\n[Available tools]\nOnly these tools may be used: {listed}."
+        )
+        if not text_calls:
+            return prompt
+        schemas = [
+            {
+                "name": item["function"]["name"],
+                "description": item["function"].get("description", ""),
+                "parameters": item["function"].get("parameters", {}),
+            }
+            for item in tool_specs
+        ]
+        return (
+            prompt + "\nTo call a tool, write one JSON object between these tags. "
+            "You can write several calls in one answer; they run in order.\n"
+            "<tool_call>\n"
+            '{"name": "create_file", "arguments": {"filename": "a.txt", '
+            '"content": "line 1\\nline 2\\n"}}\n'
+            "</tool_call>\n"
+            "Schemas:\n" + json.dumps(schemas, ensure_ascii=False)
+        )
+
     def _run_permissioned_tool(
         self,
         tool_name: str,
@@ -1151,6 +1296,14 @@ class SubAgentRunner:
         agent_name: str = "",
         spec: Optional[AgentSpec] = None,
     ) -> tuple[str, str]:
+        if tool_name == _INVALID_TOOL_CALL:
+            return str(args.get("message") or "invalid tool call"), "failed"
+        level = self._normalize_permission_level(permission_level)
+        if level == PermissionLevel.WORKTREE_WRITE.value:
+            # Judge the paths that the tool will really get.
+            from .path_alias_shared import resolve_tool_args
+
+            args = resolve_tool_args(args)
         decision, reason = self._tool_permission_decision(
             tool_name, args, permission_level, spec
         )
@@ -1255,7 +1408,7 @@ class SubAgentRunner:
         ):
             return []
         results: List[str] = []
-        for tool_name, args in self._parse_compat_tool_calls(text):
+        for tool_name, args in self._parse_text_tool_calls(text, permission_level):
             self._check_job_active()
             try:
                 result, status = self._run_permissioned_tool(
@@ -1265,6 +1418,39 @@ class SubAgentRunner:
             except Exception as exc:
                 results.append(f"[tool:{tool_name} error: {exc}]")
         return results
+
+    def _parse_text_tool_calls(
+        self, text: str, permission_level: str
+    ) -> list[tuple[str, Dict[str, Any]]]:
+        """Parse the calls in an answer, in the form this permission level uses."""
+        if (
+            self._normalize_permission_level(permission_level)
+            != PermissionLevel.WORKTREE_WRITE.value
+        ):
+            return self._parse_compat_tool_calls(text)
+        parsed: list[tuple[str, Dict[str, Any]]] = []
+        decoder = json.JSONDecoder(strict=False)
+        tag = "<tool_call>"
+        position = text.find(tag)
+        while position >= 0:
+            start = position + len(tag)
+            while start < len(text) and text[start].isspace():
+                start += 1
+            try:
+                call, start = decoder.raw_decode(text, start)
+                name, args = str(call["name"]), call.get("arguments") or {}
+                if not isinstance(args, dict):
+                    raise ValueError("arguments must be an object")
+                parsed.append((name, args))
+            except (AttributeError, KeyError, TypeError, ValueError) as exc:
+                message = (
+                    "The call was not run: it is not one complete JSON object "
+                    f"({exc}). If it was cut off, write less in one call."
+                )
+                parsed.append((_INVALID_TOOL_CALL, {"message": message}))
+            # Continue after the JSON: file contents may hold the tag, too.
+            position = text.find(tag, start)
+        return parsed
 
     def _parse_compat_tool_calls(self, text: str) -> list[tuple[str, Dict[str, Any]]]:
         """Parse compatibility-format calls without executing them."""
@@ -1312,18 +1498,26 @@ class SubAgentRunner:
         return text
 
     def _native_tool_specs(
-        self, spec: AgentSpec, permission_level: str
+        self, spec: Optional[AgentSpec], permission_level: str
     ) -> list[dict[str, Any]]:
         """Return the live function schemas used by the parent tool loop."""
         from . import get_tool_specs
 
         specs = get_tool_specs()
         allowed = self._permission_visible_tool_names(permission_level, spec)
-        return [
+        visible = [
             item
             for item in specs
             if str(item.get("function", {}).get("name", "")) in allowed
         ]
+        if (
+            self._normalize_permission_level(permission_level)
+            == PermissionLevel.WORKTREE_WRITE.value
+        ):
+            # The parent may not have loaded its editing tools yet.
+            missing = allowed - {item["function"]["name"] for item in visible}
+            visible += [_unloaded_tool_spec(name) for name in sorted(missing)]
+        return visible
 
     def _call_responses_with_tools(
         self,
@@ -1418,7 +1612,9 @@ class SubAgentRunner:
         modern = model_lower.startswith("gpt-5") or re.match(
             r"^o[1-4](?:[-.]|$)", model_lower
         )
-        kwargs["max_completion_tokens" if modern else "max_tokens"] = 4000
+        kwargs["max_completion_tokens" if modern else "max_tokens"] = (
+            _max_output_tokens(model_name, provider)
+        )
         if not modern:
             kwargs["temperature"] = 0.2
         if timeout > 0:
@@ -1588,13 +1784,7 @@ class SubAgentRunner:
         user_prompt: str,
         timeout: int = 120,
     ) -> tuple[str, Dict[str, int]]:
-        max_tokens = 4000
-        try:
-            from uagent.llmcapa_util import clamp_max_tokens
-
-            max_tokens = clamp_max_tokens(max_tokens, model_name, provider)
-        except Exception:
-            pass
+        max_tokens = _max_output_tokens(model_name, provider, clamp=True)
 
         if provider in ("gemini", "vertexai"):
             from google.genai import types as gemini_types
@@ -1763,6 +1953,10 @@ class SubAgentRunner:
             if task_text != handoff_dispatch.objective:
                 raise ValueError("task must match the captured dispatch objective")
         permission_level = self._normalize_permission_level(permission_level)
+        in_worktree = permission_level == PermissionLevel.WORKTREE_WRITE.value
+        workspace = current_workspace_context() if in_worktree else None
+        if in_worktree and workspace is None:
+            return self._wrap_error("worktree_write needs a worktree of its own")
         spec = self.specs.get(agent_name)
         guard_scope_key = ""
         if spec is None:
@@ -1790,6 +1984,11 @@ class SubAgentRunner:
             )
             self._write_log(agent_name, None, result, "error")
             return result
+
+        if workspace is not None:
+            # Each worktree is new, so an earlier answer cannot stand for it.
+            guard_scope_key += f"worktree:{workspace.workspace_id}"
+            cache_ttl = 0
 
         if (
             handoff_dispatch is None
@@ -1820,7 +2019,11 @@ class SubAgentRunner:
             current_goal=goal,
             current_state="PROCESSING",
             constraints=[
-                "Direct operations with side effects are prohibited",
+                (
+                    "Side effects are allowed only on files of your worktree"
+                    if in_worktree
+                    else "Direct operations with side effects are prohibited"
+                ),
                 "Reliable return in JSON format",
             ],
             relevant_snippets=(
@@ -2128,7 +2331,9 @@ class SubAgentRunner:
         if spec.project_instructions:
             base_prompt += _instruction_files_prompt(task.scope_files)
         if permission_level != "none":
-            base_prompt += self._build_tool_list_prompt(permission_level, spec)
+            base_prompt += self._build_tool_list_prompt(
+                permission_level, spec, text_calls=self._uses_text_tool_calls(provider)
+            )
             base_prompt += (
                 f"\n\nWithin each autonomous work round, you can use tools for up to "
                 f"{max(2, int(max_tool_turns))} LLM/tool turns. After gathering "
@@ -2449,6 +2654,18 @@ class SubAgentRunner:
     # Multi-turn execution
     # ------------------------------------------------------------------
 
+    @staticmethod
+    def _uses_text_tool_calls(provider: str) -> bool:
+        """Whether tools are called in the answer's text, not natively.
+
+        A Messages-transport client (Bedrock / OpenRouter / DeepSeek opt-in)
+        has no Chat Completions surface, so it follows the compatibility path
+        even though its provider name differs.
+        """
+        return provider in {"gemini", "vertexai", "claude", "grok"} or bool(
+            _messages_api_enabled(provider) or _converse_api_enabled(provider)
+        )
+
     def _run_llm_multi_turn(
         self,
         cb: Any,
@@ -2468,15 +2685,7 @@ class SubAgentRunner:
         """Run one autonomous work round, including its bounded tool-use loop."""
 
         permission_level = self._normalize_permission_level(permission_level)
-        compatibility_tool_providers = frozenset(
-            {"gemini", "vertexai", "claude", "grok"}
-        )
-        # A Messages-transport client (Bedrock / OpenRouter / DeepSeek
-        # opt-in) has no Chat Completions surface, so it follows the
-        # compatibility path even though its provider name differs.
-        compatibility_tools = provider in compatibility_tool_providers or (
-            _messages_api_enabled(provider) or _converse_api_enabled(provider)
-        )
+        compatibility_tools = self._uses_text_tool_calls(provider)
         native_tools = (
             permission_level != PermissionLevel.NONE.value and not compatibility_tools
         )
@@ -2633,7 +2842,9 @@ class SubAgentRunner:
                     visible_tool_names = self._permission_visible_tool_names(
                         permission_level, agent_spec
                     )
-                    for tool_name, _args in self._parse_compat_tool_calls(raw):
+                    for tool_name, _args in self._parse_text_tool_calls(
+                        raw, permission_level
+                    ):
                         if tool_name not in visible_tool_names:
                             continue
                         add_tool_evidence(
@@ -2703,7 +2914,7 @@ class SubAgentRunner:
                 raw, permission_level, agent_name, agent_spec
             )
             if tool_results:
-                calls = self._parse_compat_tool_calls(raw)
+                calls = self._parse_text_tool_calls(raw, permission_level)
                 for index, tool_result in enumerate(tool_results):
                     match = re.match(r"\[tool:([^\]\s]+)", str(tool_result))
                     tool_name = match.group(1) if match else "tool"
@@ -2853,7 +3064,100 @@ def publish_shared_result(store_key: str, result: str) -> None:
     _runner.publish_shared_result(store_key, result)
 
 
+def _worktree_report(agent_name: str, task: WorktreeTask) -> str:
+    """Tell the user where a sub-agent's changes are and what to do with them."""
+    workspace = task.workspace
+    files = "\n".join(f"  {path}" for path in task.changed_files)
+    if task.status_error:
+        files = f"  ({task.status_error})"
+    elif not files:
+        files = "  " + _("worktree.no_changes", default="(no changes)")
+    return _(
+        "worktree.report",
+        default=(
+            "Sub-agent %(agent)s worked in its own Git worktree. Your files are unchanged.\n"
+            "Folder: %(path)s\n"
+            "Branch: %(branch)s\n"
+            "Changed files:\n%(files)s\n"
+            "To take the changes over, commit them in that folder, then run: git merge %(branch)s\n"
+            'To discard them, run: git worktree remove --force "%(path)s" and git branch -D %(branch)s'
+        ),
+    ) % {
+        "agent": agent_name,
+        "path": workspace.workspace_path,
+        "branch": workspace.branch_name,
+        "files": files,
+    }
+
+
+def _worktree_refusal(error: WorkspaceManagerError) -> str:
+    if error.code == "uncommitted_changes":
+        return _(
+            "worktree.err.uncommitted_changes",
+            default="The sub-agent was not started: the repository has uncommitted changes, which its worktree would not contain. Commit or stash them first.",
+        )
+    if error.code == "no_repository":
+        return _(
+            "worktree.err.no_repository",
+            default="The sub-agent was not started: its own worktree needs a Git repository with at least one commit.",
+        )
+    return _(
+        "worktree.err.unavailable",
+        default="The sub-agent was not started: its worktree could not be created (%(detail)s).",
+    ) % {"detail": error}
+
+
 def run_tool(
+    args: Dict[str, Any], *, handoff_dispatch: Optional[SubAgentDispatch] = None
+) -> str:
+    level = SubAgentRunner._normalize_permission_level(args.get("permission_level"))
+    agent_name = str(args.get("agent_name") or "")
+    if (
+        level != PermissionLevel.WORKTREE_WRITE.value
+        or handoff_dispatch is not None
+        # An unknown role is reported without leaving a worktree behind.
+        or (
+            agent_name not in _runner.specs and _declared_agent_spec(agent_name) is None
+        )
+    ):
+        return _run_sub_agent(args, handoff_dispatch=handoff_dispatch)
+
+    args = {**args}
+    for key, value in _WORKTREE_DEFAULTS.items():
+        if args.get(key) is None:
+            args[key] = value
+    task: Optional[WorktreeTask] = None
+    try:
+        with worktree_task(agent_name) as task:
+            if args.get("current_file"):
+                args["current_file"] = task.localize(str(args["current_file"]))
+            response = _run_sub_agent(args)
+    except WorkspaceManagerError as exc:
+        if task is not None:
+            raise
+        message = _worktree_refusal(exc)
+        return make_std_response(False, message, {"text": message})
+    finally:
+        # Also after a failure or a stop: the worktree is still there.
+        if task is not None:
+            print(_worktree_report(agent_name, task), file=sys.stderr)
+    workspace = task.workspace
+    result = json.loads(response)
+    result.setdefault("d", {})["worktree"] = {
+        "path": str(workspace.workspace_path),
+        "branch": workspace.branch_name,
+        "base_commit": workspace.base_commit,
+        "changed_files": list(task.changed_files),
+        "note": (
+            "The changes are uncommitted in this worktree, and nothing was tested. "
+            "The user's checkout is unchanged. Tell the user what changed and where. "
+            "Merge or remove the worktree only when the user asks."
+        ),
+    }
+    return json.dumps(result, ensure_ascii=False)
+
+
+def _run_sub_agent(
     args: Dict[str, Any], *, handoff_dispatch: Optional[SubAgentDispatch] = None
 ) -> str:
     cb = get_callbacks()
