@@ -341,7 +341,8 @@ def test_legacy_session_schema_does_not_move_creation_forward(tmp_path):
 
     row = store.get_session("legacy-2")
     assert row["created_at"] == "2026-09-21 08:59:00"
-    assert row["last_used_at"] == "2026-09-21 08:59:00"
+    # The creation time stays; the last use is the last turn.
+    assert row["last_used_at"] == "2026-09-21 09:00:00"
 
 
 def test_execute_retries_transient_database_lock(monkeypatch, tmp_path):

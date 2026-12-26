@@ -13,6 +13,7 @@ import sqlite3
 import pytest
 
 from uagent.runtime.session_store import SessionStore, SessionStoreError
+from uagent.runtime.session_store_common import _SCHEMA_VERSION
 
 _LEGACY_SCHEMA = """
 CREATE TABLE sessions (
@@ -98,7 +99,10 @@ def test_legacy_store_is_migrated_to_session_scoped_tool_identity(tmp_path):
 
     store = SessionStore(path)
     try:
-        assert store._connection.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert (
+            store._connection.execute("PRAGMA user_version").fetchone()[0]
+            == _SCHEMA_VERSION
+        )
         call_key = _primary_key_columns(store, "tool_calls")
         result_key = _primary_key_columns(store, "tool_results")
         assert call_key["session_id"] > 0 and call_key["call_id"] > 0
@@ -190,7 +194,10 @@ def test_migration_is_idempotent_across_reopens(tmp_path):
     first.close()
     second = SessionStore(path)
     try:
-        assert second._connection.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert (
+            second._connection.execute("PRAGMA user_version").fetchone()[0]
+            == _SCHEMA_VERSION
+        )
         assert len(second.list_tool_calls(_SESSION_A)) == 1
         assert len(second.list_tool_results(_SESSION_A)) == 1
     finally:
@@ -275,7 +282,10 @@ def test_prune_does_not_delete_another_sessions_reused_result_id(tmp_path):
 def test_fresh_store_is_created_at_the_current_schema_version(tmp_path):
     store = SessionStore(tmp_path / "sessions.sqlite3")
     try:
-        assert store._connection.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert (
+            store._connection.execute("PRAGMA user_version").fetchone()[0]
+            == _SCHEMA_VERSION
+        )
         call_key = _primary_key_columns(store, "tool_calls")
         assert call_key["session_id"] > 0 and call_key["call_id"] > 0
     finally:
