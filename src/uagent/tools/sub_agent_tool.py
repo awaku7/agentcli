@@ -82,13 +82,11 @@ _SUB_AGENT_READ_ONLY_TOOLS = frozenset(
 _SUB_AGENT_PROPOSAL_TOOLS = frozenset({"create_file"})
 # Only for "worktree_write". No shell: a command could leave the worktree.
 _SUB_AGENT_WORKTREE_TOOLS = frozenset({"apply_patch", "create_file", "replace_in_file"})
+# Reading for "worktree_write": code_map writes result files on its own.
+_SUB_AGENT_WORKTREE_READ_TOOLS = _SUB_AGENT_READ_ONLY_TOOLS - {"code_map"}
 _INVALID_TOOL_CALL = "invalid_tool_call"
 # Writing files takes more and longer turns than answering a question.
 _WORKTREE_DEFAULTS = {"max_tool_turns": 20, "timeout": 300}
-# Names Git's own data, in a path or in the header line of a patch.
-_GIT_DATA_RE = re.compile(
-    r"(?:^|[\s/\\\"])(?:\.git|git~\d+)(?=[\s/\\\"]|$)", re.IGNORECASE
-)
 _DEFAULT_CACHE_DIR = get_state_dir() / "subagent_cache"
 _SUB_AGENT_LOG_DIR = get_state_dir() / "subagent_logs"
 _SUB_AGENT_ROLES_DIR = get_state_dir() / "subagent_roles"
@@ -1111,7 +1109,7 @@ class SubAgentRunner:
         if level == PermissionLevel.PROPOSE_ONLY.value:
             names.update(_SUB_AGENT_PROPOSAL_TOOLS)
         elif level == PermissionLevel.WORKTREE_WRITE.value:
-            names.update(_SUB_AGENT_WORKTREE_TOOLS)
+            names = set(_SUB_AGENT_WORKTREE_READ_TOOLS | _SUB_AGENT_WORKTREE_TOOLS)
         role_allowlist = (
             {str(name) for name in (spec.allowed_tools or []) if name}
             if spec
@@ -1182,7 +1180,7 @@ class SubAgentRunner:
         if context is None or context.mode != "worktree":
             return "deny", "this permission level needs a worktree"
         writes = tool_name in _SUB_AGENT_WORKTREE_TOOLS
-        if not writes and tool_name not in _SUB_AGENT_READ_ONLY_TOOLS:
+        if not writes and tool_name not in _SUB_AGENT_WORKTREE_READ_TOOLS:
             return "deny", "worktree_write does not permit this tool operation"
 
         paths: list[str] = []
@@ -1191,6 +1189,13 @@ class SubAgentRunner:
                 paths += [
                     str(v) for v in (value if isinstance(value, list) else [value])
                 ]
+        if tool_name == "apply_patch":
+            from .apply_patch_tool import patch_targets
+
+            try:
+                paths += patch_targets(args)
+            except Exception as exc:
+                return "deny", f"the patch could not be read: {exc}"
         for path in paths:
             if not path or path == "None":
                 continue
@@ -1206,12 +1211,6 @@ class SubAgentRunner:
                 return "deny", "Git's own data must not be used"
             if tool_name == "replace_in_file" and resolved.is_dir():
                 return "deny", "replace_in_file needs one file, not a folder"
-        if tool_name == "apply_patch":
-            for line in str(args.get("patch_text") or "").splitlines():
-                if line.startswith(("---", "+++", "***", "diff ", "rename ")):
-                    # "diff --git a/x b/x" names the format, not a file.
-                    if _GIT_DATA_RE.search(line.removeprefix("diff --git")):
-                        return "deny", "Git's own data must not be used"
         return "allow", "inside the worktree"
 
     def _build_tool_list_prompt(

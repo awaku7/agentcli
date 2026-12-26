@@ -569,6 +569,17 @@ def _strip_path(path: str, strip: int) -> str:
     return "/".join(parts[strip:])
 
 
+def patch_targets(args: dict[str, Any]) -> list[str]:
+    """Every file that applying this patch could read, write or delete."""
+    strip = int(args.get("strip", 0))
+    return [
+        _strip_path(path, strip)
+        for patch in _parse_patch(str(args.get("patch_text") or ""))
+        for path in (patch.source_path, patch.target_path)
+        if path and path not in {"/dev/null", "dev/null"}
+    ]
+
+
 def _read_file(path: str, encoding: str, preserve: bool) -> str:
     abspath = ensure_within_workdir(path)
     size = os.path.getsize(abspath)

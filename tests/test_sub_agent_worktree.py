@@ -148,7 +148,7 @@ def test_files_change_in_the_worktree_only(repo, monkeypatch, capsys) -> None:
     assert (repo / "a.txt").read_text("utf-8") == "one\n2\n"
 
 
-@pytest.mark.parametrize("inner", ["bash_exec", "delete_files", "run_sub_agent"])
+@pytest.mark.parametrize("inner", ["bash_exec", "code_map", "run_sub_agent"])
 def test_other_tools_are_refused(repo, monkeypatch, inner) -> None:
     seen = native(monkeypatch, [(inner, {"command": "echo x", "filename": "a.txt"})])
     assert run()["ok"]
@@ -198,10 +198,27 @@ def test_the_agent_cannot_leave_its_worktree(repo, monkeypatch, name, args) -> N
     assert not list(repo.parent.rglob("out.txt"))
 
 
-def test_a_patch_cannot_leave_the_worktree(repo, monkeypatch) -> None:
-    text = "--- /dev/null\n+++ b/../out.txt\n@@ -0,0 +1 @@\n+x\n"
-    native(monkeypatch, [("apply_patch", {"patch_text": text, "dry_run": False})])
-    run()
+@pytest.mark.parametrize("target", ["../out.txt", "link", "outlink/out.txt"])
+@pytest.mark.parametrize("strip", [0, 1])
+def test_a_patch_cannot_leave_the_worktree(repo, monkeypatch, target, strip) -> None:
+    """Links count by what they point to: Git's data, or a folder elsewhere."""
+    outside = repo.parent / "outside"
+    outside.mkdir()
+    try:
+        (repo / "link").symlink_to(".git")
+        (repo / "outlink").symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlinks are not available")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "links")
+    name = f"x/{target}" if strip else target
+    old = "/dev/null" if target != "link" else name
+    text = f"--- {old}\n+++ {name}\n@@ -0,0 +1 @@\n+x\n"
+    args = {"patch_text": text, "dry_run": False, "strip": strip}
+    seen = native(monkeypatch, [("apply_patch", args)])
+    tree = run()["d"]["worktree"]
+    assert json.loads(seen["messages"][2]["content"])["reason"] == "permission_denied"
+    assert tree["changed_files"] == []
     assert not list(repo.parent.rglob("out.txt"))
 
 

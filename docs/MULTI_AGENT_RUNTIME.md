@@ -17,7 +17,7 @@ Set `fail_fast=False` to collect exceptions as result values for reporting. Dupl
 
 `run_sub_agent` with `permission_level="worktree_write"` creates and edits files in a new Git worktree, so the user's checkout stays as it is. It is the same in the CLI, GUI, Web and A2A, because all of them run the tool through the same dispatcher. Users ask for it in words, for example "try that fix in a separate worktree".
 
-- **Tools:** the read-only ones, `create_file`, `replace_in_file` and `apply_patch`. No shell, so it cannot run tests. A role's tool list narrows this further.
+- **Tools:** the read-only ones except `code_map` (it writes result files), `create_file`, `replace_in_file` and `apply_patch`. No shell, so it cannot run tests. A role's tool list narrows this further.
 - **Limits:** every path has to be inside the worktree, also after links are followed, and Git's own data is refused. The usual policies, hooks and confirmations apply too; a run in plan mode refuses the call.
 - **Start:** the repository needs a commit and no uncommitted changes, otherwise the call is refused before anything is created. Submodules and sandboxed sessions are not supported.
 - **End:** the user sees the folder, the branch, the changed files, and how to merge or discard them. The tool result has the same in `d.worktree`. The changes are not committed, and nothing is merged or deleted automatically, also after a failure, a stop, or a run that changed nothing.
