@@ -1,3 +1,24 @@
+## [0.8.42] - 2026-12-27
+
+### Added
+
+- Make several changes at the same time. When a request holds two to four changes that each take real work and do not build on each other, the model notices it by itself: one agent works on each in a copy of your files, and the results are put into your files, uncommitted, when all have ended. Changes that overlap are left to the main agent, and stopping the turn changes nothing. This needs a Git repository with at least one commit and uses more tokens than one change after another. To switch it off, write into `AGENTS.md` that `parallel_edits` is not to be used.
+- Draw the full-screen CLI again with Ctrl+L.
+
+### Changed
+
+- `ucp_identity` only reports whether a business offers account linking. It no longer calls endpoints that are not in the UCP specification, and its `mode`, `redirect_uri`, and `link_id` arguments are gone.
+
+### Fixed
+
+- Keep the progress of browser and package downloads out of the full-screen CLI, where it garbled the screen.
+- Include sub-agents in the session's token totals. If you use sub-agents, the totals are higher than before.
+- Give a sub-agent every tool its permission level allows, even if the main agent has not loaded it yet.
+- A2A: let sub-agents use their tools. Every call was refused as no longer authorized.
+- UCP: report a declined payment as an error with the business's reason, instead of asking to continue in the browser.
+- UCP: keep the buyer when a checkout is made from a cart, and the line IDs when a cart is updated.
+- Record sub-agents that you stop as cancelled in OpenTelemetry traces, not as errors.
+
 ## [0.8.41] - 2026-12-26
 
 ### Added
