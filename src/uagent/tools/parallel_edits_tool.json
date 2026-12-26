@@ -7,7 +7,10 @@
     "err.tasks": "يلزم من مهمتين إلى أربع مهام، لكل منها عنوان وتعليمات.",
     "err.unavailable": "ستُنفَّذ التغييرات واحداً تلو الآخر، لأنه لا يمكن تشغيلها هنا في الوقت نفسه (%s).",
     "stopped": "تم الإيقاف. لم تتغير ملفاتك.",
-    "summary": "%(done)d من %(total)d تغييرات موجودة في ملفاتك"
+    "summary": "%(done)d من %(total)d تغييرات موجودة في ملفاتك",
+    "param.tasks.description": "التغييرات. ينبغي ألا يحتاج اثنان منها إلى الموضع نفسه في ملف.",
+    "param.title.description": "بضع كلمات للمستخدم بلغته.",
+    "param.instructions.description": "كل ما يحتاج الوكيل إلى معرفته. فهو لا يرى هذه المحادثة ولا المهام الأخرى: اذكر الهدف، والملفات التي تعرفها بالفعل، وما توصلت إليه، والقيود التي حددها المستخدم."
   },
   "bn": {
     "tool.description": "ফাইলে দুই থেকে চারটি স্বাধীন পরিবর্তন একসঙ্গে করে, প্রতিটি পরিবর্তনের জন্য একটি এজেন্ট দিয়ে, এবং সেগুলো ব্যবহারকারীর ফাইলে বসায়। অনুরোধে যদি একাধিক পরিবর্তন থাকে যার প্রতিটিতে সত্যিকারের কাজ লাগে এবং একটি অন্যটির ওপর নির্ভর করে না, তবে নিজে থেকেই এটি ব্যবহার করো। ছোট সম্পাদনার জন্য নয়।",
@@ -17,7 +20,10 @@
     "err.tasks": "দুই থেকে চারটি কাজ দরকার, প্রতিটির শিরোনাম ও নির্দেশনা থাকতে হবে।",
     "err.unavailable": "এখানে একসঙ্গে চালানো যায় না বলে পরিবর্তনগুলো একটির পর একটি করা হবে (%s)।",
     "stopped": "থামানো হয়েছে। আপনার ফাইল বদলায়নি।",
-    "summary": "%(total)dটির মধ্যে %(done)dটি পরিবর্তন আপনার ফাইলে আছে"
+    "summary": "%(total)dটির মধ্যে %(done)dটি পরিবর্তন আপনার ফাইলে আছে",
+    "param.tasks.description": "পরিবর্তনগুলো। দুটি পরিবর্তনের ফাইলের একই জায়গা দরকার হওয়া উচিত নয়।",
+    "param.title.description": "ব্যবহারকারীর জন্য তাঁর ভাষায় কয়েকটি শব্দ।",
+    "param.instructions.description": "এজেন্টের যা কিছু জানা দরকার। সে এই কথোপকথন বা অন্য কাজগুলো দেখে না: লক্ষ্য, আগে থেকে জানা ফাইল, তুমি যা জেনেছ এবং ব্যবহারকারীর দেওয়া সীমা লেখো।"
   },
   "cs": {
     "tool.description": "Provede současně dvě až čtyři nezávislé změny souborů, každou s vlastním agentem, a vloží je do souborů uživatele. Použij z vlastní iniciativy, když požadavek obsahuje více změn, z nichž každá vyžaduje skutečnou práci a nenavazuje na ostatní. Není pro drobné úpravy.",
@@ -27,7 +33,10 @@
     "err.tasks": "Jsou potřeba dva až čtyři úkoly, každý s názvem a pokyny.",
     "err.unavailable": "Změny se provedou jedna po druhé, protože zde nemohou běžet současně (%s).",
     "stopped": "Zastaveno. Vaše soubory nebyly změněny.",
-    "summary": "Změny ve vašich souborech: %(done)d z %(total)d"
+    "summary": "Změny ve vašich souborech: %(done)d z %(total)d",
+    "param.tasks.description": "Změny. Dvě z nich by neměly potřebovat stejné místo v souboru.",
+    "param.title.description": "Pár slov pro uživatele v jeho jazyce.",
+    "param.instructions.description": "Vše, co agent potřebuje vědět. Nevidí tuto konverzaci ani ostatní úkoly: uveď cíl, soubory, které už znáš, co jsi zjistil, a omezení, která uživatel zadal."
   },
   "de": {
     "tool.description": "Führt zwei bis vier voneinander unabhängige Dateiänderungen gleichzeitig aus, mit je einem Agenten pro Änderung, und übernimmt sie in die Dateien des Benutzers. Von sich aus verwenden, wenn eine Anfrage mehrere Änderungen enthält, die jeweils echte Arbeit bedeuten und nicht aufeinander aufbauen. Nicht für kleine Bearbeitungen.",
@@ -37,7 +46,10 @@
     "err.tasks": "Es werden zwei bis vier Aufgaben mit Titel und Anweisungen benötigt.",
     "err.unavailable": "Die Änderungen werden nacheinander gemacht, weil sie hier nicht gleichzeitig laufen können (%s).",
     "stopped": "Gestoppt. Ihre Dateien wurden nicht geändert.",
-    "summary": "%(done)d von %(total)d Änderungen sind in Ihren Dateien"
+    "summary": "%(done)d von %(total)d Änderungen sind in Ihren Dateien",
+    "param.tasks.description": "Die Änderungen. Zwei davon sollten nicht dieselbe Stelle einer Datei brauchen.",
+    "param.title.description": "Ein paar Worte für den Benutzer, in seiner Sprache.",
+    "param.instructions.description": "Alles, was der Agent wissen muss. Er sieht weder dieses Gespräch noch die anderen Aufgaben: Nenne das Ziel, die bereits bekannten Dateien, deine Erkenntnisse und die Vorgaben des Benutzers."
   },
   "es": {
     "tool.description": "Realiza a la vez de dos a cuatro cambios independientes en archivos, con un agente por cambio, y los incorpora a los archivos del usuario. Úsala por iniciativa propia cuando una petición contenga varios cambios que requieran trabajo real y no dependan unos de otros. No es para ediciones pequeñas.",
@@ -47,7 +59,10 @@
     "err.tasks": "Se necesitan de dos a cuatro tareas, cada una con título e instrucciones.",
     "err.unavailable": "Estos cambios se harán uno tras otro, porque aquí no pueden ejecutarse a la vez (%s).",
     "stopped": "Detenido. Sus archivos no se han modificado.",
-    "summary": "%(done)d de %(total)d cambios están en sus archivos"
+    "summary": "%(done)d de %(total)d cambios están en sus archivos",
+    "param.tasks.description": "Los cambios. Dos de ellos no deberían necesitar el mismo lugar de un archivo.",
+    "param.title.description": "Unas pocas palabras para el usuario, en su idioma.",
+    "param.instructions.description": "Todo lo que el agente necesita saber. No ve esta conversación ni las otras tareas: indica el objetivo, los archivos que ya conoces, lo que has averiguado y los límites que puso el usuario."
   },
   "fa": {
     "tool.description": "دو تا چهار تغییر مستقل در فایل‌ها را هم‌زمان، با یک عامل برای هر تغییر، انجام می‌دهد و در فایل‌های کاربر می‌گذارد. وقتی درخواستی چند تغییر دارد که هر کدام کار واقعی می‌خواهد و به هم وابسته نیستند، خودت از آن استفاده کن. برای ویرایش‌های کوچک نیست.",
@@ -57,7 +72,10 @@
     "err.tasks": "دو تا چهار کار لازم است که هر کدام عنوان و دستورالعمل داشته باشد.",
     "err.unavailable": "این تغییرها یکی پس از دیگری انجام می‌شوند، چون اینجا هم‌زمان اجرا نمی‌شوند (%s).",
     "stopped": "متوقف شد. فایل‌های شما تغییر نکردند.",
-    "summary": "%(done)d از %(total)d تغییر در فایل‌های شماست"
+    "summary": "%(done)d از %(total)d تغییر در فایل‌های شماست",
+    "param.tasks.description": "تغییرها. دو تا از آن‌ها نباید به یک جای یکسان در فایل نیاز داشته باشند.",
+    "param.title.description": "چند کلمه برای کاربر، به زبان خودش.",
+    "param.instructions.description": "هر چه عامل باید بداند. این گفتگو و کارهای دیگر را نمی‌بیند: هدف، فایل‌هایی که از قبل می‌شناسی، آنچه دریافته‌ای و محدودیت‌هایی را که کاربر گفته است بنویس."
   },
   "fi": {
     "tool.description": "Tekee kahdesta neljään toisistaan riippumatonta tiedostomuutosta samaan aikaan, yksi agentti muutosta kohti, ja vie ne käyttäjän tiedostoihin. Käytä oma-aloitteisesti, kun pyynnössä on useita muutoksia, jotka kukin vaativat todellista työtä eivätkä perustu toisiinsa. Ei pieniin muokkauksiin.",
@@ -67,7 +85,10 @@
     "err.tasks": "Tarvitaan kahdesta neljään tehtävää, joilla kullakin on otsikko ja ohjeet.",
     "err.unavailable": "Muutokset tehdään yksi kerrallaan, koska niitä ei voi ajaa täällä samaan aikaan (%s).",
     "stopped": "Pysäytetty. Tiedostojasi ei muutettu.",
-    "summary": "%(done)d/%(total)d muutosta on tiedostoissasi"
+    "summary": "%(done)d/%(total)d muutosta on tiedostoissasi",
+    "param.tasks.description": "Muutokset. Kahden muutoksen ei pitäisi tarvita samaa kohtaa tiedostossa.",
+    "param.title.description": "Muutama sana käyttäjälle hänen omalla kielellään.",
+    "param.instructions.description": "Kaikki, mitä agentin täytyy tietää. Se ei näe tätä keskustelua eikä muita tehtäviä: kerro tavoite, jo tuntemasi tiedostot, mitä olet saanut selville ja käyttäjän asettamat rajat."
   },
   "fr": {
     "tool.description": "Effectue en même temps deux à quatre modifications de fichiers indépendantes, avec un agent par modification, et les intègre aux fichiers de l'utilisateur. À utiliser de ta propre initiative quand une demande contient plusieurs modifications qui exigent chacune un vrai travail et ne dépendent pas les unes des autres. Pas pour les petites retouches.",
@@ -77,7 +98,10 @@
     "err.tasks": "Il faut deux à quatre tâches, chacune avec un titre et des instructions.",
     "err.unavailable": "Ces modifications seront faites l'une après l'autre, car elles ne peuvent pas s'exécuter en même temps ici (%s).",
     "stopped": "Arrêté. Vos fichiers n'ont pas été modifiés.",
-    "summary": "%(done)d modifications sur %(total)d sont dans vos fichiers"
+    "summary": "%(done)d modifications sur %(total)d sont dans vos fichiers",
+    "param.tasks.description": "Les modifications. Deux d'entre elles ne devraient pas toucher au même endroit d'un fichier.",
+    "param.title.description": "Quelques mots pour l'utilisateur, dans sa langue.",
+    "param.instructions.description": "Tout ce que l'agent doit savoir. Il ne voit ni cette conversation ni les autres tâches : indique le but, les fichiers déjà connus, ce que tu as découvert et les limites fixées par l'utilisateur."
   },
   "hi": {
     "tool.description": "फ़ाइलों में दो से चार स्वतंत्र बदलाव एक साथ करता है, हर बदलाव के लिए एक एजेंट के साथ, और उन्हें उपयोगकर्ता की फ़ाइलों में डालता है। जब किसी अनुरोध में कई ऐसे बदलाव हों जिनमें असली मेहनत लगे और जो एक-दूसरे पर निर्भर न हों, तो इसे अपने आप इस्तेमाल करो। छोटे संपादनों के लिए नहीं।",
@@ -87,7 +111,10 @@
     "err.tasks": "दो से चार कार्य चाहिए, हर एक के शीर्षक और निर्देश के साथ।",
     "err.unavailable": "ये बदलाव एक के बाद एक किए जाएँगे, क्योंकि यहाँ वे एक साथ नहीं चल सकते (%s)।",
     "stopped": "रोक दिया गया। आपकी फ़ाइलें नहीं बदली गईं।",
-    "summary": "%(total)d में से %(done)d बदलाव आपकी फ़ाइलों में हैं"
+    "summary": "%(total)d में से %(done)d बदलाव आपकी फ़ाइलों में हैं",
+    "param.tasks.description": "किए जाने वाले बदलाव। किन्हीं दो को फ़ाइल की एक ही जगह की ज़रूरत नहीं होनी चाहिए।",
+    "param.title.description": "उपयोगकर्ता के लिए कुछ शब्द, उसकी भाषा में।",
+    "param.instructions.description": "वह सब जो एजेंट को जानना ज़रूरी है। वह न यह बातचीत देखता है, न दूसरे कार्य: लक्ष्य, पहले से ज्ञात फ़ाइलें, जो तुमने पता लगाया और उपयोगकर्ता की दी हुई सीमाएँ लिखो।"
   },
   "id": {
     "tool.description": "Membuat dua hingga empat perubahan file yang saling lepas secara bersamaan, satu agen per perubahan, lalu memasukkannya ke file pengguna. Gunakan atas inisiatif sendiri bila permintaan berisi beberapa perubahan yang masing-masing butuh pekerjaan nyata dan tidak saling bergantung. Bukan untuk suntingan kecil.",
@@ -97,7 +124,10 @@
     "err.tasks": "Diperlukan dua hingga empat tugas, masing-masing dengan judul dan instruksi.",
     "err.unavailable": "Perubahan ini dikerjakan satu per satu, karena di sini tidak bisa dijalankan bersamaan (%s).",
     "stopped": "Dihentikan. File Anda tidak diubah.",
-    "summary": "%(done)d dari %(total)d perubahan sudah ada di file Anda"
+    "summary": "%(done)d dari %(total)d perubahan sudah ada di file Anda",
+    "param.tasks.description": "Perubahan yang dibuat. Dua di antaranya sebaiknya tidak membutuhkan tempat yang sama dalam file.",
+    "param.title.description": "Beberapa kata untuk pengguna, dalam bahasanya.",
+    "param.instructions.description": "Semua yang perlu diketahui agen. Agen tidak melihat percakapan ini atau tugas lainnya: sebutkan tujuan, file yang sudah Anda ketahui, temuan Anda, dan batasan dari pengguna."
   },
   "it": {
     "tool.description": "Esegue contemporaneamente da due a quattro modifiche indipendenti ai file, con un agente per modifica, e le riporta nei file dell'utente. Usalo di tua iniziativa quando una richiesta contiene più modifiche che richiedono ciascuna un vero lavoro e non dipendono l'una dall'altra. Non per piccoli ritocchi.",
@@ -107,7 +137,10 @@
     "err.tasks": "Servono da due a quattro attività, ciascuna con titolo e istruzioni.",
     "err.unavailable": "Queste modifiche verranno fatte una dopo l'altra, perché qui non possono essere eseguite insieme (%s).",
     "stopped": "Interrotto. I tuoi file non sono stati modificati.",
-    "summary": "%(done)d modifiche su %(total)d sono nei tuoi file"
+    "summary": "%(done)d modifiche su %(total)d sono nei tuoi file",
+    "param.tasks.description": "Le modifiche. Due di esse non dovrebbero richiedere lo stesso punto di un file.",
+    "param.title.description": "Poche parole per l'utente, nella sua lingua.",
+    "param.instructions.description": "Tutto ciò che l'agente deve sapere. Non vede questa conversazione né le altre attività: indica l'obiettivo, i file che già conosci, ciò che hai scoperto e i limiti posti dall'utente."
   },
   "ja": {
     "tool.description": "互いに独立した2〜4個のファイル変更を、変更ごとに1つのエージェントで同時に行い、ユーザーのファイルに反映します。依頼の中に、それぞれ手間がかかり、互いに前提としない変更が複数あれば、自分の判断で使ってください。小さな編集には使いません。",
@@ -117,7 +150,10 @@
     "err.tasks": "タイトルと指示のある作業が2〜4件必要です。",
     "err.unavailable": "ここでは同時に進められないため、1件ずつ変更します（%s）。",
     "stopped": "停止しました。ファイルは変更していません。",
-    "summary": "%(total)d件中%(done)d件の変更をファイルに反映しました"
+    "summary": "%(total)d件中%(done)d件の変更をファイルに反映しました",
+    "param.tasks.description": "行う変更。2つの変更がファイルの同じ場所を必要としないように分けてください。",
+    "param.title.description": "ユーザーに見せる短い題名。ユーザーの言語で書いてください。",
+    "param.instructions.description": "エージェントに必要な情報のすべて。エージェントはこの会話も他の作業も見られません。目的、すでに分かっているファイル、調べて分かったこと、ユーザーが示した制限を書いてください。"
   },
   "ko": {
     "tool.description": "서로 독립된 파일 변경 2~4건을 변경마다 에이전트 하나로 동시에 수행하고 사용자의 파일에 반영합니다. 요청에 각각 상당한 작업이 필요하고 서로를 전제로 하지 않는 변경이 여러 개 있으면 스스로 판단해 사용하세요. 작은 편집에는 쓰지 않습니다.",
@@ -127,7 +163,10 @@
     "err.tasks": "제목과 지시가 있는 작업이 2~4건 필요합니다.",
     "err.unavailable": "여기서는 동시에 진행할 수 없어 하나씩 변경합니다(%s).",
     "stopped": "중지했습니다. 파일은 변경되지 않았습니다.",
-    "summary": "변경 %(total)d건 중 %(done)d건을 파일에 반영했습니다"
+    "summary": "변경 %(total)d건 중 %(done)d건을 파일에 반영했습니다",
+    "param.tasks.description": "수행할 변경. 두 변경이 파일의 같은 위치를 필요로 하지 않아야 합니다.",
+    "param.title.description": "사용자에게 보여 줄 짧은 제목. 사용자의 언어로 쓰세요.",
+    "param.instructions.description": "에이전트가 알아야 할 모든 것. 에이전트는 이 대화도 다른 작업도 볼 수 없습니다. 목표, 이미 알고 있는 파일, 알아낸 사실, 사용자가 정한 제한을 적으세요."
   },
   "mn": {
     "tool.description": "Файлд хоёроос дөрвөн бие даасан өөрчлөлтийг өөрчлөлт бүрд нэг агент ашиглан зэрэг хийж, хэрэглэгчийн файлд оруулна. Хүсэлтэд тус бүр нь жинхэнэ ажил шаардсан, бие биенээсээ хамаарахгүй хэд хэдэн өөрчлөлт байвал өөрийн санаачилгаар ашигла. Жижиг засварт зориулаагүй.",
@@ -137,7 +176,10 @@
     "err.tasks": "Гарчиг, заавартай хоёроос дөрвөн ажил хэрэгтэй.",
     "err.unavailable": "Энд зэрэг ажиллуулах боломжгүй тул өөрчлөлтүүдийг ээлж дараалан хийнэ (%s).",
     "stopped": "Зогсоолоо. Таны файлууд өөрчлөгдөөгүй.",
-    "summary": "%(total)d өөрчлөлтөөс %(done)d нь таны файлд орсон"
+    "summary": "%(total)d өөрчлөлтөөс %(done)d нь таны файлд орсон",
+    "param.tasks.description": "Хийх өөрчлөлтүүд. Аль ч хоёр нь файлын нэг ижил газрыг шаардах ёсгүй.",
+    "param.title.description": "Хэрэглэгчид зориулсан хэдэн үг, түүний хэлээр.",
+    "param.instructions.description": "Агентын мэдэх шаардлагатай бүх зүйл. Агент энэ яриа болон бусад ажлыг хардаггүй: зорилго, аль хэдийн мэддэг файлууд, олж мэдсэн зүйл, хэрэглэгчийн тавьсан хязгаарыг бич."
   },
   "mr": {
     "tool.description": "फाइलमधील दोन ते चार स्वतंत्र बदल एकाच वेळी करते, प्रत्येक बदलासाठी एक एजंट वापरून, आणि ते वापरकर्त्याच्या फाइलमध्ये आणते. विनंतीत अनेक बदल असतील, प्रत्येकाला खरे काम लागत असेल आणि ते एकमेकांवर अवलंबून नसतील, तेव्हा स्वतःहून वापरा. लहान संपादनांसाठी नाही.",
@@ -147,7 +189,10 @@
     "err.tasks": "दोन ते चार कामे हवीत, प्रत्येकाला शीर्षक आणि सूचना असाव्यात.",
     "err.unavailable": "हे बदल एकामागून एक केले जातील, कारण येथे ते एकाच वेळी चालू शकत नाहीत (%s).",
     "stopped": "थांबवले. तुमच्या फाइल बदलल्या नाहीत.",
-    "summary": "%(total)d पैकी %(done)d बदल तुमच्या फाइलमध्ये आहेत"
+    "summary": "%(total)d पैकी %(done)d बदल तुमच्या फाइलमध्ये आहेत",
+    "param.tasks.description": "करायचे बदल. त्यांपैकी दोघांना फाइलमधील एकाच जागेची गरज नसावी.",
+    "param.title.description": "वापरकर्त्यासाठी त्याच्या भाषेत काही शब्द.",
+    "param.instructions.description": "एजंटला माहीत असणे आवश्यक असलेले सर्व काही. त्याला हा संवाद किंवा इतर कामे दिसत नाहीत: उद्दिष्ट, आधीच माहीत असलेल्या फाइल, तुम्हाला काय आढळले आणि वापरकर्त्याने दिलेल्या मर्यादा लिहा."
   },
   "el": {
     "tool.description": "Κάνει ταυτόχρονα δύο έως τέσσερις ανεξάρτητες αλλαγές σε αρχεία, με έναν πράκτορα ανά αλλαγή, και τις περνά στα αρχεία του χρήστη. Χρησιμοποίησέ το με δική σου πρωτοβουλία όταν ένα αίτημα περιέχει πολλές αλλαγές που απαιτούν πραγματική δουλειά και δεν βασίζονται η μία στην άλλη. Όχι για μικρές διορθώσεις.",
@@ -157,7 +202,10 @@
     "err.tasks": "Χρειάζονται δύο έως τέσσερις εργασίες, η καθεμία με τίτλο και οδηγίες.",
     "err.unavailable": "Οι αλλαγές θα γίνουν η μία μετά την άλλη, επειδή εδώ δεν μπορούν να εκτελεστούν ταυτόχρονα (%s).",
     "stopped": "Διακόπηκε. Τα αρχεία σας δεν άλλαξαν.",
-    "summary": "%(done)d από %(total)d αλλαγές βρίσκονται στα αρχεία σας"
+    "summary": "%(done)d από %(total)d αλλαγές βρίσκονται στα αρχεία σας",
+    "param.tasks.description": "Οι αλλαγές. Δύο από αυτές δεν πρέπει να χρειάζονται το ίδιο σημείο ενός αρχείου.",
+    "param.title.description": "Λίγες λέξεις για τον χρήστη, στη γλώσσα του.",
+    "param.instructions.description": "Όλα όσα πρέπει να γνωρίζει ο πράκτορας. Δεν βλέπει αυτή τη συνομιλία ούτε τις άλλες εργασίες: ανάφερε τον στόχο, τα αρχεία που ήδη γνωρίζεις, όσα διαπίστωσες και τα όρια που έθεσε ο χρήστης."
   },
   "he": {
     "tool.description": "מבצע בו-זמנית שניים עד ארבעה שינויים בלתי תלויים בקבצים, עם סוכן אחד לכל שינוי, ומכניס אותם לקבצים של המשתמש. השתמש בו מיוזמתך כשבקשה מכילה כמה שינויים שכל אחד מהם דורש עבודה ממשית ואינם נשענים זה על זה. לא לעריכות קטנות.",
@@ -167,7 +215,10 @@
     "err.tasks": "נדרשות שתיים עד ארבע משימות, לכל אחת כותרת והוראות.",
     "err.unavailable": "השינויים יבוצעו בזה אחר זה, כי כאן אי אפשר להריץ אותם בו-זמנית (%s).",
     "stopped": "נעצר. הקבצים שלך לא השתנו.",
-    "summary": "%(done)d מתוך %(total)d שינויים נמצאים בקבצים שלך"
+    "summary": "%(done)d מתוך %(total)d שינויים נמצאים בקבצים שלך",
+    "param.tasks.description": "השינויים. שניים מהם לא אמורים להזדקק לאותו מקום בקובץ.",
+    "param.title.description": "כמה מילים למשתמש, בשפה שלו.",
+    "param.instructions.description": "כל מה שהסוכן צריך לדעת. הוא אינו רואה את השיחה הזו או את המשימות האחרות: ציין את המטרה, את הקבצים שכבר ידועים לך, את מה שגילית ואת המגבלות שהמשתמש הציב."
   },
   "hu": {
     "tool.description": "Két–négy egymástól független fájlmódosítást végez el egyszerre, módosításonként egy ügynökkel, és beírja őket a felhasználó fájljaiba. Használd magadtól, ha egy kérés több olyan módosítást tartalmaz, amelyek mindegyike valódi munka, és nem épülnek egymásra. Apró szerkesztésekhez nem való.",
@@ -177,7 +228,10 @@
     "err.tasks": "Két–négy feladat szükséges, mindegyik címmel és utasításokkal.",
     "err.unavailable": "A módosítások egymás után készülnek el, mert itt nem futhatnak egyszerre (%s).",
     "stopped": "Leállítva. A fájljai nem változtak.",
-    "summary": "%(total)d módosításból %(done)d került be a fájljaiba"
+    "summary": "%(total)d módosításból %(done)d került be a fájljaiba",
+    "param.tasks.description": "A módosítások. Kettőnek ne kelljen ugyanahhoz a helyhez nyúlnia egy fájlban.",
+    "param.title.description": "Néhány szó a felhasználónak, az ő nyelvén.",
+    "param.instructions.description": "Minden, amit az ügynöknek tudnia kell. Nem látja ezt a beszélgetést, sem a többi feladatot: add meg a célt, a már ismert fájlokat, amit kiderítettél, és a felhasználó által megadott korlátokat."
   },
   "ro": {
     "tool.description": "Face în același timp două până la patru modificări independente ale fișierelor, cu câte un agent pentru fiecare, și le pune în fișierele utilizatorului. Folosește-l din proprie inițiativă când o cerere conține mai multe modificări care cer fiecare muncă reală și nu se bazează una pe alta. Nu pentru editări mici.",
@@ -187,7 +241,10 @@
     "err.tasks": "Sunt necesare două până la patru sarcini, fiecare cu titlu și instrucțiuni.",
     "err.unavailable": "Modificările vor fi făcute una după alta, deoarece aici nu pot rula în același timp (%s).",
     "stopped": "Oprit. Fișierele dvs. nu au fost modificate.",
-    "summary": "%(done)d din %(total)d modificări sunt în fișierele dvs."
+    "summary": "%(done)d din %(total)d modificări sunt în fișierele dvs.",
+    "param.tasks.description": "Modificările. Două dintre ele nu ar trebui să aibă nevoie de același loc dintr-un fișier.",
+    "param.title.description": "Câteva cuvinte pentru utilizator, în limba lui.",
+    "param.instructions.description": "Tot ce trebuie să știe agentul. Nu vede această conversație și nici celelalte sarcini: indică scopul, fișierele pe care le cunoști deja, ce ai aflat și limitele date de utilizator."
   },
   "nb": {
     "tool.description": "Gjør to til fire uavhengige filendringer samtidig, med én agent per endring, og legger dem inn i brukerens filer. Bruk det på eget initiativ når en forespørsel inneholder flere endringer som hver krever reelt arbeid og ikke bygger på hverandre. Ikke for små redigeringer.",
@@ -197,7 +254,10 @@
     "err.tasks": "Det trengs to til fire oppgaver, hver med tittel og instruksjoner.",
     "err.unavailable": "Endringene gjøres én etter én, fordi de ikke kan kjøres samtidig her (%s).",
     "stopped": "Stoppet. Filene dine er ikke endret.",
-    "summary": "%(done)d av %(total)d endringer er i filene dine"
+    "summary": "%(done)d av %(total)d endringer er i filene dine",
+    "param.tasks.description": "Endringene. To av dem bør ikke trenge samme sted i en fil.",
+    "param.title.description": "Noen få ord til brukeren, på brukerens språk.",
+    "param.instructions.description": "Alt agenten trenger å vite. Den ser verken denne samtalen eller de andre oppgavene: oppgi målet, filene du allerede kjenner, hva du har funnet ut, og grensene brukeren har satt."
   },
   "nl": {
     "tool.description": "Voert twee tot vier onafhankelijke bestandswijzigingen tegelijk uit, met één agent per wijziging, en zet ze in de bestanden van de gebruiker. Gebruik dit uit jezelf wanneer een verzoek meerdere wijzigingen bevat die elk echt werk vragen en niet op elkaar voortbouwen. Niet voor kleine bewerkingen.",
@@ -207,7 +267,10 @@
     "err.tasks": "Er zijn twee tot vier taken nodig, elk met een titel en instructies.",
     "err.unavailable": "Deze wijzigingen worden na elkaar gemaakt, omdat ze hier niet tegelijk kunnen worden uitgevoerd (%s).",
     "stopped": "Gestopt. Uw bestanden zijn niet gewijzigd.",
-    "summary": "%(done)d van %(total)d wijzigingen staan in uw bestanden"
+    "summary": "%(done)d van %(total)d wijzigingen staan in uw bestanden",
+    "param.tasks.description": "De wijzigingen. Twee ervan mogen niet dezelfde plek in een bestand nodig hebben.",
+    "param.title.description": "Een paar woorden voor de gebruiker, in diens taal.",
+    "param.instructions.description": "Alles wat de agent moet weten. Hij ziet dit gesprek en de andere taken niet: noem het doel, de bestanden die je al kent, wat je hebt ontdekt en de grenzen die de gebruiker stelde."
   },
   "pl": {
     "tool.description": "Wykonuje jednocześnie od dwóch do czterech niezależnych zmian w plikach, po jednym agencie na zmianę, i wprowadza je do plików użytkownika. Używaj z własnej inicjatywy, gdy prośba zawiera kilka zmian, z których każda wymaga rzeczywistej pracy i nie opiera się na innych. Nie do drobnych poprawek.",
@@ -217,7 +280,10 @@
     "err.tasks": "Potrzeba od dwóch do czterech zadań, każde z tytułem i instrukcjami.",
     "err.unavailable": "Zmiany zostaną wykonane jedna po drugiej, ponieważ tutaj nie mogą działać jednocześnie (%s).",
     "stopped": "Zatrzymano. Twoje pliki nie zostały zmienione.",
-    "summary": "Zmiany wprowadzone do plików: %(done)d z %(total)d"
+    "summary": "Zmiany wprowadzone do plików: %(done)d z %(total)d",
+    "param.tasks.description": "Zmiany. Dwie z nich nie powinny dotyczyć tego samego miejsca w pliku.",
+    "param.title.description": "Kilka słów dla użytkownika, w jego języku.",
+    "param.instructions.description": "Wszystko, co agent musi wiedzieć. Nie widzi tej rozmowy ani innych zadań: podaj cel, znane już pliki, swoje ustalenia i ograniczenia podane przez użytkownika."
   },
   "pt": {
     "tool.description": "Faz ao mesmo tempo duas a quatro alterações independentes em ficheiros, com um agente por alteração, e coloca-as nos ficheiros do utilizador. Use por iniciativa própria quando um pedido tiver várias alterações que exijam trabalho real e não dependam umas das outras. Não serve para pequenas edições.",
@@ -227,7 +293,10 @@
     "err.tasks": "São necessárias duas a quatro tarefas, cada uma com título e instruções.",
     "err.unavailable": "Estas alterações serão feitas uma a seguir à outra, porque aqui não podem ser executadas ao mesmo tempo (%s).",
     "stopped": "Parado. Os seus ficheiros não foram alterados.",
-    "summary": "%(done)d de %(total)d alterações estão nos seus ficheiros"
+    "summary": "%(done)d de %(total)d alterações estão nos seus ficheiros",
+    "param.tasks.description": "As alterações. Duas delas não devem precisar do mesmo local de um ficheiro.",
+    "param.title.description": "Algumas palavras para o utilizador, na língua dele.",
+    "param.instructions.description": "Tudo o que o agente precisa de saber. Ele não vê esta conversa nem as outras tarefas: indique o objetivo, os ficheiros que já conhece, o que descobriu e os limites dados pelo utilizador."
   },
   "pt_BR": {
     "tool.description": "Faz ao mesmo tempo de duas a quatro alterações independentes em arquivos, com um agente por alteração, e as coloca nos arquivos do usuário. Use por iniciativa própria quando um pedido tiver várias alterações que exijam trabalho real e não dependam umas das outras. Não é para pequenas edições.",
@@ -237,7 +306,10 @@
     "err.tasks": "São necessárias de duas a quatro tarefas, cada uma com título e instruções.",
     "err.unavailable": "Estas alterações serão feitas uma após a outra, porque aqui não podem ser executadas ao mesmo tempo (%s).",
     "stopped": "Parado. Seus arquivos não foram alterados.",
-    "summary": "%(done)d de %(total)d alterações estão nos seus arquivos"
+    "summary": "%(done)d de %(total)d alterações estão nos seus arquivos",
+    "param.tasks.description": "As alterações. Duas delas não devem precisar do mesmo lugar de um arquivo.",
+    "param.title.description": "Algumas palavras para o usuário, no idioma dele.",
+    "param.instructions.description": "Tudo o que o agente precisa saber. Ele não vê esta conversa nem as outras tarefas: informe o objetivo, os arquivos que você já conhece, o que descobriu e os limites dados pelo usuário."
   },
   "ru": {
     "tool.description": "Выполняет одновременно от двух до четырёх независимых изменений в файлах, по одному агенту на изменение, и вносит их в файлы пользователя. Используй по своей инициативе, когда в запросе есть несколько изменений, каждое из которых требует настоящей работы и не опирается на другие. Не для мелких правок.",
@@ -247,7 +319,10 @@
     "err.tasks": "Нужно от двух до четырёх задач, каждая с названием и инструкциями.",
     "err.unavailable": "Изменения будут внесены по очереди, потому что здесь их нельзя выполнять одновременно (%s).",
     "stopped": "Остановлено. Ваши файлы не изменены.",
-    "summary": "Изменений внесено в ваши файлы: %(done)d из %(total)d"
+    "summary": "Изменений внесено в ваши файлы: %(done)d из %(total)d",
+    "param.tasks.description": "Изменения. Двум из них не должно требоваться одно и то же место в файле.",
+    "param.title.description": "Несколько слов для пользователя на его языке.",
+    "param.instructions.description": "Всё, что нужно знать агенту. Он не видит ни этого разговора, ни других задач: укажи цель, уже известные файлы, что ты выяснил и ограничения, которые задал пользователь."
   },
   "sv": {
     "tool.description": "Gör två till fyra oberoende filändringar samtidigt, med en agent per ändring, och lägger in dem i användarens filer. Använd det på eget initiativ när en begäran innehåller flera ändringar som var och en kräver verkligt arbete och inte bygger på varandra. Inte för små redigeringar.",
@@ -257,7 +332,10 @@
     "err.tasks": "Det behövs två till fyra uppgifter, var och en med titel och instruktioner.",
     "err.unavailable": "Ändringarna görs en i taget, eftersom de inte kan köras samtidigt här (%s).",
     "stopped": "Stoppad. Dina filer har inte ändrats.",
-    "summary": "%(done)d av %(total)d ändringar finns i dina filer"
+    "summary": "%(done)d av %(total)d ändringar finns i dina filer",
+    "param.tasks.description": "Ändringarna. Två av dem bör inte behöva samma ställe i en fil.",
+    "param.title.description": "Några ord till användaren, på användarens språk.",
+    "param.instructions.description": "Allt som agenten behöver veta. Den ser varken det här samtalet eller de andra uppgifterna: ange målet, filerna du redan känner till, vad du har kommit fram till och de gränser användaren har satt."
   },
   "sw": {
     "tool.description": "Hufanya mabadiliko mawili hadi manne ya faili yasiyotegemeana kwa wakati mmoja, wakala mmoja kwa kila badiliko, na kuyaweka katika faili za mtumiaji. Itumie kwa hiari yako ombi linapokuwa na mabadiliko kadhaa ambayo kila moja linahitaji kazi halisi na hayategemeani. Si kwa marekebisho madogo.",
@@ -267,7 +345,10 @@
     "err.tasks": "Zinahitajika kazi mbili hadi nne, kila moja ikiwa na kichwa na maelekezo.",
     "err.unavailable": "Mabadiliko haya yatafanywa moja baada ya jingine, kwa sababu hayawezi kuendeshwa kwa pamoja hapa (%s).",
     "stopped": "Imesimamishwa. Faili zako hazijabadilishwa.",
-    "summary": "Mabadiliko %(done)d kati ya %(total)d yako katika faili zako"
+    "summary": "Mabadiliko %(done)d kati ya %(total)d yako katika faili zako",
+    "param.tasks.description": "Mabadiliko. Mawili kati yao hayapaswi kuhitaji sehemu ileile ya faili.",
+    "param.title.description": "Maneno machache kwa mtumiaji, kwa lugha yake.",
+    "param.instructions.description": "Kila kitu ambacho wakala anahitaji kujua. Haoni mazungumzo haya wala kazi nyingine: taja lengo, faili unazozijua tayari, ulichogundua, na mipaka aliyoweka mtumiaji."
   },
   "th": {
     "tool.description": "แก้ไขไฟล์สองถึงสี่รายการที่ไม่ขึ้นต่อกันพร้อมกัน โดยใช้เอเจนต์หนึ่งตัวต่อหนึ่งรายการ แล้วนำผลไปใส่ในไฟล์ของผู้ใช้ ให้ใช้เองเมื่อคำขอมีการแก้ไขหลายรายการที่แต่ละรายการต้องลงแรงจริงและไม่ได้ต่อยอดจากกัน ไม่ใช้กับการแก้ไขเล็กน้อย",
@@ -277,7 +358,10 @@
     "err.tasks": "ต้องมีงานสองถึงสี่งาน แต่ละงานมีชื่อและคำสั่ง",
     "err.unavailable": "จะแก้ไขทีละรายการ เพราะที่นี่ทำพร้อมกันไม่ได้ (%s)",
     "stopped": "หยุดแล้ว ไฟล์ของคุณไม่ถูกเปลี่ยนแปลง",
-    "summary": "นำการแก้ไข %(done)d จาก %(total)d รายการใส่ในไฟล์ของคุณแล้ว"
+    "summary": "นำการแก้ไข %(done)d จาก %(total)d รายการใส่ในไฟล์ของคุณแล้ว",
+    "param.tasks.description": "การแก้ไขที่จะทำ สองรายการใดก็ตามไม่ควรต้องใช้ตำแหน่งเดียวกันในไฟล์",
+    "param.title.description": "ข้อความสั้น ๆ สำหรับผู้ใช้ ในภาษาของผู้ใช้",
+    "param.instructions.description": "ทุกสิ่งที่เอเจนต์จำเป็นต้องรู้ เอเจนต์ไม่เห็นการสนทนานี้หรืองานอื่น ให้ระบุเป้าหมาย ไฟล์ที่ทราบอยู่แล้ว สิ่งที่ค้นพบ และข้อจำกัดที่ผู้ใช้กำหนด"
   },
   "tr": {
     "tool.description": "Birbirinden bağımsız iki ila dört dosya değişikliğini, her değişiklik için bir aracıyla aynı anda yapar ve kullanıcının dosyalarına aktarır. Bir istekte her biri gerçek emek isteyen ve birbirine dayanmayan birden çok değişiklik varsa kendiliğinden kullan. Küçük düzenlemeler için değildir.",
@@ -287,7 +371,10 @@
     "err.tasks": "Her birinin başlığı ve talimatı olan iki ila dört görev gerekir.",
     "err.unavailable": "Burada aynı anda çalışamadıkları için değişiklikler sırayla yapılacak (%s).",
     "stopped": "Durduruldu. Dosyalarınız değiştirilmedi.",
-    "summary": "%(total)d değişiklikten %(done)d tanesi dosyalarınızda"
+    "summary": "%(total)d değişiklikten %(done)d tanesi dosyalarınızda",
+    "param.tasks.description": "Değişiklikler. İkisi bir dosyanın aynı yerine ihtiyaç duymamalıdır.",
+    "param.title.description": "Kullanıcı için, kullanıcının dilinde birkaç kelime.",
+    "param.instructions.description": "Aracının bilmesi gereken her şey. Bu konuşmayı ve diğer görevleri görmez: amacı, zaten bildiğin dosyaları, öğrendiklerini ve kullanıcının koyduğu sınırları belirt."
   },
   "uk": {
     "tool.description": "Виконує одночасно від двох до чотирьох незалежних змін у файлах, по одному агенту на зміну, і вносить їх у файли користувача. Використовуй з власної ініціативи, коли в запиті є кілька змін, кожна з яких потребує справжньої роботи й не спирається на інші. Не для дрібних правок.",
@@ -297,7 +384,10 @@
     "err.tasks": "Потрібно від двох до чотирьох завдань, кожне з назвою та інструкціями.",
     "err.unavailable": "Зміни буде внесено по черзі, бо тут їх не можна виконувати одночасно (%s).",
     "stopped": "Зупинено. Ваші файли не змінено.",
-    "summary": "Змін внесено у ваші файли: %(done)d з %(total)d"
+    "summary": "Змін внесено у ваші файли: %(done)d з %(total)d",
+    "param.tasks.description": "Зміни. Двом із них не має бути потрібне те саме місце у файлі.",
+    "param.title.description": "Кілька слів для користувача його мовою.",
+    "param.instructions.description": "Усе, що потрібно знати агенту. Він не бачить ні цієї розмови, ні інших завдань: вкажи мету, уже відомі файли, що ти з'ясував, і обмеження, які задав користувач."
   },
   "vi": {
     "tool.description": "Thực hiện cùng lúc hai đến bốn thay đổi tệp độc lập, mỗi thay đổi một tác nhân, và đưa chúng vào tệp của người dùng. Hãy tự dùng khi yêu cầu có nhiều thay đổi, mỗi thay đổi cần công sức thật sự và không dựa vào nhau. Không dùng cho chỉnh sửa nhỏ.",
@@ -307,7 +397,10 @@
     "err.tasks": "Cần hai đến bốn việc, mỗi việc có tiêu đề và hướng dẫn.",
     "err.unavailable": "Các thay đổi sẽ được thực hiện lần lượt, vì ở đây không thể chạy cùng lúc (%s).",
     "stopped": "Đã dừng. Các tệp của bạn không bị thay đổi.",
-    "summary": "%(done)d trên %(total)d thay đổi đã có trong tệp của bạn"
+    "summary": "%(done)d trên %(total)d thay đổi đã có trong tệp của bạn",
+    "param.tasks.description": "Các thay đổi. Hai thay đổi không nên cần cùng một chỗ trong tệp.",
+    "param.title.description": "Vài từ dành cho người dùng, bằng ngôn ngữ của họ.",
+    "param.instructions.description": "Mọi điều tác nhân cần biết. Nó không thấy cuộc trò chuyện này hay các việc khác: hãy nêu mục tiêu, các tệp bạn đã biết, những gì bạn tìm ra và giới hạn người dùng đặt ra."
   },
   "zh_CN": {
     "tool.description": "同时进行两到四项相互独立的文件更改，每项由一个代理完成，并写入用户的文件。当请求中包含多项各自需要实际工作量、且互不依赖的更改时，请主动使用。不用于小修改。",
@@ -317,7 +410,10 @@
     "err.tasks": "需要两到四项任务，每项都要有标题和说明。",
     "err.unavailable": "此处无法同时进行，将逐项更改（%s）。",
     "stopped": "已停止。您的文件没有变化。",
-    "summary": "%(total)d 项更改中有 %(done)d 项已写入您的文件"
+    "summary": "%(total)d 项更改中有 %(done)d 项已写入您的文件",
+    "param.tasks.description": "要进行的更改。任意两项都不应需要文件中的同一位置。",
+    "param.title.description": "给用户看的简短标题，使用用户的语言。",
+    "param.instructions.description": "代理需要知道的一切。它看不到这段对话，也看不到其他任务：请写明目标、已知的文件、你查明的情况以及用户提出的限制。"
   },
   "zh_TW": {
     "tool.description": "同時進行兩到四項相互獨立的檔案變更，每項由一個代理完成，並寫入使用者的檔案。當請求中包含多項各自需要實際工作量、且互不相依的變更時，請主動使用。不用於小修改。",
@@ -327,7 +423,10 @@
     "err.tasks": "需要兩到四項任務，每項都要有標題和說明。",
     "err.unavailable": "此處無法同時進行，將逐項變更（%s）。",
     "stopped": "已停止。您的檔案沒有變更。",
-    "summary": "%(total)d 項變更中有 %(done)d 項已寫入您的檔案"
+    "summary": "%(total)d 項變更中有 %(done)d 項已寫入您的檔案",
+    "param.tasks.description": "要進行的變更。任兩項都不應需要檔案中的同一位置。",
+    "param.title.description": "給使用者看的簡短標題，使用使用者的語言。",
+    "param.instructions.description": "代理需要知道的一切。它看不到這段對話，也看不到其他任務：請寫明目標、已知的檔案、你查明的情況以及使用者提出的限制。"
   },
   "fil": {
     "tool.description": "Sabay na gumagawa ng dalawa hanggang apat na magkakahiwalay na pagbabago sa mga file, isang agent bawat pagbabago, at inilalagay ang mga ito sa mga file ng user. Gamitin nang kusa kapag ang isang kahilingan ay may ilang pagbabagong nangangailangan ng totoong trabaho at hindi nakasalalay sa isa't isa. Hindi para sa maliliit na edit.",
@@ -337,7 +436,10 @@
     "err.tasks": "Kailangan ang dalawa hanggang apat na gawain, bawat isa ay may pamagat at tagubilin.",
     "err.unavailable": "Isa-isang gagawin ang mga pagbabago, dahil hindi maaaring sabay na patakbuhin dito (%s).",
     "stopped": "Itinigil. Hindi binago ang iyong mga file.",
-    "summary": "%(done)d sa %(total)d pagbabago ang nasa iyong mga file"
+    "summary": "%(done)d sa %(total)d pagbabago ang nasa iyong mga file",
+    "param.tasks.description": "Ang mga pagbabago. Hindi dapat kailanganin ng dalawa sa mga ito ang iisang bahagi ng file.",
+    "param.title.description": "Ilang salita para sa user, sa kanyang wika.",
+    "param.instructions.description": "Lahat ng kailangang malaman ng agent. Hindi nito nakikita ang usapang ito o ang ibang gawain: sabihin ang layunin, ang mga file na alam mo na, ang natuklasan mo, at ang mga limitasyong ibinigay ng user."
   },
   "ms": {
     "tool.description": "Membuat dua hingga empat perubahan fail yang tidak bergantung antara satu sama lain secara serentak, satu ejen bagi setiap perubahan, dan memasukkannya ke dalam fail pengguna. Gunakan atas inisiatif sendiri apabila permintaan mengandungi beberapa perubahan yang masing-masing memerlukan kerja sebenar dan tidak saling bergantung. Bukan untuk suntingan kecil.",
@@ -347,7 +449,10 @@
     "err.tasks": "Dua hingga empat tugasan diperlukan, setiap satu dengan tajuk dan arahan.",
     "err.unavailable": "Perubahan ini dibuat satu demi satu, kerana di sini ia tidak dapat dijalankan serentak (%s).",
     "stopped": "Dihentikan. Fail anda tidak diubah.",
-    "summary": "%(done)d daripada %(total)d perubahan ada dalam fail anda"
+    "summary": "%(done)d daripada %(total)d perubahan ada dalam fail anda",
+    "param.tasks.description": "Perubahan yang dibuat. Dua daripadanya tidak sepatutnya memerlukan tempat yang sama dalam fail.",
+    "param.title.description": "Beberapa patah perkataan untuk pengguna, dalam bahasanya.",
+    "param.instructions.description": "Semua yang perlu diketahui oleh ejen. Ejen tidak melihat perbualan ini atau tugasan lain: nyatakan matlamat, fail yang sudah anda ketahui, penemuan anda dan had yang diberikan pengguna."
   },
   "da": {
     "tool.description": "Udfører to til fire uafhængige filændringer på samme tid med én agent pr. ændring og lægger dem i brugerens filer. Brug det på eget initiativ, når en anmodning indeholder flere ændringer, der hver kræver reelt arbejde og ikke bygger på hinanden. Ikke til små rettelser.",
@@ -357,7 +462,10 @@
     "err.tasks": "Der skal bruges to til fire opgaver, hver med titel og instruktioner.",
     "err.unavailable": "Ændringerne laves en ad gangen, fordi de ikke kan køre samtidig her (%s).",
     "stopped": "Stoppet. Dine filer er ikke ændret.",
-    "summary": "%(done)d af %(total)d ændringer er i dine filer"
+    "summary": "%(done)d af %(total)d ændringer er i dine filer",
+    "param.tasks.description": "Ændringerne. To af dem bør ikke have brug for samme sted i en fil.",
+    "param.title.description": "Et par ord til brugeren på brugerens sprog.",
+    "param.instructions.description": "Alt, hvad agenten skal vide. Den ser hverken denne samtale eller de andre opgaver: nævn målet, de filer du allerede kender, hvad du har fundet ud af, og de grænser brugeren har sat."
   },
   "nn": {
     "tool.description": "Gjer to til fire uavhengige filendringar samstundes, med éin agent per endring, og legg dei inn i filene til brukaren. Bruk det på eige initiativ når ein førespurnad inneheld fleire endringar som kvar krev reelt arbeid og ikkje byggjer på kvarandre. Ikkje for små redigeringar.",
@@ -367,6 +475,9 @@
     "err.tasks": "Det trengst to til fire oppgåver, kvar med tittel og instruksjonar.",
     "err.unavailable": "Endringane blir gjorde éi etter éi, fordi dei ikkje kan køyrast samstundes her (%s).",
     "stopped": "Stoppa. Filene dine er ikkje endra.",
-    "summary": "%(done)d av %(total)d endringar er i filene dine"
+    "summary": "%(done)d av %(total)d endringar er i filene dine",
+    "param.tasks.description": "Endringane. To av dei bør ikkje trenge same staden i ei fil.",
+    "param.title.description": "Nokre få ord til brukaren, på språket til brukaren.",
+    "param.instructions.description": "Alt agenten treng å vite. Han ser verken denne samtalen eller dei andre oppgåvene: oppgje målet, filene du alt kjenner, kva du har funne ut, og grensene brukaren har sett."
   }
 }

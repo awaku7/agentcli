@@ -64,17 +64,26 @@ TOOL_SPEC: dict[str, Any] = {
                     "type": "array",
                     "minItems": _MIN_TASKS,
                     "maxItems": _MAX_TASKS,
-                    "description": "The changes. Two of them should not need the same place in a file.",
+                    "description": _(
+                        "param.tasks.description",
+                        default="The changes. Two of them should not need the same place in a file.",
+                    ),
                     "items": {
                         "type": "object",
                         "properties": {
                             "title": {
                                 "type": "string",
-                                "description": "A few words for the user, in the user's language.",
+                                "description": _(
+                                    "param.title.description",
+                                    default="A few words for the user, in the user's language.",
+                                ),
                             },
                             "instructions": {
                                 "type": "string",
-                                "description": "Everything the agent needs to know. It does not see this conversation or the other tasks: name the goal, the files you already know, what you found out, and the limits the user gave.",
+                                "description": _(
+                                    "param.instructions.description",
+                                    default="Everything the agent needs to know. It does not see this conversation or the other tasks: name the goal, the files you already know, what you found out, and the limits the user gave.",
+                                ),
                             },
                         },
                         "required": ["title", "instructions"],
