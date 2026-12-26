@@ -21,6 +21,7 @@ was last told it is with where it is, so it does not matter what moved it.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -149,6 +150,11 @@ def _block(candidate: InstructionCandidate) -> str:
     return f"{describe_file(candidate)}\n\n{text}"
 
 
+def _digests(files: list[InstructionCandidate]) -> list[str]:
+    """What tells whether a file reads differently from when it was given."""
+    return [hashlib.sha256(_block(item).encode()).hexdigest()[:16] for item in files]
+
+
 def instructions_for_call(
     name: str, args: dict[str, Any], messages: list[dict[str, Any]]
 ) -> dict[str, Any] | None:
@@ -193,9 +199,17 @@ def instructions_for_call(
         assert given is not None
         for item in new:
             given.update(map(_key, (item.path, *item.resolved_includes)))
-        parts.append({"target": path, "files": [item.path for item in new]})
+        parts.append(_part(path, new))
         texts.append(_section(path, new))
     return _added(workdir, parts, texts)
+
+
+def _part(target: str, files: list[InstructionCandidate]) -> dict[str, Any]:
+    return {
+        "target": target,
+        "files": [item.path for item in files],
+        "digests": _digests(files),
+    }
 
 
 def _section(target: str, files: list[InstructionCandidate]) -> str:
@@ -236,18 +250,16 @@ def refresh_added_instructions(messages: list[dict[str, Any]]) -> int | None:
         note = message.get(WORKDIR_KEY) if isinstance(message, dict) else None
         if isinstance(note, dict):
             kept = set(map(_key, note["files"])) - at_top
-            files = [
+            known = set(map(_key, note["known"])) | at_top
+            found = [
                 item
                 for item in _workdir_instructions(note["cwd"])
-                if _key(item.path) in kept
+                if _key(item.path) in kept | known
             ]
-            fresh = _workdir_note(note["cwd"], note["previous"], files, set())
-            if fresh["files"] != note["files"] or any(
-                _block(item) not in note["text"] for item in files
-            ):
-                count = (count or 0) + sum(
-                    _block(item) not in note["text"] for item in files
-                )
+            fresh = _workdir_note(note["cwd"], note["previous"], found, known)
+            if fresh != note:
+                changed = sum(d not in note["digests"] for d in fresh["digests"])
+                count = (count or 0) + changed
                 message[WORKDIR_KEY] = fresh
         old = message.get(INSTRUCTIONS_KEY) if isinstance(message, dict) else None
         if not isinstance(old, dict) or not old.get("parts"):
@@ -265,11 +277,10 @@ def refresh_added_instructions(messages: list[dict[str, Any]]) -> int | None:
                 )
                 if item.content.strip() and _key(item.path) in wanted
             ]
-            changed += sum(_block(item) not in old["text"] for item in files)
+            given = part.get("digests") or []
+            changed += sum(item not in given for item in _digests(files))
             if files:
-                parts.append(
-                    {"target": part["target"], "files": [item.path for item in files]}
-                )
+                parts.append(_part(part["target"], files))
                 texts.append(_section(part["target"], files))
         new = _added(workdir, parts, texts)
         if new == old:
@@ -414,6 +425,8 @@ def _workdir_note(
         "cwd": cwd,
         "previous": previous,
         "files": [c.path for c in new],
+        "digests": _digests(new),
+        "known": known,
         "text": "\n\n".join(["\n".join(lines), *map(_block, new)]),
     }
 

@@ -185,6 +185,28 @@ def test_reload_moves_the_files_to_the_top(places, monkeypatch) -> None:
     assert str(places / "two") in messages[-1][NOTE]["text"]
 
 
+def test_reload_takes_out_a_rule_deleted_at_the_end(places, monkeypatch) -> None:
+    write(places / "two" / "AGENTS.md", "SECOND\nOBSOLETE\n")
+    messages = [*start(), {"role": "user", "content": "x"}]
+    monkeypatch.chdir(places / "two")
+    nested.note_workdir_change(messages)
+    messages.append({"role": "tool", "tool_call_id": "c", "content": "code"})
+    write(places / "two" / "api" / "AGENTS.md", "API\nOBSOLETE\n")
+    messages[-1][nested.INSTRUCTIONS_KEY] = nested.instructions_for_call(
+        "read_file", {"filename": "api/a.py"}, messages
+    )
+    assert nested.refresh_added_instructions(messages) is None
+    # Reloaded from elsewhere, so the files stay where they were given.
+    monkeypatch.chdir(places / "one")
+    write(places / "two" / "AGENTS.md", "SECOND\n")
+    write(places / "two" / "api" / "AGENTS.md", "API\n")
+    assert nested.refresh_added_instructions(messages) == 2
+    text = str(sent(messages))
+    assert "OBSOLETE" not in text and "SECOND" in text and "API" in text
+    # What was in force there without being repeated is still named.
+    assert str(places / "home" / ".uag" / "AGENTS.md") in messages[-2][NOTE]["text"]
+
+
 def test_what_a_compaction_dropped_is_given_again(places, monkeypatch) -> None:
     messages = start()
     monkeypatch.chdir(places / "two")
