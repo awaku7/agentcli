@@ -28,6 +28,7 @@ import re
 import shlex
 from typing import Any
 
+from .workspace_context import current_workdir
 from .history import ResultWithInstructions
 from .instruction_files import (
     LARGE_FILE_CHARS,
@@ -174,7 +175,7 @@ def instructions_for_call(
     if not instructions_enabled() or _prompt_requested():
         return None
     workspace = _sandbox_workspace_root()
-    workdir = workspace or os.getcwd()
+    workdir = workspace or current_workdir()
     if workspace is None and args:
         from ..tools.path_alias_shared import resolve_tool_args
 

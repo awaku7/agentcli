@@ -13,6 +13,7 @@ from ..response_util import make_std_response
 from pathlib import Path
 from typing import Any
 
+from ...runtime.workspace_context import resolve_workspace_path
 from ..i18n_helper import make_tool_translator
 from .language_detection import EXTENSION_MAP, detect_source_language
 from .symbols import extract_symbols
@@ -983,7 +984,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
     def _save_file(content_str: str, ext: str) -> str:
         _report_progress("Saving output")
-        directory = Path(output_dir) if output_dir else Path.cwd()
+        directory = Path(resolve_workspace_path(output_dir or "."))
         directory.mkdir(parents=True, exist_ok=True)
         stem = f"code_map_{_timestamp()}"
         for index in range(1000):

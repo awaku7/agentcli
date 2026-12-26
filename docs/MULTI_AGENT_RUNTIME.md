@@ -13,6 +13,19 @@ result = await run_agents([
 
 Set `fail_fast=False` to collect exceptions as result values for reporting. Duplicate agent names are rejected.
 
+### Tasks with their own worktree
+
+`AgentTask(..., workspace_mode="worktree")` runs a task in a Git worktree of its own, made by the `WorkspaceManager` passed as `workspace_manager`. No CLI, GUI, Web or A2A command starts such a task yet; the mode is for code that calls `run_agents()`.
+
+The process has one working directory, which stays that of the parent. Inside the task:
+
+- Relative paths in tool arguments mean the worktree. The tool dispatcher makes them absolute (`path_alias_shared.resolve_workspace_args`), so a new tool needs nothing special for the argument names listed there. A tool that starts from the working directory without an argument has to use `current_workdir()`, `current_workdir_root()` or `resolve_workspace_path()` from `runtime/workspace_context.py` instead of `os.getcwd()`.
+- Absolute paths and paths that start with `~` are used as they are, also when they lead to the parent. Files under the user's home, such as plugins, skills and settings, are shared.
+- Instruction files (`AGENTS.md` and others) are those of the worktree.
+- Do not give such a task the `change_workdir` tool: it moves the whole process, not the task.
+
+A finished, failed or cancelled task keeps its worktree, marked `completed`; nothing deletes it automatically. To clean up, look at `list_workspaces()` and `status(workspace_id)`, take over what you need, then call `remove(workspace_id, confirmed=True)`. It refuses a worktree with uncommitted changes or with commits of its own, and it always keeps the branch. `retain(workspace_id)` marks one to keep, and `reconcile()` compares the records with Git after a crash without deleting anything.
+
 ## Remote A2A runtime
 
 `RemoteAgentRuntime` wraps the A2A client for a remote agent endpoint:

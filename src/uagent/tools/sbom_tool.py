@@ -20,6 +20,7 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - Python 3.10 compatibility
     tomllib = None  # type: ignore[assignment]
 
+from ..runtime.workspace_context import current_workdir_root, resolve_workspace_path
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .._pip_auto import install_with_status as _auto_install
@@ -161,7 +162,7 @@ _SKIP_DIRS = {
 
 
 def _inside(path: str | Path, workdir: Path) -> Path:
-    p = Path(path).expanduser().resolve()
+    p = Path(resolve_workspace_path(path)).expanduser().resolve()
     if p != workdir and workdir not in p.parents:
         raise ValueError("path must be inside the current workdir")
     return p
@@ -571,7 +572,7 @@ def _clean(c: dict[str, Any]) -> dict[str, Any]:
 
 def _run_tool_impl(args: dict[str, Any]) -> str:
     try:
-        workdir = Path.cwd().resolve()
+        workdir = current_workdir_root()
         root = _inside(str(args.get("root", ".") or "."), workdir)
         outdir = _inside(
             str(args.get("output_dir", "outputs/sbom") or "outputs/sbom"), workdir

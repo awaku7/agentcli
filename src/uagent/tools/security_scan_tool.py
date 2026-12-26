@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from ..runtime.workspace_context import current_workdir_root, resolve_workspace_path
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -137,12 +138,12 @@ def _files(root: Path, include_hidden: bool, max_files: int) -> tuple[list[Path]
 
 def _run_tool_impl(args: dict[str, Any]) -> str:
     try:
-        root = Path(str(args.get("root", ".") or ".")).resolve()
+        root = Path(resolve_workspace_path(str(args.get("root", ".") or "."))).resolve()
         max_files = int(args.get("max_files", 1000))
         include_hidden = bool(args.get("include_hidden", False))
         if not 1 <= max_files <= 10000:
             raise ValueError("max_files must be between 1 and 10000")
-        workdir = Path.cwd().resolve()
+        workdir = current_workdir_root()
         if root != workdir and workdir not in root.parents:
             raise ValueError("root must be inside the current workdir")
         if not root.is_dir():

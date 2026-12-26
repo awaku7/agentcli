@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .._pip_auto import auto_install as _auto_install
+from ..runtime.workspace_context import current_workdir_root
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -265,7 +266,7 @@ def _run(cmd: list[str], timeout: int) -> tuple[int, str, str]:
     try:
         p = subprocess.run(
             cmd,
-            cwd=Path.cwd(),
+            cwd=current_workdir_root(),
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -405,7 +406,7 @@ def _parse_simplecov(path: Path) -> dict[str, Any] | None:
 
 
 def _sorted_files(pattern: str) -> list[Path]:
-    return sorted(Path.cwd().glob(pattern))
+    return sorted(current_workdir_root().glob(pattern))
 
 
 def _first_existing(paths: list[Path]) -> Path | None:
@@ -487,7 +488,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         timeout = int(args.get("timeout", 300))
         if not 1 <= timeout <= 3600:
             raise ValueError("timeout must be between 1 and 3600")
-        language = _detect_language(Path.cwd(), requested)
+        language = _detect_language(current_workdir_root(), requested)
         with tempfile.TemporaryDirectory(prefix="uagent-coverage-") as temp:
             output = Path(temp) / "coverage.json"
             label, command, display = _adapter(
@@ -546,7 +547,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                     result["coverage_error"] = json_err
             elif code == 0 and language == "typescript":
                 coverage = _parse_typescript(
-                    Path.cwd() / "coverage" / "coverage-final.json"
+                    current_workdir_root() / "coverage" / "coverage-final.json"
                 )
                 if coverage:
                     result["coverage"] = coverage

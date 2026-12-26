@@ -10,6 +10,11 @@ from pathlib import Path
 from threading import RLock
 from typing import Any
 
+from ..runtime.workspace_context import (
+    current_workdir,
+    current_workspace_context,
+    resolve_workspace_path,
+)
 from .i18n_helper import make_tool_translator
 
 _ = make_tool_translator(__file__)
@@ -147,7 +152,7 @@ def resolve_alias(value: str) -> str:
     if root is None and slot == 0:
         # @A{0} is a dynamic default alias for the current workdir until
         # explicitly overridden with path_alias(set).
-        root = Path.cwd()
+        root = Path(current_workdir())
     if root is None:
         raise ValueError(
             _("alias.unknown_path", default=f"unknown path alias: @A{{{slot}}}")
@@ -243,8 +248,73 @@ def resolve_tool_aliases(value: Any, field_name: str | None = None) -> Any:
     return value
 
 
+# Arguments that name a file or folder relative to the working directory.
+# Left out are fields that can hold something else (``source``), are relative
+# to another folder (``relative_path``) or are patterns (``file_pattern``).
+_WORKDIR_FIELD_NAMES = {
+    "path",
+    "paths",
+    "filename",
+    "filenames",
+    "file_path",
+    "current_file",
+    "output_path",
+    "input_path",
+    "source_path",
+    "reference_path",
+    "db_path",
+    "json_path",
+    "log_path",
+    "pcap_path",
+    "trace_path",
+    "zip_path",
+    "path1",
+    "path2",
+    "img",
+    "mask_path",
+    "save_img",
+    "root",
+    "root_path",
+    "root_dir",
+    "cwd",
+    "dest_dir",
+    "output_dir",
+    "outdir",
+    "download_dir",
+    "record_video_dir",
+    "skill_dir",
+    "sheets_dir",
+    "print_areas_dir",
+    "auto_page_breaks_dir",
+}
+
+
+def _in_workspace(value: Any) -> Any:
+    if isinstance(value, list):
+        return [_in_workspace(item) for item in value]
+    if not isinstance(value, str) or not value.strip():
+        return value
+    if "://" in value or value.startswith(("data:", "~")):
+        return value
+    return resolve_workspace_path(value)
+
+
+def resolve_workspace_args(args: dict[str, Any]) -> dict[str, Any]:
+    """Make relative paths absolute for a task that has its own worktree.
+
+    The process has one working directory, which stays that of the parent, so
+    a tool that opens a relative path itself would use the parent's file.
+    """
+    if current_workspace_context() is None:
+        return args
+    return {
+        key: _in_workspace(value) if key in _WORKDIR_FIELD_NAMES else value
+        for key, value in args.items()
+    }
+
+
 def resolve_tool_args(args: dict[str, Any]) -> dict[str, Any]:
-    return resolve_tool_aliases(args)
+    return resolve_workspace_args(resolve_tool_aliases(args))
 
 
 def alias_label(slot: int) -> str:

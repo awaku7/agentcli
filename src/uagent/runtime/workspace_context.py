@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from contextlib import contextmanager
 from contextvars import ContextVar, Token
 from dataclasses import dataclass
@@ -47,6 +48,16 @@ def current_workdir_root() -> Path:
     """Return the task-local root, falling back to the process working directory."""
     context = current_workspace_context()
     return context.root if context is not None else Path.cwd().resolve()
+
+
+def current_workdir() -> str:
+    """The working directory to report or start from, as the process names it.
+
+    Unlike ``current_workdir_root`` it does not resolve the process directory,
+    whose name can differ from its real path (a mapped drive, for example).
+    """
+    context = current_workspace_context()
+    return str(context.root) if context is not None else os.getcwd()
 
 
 def resolve_workspace_path(path: str | Path) -> str:
@@ -97,6 +108,7 @@ __all__ = [
     "WorkspaceMode",
     "automatic_backups_enabled",
     "bind_workspace_context",
+    "current_workdir",
     "current_workdir_root",
     "current_workspace_context",
     "resolve_workspace_path",

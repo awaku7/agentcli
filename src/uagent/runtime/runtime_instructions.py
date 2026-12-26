@@ -18,6 +18,7 @@ from .instruction_files import (
     LARGE_FILE_CHARS,
     InstructionCandidate,
 )
+from .workspace_context import current_workdir
 from .instruction_files import find_instruction_files as _find_instruction_files
 
 # Tracks absolute paths of instruction files already loaded in this session.
@@ -251,7 +252,7 @@ def instructions_for_sub_agent() -> str:
         return ""
     workspace = _sandbox_workspace_root()
     found = _find_instruction_files(
-        workspace or os.getcwd(), stop_at=workspace, confine_to=workspace
+        workspace or current_workdir(), stop_at=workspace, confine_to=workspace
     )
     if _prompt_requested():
         found = [c for c in found if c.path in _loaded_paths]

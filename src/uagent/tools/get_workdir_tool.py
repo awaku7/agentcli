@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from ..runtime.workspace_context import current_workdir
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -60,9 +61,7 @@ BUSY_LABEL = False
 
 def run_tool(args: dict[str, Any]) -> str:
     """Get the current working directory and return it."""
-    import os
-
-    cwd = os.getcwd()
+    cwd = current_workdir()
     return make_std_response(True, cwd, {"path": cwd})
 
 

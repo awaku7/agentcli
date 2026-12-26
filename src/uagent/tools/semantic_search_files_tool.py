@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from ..runtime.workspace_context import resolve_workspace_path
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -611,7 +612,7 @@ def semantic_search_files(
         return ""
     import glob
 
-    root_abs = os.path.abspath(root_path)
+    root_abs = os.path.abspath(resolve_workspace_path(root_path))
     if not os.path.isdir(root_abs):
         raise _SearchError(
             _(

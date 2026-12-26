@@ -21,6 +21,7 @@ import subprocess
 import sys
 from typing import Any
 
+from ..runtime.workspace_context import resolve_workspace_path
 from .agent_skills_shared import (
     load_skill_frontmatter_only,
     skill_md_path,
@@ -200,7 +201,7 @@ def _process_diagnostic(proc: subprocess.CompletedProcess[str]) -> str:
 def run_tool(args: dict[str, Any]) -> str:
     """Run mdformat, preserving YAML front matter when present."""
     frontmatter_ready = _ensure_mdformat()
-    path_pattern: str = str(args.get("path") or "**/*.md")
+    path_pattern: str = resolve_workspace_path(str(args.get("path") or "**/*.md"))
     fix_mode: bool = bool(args.get("fix", False))
     validate_skills: bool = bool(args.get("validate_skills", True))
     strict_skills: bool = bool(args.get("strict_skills", False))

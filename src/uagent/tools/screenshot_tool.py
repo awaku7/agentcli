@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # tools/screenshot_tool.py
+from ..runtime.workspace_context import resolve_workspace_path
 from .i18n_helper import make_tool_translator
 from .._pip_auto import install_with_status
 from .response_util import make_std_response
@@ -147,7 +148,9 @@ def run_tool(args: dict[str, Any]) -> str:
     if not file_path:
         ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         suffix = "_window" if window_title else ""
-        file_path = os.path.abspath(f"screenshot_{ts}{suffix}.png")
+        file_path = os.path.abspath(
+            resolve_workspace_path(f"screenshot_{ts}{suffix}.png")
+        )
 
     try:
         region = None
