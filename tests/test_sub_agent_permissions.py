@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from uagent import tools
-from uagent.tools import sub_agent_tool
+from uagent.tools import _tool_load_util, sub_agent_tool
 
 
 def test_read_only_sub_agent_dispatches_only_allowlisted_read_tools(monkeypatch):
@@ -115,6 +117,11 @@ def test_native_tool_schemas_are_filtered_by_permission_and_role(monkeypatch):
         "read_file",
         "search_files",
     }
+    # Looking through all tools takes seconds, before every request.
+    monkeypatch.setattr(
+        _tool_load_util, "_find_tool_modules", lambda *_a, **_k: pytest.fail("slow")
+    )
+    assert runner._native_tool_specs(unrestricted_role, "propose_only")
     for spec in proposal_specs:
         assert set(spec) <= {"type", "function"}
 

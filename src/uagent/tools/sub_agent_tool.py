@@ -715,6 +715,28 @@ def _max_output_tokens(model_name: str, provider: str, clamp: bool = False) -> i
     return limit
 
 
+def _unloaded_tool_spec(name: str) -> Optional[dict[str, Any]]:
+    """The schema of a file tool that the parent has not loaded.
+
+    Reads this one module only: looking through all tools takes seconds, and
+    this runs before every request.
+    """
+    from importlib import import_module
+
+    from ._tool_load_util import is_tool_loadable
+
+    module = import_module(f"{__package__}.{name}_tool")
+    if not is_tool_loadable(module.TOOL_SPEC, module):
+        return None
+    function = module.TOOL_SPEC["function"]
+    # Strict providers refuse the internal keys of a raw spec.
+    keys = ("name", "description", "parameters")
+    return {
+        "type": "function",
+        "function": {key: function[key] for key in keys if key in function},
+    }
+
+
 def _is_git_data(name: str) -> bool:
     """Whether a file or folder name is Git's own (also as a Windows short name)."""
     return re.fullmatch(r"\.git|git~\d+", name.rstrip(" ."), re.IGNORECASE) is not None
@@ -1490,23 +1512,20 @@ class SubAgentRunner:
         sub-agent has no catalog to load the others from.
         """
         from . import get_tool_specs
-        from ._tool_load_util import with_on_demand_tool_specs
+        from ..runtime.execution_broker import current_sandbox_enabled
 
-        specs = get_tool_specs()
-        for item in with_on_demand_tool_specs(specs)[len(specs) :]:
-            # Strict providers refuse the internal keys of a raw spec.
-            function = {
-                key: value
-                for key, value in item["function"].items()
-                if key in {"name", "description", "parameters"}
-            }
-            specs = [*specs, {"type": "function", "function": function}]
         allowed = self._permission_visible_tool_names(permission_level, spec)
-        return [
+        visible = [
             item
-            for item in specs
+            for item in get_tool_specs()
             if str(item.get("function", {}).get("name", "")) in allowed
         ]
+        if current_sandbox_enabled():
+            # Only the tools of the sandbox worker can run.
+            return visible
+        missing = allowed - {item["function"]["name"] for item in visible}
+        added = [_unloaded_tool_spec(name) for name in sorted(missing)]
+        return visible + [item for item in added if item is not None]
 
     def _call_responses_with_tools(
         self,
