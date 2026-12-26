@@ -1,3 +1,31 @@
+## [0.8.41] - 2026-12-26
+
+### Added
+
+- Load the instruction files and rules of a subfolder when a tool uses a file there. Rules in `.uag/rules/` and `.claude/rules/` can name the files they are for with `paths`.
+- Give the project's instruction files to sub-agents. This adds their length to the input of each sub-agent call; a role can opt out with `"project_instructions": false`.
+- Add `:instructions` to show which instruction files the model has, and why others were not loaded.
+- Send attached PDFs directly to Gemini models on Vertex AI, so that figures and layout are not lost.
+- Add an Outlook calendar tool for Windows.
+- A2A: add `POST /agui/embeddings`, `POST /agui/chunks`, and `GET /agui/tools` for SDK clients, and let `POST /agui/run` run one tool without a model. A holder of the bearer token can now call tools directly, under the same policies and confirmations as an agent's call.
+
+### Changed
+
+- Read instruction files in the order and scope Claude Code uses, with `AGENTS.md` first. A project that has `AGENTS.md` no longer loads `CLAUDE.md`; set `UAGENT_INSTRUCTION_FILES=agents-md-and-claude-md` to load both. `@` imports from outside the project need `:skills trust`.
+- Index whole sentences for semantic search and embed them in batches. If you use semantic search, run `index_files` again; indexes made by earlier versions are not used.
+- Wait up to 60 seconds, instead of 10, for the OS keyring at startup, and say so while waiting. `UAGENT_KEYRING_TIMEOUT` changes the limit.
+- Require `uag-envsec` 0.1.3. Startup upgrades an older version unless `UAGENT_AUTO_INSTALL` is off.
+- `:cont` resumes only sessions of the current working directory. Use `:logs --global` and `:load` for others.
+
+### Fixed
+
+- Never overwrite a `.env.sec` that could not be read, and keep comments and settings of other programs when saving one.
+- Order sessions by their last message, so that `:sessions prune --keep` no longer deletes the session used last.
+- Tell the model the new directory and its instruction files after `:cd` or `change_workdir`.
+- `:reload` also applies changed and deleted instruction files, and in a Web room reads those of the room's directory.
+- Try a file again when semantic search could not index it, instead of marking it as indexed, and report the reason.
+- Show help text for completions of commands that start with a colon.
+
 ## [0.8.40] - 2026-12-25
 
 ### Added
