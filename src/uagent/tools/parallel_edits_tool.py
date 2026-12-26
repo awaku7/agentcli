@@ -241,6 +241,21 @@ def _run_all(
         stop.set()
 
 
+def _record_end(**counts: int) -> None:
+    """Counts for traces and the event log; no titles, paths or contents."""
+    try:
+        from ..runtime.logging_setup import log_event
+        from ..runtime.observability.bootstrap import get_observability_backend
+
+        get_observability_backend().record_event(
+            "uag.parallel_edits.finished",
+            {f"uag.parallel_edits.{name}": count for name, count in counts.items()},
+        )
+        log_event("parallel_edits.finished", **counts)
+    except Exception:
+        pass
+
+
 def _entry(outcome: _Outcome, *, diff: bool) -> dict[str, Any]:
     entry: dict[str, Any] = {
         "title": outcome.title,
@@ -304,6 +319,7 @@ def run_tool(args: dict[str, Any]) -> str:
     ):
         finished = _run_all(outcomes, tasks, snapshot)
     if not finished or not _may_still_write():
+        _record_end(tasks=len(outcomes), done=0, stopped=1)
         return make_std_response(
             False,
             _("stopped", default="Stopped. Your files were not changed."),
@@ -321,6 +337,13 @@ def run_tool(args: dict[str, Any]) -> str:
             done.append(_entry(outcome, diff=False))
         else:
             overlapping.append(_entry(outcome, diff=True))
+    _record_end(
+        tasks=len(outcomes),
+        done=len(done),
+        overlapping=len(overlapping),
+        unfinished=len(unfinished),
+        stopped=0,
+    )
     data: dict[str, Any] = {"root": str(snapshot.repo_root), "done": done}
     if overlapping:
         data["overlapping"] = overlapping

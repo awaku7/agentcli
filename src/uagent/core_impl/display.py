@@ -138,6 +138,24 @@ def record_token_usage(
     return refresh_token_status(messages, model=model)
 
 
+def book_sub_agent_tokens(usage: dict[str, int] | None) -> None:
+    """Add a sub-agent's request to the session's totals.
+
+    The conversation is not in that request, so the context stays as it is.
+    """
+    if not usage:
+        return
+    ledger, session_id = _ledger_and_session(_core)
+    ledger.record(
+        {
+            "input_tokens": usage.get("prompt_tokens"),
+            "output_tokens": usage.get("completion_tokens"),
+        },
+        [],
+        session_id=session_id,
+    )
+
+
 def _sync_spinner_to_status(busy: bool) -> None:
     """Start/stop the spinner. No-op when disabled (UAGENT_SPINNER=0).
 

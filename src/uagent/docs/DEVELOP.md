@@ -823,7 +823,8 @@ Key modules:
     example `ctx 48,210/200k (24%) | Session: in 120,430 / cached 98,000 / out 3,400`;
     `UAGENT_SHOW_USAGE=0` hides it. `:tokens` prints the same line.
     - `ctx` is how much of the context window the conversation fills now;
-      `Session` is what the session used so far. `~` marks a value that is
+      `Session` is what the session used so far, including the requests of
+      sub-agents (their cached part is not shown). `~` marks a value that is
       partly estimated.
     - `src/uagent/runtime/token_ledger.py` holds both numbers. It takes the
       prompt size each response reports and estimates only the messages added

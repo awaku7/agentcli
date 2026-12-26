@@ -21,6 +21,7 @@ from typing import Any, Dict, List, Optional
 
 from .context import (
     get_callbacks,
+    mark_span_cancelled,
     reset_active_sub_agent,
     set_active_sub_agent,
 )
@@ -172,13 +173,25 @@ def _sub_agent_chat_span(provider: str, model: str):
         span_manager = None
     try:
         yield span
-    except BaseException:
+    except BaseException as exc:
+        mark_span_cancelled(span, type(exc))
         if span_manager is not None:
             span_manager.__exit__(*sys.exc_info())
         raise
     else:
         if span_manager is not None:
             span_manager.__exit__(None, None, None)
+
+
+def _record_round_usage(span: Any, usage: Dict[str, int]) -> None:
+    """Book the tokens of one round: on its span and in the session's totals."""
+    _record_sub_agent_span_usage(span, usage)
+    try:
+        from ..core_impl.display import book_sub_agent_tokens
+
+        book_sub_agent_tokens(usage)
+    except Exception:
+        pass
 
 
 def _record_sub_agent_span_usage(span: Any, usage: Dict[str, int]) -> None:
@@ -1611,7 +1624,7 @@ class SubAgentRunner:
                 "completion_tokens": getattr(usage_obj, "output_tokens", 0) or 0,
                 "total_tokens": getattr(usage_obj, "total_tokens", 0) or 0,
             }
-            _record_sub_agent_span_usage(span, usage)
+            _record_round_usage(span, usage)
             _record_sub_agent_span_response(span, response)
             return text or "", calls, usage
 
@@ -1666,7 +1679,7 @@ class SubAgentRunner:
                 "completion_tokens": getattr(usage_obj, "completion_tokens", 0) or 0,
                 "total_tokens": getattr(usage_obj, "total_tokens", 0) or 0,
             }
-            _record_sub_agent_span_usage(span, usage)
+            _record_round_usage(span, usage)
             _record_sub_agent_span_response(span, response)
             return getattr(message, "content", None) or "", calls, usage
 
@@ -2998,7 +3011,7 @@ class SubAgentRunner:
                 max_retries,
                 response_mode,
             )
-            _record_sub_agent_span_usage(span, total_usage)
+            _record_round_usage(span, total_usage)
             if failed and span is not None:
                 # The inner call converts exhausted retries into an error
                 # result instead of raising; mark the span explicitly so a
@@ -3130,7 +3143,9 @@ def run_tool(
     reasoning_token = _SUB_AGENT_REASONING_OVERRIDE.set(reasoning)
     # What the user sees of it: the title of its task, for an editor.
     label = str(args.get("_label") or agent_name)
-    sub_agent_token = set_active_sub_agent(label)
+    sub_agent_token = set_active_sub_agent(
+        label, role=agent_name if "_label" in args else None
+    )
     try:
         current_file = args.get("current_file")
         if isinstance(current_file, str):
