@@ -602,16 +602,25 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     try:
         if mode == "create":
             body: dict[str, Any] = {}
-            if cart_id:
-                body["cart_id"] = cart_id
-            if line_items:
-                body["line_items"] = convert_line_items(line_items)
             if currency:
                 body["currency"] = currency
-            if buyer:
-                body["buyer"] = buyer
-            if extensions:
-                body["extensions"] = extensions
+            # What an update has to add once the session exists.
+            changes: dict[str, Any] = {"shipping_address": shipping_address}
+            if cart_id:
+                # The cart is the only source: the specification does not
+                # allow line_items or a buyer next to cart_id, and a business
+                # rejects or drops them.
+                body["cart_id"] = cart_id
+                changes.update(
+                    line_items=line_items or None, buyer=buyer, extensions=extensions
+                )
+            else:
+                if line_items:
+                    body["line_items"] = convert_line_items(line_items)
+                if buyer:
+                    body["buyer"] = buyer
+                if extensions:
+                    body["extensions"] = extensions
             resp = ucp_request(
                 business_url,
                 "checkout-sessions",
@@ -620,7 +629,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                 profile=profile,
                 idempotent=True,
             )
-            if shipping_address and isinstance(resp, dict) and resp.get("id"):
+            if any(changes.values()) and isinstance(resp, dict) and resp.get("id"):
                 # The shipping destination's fulfillment method must
                 # reference the checkout lines by the IDs the business
                 # assigned (line_items[].id). Those IDs do not exist
@@ -640,9 +649,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                     business_url,
                     "checkout-sessions/{id}".format(id=created_id),
                     method="PUT",
-                    body=_merged_update_body(
-                        current, shipping_address=shipping_address
-                    ),
+                    body=_merged_update_body(current, **changes),
                     profile=profile,
                     idempotent=True,
                 )

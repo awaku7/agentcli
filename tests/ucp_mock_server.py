@@ -494,6 +494,12 @@ async def create_checkout(
     body = await request.json()
     checkout_id = "chk_" + str(uuid.uuid4())[:8]
     cart_id = body.get("cart_id", "")
+    if cart_id and {"line_items", "buyer", "context", "payment"} & body.keys():
+        # The cart is the only source; the rest goes into an update.
+        return JSONResponse(
+            content={"detail": "cart_id must not come with other checkout state"},
+            status_code=422,
+        )
     if cart_id and cart_id in _carts:
         line_items = _carts[cart_id].get("line_items", [])
         total = sum(
@@ -646,7 +652,19 @@ async def complete_checkout(
     token = instruments[0]["credential"]["token"]
     if token == "fail_token":
         return JSONResponse(
-            content={"detail": "payment declined: insufficient funds"},
+            # The official sample answers like this: "the buyer has to do
+            # something", but there is no continue_url.
+            content={
+                "ucp": {"version": "2026-04-08", "status": "error"},
+                "messages": [
+                    {
+                        "type": "error",
+                        "code": "INSUFFICIENT_FUNDS",
+                        "content": "payment declined: insufficient funds",
+                        "severity": "requires_buyer_input",
+                    }
+                ],
+            },
             status_code=402,
         )
     if token != "success_token":
