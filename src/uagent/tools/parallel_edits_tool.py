@@ -275,7 +275,9 @@ def _entry(outcome: _Outcome, *, diff: bool) -> dict[str, Any]:
         entry["files"] = []
         return entry
     entry["files"] = list(changes.changed_files)
-    entry["patch"] = str(changes.patch)
+    if changes.patch.is_file():
+        # Missing if the files had the same changes already.
+        entry["patch"] = str(changes.patch)
     if diff:
         text = changes.patch.read_text("utf-8", errors="replace")
         entry["diff"] = text[:_MAX_TEXT]
@@ -342,7 +344,7 @@ def run_tool(args: dict[str, Any]) -> str:
         changes = outcome.changes
         if not outcome.ok or changes is None:
             unfinished.append(_entry(outcome, diff=True))
-        elif not changes.changed_files or apply_changes(snapshot, changes.patch):
+        elif not changes.changed_files or apply_changes(snapshot, changes):
             done.append(_entry(outcome, diff=False))
         else:
             overlapping.append(_entry(outcome, diff=True))

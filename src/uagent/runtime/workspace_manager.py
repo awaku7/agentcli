@@ -24,6 +24,8 @@ _REPOSITORY_LOCKS: dict[str, threading.RLock] = {}
 _REPOSITORY_LOCKS_GUARD = threading.Lock()
 # New files are copied into Git for a snapshot, and into every worktree.
 _MAX_SNAPSHOT_BYTES = 100 * 1024 * 1024
+# Not links, whose "contents" cannot be merged.
+_FILE_MODES = {"100644", "100755"}
 
 
 class WorkspaceManagerError(RuntimeError):
@@ -271,14 +273,19 @@ class WorkspaceManager:
         cwd: Path,
         env: dict[str, str] | None = None,
         stdin: str = "",
+        output: Path | None = None,
     ) -> str:
+        """Run Git and return what it prints, or write it unchanged to ``output``."""
         self._ensure_open()
+        written = None
         try:
+            written = output.open("wb") if output is not None else None
             result = subprocess.run(
                 [self._git_executable, *args],
                 cwd=cwd,
                 input=stdin,
-                capture_output=True,
+                stdout=written or subprocess.PIPE,
+                stderr=subprocess.PIPE,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
@@ -300,13 +307,17 @@ class WorkspaceManager:
             raise WorkspaceManagerError("Git command timed out") from exc
         except OSError as exc:
             raise WorkspaceManagerError(f"could not run Git: {exc}") from exc
+        finally:
+            if written is not None:
+                written.close()
 
+        printed = result.stdout or ""
         if result.returncode != 0:
-            detail = result.stderr.strip() or result.stdout.strip()
+            detail = result.stderr.strip() or printed.strip()
             raise WorkspaceManagerError(
                 f"Git command failed ({result.returncode}): {detail}"
             )
-        return result.stdout.rstrip("\r\n")
+        return printed.rstrip("\r\n")
 
     def _repository_info(self, repository_path: str | Path) -> tuple[Path, Path, str]:
         if not str(repository_path).strip():
@@ -900,27 +911,29 @@ class WorkspaceManager:
 
         Files can be marked as not to be looked at: "S" for skip-worktree, a
         small letter for assume-unchanged. What the user or an agent sees
-        counts, so the marks are removed. Only a missing "S" file keeps it: it
-        is not deleted, but left out by a sparse checkout.
+        counts, so their entries are made anew. Only a missing "S" file keeps
+        its mark: it is not deleted, but left out by a sparse checkout.
         """
         git = ["-c", "core.safecrlf=false", "-c", "core.hooksPath=/dev/null"]
         # Otherwise Git refuses new files outside of a sparse checkout.
         git += ["-c", "core.sparseCheckout=false"]
-        listed = self._run_git([*git, "ls-files", "-v", "-z"], cwd=root, env=env)
-        names = "".join(
-            f"{entry[2:]}\0"
-            for entry in listed.split("\0")
-            if (entry[:1] == "S" or entry[:1].islower())
-            and (entry[:1] not in "Ss" or os.path.lexists(root / entry[2:]))
-        )
-        if names:
-            for flag in ("--no-assume-unchanged", "--no-skip-worktree"):
-                self._run_git(
-                    [*git, "update-index", flag, "-z", "--stdin"],
-                    cwd=root,
-                    env=env,
-                    stdin=names,
-                )
+        listed = self._run_git([*git, "ls-files", "-s", "-v", "-z"], cwd=root, env=env)
+        entries = ""
+        for line in filter(None, listed.split("\0")):
+            tag, entry = line.split(" ", 1)
+            if tag == "S" or tag.islower():
+                name = entry.split("\t", 1)[1]
+                if tag not in "Ss" or os.path.lexists(root / name):
+                    entries += f"{entry}\0"
+        if entries:
+            # Removing the marks is not enough: Git can have noted the size and
+            # time of a changed file for the old contents. New entries have none.
+            self._run_git(
+                [*git, "update-index", "-z", "--index-info"],
+                cwd=root,
+                env=env,
+                stdin=entries,
+            )
         self._run_git([*git, "add", "-A", *options], cwd=root, env=env)
 
     def snapshot(self, repository_path: str | Path) -> tuple[Path, str]:
@@ -965,20 +978,29 @@ class WorkspaceManager:
         )
         return repo_root, commit
 
-    def export_patch(self, workspace_id: str, target: Path) -> tuple[str, ...]:
-        """Write all changes of a worktree to ``target``; return the files.
+    def export_patch(
+        self, workspace_id: str, target: Path
+    ) -> tuple[tuple[str, ...], str]:
+        """Write all changes of a worktree to ``target``.
 
-        Also files that Git ignores: a new worktree has none, so the task made
-        them. Without changes nothing is written.
+        Returns the changed files and the tree with the result. Also files that
+        Git ignores count: a new worktree has none, so the task made them.
+        Without changes nothing is written.
         """
         workspace = self.get_workspace(workspace_id)
         self._verify_worktree(workspace)
         cwd = workspace.workspace_path
         self._stage_all(cwd, "-f")
-        diff = ["diff", "--cached", "--no-renames"]
-        names = self._run_git(
-            [*diff, "--name-only", "-z", workspace.base_commit], cwd=cwd
-        )
+        tree = self._run_git(["write-tree"], cwd=cwd)
+        files = self._write_diff(cwd, workspace.base_commit, tree, target)
+        return files, tree
+
+    def _write_diff(
+        self, cwd: Path, old: str, new: str, target: Path, *, context: int = 3
+    ) -> tuple[str, ...]:
+        """Write the changes between two trees to ``target``; return the files."""
+        diff = ["diff-tree", "-r", "--no-renames"]
+        names = self._run_git([*diff, "--name-only", "-z", old, new], cwd=cwd)
         files = tuple(filter(None, names.split("\0")))
         if not files:
             return ()
@@ -987,12 +1009,12 @@ class WorkspaceManager:
         self._run_git(
             [
                 *diff,
-                *("--binary", "--full-index", "--no-color", "--no-ext-diff"),
+                *("-p", "--binary", "--full-index", "--no-color", "--no-ext-diff"),
                 *("--no-textconv", "--src-prefix=a/", "--dst-prefix=b/"),
-                # Without context, Git would refuse to apply it.
-                *("--unified=3", "--inter-hunk-context=0"),
+                *(f"--unified={context}", "--inter-hunk-context=0"),
                 f"--output={target}",
-                workspace.base_commit,
+                old,
+                new,
             ],
             cwd=cwd,
         )
@@ -1000,14 +1022,82 @@ class WorkspaceManager:
             raise WorkspaceManagerError("could not save the changes of the workspace")
         return files
 
-    def apply_patch(self, repo_root: Path, patch: Path) -> None:
-        """Make the changes of a patch in the user's files, all or none."""
+    def merge_into_files(
+        self, repo_root: Path, base: str, tree: str, patch: Path
+    ) -> None:
+        """Make the changes from ``base`` to ``tree`` in the user's files.
+
+        All or nothing: fails if the files were changed at the same places since
+        ``base``. The changes are merged and not found by their context, which
+        could be a text elsewhere that looks the same. ``patch`` becomes what
+        was really changed, for taking it back.
+        """
+        _root, now = self.snapshot(repo_root)
+        with tempfile.TemporaryDirectory(prefix="uag-merge-") as folder:
+            merged = self._merge_trees(repo_root, base, now, tree, Path(folder))
+            exact = Path(folder) / "exact.patch"
+            # With whole files as context, Git applies it to these files only.
+            if not self._write_diff(repo_root, now, merged, exact, context=10**8):
+                patch.unlink(missing_ok=True)
+                return
+            undo = Path(folder) / "undo.patch"
+            self._write_diff(repo_root, now, merged, undo)
+            self._run_git(
+                [
+                    *("-c", "core.safecrlf=false", "apply", "--whitespace=nowarn"),
+                    str(exact),
+                ],
+                cwd=repo_root,
+            )
+            shutil.copyfile(undo, patch)
+
+    def _merge_trees(
+        self, repo_root: Path, base: str, ours: str, theirs: str, folder: Path
+    ) -> str:
+        """Merge two trees that come from ``base``; fails on a conflict."""
+        env = {"GIT_INDEX_FILE": str(folder / "index")}
         self._run_git(
-            [
-                *("-c", "core.safecrlf=false", "apply", "--whitespace=nowarn"),
-                str(patch),
-            ],
+            ["read-tree", "-i", "-m", "--aggressive", base, ours, theirs],
             cwd=repo_root,
+            env=env,
+        )
+        unmerged: dict[str, dict[str, tuple[str, str]]] = {}
+        listed = self._run_git(["ls-files", "-u", "-z"], cwd=repo_root, env=env)
+        for entry in filter(None, listed.split("\0")):
+            facts, name = entry.split("\t", 1)
+            mode, blob, stage = facts.split()
+            unmerged.setdefault(name, {})[stage] = (mode, blob)
+        for name, stages in unmerged.items():
+            if len(stages) != 3 or not _FILE_MODES.issuperset(
+                mode for mode, _blob in stages.values()
+            ):
+                raise WorkspaceManagerError(f"conflicting changes: {name}")
+            (base_mode, base_blob), (mode, blob), (their_mode, their_blob) = (
+                stages[stage] for stage in "123"
+            )
+            if mode == base_mode:
+                mode = their_mode
+            if blob == base_blob:
+                blob = their_blob
+            elif their_blob not in (base_blob, blob):
+                blob = self._merge_blobs(repo_root, base_blob, blob, their_blob, folder)
+            self._run_git(
+                ["update-index", "--cacheinfo", f"{mode},{blob},{name}"],
+                cwd=repo_root,
+                env=env,
+            )
+        return self._run_git(["write-tree"], cwd=repo_root, env=env)
+
+    def _merge_blobs(
+        self, repo_root: Path, base: str, ours: str, theirs: str, folder: Path
+    ) -> str:
+        """Merge three versions of a file; fails on a conflict or without text."""
+        files = [str(folder / name) for name in ("ours", "base", "theirs")]
+        for file, blob in zip(files, (ours, base, theirs)):
+            self._run_git(["cat-file", "blob", blob], cwd=repo_root, output=Path(file))
+        self._run_git(["merge-file", "-q", *files], cwd=repo_root)
+        return self._run_git(
+            ["hash-object", "-w", "--no-filters", files[0]], cwd=repo_root
         )
 
     def discard(self, workspace_id: str) -> None:

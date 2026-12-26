@@ -19,7 +19,7 @@ The model has a tool, `parallel_edits`, for requests that hold two to four indep
 
 1. The files as they are now, with uncommitted changes and new files, become a commit that no branch points to. The user's index, branch and files are not touched.
 1. Each change gets a Git worktree of that commit and an agent of its own. The agent has the read-only tools except `code_map` (it writes result files), and `create_file`, `replace_in_file` and `apply_patch`. It has no shell. Every path has to be inside its worktree, also after links are followed, and Git's own data is refused. The usual policies, hooks and confirmations apply.
-1. When all have ended, their changes are put into the user's files one after another, uncommitted, and the worktrees are removed. Each change is applied as a whole or not at all.
+1. When all have ended, their changes are put into the user's files one after another, uncommitted, and the worktrees are removed. Each change is merged by Git with the files at the start as the common base, as a whole or not at all.
 1. A change that overlaps with an earlier one, or with what the user changed meanwhile, and a change that an agent did not finish are not applied. The main agent gets their diffs and makes them itself. It also runs the tests, which the agents cannot.
 
 - **Not possible** without a Git repository that has a commit, with submodules, in a sandboxed session, or with more than 100 MB of files that Git does not track. The model is then told to make the changes one after another. Embedded mode does not offer the tool.

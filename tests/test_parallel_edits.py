@@ -229,6 +229,45 @@ def test_changes_at_the_same_place_are_handed_back(repo, monkeypatch) -> None:
     nothing_left(repo)
 
 
+def test_a_change_does_not_move_to_text_that_looks_the_same(repo, monkeypatch) -> None:
+    block = [f"line {number}\n" for number in range(10)]
+    (repo / "same.txt").write_text("".join(block * 3), "utf-8")
+
+    def change(line: int, new: str):
+        def edit():
+            path = Path(current_workdir()) / "same.txt"
+            lines = path.read_text("utf-8").splitlines(keepends=True)
+            lines[line] = new
+            path.write_text("".join(lines), "utf-8")
+            return []
+
+        return edit
+
+    agents(monkeypatch, first=[change(5, "first\n")], second=[change(5, "second\n")])
+    out = run("first", "second")["d"]
+    assert [entry["title"] for entry in out["done"]] == ["Task first"]
+    assert [entry["title"] for entry in out["overlapping"]] == ["Task second"]
+    expected = block * 3
+    expected[5] = "first\n"
+    assert (repo / "same.txt").read_text("utf-8") == "".join(expected)
+
+    # Changes of different blocks go to their own places, also after a shift.
+    agents(
+        monkeypatch,
+        third=[change(0, "new\nnew\nnew\nline 0\n")],
+        fourth=[change(25, "fourth\n")],
+    )
+    out = run("third", "fourth")["d"]
+    assert len(out["done"]) == 2
+    expected[25] = "fourth\n"
+    expected[0] = "new\nnew\nnew\nline 0\n"
+    assert (repo / "same.txt").read_text("utf-8") == "".join(expected)
+    # So does taking one back.
+    git(repo, "apply", "-R", out["done"][1]["patch"])
+    expected[25] = "line 5\n"
+    assert (repo / "same.txt").read_text("utf-8") == "".join(expected)
+
+
 def test_what_the_user_changes_meanwhile_is_kept(repo, monkeypatch) -> None:
     def user_edits():
         (repo / "a.txt").write_text("one\nMINE\nthree\n", "utf-8")

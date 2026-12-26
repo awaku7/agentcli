@@ -34,6 +34,8 @@ class WorktreeTask:
 
     patch: Path
     changed_files: tuple[str, ...] = ()
+    # The files with the changes, as a Git tree.
+    tree: str = ""
     # Why the changes could not be saved. The worktree is kept then.
     error: str = ""
 
@@ -76,15 +78,18 @@ def _remove_leftovers(manager: WorkspaceManager) -> None:
         pass
 
 
-def apply_changes(snapshot: Snapshot, patch: Path) -> bool:
+def apply_changes(snapshot: Snapshot, task: WorktreeTask) -> bool:
     """Make the changes of a task in the user's files; False if they overlap.
 
     All or nothing: a file that was changed at the same place since the
     snapshot, by another task or by the user, leaves every file as it is.
+    Afterwards the patch of the task is what takes these changes back.
     """
     with _manager() as manager:
         try:
-            manager.apply_patch(snapshot.repo_root, patch)
+            manager.merge_into_files(
+                snapshot.repo_root, snapshot.commit, task.tree, task.patch
+            )
         except WorkspaceManagerError:
             return False
     return True
@@ -120,7 +125,9 @@ def worktree_task(
                 yield task
         finally:
             try:
-                task.changed_files = manager.export_patch(workspace.workspace_id, patch)
+                task.changed_files, task.tree = manager.export_patch(
+                    workspace.workspace_id, patch
+                )
             except Exception as exc:
                 # Do not hide how the task itself ended, nor lose its work.
                 task.error = f"{exc} ({workspace.workspace_path})"
