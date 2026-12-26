@@ -24,7 +24,14 @@ _REPOSITORY_LOCKS_GUARD = threading.Lock()
 
 
 class WorkspaceManagerError(RuntimeError):
-    """Raised when a workspace cannot be managed safely."""
+    """Raised when a workspace cannot be managed safely.
+
+    ``code`` names the reasons a user can do something about.
+    """
+
+    def __init__(self, message: str = "", *, code: str = "") -> None:
+        super().__init__(message)
+        self.code = code
 
 
 class WorkspaceConfirmationRequired(WorkspaceManagerError):
@@ -299,7 +306,9 @@ class WorkspaceManager:
         try:
             root_text = self._run_git(["rev-parse", "--show-toplevel"], cwd=candidate)
         except WorkspaceManagerError as exc:
-            raise WorkspaceManagerError("path is not a Git repository") from exc
+            raise WorkspaceManagerError(
+                "path is not a Git repository", code="no_repository"
+            ) from exc
         repo_root = self._absolute_path(root_text)
 
         try:
@@ -321,7 +330,8 @@ class WorkspaceManager:
             )
         except WorkspaceManagerError as exc:
             raise WorkspaceManagerError(
-                "repository needs an initial commit before creating a worktree"
+                "repository needs an initial commit before creating a worktree",
+                code="no_repository",
             ) from exc
         return repo_root, git_common_dir, base_commit
 
@@ -420,7 +430,8 @@ class WorkspaceManager:
                 ) from exc
             if dirty_output:
                 raise WorkspaceManagerError(
-                    "repository has uncommitted changes; worktree creation was refused"
+                    "repository has uncommitted changes; worktree creation was refused",
+                    code="uncommitted_changes",
                 )
 
             workspace_id = uuid.uuid4().hex
@@ -763,6 +774,8 @@ class WorkspaceManager:
         try:
             status_output = self._run_git(
                 [
+                    "-c",
+                    "core.quotepath=false",
                     "status",
                     "--porcelain=v1",
                     "--untracked-files=all",

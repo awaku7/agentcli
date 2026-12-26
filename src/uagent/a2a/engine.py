@@ -90,7 +90,9 @@ def _a2a_task_authorization_is_current(scope: Any) -> bool:
             return False
         snapshot = lifecycle.snapshot()
         status = str(getattr(snapshot.status, "value", snapshot.status)).upper()
-        return status == "RUNNING"
+        # While a tool runs, its task waits for it. A sub-agent is such a tool,
+        # and calls tools of its own.
+        return status in {"RUNNING", "WAITING_TOOL"}
     except Exception:
         return False
 

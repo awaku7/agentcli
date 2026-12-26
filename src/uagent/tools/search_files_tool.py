@@ -9,7 +9,7 @@ from typing import Any, Optional
 
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
-from ..runtime.workspace_context import resolve_workspace_path
+from ..runtime.workspace_context import leaves_worktree, resolve_workspace_path
 
 _ = make_tool_translator(__file__)
 
@@ -452,6 +452,8 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                 # Match by relative path (supports patterns like 'No*/**/README*')
                 rel = os.path.relpath(full_path, root_path).replace(os.sep, "/")
                 if not fnmatch.fnmatch(rel, name_pattern):
+                    continue
+                if leaves_worktree(full_path):
                     continue
 
                 # Content filtering
