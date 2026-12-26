@@ -6633,3 +6633,25 @@ msgstr ":instructions show <number> viser teksten modellen fekk."
 #: src/uagent/util_help.py
 msgid "Show which instruction files are loaded"
 msgstr "Vis kva instruksjonsfiler som er lasta inn"
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] The settings in .env.sec are not in use. The file was not changed."
+msgstr "[WARN] Innstillingane i .env.sec er ikkje i bruk. Fila er ikkje endra."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] Start again. If this keeps happening, set UAGENT_KEYRING_TIMEOUT to a longer time in seconds before starting."
+msgstr "[WARN] Start på nytt. Viss det skjer igjen, set UAGENT_KEYRING_TIMEOUT til fleire sekund før start."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] It may have been encrypted with another key. Restore that key, or rename .env.sec to start a new one."
+msgstr "[WARN] Ho kan vere kryptert med ein annan nøkkel. Gjenopprett nøkkelen, eller gje .env.sec nytt namn for å lage ei ny."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid ".env.sec was not saved, because the current one cannot be read: %(err)s"
+msgstr ".env.sec vart ikkje lagra fordi den noverande ikkje kan lesast: %(err)s"
+
+#: src/uagent/setup_cli.py
+#, python-format
+msgid "The old .env.sec could not be read. It was kept as %(path)s."
+msgstr "Den gamle .env.sec kunne ikkje lesast. Ho er teken vare på som %(path)s."

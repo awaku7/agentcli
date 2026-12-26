@@ -6819,3 +6819,25 @@ msgstr ":instructions show <number> huonyesha maandishi ambayo modeli ilipewa."
 #: src/uagent/util_help.py
 msgid "Show which instruction files are loaded"
 msgstr "Onyesha faili za maagizo zilizopakiwa"
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] The settings in .env.sec are not in use. The file was not changed."
+msgstr "[WARN] Mipangilio iliyo kwenye .env.sec haitumiki. Faili haijabadilishwa."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] Start again. If this keeps happening, set UAGENT_KEYRING_TIMEOUT to a longer time in seconds before starting."
+msgstr "[WARN] Anzisha tena. Ikijirudia, weka UAGENT_KEYRING_TIMEOUT kwa sekunde nyingi zaidi kabla ya kuanzisha."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] It may have been encrypted with another key. Restore that key, or rename .env.sec to start a new one."
+msgstr "[WARN] Huenda ilisimbwa kwa ufunguo mwingine. Rejesha ufunguo huo, au badilisha jina la .env.sec ili kuanza mpya."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid ".env.sec was not saved, because the current one cannot be read: %(err)s"
+msgstr ".env.sec haikuhifadhiwa kwa sababu iliyopo haisomeki: %(err)s"
+
+#: src/uagent/setup_cli.py
+#, python-format
+msgid "The old .env.sec could not be read. It was kept as %(path)s."
+msgstr ".env.sec ya zamani haikuweza kusomwa. Imehifadhiwa kama %(path)s."

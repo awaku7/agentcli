@@ -6942,3 +6942,25 @@ msgstr ":instructions show <number> zobrazí text, který model dostal."
 #: src/uagent/util_help.py
 msgid "Show which instruction files are loaded"
 msgstr "Zobrazit načtené soubory s pokyny"
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] The settings in .env.sec are not in use. The file was not changed."
+msgstr "[WARN] Nastavení v .env.sec se nepoužívají. Soubor nebyl změněn."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] Start again. If this keeps happening, set UAGENT_KEYRING_TIMEOUT to a longer time in seconds before starting."
+msgstr "[WARN] Spusťte znovu. Pokud se to opakuje, nastavte před spuštěním UAGENT_KEYRING_TIMEOUT na delší dobu v sekundách."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] It may have been encrypted with another key. Restore that key, or rename .env.sec to start a new one."
+msgstr "[WARN] Soubor mohl být zašifrován jiným klíčem. Obnovte tento klíč, nebo .env.sec přejmenujte a začněte s novým."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid ".env.sec was not saved, because the current one cannot be read: %(err)s"
+msgstr "Soubor .env.sec nebyl uložen, protože ten stávající nelze přečíst: %(err)s"
+
+#: src/uagent/setup_cli.py
+#, python-format
+msgid "The old .env.sec could not be read. It was kept as %(path)s."
+msgstr "Starý soubor .env.sec nebylo možné přečíst. Byl ponechán jako %(path)s."
