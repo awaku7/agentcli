@@ -11,6 +11,7 @@ from .context import get_callbacks
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .safe_exec_ops import SubprocessInterrupted, run_interruptible
+from .safe_file_ops_extras import current_workdir_root
 
 _ = make_tool_translator(__file__)
 
@@ -139,6 +140,7 @@ def _run_python_code(args: dict[str, Any], cb: Any) -> str:
         child_env["PYTHONIOENCODING"] = "utf-8"
         run_kwargs: dict[str, Any] = {
             "args": [sys.executable, tmp_path],
+            "cwd": str(current_workdir_root()),
             "stdin": subprocess.DEVNULL,
             "stdout": subprocess.PIPE,
             "stderr": subprocess.PIPE,

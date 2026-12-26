@@ -8,6 +8,7 @@ from typing import Any
 
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
+from .safe_file_ops_extras import make_backup_before_overwrite
 
 try:
     import msoffcrypto
@@ -115,25 +116,10 @@ TOOL_SPEC: dict[str, Any] = {
 }
 
 
-def _backup_path(path: str) -> str:
-    base = path + ".org"
-    if not os.path.exists(base):
-        return base
-    i = 1
-    while True:
-        cand = f"{path}.org{i}"
-        if not os.path.exists(cand):
-            return cand
-        i += 1
-
-
 def _backup_file_if_exists(path: str) -> str | None:
     if not os.path.exists(path):
         return None
-    backup = _backup_path(path)
-    with open(path, "rb") as fsrc, open(backup, "wb") as fdst:
-        fdst.write(fsrc.read())
-    return backup
+    return make_backup_before_overwrite(path)
 
 
 def _prompt_for_password(path: str) -> str | None:

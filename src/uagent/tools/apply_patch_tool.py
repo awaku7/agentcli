@@ -16,7 +16,11 @@ from typing import Any
 
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
-from .safe_file_ops_extras import ensure_within_workdir, make_backup_before_overwrite
+from .safe_file_ops_extras import (
+    current_workdir_root,
+    ensure_within_workdir,
+    make_backup_before_overwrite,
+)
 
 _ = make_tool_translator(__file__)
 
@@ -600,7 +604,7 @@ def _remove_file(path: str) -> None:
     dangling link behind. The link's parent directory must still resolve
     inside the workdir.
     """
-    lexical = Path(os.getcwd(), path)
+    lexical = Path(current_workdir_root(), path)
     if os.path.islink(lexical):
         ensure_within_workdir(str(lexical.parent))
         os.remove(lexical)
@@ -671,7 +675,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
 
             try:
                 abspath = ensure_within_workdir(target)
-                lexical_path = os.path.join(os.getcwd(), target)
+                lexical_path = os.path.join(current_workdir_root(), target)
                 target_exists = os.path.lexists(lexical_path)
                 if is_creation:
                     if target_exists:
@@ -766,13 +770,15 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                     if is_deletion:
                         backup = make_backup_before_overwrite(target)
                         _remove_file(target)
-                        file_result["backup"] = backup
+                        if backup is not None:
+                            file_result["backup"] = backup
                     elif is_creation:
                         _write_file(target, current, encoding, preserve_line_endings)
                     else:
                         backup = make_backup_before_overwrite(target)
                         _write_file(target, current, encoding, preserve_line_endings)
-                        file_result["backup"] = backup
+                        if backup is not None:
+                            file_result["backup"] = backup
                 except Exception as e:
                     file_result["error"] = str(e)
                     file_result["ok"] = False

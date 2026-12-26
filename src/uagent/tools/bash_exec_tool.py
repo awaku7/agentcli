@@ -17,6 +17,7 @@ from .safe_exec_ops import (
     decide_cmd_exec,
     run_interruptible,
 )
+from .safe_file_ops_extras import current_workdir_root
 
 _ = make_tool_translator(__file__)
 
@@ -440,6 +441,7 @@ def run_tool(args: dict[str, Any]) -> str:
     label = command[:200]
     run_kwargs: dict[str, Any] = {
         "args": ["bash", "-lc", command],
+        "cwd": str(current_workdir_root()),
         "stdin": subprocess.DEVNULL,
         "stdout": subprocess.PIPE,
         "stderr": subprocess.PIPE,

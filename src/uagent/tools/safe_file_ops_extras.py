@@ -4,7 +4,7 @@
 Provides a public API for common safety tasks:
 - is_path_dangerous(path) -> bool
 - ensure_within_workdir(path) -> str (returns absolute path)
-- make_backup_before_overwrite(path) -> str (creates .org/.orgN)
+- make_backup_before_overwrite(path) -> str | None (suppressed in managed worktrees)
 
 Notes:
 - ensure_within_workdir returns an absolute path (by design).
@@ -16,17 +16,21 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from ..runtime.workspace_context import automatic_backups_enabled, current_workdir_root
 from .i18n_helper import make_tool_translator
 
 _ = make_tool_translator(__file__)
 
 
 def _resolve_path(p: str) -> str:
-    return str(Path(p).expanduser().resolve())
+    path = Path(p).expanduser()
+    if not path.is_absolute():
+        path = current_workdir_root() / path
+    return str(path.resolve())
 
 
 def _workdir_root() -> str:
-    return str(Path(os.getcwd()).resolve())
+    return str(current_workdir_root())
 
 
 def _is_under(root: str, target: str) -> bool:
@@ -97,8 +101,10 @@ def _next_backup_name(filename: str) -> str:
         i += 1
 
 
-def make_backup_before_overwrite(filename: str) -> str:
-    """Create a backup (.org/.orgN) of filename and return its path."""
+def make_backup_before_overwrite(filename: str) -> str | None:
+    """Create a backup outside managed worktrees and return its path."""
+    if not automatic_backups_enabled():
+        return None
     if not os.path.exists(filename):
         raise FileNotFoundError(
             _("err.file_not_found", default="file not found: {filename}").format(

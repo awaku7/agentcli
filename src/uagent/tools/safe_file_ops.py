@@ -24,6 +24,10 @@ import os
 import shutil
 from pathlib import Path
 
+from ..runtime.workspace_context import (
+    automatic_backups_enabled,
+    current_workdir_root,
+)
 from .i18n_helper import make_tool_translator
 
 _ = make_tool_translator(__file__)
@@ -32,11 +36,14 @@ _ = make_tool_translator(__file__)
 
 
 def _resolve_path(p: str) -> str:
-    return str(Path(p).expanduser().resolve())
+    path = Path(p).expanduser()
+    if not path.is_absolute():
+        path = current_workdir_root() / path
+    return str(path.resolve())
 
 
 def _workdir_root() -> str:
-    return str(Path(os.getcwd()).resolve())
+    return str(current_workdir_root())
 
 
 def _is_under(root: str, target: str) -> bool:
@@ -136,8 +143,10 @@ def ensure_within_workdir(p: str) -> str:
     return resolved
 
 
-def make_backup_before_overwrite(filename: str) -> str:
-    """Create a backup (.org/.orgN) of filename and return its path."""
+def make_backup_before_overwrite(filename: str) -> str | None:
+    """Create a backup unless the current task runs in a managed worktree."""
+    if not automatic_backups_enabled():
+        return None
     if not os.path.exists(filename):
         raise FileNotFoundError(
             _("err.file_not_found", default="file not found: {filename}").format(
@@ -179,6 +188,7 @@ def safe_create_file(
                 ).format(filename=filename)
             )
 
+    filename = _resolve_path(filename)
     p = Path(filename)
     if p.exists() and not overwrite:
         raise FileExistsError(

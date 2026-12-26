@@ -8,7 +8,7 @@ from typing import Any
 
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
-from .safe_file_ops_extras import ensure_within_workdir
+from .safe_file_ops_extras import current_workdir_root, ensure_within_workdir
 
 _ = make_tool_translator(__file__)
 
@@ -130,7 +130,7 @@ def _resolve_matches(raw_item: str, allow_dir: bool) -> list[str]:
     if not _has_glob_meta(raw_item):
         safe_path = ensure_within_workdir(raw_item)
         if os.path.normcase(safe_path) == os.path.normcase(
-            os.path.realpath(os.getcwd())
+            os.path.realpath(current_workdir_root())
         ):
             raise PermissionError("The workdir root cannot be deleted.")
         if not os.path.exists(safe_path):
@@ -143,11 +143,14 @@ def _resolve_matches(raw_item: str, allow_dir: bool) -> list[str]:
 
     pattern = os.path.expandvars(os.path.expanduser(raw_item))
     pattern = pattern.replace("\\", os.sep)
+    root = current_workdir_root()
+    if not os.path.isabs(pattern):
+        pattern = os.path.join(str(root), pattern)
 
     matches = sorted(set(glob.glob(pattern, recursive=True)))
 
     filtered: list[str] = []
-    workdir_root = os.path.normcase(os.path.realpath(os.getcwd()))
+    workdir_root = os.path.normcase(os.path.realpath(root))
     for m in matches:
         try:
             safe_m = ensure_within_workdir(os.path.abspath(m))

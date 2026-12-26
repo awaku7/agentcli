@@ -1,0 +1,215 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from uagent.runtime.workspace_context import (
+    WorkspaceExecutionContext,
+    automatic_backups_enabled,
+    bind_workspace_context,
+    current_workdir_root,
+)
+from uagent.tools.create_file_tool import run_tool as create_file
+from uagent.tools.apply_patch_tool import run_tool as apply_patch
+from uagent.tools.replace_in_file_tool import run_tool as replace_in_file
+from uagent.tools.run_tests_tool import run_tool as run_tests
+
+
+def _response_data(response: str) -> dict:
+    payload = json.loads(response)
+    assert payload["ok"] is True
+    return payload["d"]
+
+
+def test_workspace_context_sets_root_and_restores_previous_context(tmp_path):
+    original_root = current_workdir_root()
+    workspace_root = tmp_path / "workspace"
+    workspace_root.mkdir()
+    context = WorkspaceExecutionContext(
+        root=workspace_root,
+        mode="worktree",
+        workspace_id="workspace-1",
+    )
+
+    with bind_workspace_context(context):
+        assert current_workdir_root() == workspace_root.resolve()
+        assert automatic_backups_enabled() is False
+
+    assert current_workdir_root() == original_root
+    assert automatic_backups_enabled() is True
+
+
+def test_workspace_context_can_clear_an_inherited_context(tmp_path):
+    workspace_root = tmp_path / "workspace"
+    workspace_root.mkdir()
+    context = WorkspaceExecutionContext(
+        root=workspace_root,
+        mode="worktree",
+        workspace_id="workspace-1",
+    )
+
+    with bind_workspace_context(context):
+        with bind_workspace_context(None):
+            assert current_workdir_root() != workspace_root.resolve()
+            assert automatic_backups_enabled() is True
+        assert current_workdir_root() == workspace_root.resolve()
+
+
+def test_worktree_mode_suppresses_create_file_overwrite_backup(tmp_path):
+    workspace_root = tmp_path / "worktree"
+    workspace_root.mkdir()
+    target = workspace_root / "notes.txt"
+    target.write_text("before", encoding="utf-8")
+    context = WorkspaceExecutionContext(
+        root=workspace_root,
+        mode="worktree",
+        workspace_id="workspace-1",
+    )
+
+    with bind_workspace_context(context):
+        data = _response_data(
+            create_file(
+                {
+                    "filename": "notes.txt",
+                    "content": "after",
+                    "overwrite": True,
+                }
+            )
+        )
+
+    assert data["backup_path"] is None
+    assert target.read_text(encoding="utf-8") == "after"
+    assert not (workspace_root / "notes.txt.org").exists()
+
+
+def test_worktree_mode_suppresses_apply_patch_backup(tmp_path):
+    workspace_root = tmp_path / "worktree"
+    workspace_root.mkdir()
+    target = workspace_root / "notes.txt"
+    target.write_text("before\n", encoding="utf-8")
+    patch_text = "\n".join(
+        [
+            "--- a/notes.txt",
+            "+++ b/notes.txt",
+            "@@ -1 +1 @@",
+            "-before",
+            "+after",
+            "",
+        ]
+    )
+    context = WorkspaceExecutionContext(
+        root=workspace_root,
+        mode="worktree",
+        workspace_id="workspace-1",
+    )
+
+    with bind_workspace_context(context):
+        data = _response_data(apply_patch({"patch_text": patch_text, "dry_run": False}))
+
+    assert "backup" not in data["files"][0]
+    assert target.read_text(encoding="utf-8") == "after\n"
+    assert not (workspace_root / "notes.txt.org").exists()
+
+
+def test_worktree_mode_suppresses_replace_in_file_backup(tmp_path):
+    workspace_root = tmp_path / "worktree"
+    workspace_root.mkdir()
+    target = workspace_root / "notes.txt"
+    target.write_text("before text", encoding="utf-8")
+    context = WorkspaceExecutionContext(
+        root=workspace_root,
+        mode="worktree",
+        workspace_id="workspace-1",
+    )
+
+    with bind_workspace_context(context):
+        data = _response_data(
+            replace_in_file(
+                {
+                    "path": "notes.txt",
+                    "pattern": "before",
+                    "replacement": "after",
+                    "action": "replace",
+                    "mode": "literal",
+                    "preview": False,
+                }
+            )
+        )
+
+    assert "backup" not in data
+    assert target.read_text(encoding="utf-8") == "after text"
+    assert not (workspace_root / "notes.txt.org").exists()
+
+
+def test_shared_mode_retains_existing_org_backup_behavior(tmp_path):
+    workspace_root = tmp_path / "shared"
+    workspace_root.mkdir()
+    target = workspace_root / "notes.txt"
+    target.write_text("before", encoding="utf-8")
+    context = WorkspaceExecutionContext(root=workspace_root, mode="shared")
+
+    with bind_workspace_context(context):
+        data = _response_data(
+            create_file(
+                {
+                    "filename": "notes.txt",
+                    "content": "after",
+                    "overwrite": True,
+                }
+            )
+        )
+
+    assert data["backup_path"] == str(target) + ".org"
+    assert (workspace_root / "notes.txt.org").read_text(encoding="utf-8") == "before"
+
+
+def test_workspace_context_rejects_missing_root(tmp_path):
+    missing_root = tmp_path / "missing"
+
+    with pytest.raises(ValueError, match="workspace root must be a directory"):
+        WorkspaceExecutionContext(root=missing_root, mode="worktree", workspace_id="w")
+
+
+def test_workspace_context_rejects_worktree_without_id(tmp_path):
+    root = tmp_path / "worktree"
+    root.mkdir()
+
+    with pytest.raises(ValueError, match="workspace_id is required"):
+        WorkspaceExecutionContext(root=root, mode="worktree")
+
+
+def test_workspace_context_root_is_resolved(tmp_path):
+    root = tmp_path / "root"
+    root.mkdir()
+    alias = tmp_path / "alias"
+    try:
+        alias.symlink_to(root, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("directory symlinks are unavailable")
+
+    context = WorkspaceExecutionContext(root=alias, mode="shared")
+
+    assert context.root == Path(root).resolve()
+
+
+def test_run_tests_auto_detects_framework_in_bound_workspace(tmp_path, monkeypatch):
+    workspace_root = tmp_path / "worktree"
+    workspace_root.mkdir()
+    (workspace_root / "package.json").write_text("{}", encoding="utf-8")
+    context = WorkspaceExecutionContext(
+        root=workspace_root,
+        mode="worktree",
+        workspace_id="workspace-1",
+    )
+    monkeypatch.setattr(
+        "uagent.tools.run_tests_tool._cmd_exec_json",
+        lambda *_args, **_kwargs: ("ok", "", 0, None),
+    )
+
+    with bind_workspace_context(context):
+        data = _response_data(run_tests({"framework": "auto"}))
+
+    assert data["framework"] == "npm"
+    assert data["detected"] == "npm"

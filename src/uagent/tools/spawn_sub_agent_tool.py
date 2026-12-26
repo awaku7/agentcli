@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from typing import Any
 
 from ._sub_agent_job_tools_common import (
@@ -12,6 +11,7 @@ from ._sub_agent_job_tools_common import (
     namespace_shared_context,
 )
 from .i18n_helper import make_tool_translator
+from ..runtime.workspace_context import current_workdir_root
 
 _ = make_tool_translator(__file__)
 
@@ -251,7 +251,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             agent_name=agent_name,
             task=task,
             worker=worker,
-            job_root=os.getcwd(),
+            job_root=current_workdir_root(),
             timeout=float(args.get("timeout", 300)),
             store_key=store_key,
         )

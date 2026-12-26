@@ -7,7 +7,7 @@ from typing import Any
 
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
-from .safe_file_ops_extras import ensure_within_workdir
+from .safe_file_ops_extras import automatic_backups_enabled, ensure_within_workdir
 
 _ = make_tool_translator(__file__)
 
@@ -136,7 +136,8 @@ def run_tool(args: dict[str, Any]) -> str:
             )
 
         backup_path = None
-        if existed_before and overwrite:
+        backups_enabled = automatic_backups_enabled()
+        if existed_before and overwrite and backups_enabled:
             backup_path = _backup_path(safe_path)
             with open(safe_path, "rb") as fsrc, open(backup_path, "wb") as fdst:
                 fdst.write(fsrc.read())
@@ -160,6 +161,9 @@ def run_tool(args: dict[str, Any]) -> str:
                 "created": not existed_before,
                 "overwritten": bool(existed_before and overwrite),
                 "backup_path": backup_path,
+                "backup_suppressed": bool(
+                    existed_before and overwrite and not backups_enabled
+                ),
                 "encoding": encoding,
             },
         )
