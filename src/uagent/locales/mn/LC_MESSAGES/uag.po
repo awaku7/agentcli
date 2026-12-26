@@ -6984,3 +6984,7 @@ msgstr "Одоогийн .env.sec-ийг унших боломжгүй тул х
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "Хуучин .env.sec-ийг уншиж чадсангүй. %(path)s нэрээр үлдээсэн."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] Үйлдлийн системийн түлхүүрийн сангийн хариуг хүлээж байна..."

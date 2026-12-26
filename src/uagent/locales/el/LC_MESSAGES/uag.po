@@ -7044,3 +7044,7 @@ msgstr "Το .env.sec δεν αποθηκεύτηκε, επειδή το τρέ�
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "Το παλιό .env.sec δεν μπόρεσε να διαβαστεί. Διατηρήθηκε ως %(path)s."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] Αναμονή απάντησης από την κλειδοθήκη του λειτουργικού..."

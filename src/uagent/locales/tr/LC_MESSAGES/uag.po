@@ -6969,3 +6969,7 @@ msgstr "Mevcut .env.sec okunamadığı için kaydedilmedi: %(err)s"
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "Eski .env.sec okunamadı. %(path)s olarak saklandı."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] İşletim sistemi anahtarlığının yanıtı bekleniyor..."

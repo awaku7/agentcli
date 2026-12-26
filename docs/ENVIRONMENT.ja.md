@@ -694,6 +694,10 @@ LLM バックエンドが直接提供する組み込み Web 検索（グラウ�
 - `UAGENT_GEMINI_REALTIME_DEPNAME` / `UAGENT_GOOGLE_REALTIME_DEPNAME`: Realtimeモデル名（既定: `gemini-3.1-flash-live-preview`）。
 - `UAGENT_GEMINI_REALTIME_VOICE` / `UAGENT_GOOGLE_REALTIME_VOICE`: プリセットボイス名（既定: `Puck`）。
 
+## 暗号化環境ファイルの鍵を待つ時間
+
+`.env.sec` を開く鍵がOSの鍵保管（Windowsの資格情報マネージャーなど）にあるとき、起動時に応答を待つ秒数を `UAGENT_KEYRING_TIMEOUT` で指定します（既定 `60`。0.1.3より前の `uag-envsec` は最長30秒）。時間内に応答がなければ、その起動では `.env.sec` の設定を使わず、ファイルも変更しません。`.env` に書いても間に合わないので、uagを起動する前に環境変数で指定してください。
+
 ## 暗号化環境ファイルの編集
 
 `uag_envsec` コマンドは単体の PyPI パッケージ `uag-envsec` が提供します。`.env.sec` は暗号化されているため、直接編集せずこのコマンドで編集してください。変更内容は uag の再起動時に読み込まれます。

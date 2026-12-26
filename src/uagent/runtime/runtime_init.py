@@ -3,6 +3,9 @@ from __future__ import annotations
 import io
 import os
 import sys
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from ..i18n import _
@@ -63,6 +66,26 @@ def get_startup_path_snapshot() -> str:
     return _STARTUP_PATH_SNAPSHOT
 
 
+# Seconds before the user is told what startup is waiting for.
+_KEYRING_NOTICE_AFTER = 3.0
+
+
+@contextmanager
+def _say_when_waiting_for_keyring() -> Iterator[None]:
+    """Explain a startup that stands still because the OS keyring is slow."""
+    # Translated here: the timer's thread has no language of its own.
+    text = _("[INFO] Waiting for the OS keyring to answer...")
+    timer = threading.Timer(
+        _KEYRING_NOTICE_AFTER, lambda: print(text, file=sys.stderr, flush=True)
+    )
+    timer.daemon = True
+    timer.start()
+    try:
+        yield
+    finally:
+        timer.cancel()
+
+
 def load_dotenv_custom() -> None:
     """Load .env and .env.sec from CWD using startup precedence rules.
 
@@ -76,16 +99,18 @@ def load_dotenv_custom() -> None:
     previous .env/.env.sec load masking file changes made by setup or users.
     """
 
-    # A cold OS keyring can take longer than uag-envsec's short default
-    # timeout. Give it a little more time on startup, while preserving an
-    # explicit user override from the process environment.
+    # A cold OS keyring can take tens of seconds, and without it the settings
+    # in .env.sec are missing. uag-envsec before 0.1.3 waits 30 at most. An
+    # explicit user override from the process environment is preserved.
     if not os.environ.get("UAGENT_KEYRING_TIMEOUT", "").strip():
-        os.environ["UAGENT_KEYRING_TIMEOUT"] = "10"
+        os.environ["UAGENT_KEYRING_TIMEOUT"] = "60"
 
     try:
         from uag_envsec import migrate_key_file_to_keyring
 
-        if migrate_key_file_to_keyring():
+        with _say_when_waiting_for_keyring():
+            migrated = migrate_key_file_to_keyring()
+        if migrated:
             print(
                 _("[INFO] Migrated envsec key to OS keyring; legacy key file removed."),
                 file=sys.stderr,
@@ -126,7 +151,8 @@ def load_dotenv_custom() -> None:
 
             body = sec_path.read_text(encoding="utf-8").strip()
             if body:
-                dec = decrypt_text(body)
+                with _say_when_waiting_for_keyring():
+                    dec = decrypt_text(body)
                 sec_values = dict(dotenv_values(stream=io.StringIO(dec)))
             note_envsec_readable(sec_path)
         except Exception as e:

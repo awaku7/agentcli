@@ -6927,3 +6927,7 @@ msgstr ".env.sec सहेजी नहीं गई, क्योंकि म�
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "पुरानी .env.sec पढ़ी नहीं जा सकी। उसे %(path)s नाम से रखा गया है।"
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] OS कीरिंग के उत्तर की प्रतीक्षा है..."

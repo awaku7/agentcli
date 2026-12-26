@@ -7007,3 +7007,7 @@ msgstr ".env.sec nu a fost salvat, deoarece cel actual nu poate fi citit: %(err)
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "Vechiul .env.sec nu a putut fi citit. A fost păstrat ca %(path)s."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] Se așteaptă răspunsul inelului de chei al sistemului de operare..."

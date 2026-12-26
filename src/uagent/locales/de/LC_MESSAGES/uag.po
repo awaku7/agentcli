@@ -7025,3 +7025,7 @@ msgstr ".env.sec wurde nicht gespeichert, weil die vorhandene Datei nicht lesbar
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "Die alte .env.sec konnte nicht gelesen werden. Sie wurde als %(path)s aufbewahrt."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] Warten auf Antwort des Betriebssystem-Schlüsselbunds..."
