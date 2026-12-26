@@ -31,6 +31,11 @@ from .runtime_instructions import (
     instructions_enabled,
 )
 
+# A path may have parentheses of its own, so look for the texts that follow it.
+_HEADER = re.compile(
+    rf"Contents of (.+?) \(({'|'.join(map(re.escape, _SCOPES.values()))})[;)]"
+)
+_SCOPE_OF = {text: scope for scope, text in _SCOPES.items()}
 _IMPORTED = re.compile(r"^Contents of (.+) \(imported with @\):$", re.M)
 
 
@@ -47,11 +52,11 @@ class GivenFile:
 
 
 def _given(text: str, **how: str) -> GivenFile | None:
-    match = re.match(r"Contents of (.+?) \((.+)\):\n", text)
+    match = _HEADER.match(text)
     if match is None:
         return None
-    scope = next((k for k, v in _SCOPES.items() if match[2].startswith(v)), "project")
-    return GivenFile(match[1], scope, text.strip(), _IMPORTED.findall(text), **how)
+    path, scope = match[1], _SCOPE_OF[match[2]]
+    return GivenFile(path, scope, text.strip(), _IMPORTED.findall(text), **how)
 
 
 def _split(text: str, starts: Iterable[str]) -> list[str]:

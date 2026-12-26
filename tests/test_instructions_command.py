@@ -118,6 +118,29 @@ def test_several_files_of_one_note_are_kept_apart(repo) -> None:
     assert [text.split("\n\n")[1] for text in texts] == ["API", "V1"]
 
 
+def test_parentheses_in_a_path(tmp_path) -> None:
+    folder = tmp_path / "work (copy)"
+    write(folder / "AGENTS.local.md", "MINE\n@more (1).md\n@more\\ (1).md")
+    write(folder / "more (1).md", "MORE")
+    write(folder / ".uag" / "rules" / "ts.md", '---\npaths: "*.ts"\n---\nTS')
+    write(folder / "a.ts", "code")
+    found = ri._find_instruction_files(str(folder))
+    messages = [{"role": "system", "content": t} for t in ri._format_contents(found)]
+    added = nested._added("", *_one_part(folder))
+    messages.append({"role": "tool", "content": "x", nested.INSTRUCTIONS_KEY: added})
+    local, rule = given_files(messages)
+    assert (local.path, local.scope) == (str(folder / "AGENTS.local.md"), "local")
+    assert local.includes == [str(folder / "more (1).md")]
+    assert rule.path == str(folder / ".uag" / "rules" / "ts.md")
+    assert rule.used == str(folder / "a.ts")
+
+
+def _one_part(folder):
+    target = str(folder / "a.ts")
+    files = nested.find_instructions_for_file(target, str(folder))
+    return [nested._part(target, files)], [nested._section(target, files)]
+
+
 def test_reasons_for_files_left_out(repo, capsys, monkeypatch) -> None:
     write(repo.parent / "outside.md", "OUT")
     write(repo / "AGENTS.md", "ROOT\n@../outside.md")
