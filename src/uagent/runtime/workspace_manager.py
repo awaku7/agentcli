@@ -955,6 +955,8 @@ class WorkspaceManager:
                 *diff,
                 *("--binary", "--full-index", "--no-color", "--no-ext-diff"),
                 *("--no-textconv", "--src-prefix=a/", "--dst-prefix=b/"),
+                # Without context, Git would refuse to apply it.
+                *("--unified=3", "--inter-hunk-context=0"),
                 f"--output={target}",
                 workspace.base_commit,
             ],

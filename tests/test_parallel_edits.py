@@ -258,6 +258,7 @@ def test_paths_start_at_the_folder_of_the_user(repo, monkeypatch) -> None:
 def test_settings_for_diffs_do_not_matter(repo, monkeypatch) -> None:
     for key, value in (
         ("diff.noprefix", "true"),
+        ("diff.context", "0"),
         ("color.ui", "always"),
         ("diff.external", "false"),
         ("core.safecrlf", "true"),
