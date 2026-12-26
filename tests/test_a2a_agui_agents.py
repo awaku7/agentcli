@@ -218,7 +218,20 @@ class TestDeclaredAgentRun:
             result = runner.run("helper", "do the small task", **call_kwargs)
         return result, seen
 
+    def test_declared_agent_gets_the_instruction_files(
+        self, monkeypatch, tmp_path
+    ) -> None:
+        for name in ("UAGENT_LOAD_INSTRUCTIONS", "UAGENT_NON_INTERACTIVE"):
+            monkeypatch.delenv(name, raising=False)
+        monkeypatch.setenv("UAGENT_STATE_DIR", str(tmp_path / "state"))
+        (tmp_path / "AGENTS.md").write_text("PROJECT RULES", encoding="utf-8")
+        monkeypatch.chdir(tmp_path)
+        _result, seen = self._drive(monkeypatch, call_kwargs={"provider": "openai"})
+        assert seen["system_prompt"].startswith("You are a helpful sub-agent.\n")
+        assert "PROJECT RULES" in seen["system_prompt"]
+
     def test_declared_agent_runs_with_its_prompt_and_model(self, monkeypatch) -> None:
+        monkeypatch.setenv("UAGENT_LOAD_INSTRUCTIONS", "0")
         result, seen = self._drive(monkeypatch, call_kwargs={"provider": "openai"})
         assert "the final answer" in result
         assert seen["system_prompt"] == "You are a helpful sub-agent."
