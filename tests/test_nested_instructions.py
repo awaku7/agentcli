@@ -161,7 +161,6 @@ def test_brace_groups_do_not_explode(tmp_path) -> None:
     ("name", "value"),
     [
         ("UAGENT_LOAD_INSTRUCTIONS", "0"),
-        ("UAGENT_NON_INTERACTIVE", "1"),
         ("UAGENT_INSTRUCTIONS_SKIP_PROMPT", "0"),
     ],
 )

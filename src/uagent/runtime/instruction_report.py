@@ -25,7 +25,6 @@ from .nested_instructions import (
 from .runtime_instructions import (
     _SCOPES,
     _is_instruction_message,
-    _is_non_interactive_mode,
     _prompt_requested,
     _sandbox_workspace_root,
     instructions_enabled,
@@ -183,14 +182,10 @@ def format_report(messages: list[dict[str, Any]], workdir: str) -> str:
         lines.append("  " + _("(none)"))
 
     if not instructions_enabled():
-        name = (
-            "UAGENT_NON_INTERACTIVE"
-            if _is_non_interactive_mode()
-            else "UAGENT_LOAD_INSTRUCTIONS"
-        )
         lines += [
             "",
-            _("Instruction files are turned off by %(name)s.") % {"name": name},
+            _("Instruction files are turned off by %(name)s.")
+            % {"name": "UAGENT_LOAD_INSTRUCTIONS"},
         ]
         return "\n".join(lines)
 

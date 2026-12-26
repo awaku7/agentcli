@@ -704,7 +704,8 @@ Instruction files tell the model how to work for you and in a project. They are 
 - **To check what is loaded**, `:instructions` lists the files the model has now, with how each one got there, and the files left out, with the reason. `:instructions show 1` shows the text the model was given for the first one.
 - After you edit an instruction file, `:reload` reads the files again. What was loaded at startup stays through compaction.
 - A file over 4 MiB is not loaded. One over 40,000 characters is marked as a large file in the list, because it takes that much of every request.
-- In Sandbox mode only the files inside the workspace are read. In non-interactive mode none are.
+- In Sandbox mode only the files inside the workspace are read.
+- **Non-interactive runs** (`--non-interactive`, `--inject-message`) load the same files without asking, whatever `UAGENT_INSTRUCTIONS_SKIP_PROMPT` says, and list them on stderr, not stdout. Set `UAGENT_LOAD_INSTRUCTIONS=0` where others can change those files, such as a CI job that runs on pull requests from outside: the model would follow what they say.
 
 #### LLM Parameters (OpenAI-compatible)
 

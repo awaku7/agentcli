@@ -59,8 +59,7 @@ if UAGENT_INJECT_MESSAGE is not None:
     UAGENT_NON_INTERACTIVE = True
 if UAGENT_INJECT_MESSAGE is not None or UAGENT_INJECT_MESSAGE_AUTO is not None:
     os.environ["UAGENT_INJECT_MODE"] = "1"
-# Non-interactive runs must never wait for a person or load project
-# instruction files intended for an interactive session.
+# Non-interactive runs must never wait for a person.
 if UAGENT_NON_INTERACTIVE:
     os.environ["UAGENT_NON_INTERACTIVE"] = "1"
 UAGENT_ENABLE_TOOLS = _startup_args.get("enable_tools")

@@ -99,6 +99,8 @@ Missing or invalid markers stop auto-pilot safely. This still runs the target LL
 
 Non-interactive mode. Does not start the stdin loop. If a file path is given as a positional argument, it is processed and the program exits immediately.
 
+Instruction files such as `AGENTS.md` are loaded as in an interactive run. Set `UAGENT_LOAD_INSTRUCTIONS=0` to load none, for example in CI that handles files you do not trust. See [Instruction files](ENVIRONMENT.md#instruction-files).
+
 ```
 uag --non-interactive README.md
 uag --non-interactive --workdir /tmp/project

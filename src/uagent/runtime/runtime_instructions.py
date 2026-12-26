@@ -479,20 +479,30 @@ def _is_non_interactive_mode() -> bool:
 
 
 def _prompt_requested() -> bool:
-    """True when the user wants to choose the files instead of loading them all."""
+    """True when the user wants to choose the files instead of loading them all.
+
+    Never in a non-interactive run, where there is nobody to ask.
+    """
+    if _is_non_interactive_mode():
+        return False
     value = os.environ.get("UAGENT_INSTRUCTIONS_SKIP_PROMPT", "").strip().lower()
     return value in ("0", "false", "no", "off")
 
 
 def _announce_loading(candidates: list[InstructionCandidate], workdir: str) -> None:
-    """Show which files were loaded, since nobody was asked."""
+    """Show which files were loaded, since nobody was asked.
+
+    A non-interactive run reports them on stderr: a script reads its stdout.
+    """
+    stream = sys.stderr if _is_non_interactive_mode() else sys.stdout
     try:
-        print(_("[INFO] Project instruction files found:"))
+        print(_("[INFO] Project instruction files found:"), file=stream)
         for line in _format_candidate_lines(candidates, workdir=workdir):
-            print(line)
+            print(line, file=stream)
         print(
             _("[INFO] Loading %(n)d project instruction file(s).")
-            % {"n": len(candidates)}
+            % {"n": len(candidates)},
+            file=stream,
         )
     except Exception:
         pass
@@ -551,8 +561,7 @@ def load_project_instruction_files(
     """
     global _pending_candidates, _pending_workdir, _deferral_armed, _resolved_contents
     _last_load.candidates = []
-    # Non-interactive runs are deliberately independent of repository-local
-    # instructions, and UAGENT_LOAD_INSTRUCTIONS=0 opts out.
+    # UAGENT_LOAD_INSTRUCTIONS=0 opts out, in non-interactive runs too.
     if not instructions_enabled():
         return []
 
@@ -598,7 +607,7 @@ def load_project_instruction_files(
         selected = candidates
     elif not _prompt_requested():
         selected = candidates
-        if is_web or is_gui or is_interactive:
+        if is_web or is_gui or is_interactive or _is_non_interactive_mode():
             _announce_loading(candidates, workdir)
     elif defer_prompt and not is_web and (is_gui or is_interactive):
         # Interactive CLI / GUI: the host asks once its UI is up.
@@ -626,9 +635,12 @@ def load_project_instruction_files(
 
 def instructions_enabled() -> bool:
     """Whether instruction files are read at all in this run."""
-    return not _is_non_interactive_mode() and os.environ.get(
-        "UAGENT_LOAD_INSTRUCTIONS", "1"
-    ).strip() not in ("0", "false", "no", "off")
+    return os.environ.get("UAGENT_LOAD_INSTRUCTIONS", "1").strip() not in (
+        "0",
+        "false",
+        "no",
+        "off",
+    )
 
 
 def _is_instruction_message(message: Any) -> bool:
@@ -651,7 +663,7 @@ def reload_instruction_files(
     nothing is touched, because a new system prompt costs the provider's prompt
     cache. Otherwise the caller has to save the conversation again.
     """
-    if _is_non_interactive_mode():
+    if _is_non_interactive_mode() and not instructions_enabled():
         return None
     stop_at = _sandbox_workspace_root()
     workdir = stop_at or workdir or os.getcwd()

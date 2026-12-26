@@ -107,6 +107,8 @@ uag --embedded --enable-tool handle_mcp_v2 --inject-message-auto "項目を並�
 
 非対話モード。stdin ループを開始しません。 ファイルパスが位置引数として指定された場合、それが処理された後、プログラムは直ちに終了します。
 
+`AGENTS.md`などの指示ファイルは、対話モードと同じように読み込みます。信頼できないファイルを扱うCIなどでは、`UAGENT_LOAD_INSTRUCTIONS=0`にすると読み込みません。[指示ファイル](ENVIRONMENT.ja.md#指示ファイル)を参照してください。
+
 ```
 uag --non-interactive README.md
 uag --non-interactive --workdir /tmp/project

@@ -89,12 +89,8 @@ def test_the_file_to_look_at_brings_its_folders_files(monkeypatch, runner) -> No
     assert prompt.index("ROOT") < prompt.index("API")
 
 
-@pytest.mark.parametrize(
-    ("name", "value"),
-    [("UAGENT_LOAD_INSTRUCTIONS", "0"), ("UAGENT_NON_INTERACTIVE", "1")],
-)
-def test_none_where_the_main_agent_gets_none(monkeypatch, runner, name, value) -> None:
-    monkeypatch.setenv(name, value)
+def test_none_where_the_main_agent_gets_none(monkeypatch, runner) -> None:
+    monkeypatch.setenv("UAGENT_LOAD_INSTRUCTIONS", "0")
     assert "Instruction files" not in prompt_of(monkeypatch, runner(), "general")
 
 
