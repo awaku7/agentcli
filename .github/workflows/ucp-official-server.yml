@@ -24,7 +24,7 @@ jobs:
         with:
           repository: Universal-Commerce-Protocol/samples
           # Raise this on purpose; a manual run can try a newer one.
-          ref: ${{ inputs.samples_ref || '63b930a' }}
+          ref: ${{ inputs.samples_ref || '63b930a220d00c5837e237be2e88849371462fe0' }}
           path: ucp-samples
           persist-credentials: false
 
@@ -73,4 +73,4 @@ jobs:
 
       - name: Show the log of the server
         if: failure()
-        run: tail -200 /tmp/ucp-server.log
+        run: tail -200 /tmp/ucp-server.log || true
