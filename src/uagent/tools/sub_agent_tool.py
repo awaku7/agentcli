@@ -28,6 +28,11 @@ from .context import (
 from ..auth.provider_credentials import get_provider_api_key
 from ..env_utils import env_get
 from ..providers.util_providers import make_client
+from ..runtime.provider_usage import (
+    anthropic_usage_to_dict,
+    gemini_usage_to_dict,
+    openai_compatible_usage_to_dict,
+)
 from ..utils.paths import get_state_dir
 from ..utils.secret_mask import _mask_inline_secrets
 from ..runtime.agent_loop import run_agent_loop
@@ -183,6 +188,17 @@ def _sub_agent_chat_span(provider: str, model: str):
             span_manager.__exit__(None, None, None)
 
 
+def _cached_part(counts: Dict[str, int]) -> Dict[str, int]:
+    """The cached part of the input, from ``provider_usage``; {} if not reported."""
+    cached = counts.get("cache_read_input_tokens")
+    return {} if cached is None else {"cached_tokens": cached}
+
+
+def _add_round_usage(total: Dict[str, int], usage: Dict[str, int]) -> None:
+    for key, value in usage.items():
+        total[key] = total.get(key, 0) + int(value or 0)
+
+
 def _record_round_usage(span: Any, usage: Dict[str, int]) -> None:
     """Book the tokens of one round: on its span and in the session's totals."""
     _record_sub_agent_span_usage(span, usage)
@@ -208,6 +224,10 @@ def _record_sub_agent_span_usage(span: Any, usage: Dict[str, int]) -> None:
             span.set_attribute("uag.tokens.reported.input", input_tokens)
         if output_tokens:
             span.set_attribute("uag.tokens.reported.output", output_tokens)
+        if "cached_tokens" in usage:
+            span.set_attribute(
+                "gen_ai.usage.cache_read.input_tokens", usage["cached_tokens"]
+            )
     except Exception:
         pass
 
@@ -1623,6 +1643,11 @@ class SubAgentRunner:
                 "prompt_tokens": getattr(usage_obj, "input_tokens", 0) or 0,
                 "completion_tokens": getattr(usage_obj, "output_tokens", 0) or 0,
                 "total_tokens": getattr(usage_obj, "total_tokens", 0) or 0,
+                **_cached_part(
+                    openai_compatible_usage_to_dict(
+                        usage_obj, responses=True, provider=provider
+                    )
+                ),
             }
             _record_round_usage(span, usage)
             _record_sub_agent_span_response(span, response)
@@ -1678,6 +1703,11 @@ class SubAgentRunner:
                 "prompt_tokens": getattr(usage_obj, "prompt_tokens", 0) or 0,
                 "completion_tokens": getattr(usage_obj, "completion_tokens", 0) or 0,
                 "total_tokens": getattr(usage_obj, "total_tokens", 0) or 0,
+                **_cached_part(
+                    openai_compatible_usage_to_dict(
+                        usage_obj, responses=False, provider=provider
+                    )
+                ),
             }
             _record_round_usage(span, usage)
             _record_sub_agent_span_response(span, response)
@@ -1858,6 +1888,7 @@ class SubAgentRunner:
                     "prompt_tokens": pt,
                     "completion_tokens": ct + thoughts,
                     "total_tokens": reported_total or (pt + ct + thoughts),
+                    **_cached_part(gemini_usage_to_dict(meta)),
                 }
             return (response.text or "", usage)
 
@@ -1909,6 +1940,7 @@ class SubAgentRunner:
                     "prompt_tokens": it,
                     "completion_tokens": ot,
                     "total_tokens": it + ot,
+                    **_cached_part(anthropic_usage_to_dict(response.usage)),
                 }
             return (response.content[0].text or "", usage)
 
@@ -1950,6 +1982,11 @@ class SubAgentRunner:
                     "completion_tokens": getattr(response.usage, "completion_tokens", 0)
                     or 0,
                     "total_tokens": getattr(response.usage, "total_tokens", 0) or 0,
+                    **_cached_part(
+                        openai_compatible_usage_to_dict(
+                            response.usage, responses=False, provider=provider
+                        )
+                    ),
                 }
             return (response.choices[0].message.content or "", usage)
 
@@ -2421,10 +2458,6 @@ class SubAgentRunner:
             "total_tokens": 0,
         }
 
-        def add_usage(usage: Dict[str, int]) -> None:
-            for key in total_usage:
-                total_usage[key] += int(usage.get(key, 0) or 0)
-
         work_response_mode = "" if completion_sentinel else (response_mode or "")
 
         def execute_work_round(
@@ -2460,7 +2493,7 @@ class SubAgentRunner:
                 )
                 tool_evidence = []
             total_retries += retries
-            add_usage(usage)
+            _add_round_usage(total_usage, usage)
             return raw, tool_evidence
 
         latest_raw, latest_tool_evidence = execute_work_round(initial_prompt)
@@ -2482,7 +2515,7 @@ class SubAgentRunner:
                 response_mode="",
             )
             total_retries += retries
-            add_usage(usage)
+            _add_round_usage(total_usage, usage)
             return parse_reviewer_judgment(raw)
 
         def record_judge_event(event: SubAgentJudgeEvent) -> None:
@@ -2853,8 +2886,7 @@ class SubAgentRunner:
                 native_calls = []
 
             total_retries += retries
-            for key in total_usage:
-                total_usage[key] += int(usage.get(key, 0) or 0)
+            _add_round_usage(total_usage, usage)
 
             last_raw = raw
 
@@ -3051,8 +3083,7 @@ class SubAgentRunner:
                     user_prompt,
                     self._job_call_timeout(timeout),
                 )
-                for k in total_usage:
-                    total_usage[k] += usage.get(k, 0)
+                _add_round_usage(total_usage, usage)
                 if response_mode == "json":
                     try:
                         json.loads(raw)

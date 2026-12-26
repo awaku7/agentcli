@@ -1589,6 +1589,8 @@ def bedrock_converse_simple_text(
                 usage.get("input_tokens", 0) + usage.get("output_tokens", 0),
             ),
         }
+        if "cache_read_input_tokens" in usage:
+            openai_usage["cached_tokens"] = usage["cache_read_input_tokens"]
     return assistant_text, openai_usage
 
 

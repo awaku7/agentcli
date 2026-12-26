@@ -149,6 +149,7 @@ def book_sub_agent_tokens(usage: dict[str, int] | None) -> None:
     ledger.record(
         {
             "input_tokens": usage.get("prompt_tokens"),
+            "cache_read_input_tokens": usage.get("cached_tokens"),
             "output_tokens": usage.get("completion_tokens"),
         },
         [],

@@ -102,7 +102,10 @@ def models(monkeypatch, answer) -> None:
         return SimpleNamespace(
             choices=[SimpleNamespace(message=message, finish_reason="stop")],
             usage=SimpleNamespace(
-                prompt_tokens=10, completion_tokens=5, total_tokens=15
+                prompt_tokens=10,
+                completion_tokens=5,
+                total_tokens=15,
+                prompt_tokens_details=SimpleNamespace(cached_tokens=8),
             ),
         )
 
@@ -180,7 +183,15 @@ def test_agents_and_their_calls_are_below_the_tool(
     chats = len(backend.named("chat"))
     usage = ledger.usage([])
     assert usage.context is None
-    assert usage.totals == {"input_tokens": 10 * chats, "output_tokens": 5 * chats}
+    assert usage.totals == {
+        "input_tokens": 10 * chats,
+        "cache_read_input_tokens": 8 * chats,
+        "output_tokens": 5 * chats,
+    }
+    assert {
+        span.attributes["gen_ai.usage.cache_read.input_tokens"]
+        for span in backend.named("chat")
+    } == {8}
 
     # The user reads titles and short paths, not instructions or folders.
     shown = "".join(capsys.readouterr())
