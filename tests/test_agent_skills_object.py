@@ -1377,6 +1377,8 @@ def test_shipped_vup_example_validates() -> None:
     }
     assert result.definition.state_initial["completed_steps"] == []
     assert result.definition.state_initial["status"] == "in_progress"
+    # The changelog is updated unless the user asks to skip it.
+    assert result.definition.state_initial["changelog_skipped"] is False
 
 
 def test_shipped_pr_watch_example_validates() -> None:

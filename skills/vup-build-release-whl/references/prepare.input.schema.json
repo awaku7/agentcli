@@ -7,6 +7,11 @@
     },
     "release_description": {
       "type": "string"
+    },
+    "skip_changelog": {
+      "type": "boolean",
+      "default": false,
+      "description": "true のとき CHANGELOG の自動更新をスキップする。ユーザーが頼んだ場合だけ true にする"
     }
   }
 }

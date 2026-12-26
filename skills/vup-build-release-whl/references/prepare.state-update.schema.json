@@ -23,6 +23,9 @@
       "items": {
         "type": "string"
       }
+    },
+    "changelog_skipped": {
+      "type": "boolean"
     }
   }
 }

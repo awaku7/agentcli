@@ -9,4 +9,7 @@ SKILL.md の実行フロー 1)〜2) を行う。前提: prepare が完了し、�
    - `git add -- pyproject.toml CHANGELOG.md CHANGELOG.ja.md src tests`
      （Ruff/Black の修正を含む）
    - `git commit -m "Bump version to X.Y.Z and update CHANGELOG"`
+   - 状態の `changelog_skipped` が `true` の場合は、CHANGELOG を含めない:
+     `git add -- pyproject.toml src tests`、
+     `git commit -m "Bump version to X.Y.Z"`
 4. `git rev-parse HEAD` でコミットの SHA を取得し、結果に含める。

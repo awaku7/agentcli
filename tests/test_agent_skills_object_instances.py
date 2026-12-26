@@ -355,6 +355,13 @@ def test_shipped_vup_example_creates_instance(tmp_path) -> None:
             "publish",
             "verify",
         }
+        # ``prepare`` records the skipped changelog for ``bump``.
+        updated = runtime.update_state(
+            instance.instance_id,
+            {**instance.state, "changelog_skipped": True},
+            expected_revision=1,
+        )
+        assert updated.state["changelog_skipped"] is True
 
 
 # ------------------------------
