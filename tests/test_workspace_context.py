@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import json
+import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -11,9 +14,11 @@ from uagent.runtime.workspace_context import (
     bind_workspace_context,
     current_workdir_root,
 )
+from uagent.tools import git_review_tool
 from uagent.tools.create_file_tool import run_tool as create_file
 from uagent.tools.apply_patch_tool import run_tool as apply_patch
 from uagent.tools.excel_ops_tool import run_tool as excel_ops
+from uagent.tools.file_exists_tool import run_tool as file_exists
 from uagent.tools.list_dir_tool import run_tool as list_dir
 from uagent.tools.read_file_tool import run_tool as read_file
 from uagent.tools.replace_in_file_tool import run_tool as replace_in_file
@@ -89,6 +94,97 @@ def test_discovery_tools_use_bound_worktree_root(tmp_path, monkeypatch):
     assert "parent-only.txt" not in matches
     assert "workspace-nested.txt" in nested_matches
     assert "parent-nested.txt" not in nested_matches
+
+
+def test_file_exists_uses_bound_worktree_root(tmp_path, monkeypatch):
+    parent_root = tmp_path / "parent"
+    parent_root.mkdir()
+    workspace_root = tmp_path / "worktree"
+    workspace_root.mkdir()
+    (parent_root / "notes.txt").write_text("parent", encoding="utf-8")
+    (workspace_root / "notes.txt").write_text("worktree", encoding="utf-8")
+    monkeypatch.chdir(parent_root)
+    context = WorkspaceExecutionContext(
+        root=workspace_root,
+        mode="worktree",
+        workspace_id="workspace-1",
+    )
+
+    with bind_workspace_context(context):
+        result = _response_data(file_exists({"paths": ["notes.txt"]}))
+
+    assert result["results"][0]["path"] == str(workspace_root / "notes.txt")
+    assert result["results"][0]["exists"] is True
+
+
+def test_git_review_uses_bound_worktree_for_git_and_file_reads(tmp_path, monkeypatch):
+    git = shutil.which("git")
+    if git is None:
+        pytest.skip("Git is required for workspace review tests")
+
+    def run_git(cwd, *args):
+        subprocess.run(
+            [git, *args], cwd=cwd, capture_output=True, text=True, check=True
+        )
+
+    parent_root = tmp_path / "parent"
+    workspace_root = tmp_path / "worktree"
+    for root in (parent_root, workspace_root):
+        root.mkdir()
+        run_git(root, "init")
+        run_git(root, "config", "user.email", "workspace-tests@example.invalid")
+        run_git(root, "config", "user.name", "Workspace Tests")
+
+    (parent_root / "config.env").write_text("SAFE=true\n", encoding="utf-8")
+    run_git(parent_root, "add", "config.env")
+    run_git(parent_root, "commit", "-m", "initial parent")
+
+    (workspace_root / "config.env").write_text("SAFE=true\n", encoding="utf-8")
+    source_dir = workspace_root / "src"
+    tests_dir = workspace_root / "tests"
+    source_dir.mkdir()
+    tests_dir.mkdir()
+    tracked_source = source_dir / "widget.py"
+    tracked_source.write_text("print('one')\n", encoding="utf-8")
+    (tests_dir / "test_widget.py").write_text(
+        "def test_widget(): pass\n", encoding="utf-8"
+    )
+    run_git(
+        workspace_root, "add", "config.env", "src/widget.py", "tests/test_widget.py"
+    )
+    run_git(workspace_root, "commit", "-m", "initial worktree")
+
+    tracked_source.write_text("print('two')\n", encoding="utf-8")
+    (workspace_root / "config.env").write_text(
+        "WORKSPACE_MARKER=true\n", encoding="utf-8"
+    )
+    monkeypatch.chdir(parent_root)
+    monkeypatch.setattr(
+        git_review_tool,
+        "_SECRET_PATTERNS",
+        (("workspace_marker", re.compile("WORKSPACE_MARKER")),),
+    )
+    context = WorkspaceExecutionContext(
+        root=workspace_root,
+        mode="worktree",
+        workspace_id="workspace-1",
+    )
+
+    with bind_workspace_context(context):
+        result = json.loads(git_review_tool.run_tool({"scan_secrets": True}))
+
+    assert result["ok"] is True
+    assert {item["path"] for item in result["d"]["files"]} == {
+        "config.env",
+        "src/widget.py",
+    }
+    test_candidates = {
+        item["source"]: item["tests"] for item in result["d"]["test_candidates"]
+    }
+    assert test_candidates["src/widget.py"] == ["tests/test_widget.py"]
+    assert result["d"]["secret_findings"] == [
+        {"path": "config.env", "line": 1, "kind": "workspace_marker"}
+    ]
 
 
 def test_workspace_context_can_clear_an_inherited_context(tmp_path):

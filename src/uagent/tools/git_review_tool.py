@@ -11,6 +11,7 @@ from typing import Any
 
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
+from ..runtime.workspace_context import current_workdir_root
 
 _ = make_tool_translator(__file__)
 BUSY_LABEL = False
@@ -123,6 +124,7 @@ def _run_git(args: list[str]) -> tuple[bool, str, str]:
     try:
         p = subprocess.run(
             ["git", *args],
+            cwd=current_workdir_root(),
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -157,7 +159,8 @@ def _changed_files(staged: bool, include_untracked: bool) -> list[dict[str, str]
 def _test_candidates(files: list[dict[str, str]]) -> list[dict[str, Any]]:
     """Find conventional pytest files related to changed source files."""
     candidates: list[dict[str, Any]] = []
-    tests_root = Path("tests")
+    workdir_root = current_workdir_root()
+    tests_root = workdir_root / "tests"
     for item in files:
         path = Path(item["path"])
         if path.parts and path.parts[0].lower() in {"tests", "test"}:
@@ -168,7 +171,9 @@ def _test_candidates(files: list[dict[str, str]]) -> list[dict[str, Any]]:
         if tests_root.is_dir():
             for pattern in patterns:
                 matches.extend(
-                    p.as_posix() for p in tests_root.rglob(pattern) if p.is_file()
+                    p.relative_to(workdir_root).as_posix()
+                    for p in tests_root.rglob(pattern)
+                    if p.is_file()
                 )
         candidates.append({"source": item["path"], "tests": sorted(set(matches))})
     return candidates
@@ -176,6 +181,8 @@ def _test_candidates(files: list[dict[str, str]]) -> list[dict[str, Any]]:
 
 def _scan_file(path_text: str) -> list[dict[str, Any]]:
     path = Path(path_text)
+    if not path.is_absolute():
+        path = current_workdir_root() / path
     if not path.is_file() or path.stat().st_size > 2_000_000:
         return []
     try:
