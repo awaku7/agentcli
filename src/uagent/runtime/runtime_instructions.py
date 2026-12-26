@@ -224,17 +224,38 @@ def describe_file(candidate: InstructionCandidate) -> str:
     return f"Contents of {candidate.path} ({whose}):"
 
 
-def _build_contents(selected: list[InstructionCandidate], workdir: str) -> list[str]:
-    """Format selected candidates as system-message contents."""
-    contents: list[str] = []
-    for c in selected:
-        if not c.content.strip():
-            continue
-        contents.append(f"{describe_file(c)}\n\n{c.content}")
-        _loaded_paths.add(c.path)
+def _format_contents(selected: list[InstructionCandidate]) -> list[str]:
+    """One text for the model per file; the first one explains them all."""
+    contents = [
+        f"{describe_file(c)}\n\n{c.content}" for c in selected if c.content.strip()
+    ]
     if contents:
         contents[0] = f"{_PREAMBLE}\n\n{contents[0]}"
     return contents
+
+
+def _build_contents(selected: list[InstructionCandidate], workdir: str) -> list[str]:
+    """Format selected candidates as system-message contents."""
+    _loaded_paths.update(c.path for c in selected if c.content.strip())
+    return _format_contents(selected)
+
+
+def instructions_for_sub_agent() -> str:
+    """The startup instruction files, for a sub-agent's system prompt.
+
+    A sub-agent starts with a conversation of its own. It gets the files the
+    main conversation would start with here, and never one the user was asked
+    about and did not choose.
+    """
+    if not instructions_enabled():
+        return ""
+    workspace = _sandbox_workspace_root()
+    found = _find_instruction_files(
+        workspace or os.getcwd(), stop_at=workspace, confine_to=workspace
+    )
+    if _prompt_requested():
+        found = [c for c in found if c.path in _loaded_paths]
+    return "\n\n".join(_format_contents(found))
 
 
 def _selection_question(candidates: list[InstructionCandidate], *, workdir: str) -> str:

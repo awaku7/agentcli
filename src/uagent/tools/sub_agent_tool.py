@@ -273,6 +273,33 @@ class AgentSpec:
     default_required_fields: List[str] = field(default_factory=list)
     default_response_mode: str = "json"
     default_model: str = ""
+    # Whether the agent gets the user's and the project's instruction files.
+    project_instructions: bool = True
+
+
+def _instruction_files_prompt(scope_files: List[str]) -> str:
+    """The instruction files a sub-agent starts with, for its system prompt.
+
+    Those of the working directory, and what goes with the files it was asked
+    to look at: an agent without tools never reads a file itself.
+    """
+    try:
+        from ..runtime.nested_instructions import SubAgentInstructions
+        from ..runtime.runtime_instructions import instructions_for_sub_agent
+
+        text = instructions_for_sub_agent()
+        given = SubAgentInstructions(text)
+        for path in scope_files:
+            text += given.for_call("read_file", {"filename": path})
+    except Exception:
+        return ""
+    text = text.strip()
+    if not text:
+        return ""
+    return (
+        f"\n\n{text}\n\n# Your role\n\nThe instruction files say how to work here. "
+        "Your role and the form of your answer stay as described in this prompt."
+    )
 
 
 def _run_scope_key() -> str:
@@ -690,6 +717,7 @@ class SubAgentRunner:
             ),
             "summarizer": AgentSpec(
                 name="summarizer",
+                project_instructions=False,
                 description="Summarization agent",
                 permission_level=PermissionLevel.NONE,
                 system_prompt=(
@@ -723,6 +751,7 @@ class SubAgentRunner:
             ),
             "translator": AgentSpec(
                 name="translator",
+                project_instructions=False,
                 description="Translation agent",
                 permission_level=PermissionLevel.NONE,
                 system_prompt=(
@@ -812,6 +841,7 @@ class SubAgentRunner:
                     allowed_tools=data.get("allowed_tools", []),
                     default_required_fields=data.get("default_required_fields", []),
                     default_response_mode=data.get("default_response_mode", "json"),
+                    project_instructions=data.get("project_instructions") is not False,
                 )
                 specs[name] = spec
             except Exception:
@@ -2094,6 +2124,8 @@ class SubAgentRunner:
             required_fields = list(spec.default_required_fields)
 
         base_prompt = spec.system_prompt
+        if spec.project_instructions:
+            base_prompt += _instruction_files_prompt(task.scope_files)
         if permission_level != "none":
             base_prompt += self._build_tool_list_prompt(permission_level, spec)
             base_prompt += (
@@ -2470,6 +2502,13 @@ class SubAgentRunner:
             and hasattr(client, "responses")
             and (responses_env in {"1", "true", "yes", "on"} or reasoning_mode != "")
         )
+        from ..runtime.nested_instructions import SubAgentInstructions
+
+        instructions = (
+            SubAgentInstructions(system_prompt)
+            if agent_spec is not None and agent_spec.project_instructions
+            else None
+        )
         conversation = user_prompt
         conversation_messages: list[dict[str, Any]] = [
             {"role": "user", "content": user_prompt}
@@ -2638,11 +2677,16 @@ class SubAgentRunner:
                         result=result,
                         status=status,
                     )
+                    came_along = (
+                        instructions.for_call(tool_name, args)
+                        if instructions is not None and status == "success"
+                        else ""
+                    )
                     conversation_messages.append(
                         {
                             "role": "tool",
                             "tool_call_id": call.get("id", ""),
-                            "content": str(result),
+                            "content": str(result) + came_along,
                         }
                     )
                 tool_specs = (
@@ -2658,7 +2702,8 @@ class SubAgentRunner:
                 raw, permission_level, agent_name, agent_spec
             )
             if tool_results:
-                for tool_result in tool_results:
+                calls = self._parse_compat_tool_calls(raw)
+                for index, tool_result in enumerate(tool_results):
                     match = re.match(r"\[tool:([^\]\s]+)", str(tool_result))
                     tool_name = match.group(1) if match else "tool"
                     if " blocked]" in str(tool_result):
@@ -2675,6 +2720,12 @@ class SubAgentRunner:
                         status=status,
                     )
                     conversation += f"\n{tool_result}\n"
+                    if (
+                        instructions is not None
+                        and status == "success"
+                        and index < len(calls)
+                    ):
+                        conversation += instructions.for_call(*calls[index])
                 continue
 
             return raw, total_retries, total_usage, tool_evidence

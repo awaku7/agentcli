@@ -175,7 +175,7 @@ def instructions_for_call(
         return None
     workspace = _sandbox_workspace_root()
     workdir = workspace or os.getcwd()
-    if workspace is None:
+    if workspace is None and args:
         from ..tools.path_alias_shared import resolve_tool_args
 
         args = resolve_tool_args(args)
@@ -329,6 +329,31 @@ def with_attached_text(content: Any, message: dict[str, Any]) -> Any:
     if isinstance(content, list):
         return [{"type": "text", "text": text}, *content]
     return f"{text}\n\n{content or ''}"
+
+
+class SubAgentInstructions:
+    """The instruction files of one sub-agent conversation.
+
+    A sub-agent keeps its conversation as plain texts, so this remembers which
+    files are in it.
+    """
+
+    def __init__(self, system_prompt: str) -> None:
+        self._given: list[dict[str, Any]] = [
+            {"role": "system", "content": system_prompt}
+        ]
+
+    def for_call(self, name: str, args: dict[str, Any]) -> str:
+        """What goes after the result of a tool call; empty if nothing."""
+        try:
+            added = instructions_for_call(name, args, self._given)
+        except Exception:
+            # The tool has run; its result must reach the sub-agent regardless.
+            return ""
+        if not added:
+            return ""
+        self._given.append({"role": "tool", INSTRUCTIONS_KEY: added})
+        return f"\n\n{added['text']}"
 
 
 # ---------------------------------------------------------------------------

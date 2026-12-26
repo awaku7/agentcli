@@ -1130,6 +1130,9 @@ def install_plugin_agents(
             "default_required_fields": ["task"],
             "default_response_mode": "json",
         }
+        omit = str(parsed.get("frontmatter", {}).get("omitClaudeMd", ""))
+        if omit.strip().lower() == "true":
+            role_data["project_instructions"] = False
 
         try:
             role_path.write_text(
