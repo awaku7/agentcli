@@ -15,6 +15,7 @@ def project(tmp_path: Path, monkeypatch) -> Path:
             monkeypatch.delenv(name)
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("USERPROFILE", str(tmp_path / "home"))
+    monkeypatch.delenv("UAGENT_EMBEDDED", raising=False)
     monkeypatch.setenv("UAGENT_NON_INTERACTIVE", "1")
     folder = tmp_path / "project"
     (folder / "web").mkdir(parents=True)
@@ -86,3 +87,29 @@ def test_non_interactive_mode_human_ask_does_not_wait(monkeypatch) -> None:
     assert payload["non_interactive_skipped"] is True
     assert payload["cancelled"] is False
     assert payload["user_reply"] == ""
+
+
+@pytest.mark.parametrize("non_interactive", ["0", "1"])
+@pytest.mark.parametrize(
+    ("setting", "loaded"),
+    [(None, False), ("", False), ("0", False), ("1", True)],
+)
+def test_embedded_mode_loads_instructions_only_on_request(
+    project: Path, monkeypatch, non_interactive, setting, loaded
+) -> None:
+    from uagent.runtime import runtime_instructions as ri
+    from uagent.runtime.instruction_report import format_report
+    from uagent.runtime.nested_instructions import instructions_for_call
+
+    monkeypatch.setenv("UAGENT_EMBEDDED", "1")
+    monkeypatch.setenv("UAGENT_NON_INTERACTIVE", non_interactive)
+    if setting is not None:
+        monkeypatch.setenv("UAGENT_LOAD_INSTRUCTIONS", setting)
+
+    contents = ri.load_project_instruction_files(workdir=str(project), skip_prompt=True)
+    added = instructions_for_call("read_file", {"filename": "web/a.ts"}, [])
+
+    assert ("ROOT RULE" in "".join(contents)) is loaded
+    assert (added is not None) is loaded
+    reason = "UAGENT_LOAD_INSTRUCTIONS" if setting == "0" else "UAGENT_EMBEDDED"
+    assert (reason in format_report([], str(project))) is not loaded
