@@ -444,8 +444,18 @@ def note_workdir_change(
 
     previous = _told_workdir(messages)
     cwd = os.getcwd()
-    if previous is None or _key(previous) == _key(cwd):
+    if previous is None:
         return None
+    given = _given_files(messages)
+    if _key(previous) == _key(cwd):
+        last = next(
+            (m[WORKDIR_KEY] for m in reversed(messages) if m.get(WORKDIR_KEY)), None
+        )
+        # The last note may count on files given further up, which a
+        # compaction has dropped since. Then they are given with a new note.
+        if last is None or given.issuperset(map(_key, last["known"])):
+            return None
+        previous = last["previous"]
     for message in reversed(messages):
         role = message.get("role") if isinstance(message, dict) else None
         if role == "assistant":
@@ -455,7 +465,7 @@ def note_workdir_change(
     else:
         return None
     found = _workdir_instructions(cwd)
-    note = _workdir_note(cwd, previous, found, _given_files(messages))
+    note = _workdir_note(cwd, previous, found, given)
     message[WORKDIR_KEY] = note
     return note["files"], _blocked_notice(found)
 

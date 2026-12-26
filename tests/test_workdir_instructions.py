@@ -234,6 +234,34 @@ def test_what_a_compaction_dropped_is_given_again(places, monkeypatch) -> None:
     assert again == projected
 
 
+def test_a_note_that_counts_on_dropped_files_is_renewed(places, monkeypatch) -> None:
+    messages = start()
+    for place in ("two", "one", "two"):
+        monkeypatch.chdir(places / place)
+        messages.append({"role": "user", "content": f"to {place}"})
+        nested.note_workdir_change(messages)
+        messages.append({"role": "assistant", "content": "ok"})
+    messages.append({"role": "user", "content": "now"})
+    assert nested.note_workdir_change(messages) is None
+
+    # Only the last of the three notes is left; it names the file without
+    # its text.
+    projected = copy.deepcopy([*messages[:4], *messages[-3:]])
+    assert "SECOND" not in str(projected)
+    noted = nested.follow_projection(messages, projected)
+    assert noted == ([str(places / "two" / "AGENTS.md")], "")
+    assert "SECOND" in sent(projected)[-1]["content"]
+    assert nested.follow_projection(messages, copy.deepcopy(projected)) is None
+
+    # A file that is gone is not looked for again and again.
+    (places / "two" / "AGENTS.md").unlink()
+    projected = copy.deepcopy([*messages[:4], messages[-3], {**messages[-1]}])
+    del projected[-1][NOTE]
+    del messages[-1][NOTE]
+    nested.follow_projection(messages, projected)
+    assert nested.note_workdir_change(messages) is None
+
+
 def test_notes_are_put_back_on_messages_read_from_the_store(
     places, monkeypatch
 ) -> None:
