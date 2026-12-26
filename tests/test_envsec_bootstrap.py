@@ -69,7 +69,7 @@ def test_missing_envsec_is_reinstalled_once(monkeypatch: pytest.MonkeyPatch) -> 
         "install",
         "--force-reinstall",
         "--no-deps",
-        "uag-envsec>=0.1.2",
+        "uag-envsec>=0.1.3",
     ]
     assert calls[0][1]["check"] is True
 
@@ -304,7 +304,7 @@ def test_outdated_envsec_is_upgraded(monkeypatch: pytest.MonkeyPatch) -> None:
     bootstrap.ensure_envsec_available()
 
     assert len(calls) == 1
-    assert calls[0][0][-1] == "uag-envsec>=0.1.2"
+    assert calls[0][0][-1] == "uag-envsec>=0.1.3"
     assert calls[0][1]["check"] is True
 
 
@@ -350,7 +350,7 @@ def test_missing_exports_are_repaired_and_reloaded(
 
     assert imports == ["uag_envsec", "uag_envsec"]
     assert len(calls) == 1
-    assert calls[0][0][-1] == "uag-envsec>=0.1.2"
+    assert calls[0][0][-1] == "uag-envsec>=0.1.3"
     assert calls[0][1]["check"] is True
 
 
