@@ -22,6 +22,7 @@ from uagent.tools import (
     ucp_catalog_tool,
     ucp_checkout_tool,
     ucp_discover_tool,
+    ucp_identity_tool,
     ucp_order_tool,
     ucp_shared,
 )
@@ -97,8 +98,10 @@ def test_discovery() -> None:
     assert "2026-04-08" in text and "mock_payment_handler" in text
 
 
-def test_catalog_is_not_offered() -> None:
-    """The server sells without a catalog; the tool says so before asking."""
+def test_what_is_not_offered() -> None:
+    """The server has no catalog and no accounts; the tools say so."""
+    out = call(ucp_identity_tool)
+    assert out["ok"] and out["d"]["offered_by_business"] is False
     for args in (
         {"mode": "search", "query": "rose"},
         {"mode": "lookup", "item_ids": ["bouquet_roses"]},

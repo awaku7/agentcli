@@ -47,7 +47,6 @@ _carts: dict[str, dict] = {}
 _checkouts: dict[str, dict] = {}
 _orders: dict[str, dict] = {}
 _order_seq = 0
-_identity_links: dict[str, dict] = {}
 _ap2_mandates: dict[str, dict] = {}
 
 # ---------------------------------------------------------------------------
@@ -751,57 +750,6 @@ async def get_order(
     if not order:
         return JSONResponse(content={"error": "order not found"}, status_code=404)
     return order
-
-
-# ---------------------------------------------------------------------------
-# Identity Linking
-# ---------------------------------------------------------------------------
-@app.post("/identity-link")
-async def identity_link(request: Request):
-    body = await request.json()
-    redirect_uri = body.get("redirect_uri", "http://localhost:3000/callback")
-    link_id = "link_" + str(uuid.uuid4())[:8]
-    auth_url = f"http://localhost:8080/oauth/authorize?link_id={link_id}&redirect_uri={redirect_uri}"
-    _identity_links[link_id] = {
-        "id": link_id,
-        "status": "pending",
-        "redirect_uri": redirect_uri,
-        "authorization_url": auth_url,
-    }
-    return JSONResponse(
-        content={"id": link_id, "status": "pending", "authorization_url": auth_url},
-        status_code=201,
-    )
-
-
-@app.get("/oauth/authorize")
-async def oauth_authorize(request: Request):
-    link_id = request.query_params.get("link_id", "")
-    if link_id not in _identity_links:
-        return HTML_RESPONSE.format(body="<h1>Link not found</h1>")
-    return HTML_RESPONSE.format(
-        body=f"<h1>OAuth Authorization</h1><p>Link ID: {link_id}</p><form action='/oauth/authorize/{link_id}' method='post'><button>Authorize</button></form>"
-    )
-
-
-@app.post("/oauth/authorize/{link_id}")
-async def oauth_authorize_confirm(link_id: str):
-    if link_id not in _identity_links:
-        return HTML_RESPONSE.format(body="<h1>Link not found</h1>")
-    _identity_links[link_id]["status"] = "linked"
-    return HTML_RESPONSE.format(body="<h1>Authorization Successful!</h1>")
-
-
-@app.post("/identity-link-status")
-async def identity_link_status(request: Request):
-    body = await request.json()
-    link_id = body.get("link_id", "")
-    link = _identity_links.get(link_id)
-    if not link:
-        return JSONResponse(content={"error": "link not found"}, status_code=404)
-    return JSONResponse(
-        content={"id": link_id, "status": link.get("status", "pending")}
-    )
 
 
 # ---------------------------------------------------------------------------

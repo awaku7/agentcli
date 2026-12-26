@@ -1106,7 +1106,7 @@ def test_checkout_create_from_cart_keeps_the_buyer(business_url):
     assert (line["id"], line["quantity"]) == (cart["line_items"][0]["id"], 3)
 
 
-def test_a_page_to_continue_on_is_still_handed_over(monkeypatch):
+def test_a_page_to_continue_on_is_still_handed_over():
     error = ucp_shared.UCPBuyerInputError(
         "[requires_buyer_input] 3ds: confirm the payment",
         body={"continue_url": "https://shop.example/c/1"},
@@ -2458,3 +2458,30 @@ def test_mcp_complete_with_declined_token_errors(mcp_business_url):
     )
     assert payload["ok"] is False
     assert "declined" in payload["d"]["error"]["message"]
+
+
+@pytest.mark.parametrize("offered", [True, False])
+def test_identity_only_reports_what_the_business_offers(monkeypatch, offered):
+    """The old identity-link endpoints are not in the specification."""
+    from uagent.tools import ucp_identity_tool
+
+    capabilities = {"dev.ucp.common.identity_linking": [{}]} if offered else {}
+    monkeypatch.setattr(
+        ucp_shared,
+        "discover_business",
+        lambda _url: {"ucp": {"version": "2026-08-25", "capabilities": capabilities}},
+    )
+
+    def no_request(*_args, **_named):
+        raise AssertionError("only the profile may be read")
+
+    monkeypatch.setattr(ucp_shared, "_request", no_request)
+    out = json.loads(ucp_identity_tool.run_tool({"business_url": "https://a.example"}))
+    assert out["ok"]
+    assert out["d"]["offered_by_business"] is offered
+    assert out["d"]["supported"] is False
+    assert "guest" in out["msg"]
+    assert ("not supported here yet" in out["msg"]) is offered
+
+    missing = json.loads(ucp_identity_tool.run_tool({}))
+    assert missing["st"] == "args"

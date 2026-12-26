@@ -194,11 +194,6 @@ def test_runtime_enum_descriptions_preserve_exact_values():
             ("create", "get", "update"),
         ),
         (
-            "ucp_identity_tool.json",
-            "param.mode.description",
-            ("link", "status"),
-        ),
-        (
             "ucp_mcp_server_tool.json",
             "param.mode.description",
             ("start", "stop", "status"),

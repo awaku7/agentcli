@@ -41,7 +41,7 @@ src/uagent/tools/
   ucp_cart_tool.py            # カート操作
   ucp_checkout_tool.py        # 決済セッション
   ucp_order_tool.py           # 注文管理
-  ucp_identity_tool.py        # アカウント連携
+  ucp_identity_tool.py        # アカウント連携への対応の確認
   ucp_ap2_tool.py             # AP2自律決済
 ```
 
@@ -237,29 +237,17 @@ ucp_order は取得専用。
 | 内部動作 | `GET {endpoint}/orders/{id}` |
 | 対応UCP | `dev.ucp.shopping.order` |
 
-### ucp_identity_link
+### ucp_identity
 
-アカウント連携のための認証URLを生成する。
-
-| 項目 | 値 |
-|------|-----|
-| tool_name | `ucp_identity` (mode='link') |
-| 入力 | `business_url`, `redirect_uri` |
-| 出力 | authorization_url（ブラウザで開くURL） |
-| 内部動作 | OAuth 2.0 Authorization Code flow |
-| 対応UCP | 仕様の `dev.ucp.common.identity_linking` には未対応（備考参照） |
-| 備考 | 本ツールは事業者の `identity-link` エンドポイントを呼ぶ簡易実装で、能力ネゴシエーションの対象には含まれない。仕様どおりの identity_linking は、検証できる連携先が現れた時点で別件として対応する |
-
-### ucp_identity_status
-
-アカウント連携の状態を確認する。
+店がアカウント連携に対応しているかを返す。連携そのものは未対応。
 
 | 項目 | 値 |
 |------|-----|
-| tool_name | `ucp_identity` (mode='status') |
-| 入力 | `business_url`, `link_id` |
-| 出力 | 連携状態（linked / expired / pending） |
-| 内部動作 | `POST {endpoint}/identity-link-status` |
+| tool_name | `ucp_identity` |
+| 入力 | `business_url` |
+| 出力 | `offered_by_business`（店のプロフィールに `dev.ucp.common.identity_linking` があるか）、`supported`（常に false） |
+| 内部動作 | プロフィールの読み取りだけ。ほかの要求は送らない |
+| 備考 | 仕様の identity_linking は OAuth 2.0 の認可コード + PKCE（S256）で、UCP 専用の経路は無い。以前の `identity-link` / `identity-link-status` は仕様に無い経路だったため廃止した。実装には OAuth クライアントの登録と確認できる店が要る |
 
 ### ucp_ap2_mandate_create
 
@@ -347,19 +335,8 @@ complete の支払いには使わない。
 
 ### ケースC: 認証ユーザー（アカウント連携済み）
 
-```
-User: 「前回買ったスニーカーをもう一度注文して」
-  ↓
-LLM: ucp_identity_status → linked (access_token有効)
-  ↓
-LLM: ucp_order（前回の注文IDを指定）→ 前回注文を特定
-  ↓
-LLM: ucp_create_checkout（同一商品で再注文）
-  → 住所・支払い方法が既に紐付いている
-  → status: "ready_for_complete"
-  ↓
-LLM: ucp_complete_checkout → completed
-```
+未対応。`ucp_identity` は店が対応しているかを返すだけで、買い物はゲストとして
+行う（ケースA）。
 
 ## セキュリティ
 
@@ -431,7 +408,7 @@ python tests/ucp_mock_server.py
 
 ### 結合確認の状況
 
-- 2026-04-08: 公式サンプル（GitHub Samples の Python 実装）との相互運用を確認済み（#758。discover → catalog → cart → checkout の complete → order 取得）。
+- 2026-04-08: 公式サンプル（GitHub Samples の Python 実装）との相互運用を CI で確認している（`.github/workflows/ucp-official-server.yml` が公式サーバーを起動し、`tests/test_ucp_official_server.py` が discover → cart → checkout の complete → order 取得と、支払いの失敗を通す）。サンプルのコミットは固定で、手動実行なら新しいものも試せる。このサーバーはカタログを提供していない。
 - 2026-08-25: モックサーバー（`aug_app` / `dual_app`）に対するテストで担保している。実在の Aug 実装（第三者の Java サンプルストアフロント等）との相互運用は未確認。
 - MCP バインディング: モックサーバー（`mcp_app`）に対する全フローのテストで担保している。実在の MCP のみの事業者（Shopify の実店舗）に対しては、匿名での発見とカタログ検索を実地で確認した。ただし購入フロー全体の成功応答の読み切りは未確認（開発 VM のネットワーク制限で、実装側の接続が実店舗まで完走しなかったため）。
 
@@ -544,9 +521,8 @@ Business 側のレート制限（429 Too Many Requests）が発生した場合�
 目標: 注文管理・アカウント連携
 
 - [x] `ucp_order_tool.py`（get のみ。仕様に一覧取得は無い）
-- [x] `ucp_identity_tool.py`（link + status。簡易実装で、仕様の identity_linking は未対応）
-- [x] OAuth 2.0 Authorization Code flow（モック）
-- [ ] アクセストークン管理（リフレッシュ・失効）は未実装
+- [x] `ucp_identity_tool.py`（店の対応の有無だけを返す）
+- [ ] 仕様の identity_linking（OAuth 2.0 + PKCE、トークン管理）は未対応
 
 ### Phase 5 - MCP Transport (v0.7.0) ✅ 完了
 
