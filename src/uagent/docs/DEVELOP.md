@@ -154,8 +154,14 @@ llmcapa's `document.max_pages`, which is 600 with a 1M-token context), and Gemin
 PDFs as inline parts (`providers/llm_gemini.py`, an `inline_data` part for
 generateContent and a `document` content for the Interactions API; up to 32 MiB
 per file and 1000 pages; the docs allow 50 MB and 1000 pages per file, 1000
-pages per request and 100 MB of inline data per request). Vertex AI is not
-listed for PDFs because its PDF limits differ by model. OpenAI PDFs go as
+pages per request and 100 MB of inline data per request). Vertex AI PDFs
+go the same way. Their limits differ by model, down to 3 pages for an image
+model, and llmcapa has no page limits for this provider, so only Gemini models that
+take files and output text alone get them (`NativeInput.text_gemini_only`); an
+image model, or one llmcapa does not know, gets the path. The limit is
+14 MiB and 1000 pages, per file and per request: the docs allow at least 1000
+pages per file for those models, and disagree about the size of a request, so
+the size stays under 20 MB as base64. OpenAI PDFs go as
 Chat Completions `file` parts (`{"type": "file", "file": {"filename", "file_data": <data URL>}}`), which `responses_common.normalize_content_items`
 turns into Responses `input_file` items; up to 32 MiB per file (the docs allow
 under 50 MB per file and 50 MB across a request's files, and document no page
@@ -856,6 +862,10 @@ Key modules:
   `list_messages()` and `list_indexed_messages()` return a user message's original
   parts; show content with `content_text()` from `runtime/message_text.py`. On
   resume, images become a text note when the current model does not take them.
+  `last_used_at` moves on when a session is resumed and when a message other than
+  a system one is stored; the "most recent first" order of `:cont`, `:logs`,
+  `:sessions prune` and others is by this column. System messages do not count, so
+  that a session that was only started does not come first.
 - Decision-provider core: `src/uagent/decision/`
   - `settings.py` resolves `--decision-provider` > `UAGENT_DECISION_PROVIDER` >
     the main-provider default > `none` consistently across CLI/GUI/Web/A2A.

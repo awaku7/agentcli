@@ -72,8 +72,9 @@ def _is_owned_sub_agent_review_registry(value: Any) -> bool:
 
 
 # Structural schema version stored in ``PRAGMA user_version``. Version 1
-# scoped tool-call/tool-result identity to their owning session.
-_SCHEMA_VERSION = 1
+# scoped tool-call/tool-result identity to their owning session. Version 2
+# moved ``last_used_at`` on to the last turn, which appending now maintains.
+_SCHEMA_VERSION = 2
 
 
 _TOOL_RESULT_MAX_RECORD_BYTES = 512 * 1024

@@ -146,3 +146,21 @@ def test_the_interactions_input_carries_a_document():
             "data": base64.b64encode(PDF).decode(),
         }
     ]
+
+
+def test_vertex_ai_keeps_the_newest_pdfs_within_its_own_size():
+    from uagent.providers.llm_gemini import _request_pdf_allowance
+    from uagent.providers.llm_gemini_interactions import _build_interaction_input
+
+    data = base64.b64encode(b"%PDF-1.4\n" + b"x" * (8 * 1024 * 1024)).decode()
+    old, new = (_pdf(data_url=f"data:application/pdf;base64,{data}") for _ in "ab")
+    messages = [
+        {"role": "user", "content": "a", "attachments": [old]},
+        {"role": "user", "content": "b", "attachments": [new]},
+    ]
+    assert _request_pdf_allowance(messages, "", "gemini") == {id(old), id(new)}
+    assert _request_pdf_allowance(messages, "", "vertexai") == {id(new)}
+
+    steps, _system = _build_interaction_input(messages, provider="vertexai")
+    sent = [c["type"] for step in steps for c in step["content"]]
+    assert sent.count("document") == 1

@@ -156,7 +156,7 @@ def test_the_shipped_table():
     table = routing.ADAPTER_NATIVE_INPUTS
     assert set(table) == {"gemini", "vertexai", "claude", "openai"}
     assert set(table["gemini"]) == {"audio", "document", "video"}
-    assert set(table["vertexai"]) == {"audio", "video"}
+    assert set(table["vertexai"]) == {"audio", "document", "video"}
     assert set(table["claude"]) == {"document"}
     assert set(table["openai"]) == {"document", "video"}
     for provider in ("claude", "gemini", "openai"):
@@ -300,7 +300,35 @@ def test_gemini_takes_pdfs_natively_within_its_limits(capability):
     assert _route(pdf, provider="gemini", page_count=None) == routing.PATH
     size = 32 * 1024 * 1024 + 1
     assert _route(pdf, provider="gemini", page_count=1, size=size) == routing.PATH
-    assert _route(pdf, provider="vertexai", page_count=1) == routing.PATH
+
+
+def test_vertex_ai_takes_pdfs_only_for_text_gemini_models(capability):
+    pdf = "application/pdf"
+
+    def cap(outputs, file_input=True):
+        found = _cap(file_input=file_input, mime_types=(pdf,))
+        found.output_modalities = outputs
+        return found
+
+    def route(model="gemini-2.5-pro", page_count=1, **kw):
+        return _route(
+            pdf, provider="vertexai", model=model, page_count=page_count, **kw
+        )
+
+    capability["cap"] = cap(("text",))
+    assert route(page_count=1000) == routing.NATIVE
+    assert route(page_count=1001) == routing.PATH
+    assert route(page_count=None) == routing.PATH
+    assert route(size=14 * 1024 * 1024) == routing.NATIVE
+    assert route(size=14 * 1024 * 1024 + 1) == routing.PATH
+    assert route(model="claude-opus-5") == routing.PATH
+    # An image model may take no more than 3 pages.
+    capability["cap"] = cap(("text", "image"))
+    assert route(model="gemini-2.5-flash-image") == routing.PATH
+    capability["cap"] = cap(("text",), file_input=False)
+    assert route() == routing.PATH
+    capability["cap"] = None
+    assert route(model="gemini-99-new") == routing.PATH
 
 
 def test_openai_takes_pdfs_up_to_32_mib_with_a_known_page_count(capability):
@@ -423,7 +451,7 @@ def _settings(pages):
         # A setting lowers the others; OpenAI documents no limit.
         ("gemini", 1000, 50, 50),
         ("openai", None, 200, 200),
-        ("vertexai", None, 0, 0),
+        ("vertexai", None, 0, 1000),
     ],
 )
 def test_pdf_page_limit(capability, provider, model_pages, setting, expected):
