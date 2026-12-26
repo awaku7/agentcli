@@ -9,6 +9,7 @@ from .arg_util import get_int, get_path
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
+from ..runtime.workspace_context import current_workdir_root, resolve_workspace_path
 
 _ = make_tool_translator(__file__)
 
@@ -171,7 +172,9 @@ TOOL_SPEC: dict[str, Any] = {
 def run_tool(args: dict[str, Any]) -> str:
     cb = get_callbacks()
 
-    filename = get_path(args, "filename", get_path(args, "path", ""))
+    filename = resolve_workspace_path(
+        get_path(args, "filename", get_path(args, "path", ""))
+    )
     if not filename:
         msg = _(
             "err.filename_missing",
@@ -423,7 +426,9 @@ def run_tool(args: dict[str, Any]) -> str:
         if sync_file is not None and os.path.isfile(filename):
             try:
                 threading.Thread(
-                    target=_index_quietly, args=(filename, os.getcwd()), daemon=True
+                    target=_index_quietly,
+                    args=(filename, str(current_workdir_root())),
+                    daemon=True,
                 ).start()
             except Exception:
                 pass

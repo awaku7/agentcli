@@ -53,7 +53,7 @@ def resolve_workspace_path(path: str | Path) -> str:
     """Resolve a relative path against the bound task workspace when present."""
     context = current_workspace_context()
     raw_path = str(path)
-    if context is None:
+    if context is None or not raw_path:
         return raw_path
     candidate = Path(raw_path).expanduser()
     if not candidate.is_absolute():

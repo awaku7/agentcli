@@ -14,6 +14,7 @@ from uagent.runtime.workspace_context import (
 from uagent.tools.create_file_tool import run_tool as create_file
 from uagent.tools.apply_patch_tool import run_tool as apply_patch
 from uagent.tools.excel_ops_tool import run_tool as excel_ops
+from uagent.tools.read_file_tool import run_tool as read_file
 from uagent.tools.replace_in_file_tool import run_tool as replace_in_file
 from uagent.tools.run_tests_tool import run_tool as run_tests
 from uagent.tools.safe_file_ops import safe_rename_path
@@ -34,7 +35,6 @@ def test_workspace_context_sets_root_and_restores_previous_context(tmp_path):
         mode="worktree",
         workspace_id="workspace-1",
     )
-
     with bind_workspace_context(context):
         assert current_workdir_root() == workspace_root.resolve()
         assert automatic_backups_enabled() is False
@@ -322,3 +322,27 @@ def test_excel_paths_follow_bound_worktree_and_backup_external_destination(
     external_backup.write_bytes((parent_root / "external.xlsx.org").read_bytes())
     assert read_cell(external_backup) == "external old"
     assert read_cell(parent_root / "external.xlsx") == "worktree input"
+
+
+def test_read_file_uses_bound_workspace_for_relative_path(tmp_path, monkeypatch):
+    parent_root = tmp_path / "parent"
+    parent_root.mkdir()
+    workspace_root = tmp_path / "worktree"
+    workspace_root.mkdir()
+    monkeypatch.chdir(parent_root)
+    (parent_root / "notes.txt").write_text("parent version", encoding="utf-8")
+    (workspace_root / "notes.txt").write_text("workspace version", encoding="utf-8")
+    context = WorkspaceExecutionContext(
+        root=workspace_root,
+        mode="worktree",
+        workspace_id="workspace-1",
+    )
+    monkeypatch.setattr("uagent.tools.read_file_tool.sync_file", None)
+
+    with bind_workspace_context(context):
+        data = _response_data(read_file({"filename": "notes.txt"}))
+        missing = json.loads(read_file({}))
+
+    assert data["text"] == "workspace version"
+    assert missing["ok"] is False
+    assert "filename/path is not specified" in missing["msg"]

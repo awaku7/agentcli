@@ -2,6 +2,7 @@ import asyncio
 import json
 import shutil
 import subprocess
+import threading
 from pathlib import Path
 
 import pytest
@@ -94,6 +95,78 @@ def test_failed_worktree_agent_marks_workspace_completed(tmp_path):
         assert len(workspaces) == 1
         assert workspaces[0].state == "completed"
     finally:
+        manager.close()
+
+
+def test_cancelled_worktree_creation_is_finalized_and_retained(tmp_path):
+    git = shutil.which("git")
+    if git is None:
+        pytest.skip("Git is required for workspace manager tests")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+
+    def run_git(*args: str, cwd=repo) -> str:
+        result = subprocess.run(
+            [git, *args], cwd=cwd, capture_output=True, text=True, check=False
+        )
+        if result.returncode != 0:
+            raise AssertionError(result.stderr)
+        return result.stdout.strip()
+
+    run_git("init")
+    run_git("config", "user.name", "Workspace Tests")
+    run_git("config", "user.email", "workspace-tests@example.invalid")
+    (repo / "README.md").write_text("baseline", encoding="utf-8")
+    run_git("add", "README.md")
+    run_git("commit", "-m", "initial")
+
+    manager = WorkspaceManager(
+        worktree_root=tmp_path / "worktrees",
+        registry_path=tmp_path / "workspaces.sqlite3",
+    )
+    create_started = threading.Event()
+    allow_create = threading.Event()
+    create_finished = threading.Event()
+    original_create = manager.create
+
+    def delayed_create(*args, **kwargs):
+        create_started.set()
+        assert allow_create.wait(timeout=10)
+        try:
+            return original_create(*args, **kwargs)
+        finally:
+            create_finished.set()
+
+    manager.create = delayed_create
+
+    async def scenario():
+        operation = asyncio.create_task(
+            run_agents(
+                [
+                    AgentTask(
+                        "cancelled", lambda _context: None, workspace_mode="worktree"
+                    )
+                ],
+                workspace_manager=manager,
+                repository_path=repo,
+                session_id="session-cancelled-create",
+            )
+        )
+        assert await asyncio.to_thread(create_started.wait, 5)
+        operation.cancel()
+        allow_create.set()
+        with pytest.raises(asyncio.CancelledError):
+            await operation
+
+    try:
+        asyncio.run(scenario())
+        assert create_finished.wait(timeout=10)
+        workspaces = manager.list_workspaces(session_id="session-cancelled-create")
+        assert len(workspaces) == 1
+        assert workspaces[0].state == "completed"
+        assert workspaces[0].workspace_path.is_dir()
+    finally:
+        allow_create.set()
         manager.close()
 
 

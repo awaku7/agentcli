@@ -27,6 +27,16 @@ class AgentTask:
             raise ValueError("workspace_mode must be 'shared' or 'worktree'")
 
 
+async def _await_task_after_cancellation(task: asyncio.Task[Any]) -> Any:
+    """Wait for a shielded operation to finish despite repeated cancellation."""
+    while True:
+        try:
+            return await asyncio.shield(task)
+        except asyncio.CancelledError:
+            if task.done():
+                return task.result()
+
+
 async def run_agents(
     tasks: list[AgentTask],
     *,
@@ -67,13 +77,34 @@ async def run_agents(
         assert workspace_manager is not None
         assert repository_path is not None
         assert session_id is not None
-        workspace = await asyncio.to_thread(
-            workspace_manager.create,
-            repository_path,
-            session_id=session_id,
-            task_id=task.name,
-            agent_name=task.name,
+        create_operation = asyncio.create_task(
+            asyncio.to_thread(
+                workspace_manager.create,
+                repository_path,
+                session_id=session_id,
+                task_id=task.name,
+                agent_name=task.name,
+            )
         )
+        try:
+            workspace = await asyncio.shield(create_operation)
+        except asyncio.CancelledError as cancellation:
+            try:
+                workspace = await _await_task_after_cancellation(create_operation)
+            except BaseException as create_error:
+                cancellation.add_note(
+                    "Workspace creation did not produce a workspace after "
+                    f"cancellation: {type(create_error).__name__}: {create_error}"
+                )
+            else:
+                try:
+                    workspace_manager.mark_completed(workspace.workspace_id)
+                except Exception as state_error:
+                    cancellation.add_note(
+                        "Could not finalize the cancelled workspace: "
+                        f"{type(state_error).__name__}: {state_error}"
+                    )
+            raise
         task_context = {
             "workspace_id": workspace.workspace_id,
             "workspace_mode": "worktree",
