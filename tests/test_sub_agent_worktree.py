@@ -222,6 +222,29 @@ def test_a_patch_cannot_leave_the_worktree(repo, monkeypatch, target, strip) -> 
     assert not list(repo.parent.rglob("out.txt"))
 
 
+def test_a_search_does_not_follow_links_out_of_the_worktree(repo, monkeypatch) -> None:
+    secret = repo.parent / "secret.txt"
+    secret.write_text("KEYWORD outside", "utf-8")
+    try:
+        (repo / "link.txt").symlink_to(secret)
+    except OSError:
+        pytest.skip("symlinks are not available")
+    (repo / "inside.txt").write_text("KEYWORD inside", "utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "link")
+    seen = native(
+        monkeypatch,
+        [
+            ("file_grep", {"path": ".", "pattern": "KEYWORD", "recur": True}),
+            ("search_files", {"path": ".", "re_content": "KEYWORD"}),
+        ],
+    )
+    assert run()["ok"]
+    for message in seen["messages"][2:4]:
+        assert "KEYWORD inside" in message["content"], message
+        assert "outside" not in message["content"]
+
+
 def test_text_calls_carry_file_contents(repo, monkeypatch) -> None:
     """Claude and Gemini call tools in the answer's text."""
     content = 'print("a (b)")\n# <tool_call> {"name": "x"} </tool_call>\n'

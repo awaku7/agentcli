@@ -256,3 +256,28 @@ def test_a2a(repo, monkeypatch) -> None:  # noqa: F811
         check(repo, json.loads(finished["toolResult"]["content"]))
     finally:
         set_confirmation_callback(None)
+
+
+def test_a2a_tools_of_a_sub_agent_are_authorized() -> None:
+    """The task waits for ``run_sub_agent`` while that calls its own tools."""
+    from uagent.a2a.engine import (
+        _a2a_task_authorization_is_current,
+        _trusted_a2a_task_scope,
+    )
+    from uagent.runtime.execution import (
+        current_lifecycle,
+        lifecycle_execution,
+        mark_tool_waiting,
+    )
+    from uagent.runtime.execution_broker import SecurityProfile, execution_profile
+
+    scope = _trusted_a2a_task_scope("task", ".")
+    with (
+        execution_profile(SecurityProfile.REMOTE, sandbox_enabled=False, scope=scope),
+        lifecycle_execution(),
+    ):
+        assert _a2a_task_authorization_is_current(scope)
+        mark_tool_waiting()
+        assert _a2a_task_authorization_is_current(scope)
+        current_lifecycle().cancel()
+        assert not _a2a_task_authorization_is_current(scope)

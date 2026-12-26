@@ -11,6 +11,7 @@ from typing import Any, Sequence
 
 from .arg_util import get_bool, get_int, get_str
 from .context import get_callbacks
+from ..runtime.workspace_context import leaves_worktree
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .safe_file_ops_extras import ensure_within_workdir
@@ -331,7 +332,7 @@ def _resolve_files(
                     seen.add(abs_m)
                     all_files.append(abs_m)
 
-    return all_files
+    return [path for path in all_files if not leaves_worktree(path)]
 
 
 def _compile_pattern(pattern: str, literal: bool, ignore_case: bool) -> re.Pattern[str]:

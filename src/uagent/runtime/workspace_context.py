@@ -81,6 +81,21 @@ def existing_workspace_path(value: str) -> str:
     return path if path != value and os.path.exists(path) else value
 
 
+def leaves_worktree(path: str | Path) -> bool:
+    """Whether a file found in a task's worktree is a link to somewhere else.
+
+    Git's own data counts as elsewhere. Always False without a worktree.
+    """
+    context = current_workspace_context()
+    if context is None or context.mode != "worktree":
+        return False
+    try:
+        inside = Path(resolve_workspace_path(path)).resolve().relative_to(context.root)
+    except (OSError, RuntimeError, ValueError):
+        return True
+    return any(part.casefold() == ".git" for part in inside.parts)
+
+
 def automatic_backups_enabled(path: str | Path | None = None) -> bool:
     """Keep shared backups and backups for writes outside a managed worktree."""
     context = current_workspace_context()
@@ -121,5 +136,6 @@ __all__ = [
     "current_workdir_root",
     "current_workspace_context",
     "existing_workspace_path",
+    "leaves_worktree",
     "resolve_workspace_path",
 ]
