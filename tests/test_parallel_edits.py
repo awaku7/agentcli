@@ -501,6 +501,35 @@ def test_plan_mode_refuses_the_call(repo, monkeypatch) -> None:
     assert git(repo, "status", "--porcelain") == ""
 
 
+def test_a_cancelled_a2a_task_stops_its_agents(repo, monkeypatch) -> None:
+    """A2A cancels the lifecycle of the task; there is no F12."""
+    from uagent.runtime.execution import current_lifecycle, lifecycle_execution
+    from uagent.runtime.lifecycle import AgentStatus
+
+    both_asked = threading.Barrier(2)
+    returned = threading.Event()
+
+    def cancel():
+        if both_asked.wait(10) == 0:
+            current_lifecycle().cancel()
+        returned.wait(10)
+        return [create("late.txt")]
+
+    again: list = []
+    turns = [cancel, lambda: again.append(1) or []]
+    agents(monkeypatch, first=turns, second=turns)
+    with lifecycle_execution() as lifecycle:
+        assert run("first", "second")["st"] == "cx"
+        assert lifecycle.status is AgentStatus.CANCELLED
+    returned.set()
+    for thread in threading.enumerate():
+        if thread.name == "uag-parallel-edit":
+            thread.join(20)
+    assert not again
+    assert git(repo, "status", "--porcelain") == ""
+    nothing_left(repo)
+
+
 def test_rights_that_ended_meanwhile_change_nothing(repo, monkeypatch) -> None:
     agents(monkeypatch, first=[[create("c.txt")]], second=[[create("d.txt")]])
     monkeypatch.setattr(parallel_edits_tool, "_may_still_write", lambda: False)

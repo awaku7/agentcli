@@ -153,9 +153,18 @@ def _say(text: str) -> None:
 
 
 def _stop_requested() -> bool:
+    """The user stopped the turn, or the A2A task it belongs to was cancelled."""
     from .. import core
+    from ..runtime.execution import current_lifecycle
+    from ..runtime.lifecycle import AgentStatus
 
-    return bool(getattr(core, "interrupt_requested", False))
+    if getattr(core, "interrupt_requested", False):
+        return True
+    lifecycle = current_lifecycle()
+    return lifecycle is not None and lifecycle.status in {
+        AgentStatus.CANCELLED,
+        AgentStatus.TIMEOUT,
+    }
 
 
 def _may_still_write() -> bool:
