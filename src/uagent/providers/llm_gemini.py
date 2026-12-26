@@ -440,12 +440,15 @@ _REQUEST_PDF_BYTE_BUDGET = 48 * 1024 * 1024
 
 
 def _request_pdf_allowance(
-    messages: list[dict[str, Any]], model_name: str = ""
+    messages: list[dict[str, Any]], model_name: str = "", provider: str = "gemini"
 ) -> set[int]:
     """ids of the PDF attachments that fit this request's budgets."""
     from ..attachment_routing import request_pdf_allowance_for
 
-    return request_pdf_allowance_for(messages, "gemini", model_name)
+    name = (provider or "").strip().lower()
+    if name not in {"gemini", "vertexai"}:
+        name = "gemini"
+    return request_pdf_allowance_for(messages, name, model_name)
 
 
 def _attachment_to_gemini_part(
@@ -1121,7 +1124,7 @@ def gemini_chat_with_tools(
         else:
             print(delta_text, end="", flush=True)
 
-    pdf_allowed = _request_pdf_allowance(messages, model_name)
+    pdf_allowed = _request_pdf_allowance(messages, model_name, provider)
 
     for m in messages:
         if not isinstance(m, dict):

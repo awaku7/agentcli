@@ -252,7 +252,8 @@ def test_the_budget_lookup_matches_the_adapters(monkeypatch) -> None:
         1_000_000,
         provider_context._FILE_PART_BYTE_BUDGET,
     )
-    assert request_pdf_budget("vertexai") is None
+    assert request_pdf_budget("vertexai") == (1000, 14 * 1024 * 1024)
+    assert request_pdf_budget("bedrock") is None
 
 
 @pytest.mark.parametrize("responses,expected", [(True, "native"), (False, "path")])
