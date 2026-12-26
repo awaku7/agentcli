@@ -8,7 +8,12 @@ from pathlib import Path
 from ..i18n import _
 
 from .runtime_banner import build_startup_banner
-from .runtime_env import describe_error, validate_or_exit_startup_env
+from .runtime_env import (
+    describe_error,
+    note_envsec_readable,
+    validate_or_exit_startup_env,
+    warn_envsec_unreadable,
+)
 from .runtime_memory import append_long_memory_system_messages
 from .runtime_workdir import WorkdirDecision, apply_workdir, decide_workdir
 
@@ -123,12 +128,10 @@ def load_dotenv_custom() -> None:
             if body:
                 dec = decrypt_text(body)
                 sec_values = dict(dotenv_values(stream=io.StringIO(dec)))
+            note_envsec_readable(sec_path)
         except Exception as e:
             # Always report decryption errors to stderr if it exists but fails.
-            print(
-                _("[WARN] Failed to decrypt .env.sec: %(err)s", err=describe_error(e)),
-                file=sys.stderr,
-            )
+            warn_envsec_unreadable(sec_path, e)
 
     def _value(value: str | None) -> str:
         return "" if value is None else str(value)

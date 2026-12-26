@@ -6699,3 +6699,25 @@ msgstr ":instructions show <number> 顯示提供給模型的文字。"
 #: src/uagent/util_help.py
 msgid "Show which instruction files are loaded"
 msgstr "顯示已載入的指示檔"
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] The settings in .env.sec are not in use. The file was not changed."
+msgstr "[WARN] 未使用 .env.sec 中的設定。檔案未變更。"
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] Start again. If this keeps happening, set UAGENT_KEYRING_TIMEOUT to a longer time in seconds before starting."
+msgstr "[WARN] 請重新啟動。如果反覆發生，請在啟動前將 UAGENT_KEYRING_TIMEOUT 設為更長的秒數。"
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] It may have been encrypted with another key. Restore that key, or rename .env.sec to start a new one."
+msgstr "[WARN] 該檔案可能是以其他金鑰加密的。請還原該金鑰，或重新命名 .env.sec 以重新建立。"
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid ".env.sec was not saved, because the current one cannot be read: %(err)s"
+msgstr "由於無法讀取目前的 .env.sec，未儲存：%(err)s"
+
+#: src/uagent/setup_cli.py
+#, python-format
+msgid "The old .env.sec could not be read. It was kept as %(path)s."
+msgstr "無法讀取舊的 .env.sec。已將其保留為 %(path)s。"

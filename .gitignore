@@ -16,6 +16,7 @@ logs/
 .ruff_cache/
 .env
 .env.sec
+.env.sec.old*
 src/scheck/README.md
 *~
 

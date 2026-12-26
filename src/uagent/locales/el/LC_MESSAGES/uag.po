@@ -7022,3 +7022,25 @@ msgstr "Το :instructions show <number> εμφανίζει το κείμενο 
 #: src/uagent/util_help.py
 msgid "Show which instruction files are loaded"
 msgstr "Εμφάνιση των φορτωμένων αρχείων οδηγιών"
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] The settings in .env.sec are not in use. The file was not changed."
+msgstr "[WARN] Οι ρυθμίσεις του .env.sec δεν χρησιμοποιούνται. Το αρχείο δεν άλλαξε."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] Start again. If this keeps happening, set UAGENT_KEYRING_TIMEOUT to a longer time in seconds before starting."
+msgstr "[WARN] Ξεκινήστε ξανά. Αν επαναλαμβάνεται, ορίστε το UAGENT_KEYRING_TIMEOUT σε περισσότερα δευτερόλεπτα πριν από την εκκίνηση."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] It may have been encrypted with another key. Restore that key, or rename .env.sec to start a new one."
+msgstr "[WARN] Ίσως κρυπτογραφήθηκε με άλλο κλειδί. Επαναφέρετε εκείνο το κλειδί ή μετονομάστε το .env.sec για να ξεκινήσετε νέο."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid ".env.sec was not saved, because the current one cannot be read: %(err)s"
+msgstr "Το .env.sec δεν αποθηκεύτηκε, επειδή το τρέχον δεν διαβάζεται: %(err)s"
+
+#: src/uagent/setup_cli.py
+#, python-format
+msgid "The old .env.sec could not be read. It was kept as %(path)s."
+msgstr "Το παλιό .env.sec δεν μπόρεσε να διαβαστεί. Διατηρήθηκε ως %(path)s."

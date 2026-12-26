@@ -6719,3 +6719,25 @@ msgstr ":instructions show <number>는 모델에 전달된 텍스트를 표시�
 #: src/uagent/util_help.py
 msgid "Show which instruction files are loaded"
 msgstr "로드된 지침 파일 표시"
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] The settings in .env.sec are not in use. The file was not changed."
+msgstr "[WARN] .env.sec의 설정이 사용되지 않습니다. 파일은 변경되지 않았습니다."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] Start again. If this keeps happening, set UAGENT_KEYRING_TIMEOUT to a longer time in seconds before starting."
+msgstr "[WARN] 다시 시작하세요. 반복되면 시작하기 전에 UAGENT_KEYRING_TIMEOUT을 더 긴 초로 설정하세요."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] It may have been encrypted with another key. Restore that key, or rename .env.sec to start a new one."
+msgstr "[WARN] 다른 키로 암호화되었을 수 있습니다. 그 키를 복원하거나, .env.sec의 이름을 바꿔 새로 만드세요."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid ".env.sec was not saved, because the current one cannot be read: %(err)s"
+msgstr "현재 .env.sec를 읽을 수 없어 저장하지 않았습니다: %(err)s"
+
+#: src/uagent/setup_cli.py
+#, python-format
+msgid "The old .env.sec could not be read. It was kept as %(path)s."
+msgstr "이전 .env.sec를 읽을 수 없었습니다. %(path)s(으)로 보관했습니다."

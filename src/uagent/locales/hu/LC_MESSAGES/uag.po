@@ -6979,3 +6979,25 @@ msgstr "Az :instructions show <number> megjeleníti a modellnek adott szöveget.
 #: src/uagent/util_help.py
 msgid "Show which instruction files are loaded"
 msgstr "A betöltött utasításfájlok megjelenítése"
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] The settings in .env.sec are not in use. The file was not changed."
+msgstr "[WARN] A .env.sec beállításai nincsenek használatban. A fájl nem változott."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] Start again. If this keeps happening, set UAGENT_KEYRING_TIMEOUT to a longer time in seconds before starting."
+msgstr "[WARN] Indítsa újra. Ha ismétlődik, indítás előtt adjon meg több másodpercet az UAGENT_KEYRING_TIMEOUT változóban."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] It may have been encrypted with another key. Restore that key, or rename .env.sec to start a new one."
+msgstr "[WARN] Lehet, hogy másik kulccsal titkosították. Állítsa vissza azt a kulcsot, vagy nevezze át a .env.sec fájlt új létrehozásához."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid ".env.sec was not saved, because the current one cannot be read: %(err)s"
+msgstr "A .env.sec nem lett mentve, mert a jelenlegi nem olvasható: %(err)s"
+
+#: src/uagent/setup_cli.py
+#, python-format
+msgid "The old .env.sec could not be read. It was kept as %(path)s."
+msgstr "A régi .env.sec nem volt olvasható. Megőrizve ezen a néven: %(path)s."

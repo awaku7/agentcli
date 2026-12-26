@@ -6756,3 +6756,25 @@ msgstr ":instructions show <number> hiển thị văn bản đã đưa cho mô h
 #: src/uagent/util_help.py
 msgid "Show which instruction files are loaded"
 msgstr "Hiển thị các tệp hướng dẫn đã được tải"
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] The settings in .env.sec are not in use. The file was not changed."
+msgstr "[WARN] Các thiết lập trong .env.sec không được sử dụng. Tệp không bị thay đổi."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] Start again. If this keeps happening, set UAGENT_KEYRING_TIMEOUT to a longer time in seconds before starting."
+msgstr "[WARN] Hãy khởi động lại. Nếu vẫn lặp lại, hãy đặt UAGENT_KEYRING_TIMEOUT với số giây dài hơn trước khi khởi động."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] It may have been encrypted with another key. Restore that key, or rename .env.sec to start a new one."
+msgstr "[WARN] Tệp có thể đã được mã hóa bằng khóa khác. Hãy khôi phục khóa đó, hoặc đổi tên .env.sec để tạo tệp mới."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid ".env.sec was not saved, because the current one cannot be read: %(err)s"
+msgstr "Chưa lưu .env.sec vì không đọc được tệp hiện tại: %(err)s"
+
+#: src/uagent/setup_cli.py
+#, python-format
+msgid "The old .env.sec could not be read. It was kept as %(path)s."
+msgstr "Không đọc được .env.sec cũ. Tệp được giữ lại với tên %(path)s."

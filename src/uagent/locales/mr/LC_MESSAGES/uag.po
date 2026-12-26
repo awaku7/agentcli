@@ -6876,3 +6876,25 @@ msgstr ":instructions show <number> मॉडेलला दिलेला म
 #: src/uagent/util_help.py
 msgid "Show which instruction files are loaded"
 msgstr "लोड केलेल्या सूचना फाइल्स दाखवा"
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] The settings in .env.sec are not in use. The file was not changed."
+msgstr "[WARN] .env.sec मधील सेटिंग्ज वापरात नाहीत. फाइल बदललेली नाही."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] Start again. If this keeps happening, set UAGENT_KEYRING_TIMEOUT to a longer time in seconds before starting."
+msgstr "[WARN] पुन्हा सुरू करा. असे वारंवार झाल्यास, सुरू करण्यापूर्वी UAGENT_KEYRING_TIMEOUT मध्ये जास्त सेकंद द्या."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] It may have been encrypted with another key. Restore that key, or rename .env.sec to start a new one."
+msgstr "[WARN] ती कदाचित दुसऱ्या कीने एन्क्रिप्ट केलेली असेल. ती की परत आणा, किंवा नवीन फाइलसाठी .env.sec चे नाव बदला."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid ".env.sec was not saved, because the current one cannot be read: %(err)s"
+msgstr "सध्याची .env.sec वाचता येत नसल्याने जतन केली नाही: %(err)s"
+
+#: src/uagent/setup_cli.py
+#, python-format
+msgid "The old .env.sec could not be read. It was kept as %(path)s."
+msgstr "जुनी .env.sec वाचता आली नाही. ती %(path)s या नावाने ठेवली आहे."

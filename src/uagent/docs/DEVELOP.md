@@ -955,6 +955,7 @@ Implementation notes:
 - Startup still loads these files early, but CLI startup can re-run the loader after workdir selection so a newly created `.env.sec` can take effect without restarting.
 - Treat this as startup-sensitive behavior: avoid relying on late mutations of cwd or secret files after import unless the reload path is used intentionally.
 - Startup `.env.sec` sync never prompts: on mismatch the file is updated with the current `UAGENT_*` values, and a missing `.env.sec` is created from them.
+- A `.env.sec` that could not be decrypted is never rewritten, neither by the sync nor by saving a setting (`runtime_env.EnvsecUnreadableError`): the settings that only it has would be lost. Setup keeps it as `.env.sec.old1` (and so on) before replacing it. Rewriting keeps the entries other than `UAGENT_*` and the comments.
 
 Documentation:
 

@@ -6813,3 +6813,25 @@ msgstr ":instructions show <number> מציג את הטקסט שניתן למוד
 #: src/uagent/util_help.py
 msgid "Show which instruction files are loaded"
 msgstr "הצגת קבצי ההוראות שנטענו"
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] The settings in .env.sec are not in use. The file was not changed."
+msgstr "[WARN] ההגדרות ב-.env.sec אינן בשימוש. הקובץ לא השתנה."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] Start again. If this keeps happening, set UAGENT_KEYRING_TIMEOUT to a longer time in seconds before starting."
+msgstr "[WARN] הפעילו מחדש. אם זה חוזר, הגדירו ל-UAGENT_KEYRING_TIMEOUT יותר שניות לפני ההפעלה."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] It may have been encrypted with another key. Restore that key, or rename .env.sec to start a new one."
+msgstr "[WARN] ייתכן שהוצפן במפתח אחר. שחזרו את המפתח ההוא, או שנו את שם .env.sec כדי להתחיל קובץ חדש."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid ".env.sec was not saved, because the current one cannot be read: %(err)s"
+msgstr "הקובץ .env.sec לא נשמר, כי לא ניתן לקרוא את הקובץ הנוכחי: %(err)s"
+
+#: src/uagent/setup_cli.py
+#, python-format
+msgid "The old .env.sec could not be read. It was kept as %(path)s."
+msgstr "לא ניתן היה לקרוא את .env.sec הישן. הוא נשמר בשם %(path)s."

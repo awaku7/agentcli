@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from uagent.runtime import runtime_env
 
 
@@ -303,3 +305,134 @@ def test_sync_result_line_goes_through_sys_stderr(tmp_path: Path, monkeypatch) -
     assert offered is True
     assert "Updated .env.sec" in captured.getvalue()
     assert "Updated .env.sec" not in bypassed.getvalue()
+
+
+def _use_key_of(monkeypatch, home: Path) -> None:
+    from uag_envsec import ensure_key_file
+
+    home.mkdir(exist_ok=True)
+    monkeypatch.setattr(Path, "home", lambda: home)
+    ensure_key_file()
+
+
+def _written_with_another_key(tmp_path: Path, monkeypatch, document: str) -> Path:
+    from uagent.envsec_util import encrypt_env_document
+
+    monkeypatch.setattr(runtime_env, "_unreadable_envsec", {})
+    monkeypatch.setattr(runtime_env, "get_startup_workdir", lambda: tmp_path)
+    monkeypatch.setenv("UAGENT_ENVSEC_KEY_BACKEND", "file")
+    monkeypatch.chdir(tmp_path)
+    _use_key_of(monkeypatch, tmp_path / "home_a")
+    sec_path = tmp_path / ".env.sec"
+    sec_path.write_text(encrypt_env_document(document), encoding="utf-8")
+    _use_key_of(monkeypatch, tmp_path / "home_b")
+    return sec_path
+
+
+def test_an_unreadable_envsec_is_never_rewritten(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    from uagent.runtime.runtime_init import load_dotenv_custom
+
+    sec_path = _written_with_another_key(tmp_path, monkeypatch, "UAGENT_KEEP=1\n")
+    before = sec_path.read_bytes()
+
+    load_dotenv_custom()
+    assert not runtime_env._maybe_offer_envsec_sync(env_snapshot={"UAGENT_B": "2"})
+    err = capsys.readouterr().err
+    # One warning, not one for each step that needs the file.
+    assert err.count("InvalidTag") == 1
+    assert err.count("[WARN]") == 3
+    with pytest.raises(runtime_env.EnvsecUnreadableError, match="InvalidTag"):
+        runtime_env.save_uagent_envsec(env={"UAGENT_B": "2"})
+    assert sec_path.read_bytes() == before
+
+    # With its key back, a load makes the file writable again.
+    _use_key_of(monkeypatch, tmp_path / "home_a")
+    with pytest.raises(runtime_env.EnvsecUnreadableError):
+        runtime_env.save_uagent_envsec(env={"UAGENT_B": "2"})
+    load_dotenv_custom()
+    monkeypatch.delenv("UAGENT_KEEP")
+    assert runtime_env._maybe_offer_envsec_sync(env_snapshot={"UAGENT_B": "2"})
+    assert runtime_env._read_envsec_plaintext(sec_path) == (
+        "UAGENT_KEEP=1\nUAGENT_B=2\n"
+    )
+
+
+def test_an_unreadable_envsec_is_safe_without_a_load(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    sec_path = _written_with_another_key(tmp_path, monkeypatch, "UAGENT_KEEP=1\n")
+    before = sec_path.read_bytes()
+    with pytest.raises(runtime_env.EnvsecUnreadableError):
+        runtime_env.save_uagent_envsec(env={"UAGENT_B": "2"})
+    assert not runtime_env._maybe_offer_envsec_sync(env_snapshot={"UAGENT_B": "2"})
+    assert "InvalidTag" in capsys.readouterr().err
+    assert sec_path.read_bytes() == before
+
+
+def test_a_keyring_timeout_says_how_to_wait_longer(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    monkeypatch.setattr(runtime_env, "_unreadable_envsec", {})
+    runtime_env.warn_envsec_unreadable(tmp_path / ".env.sec", TimeoutError("late"))
+    err = capsys.readouterr().err
+    assert "TimeoutError: late" in err
+    assert "UAGENT_KEYRING_TIMEOUT" in err
+
+
+def test_rewriting_keeps_other_entries_and_comments(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from uagent.envsec_util import encrypt_env_document
+
+    sec_path = _written_with_another_key(tmp_path, monkeypatch, "")
+    document = "# mine\nOTHER_API_KEY=secret\nUAGENT_A=1\nexport UAGENT_B=1\n"
+    sec_path.write_text(encrypt_env_document(document), encoding="utf-8")
+
+    assert runtime_env._maybe_offer_envsec_sync(
+        env_snapshot={"UAGENT_B": "2", "UAGENT_C": "3"}
+    )
+    assert runtime_env._read_envsec_plaintext(sec_path) == (
+        "# mine\nOTHER_API_KEY=secret\nUAGENT_A=1\nUAGENT_B=2\nUAGENT_C=3\n"
+    )
+    # A save replaces the UAGENT_* values, and only those.
+    runtime_env.save_uagent_envsec(env={"UAGENT_C": "4"})
+    assert runtime_env._read_envsec_plaintext(sec_path) == (
+        "# mine\nOTHER_API_KEY=secret\nUAGENT_C=4\n"
+    )
+
+
+def test_setup_keeps_an_envsec_it_could_not_read(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    from uagent import setup_cli
+
+    sec_path = _written_with_another_key(tmp_path, monkeypatch, "UAGENT_KEEP=1\n")
+    before = sec_path.read_bytes()
+    setup_cli._write_encrypted_env(tmp_path, "UAGENT_B=2\n")
+    kept = tmp_path / ".env.sec.old1"
+    assert kept.read_bytes() == before
+    assert str(kept) in capsys.readouterr().err
+    # The new file is readable, so writing again keeps nothing.
+    setup_cli._write_encrypted_env(tmp_path, "UAGENT_B=3\n")
+    assert not (tmp_path / ".env.sec.old2").exists()
+
+
+def test_an_unset_entry_leaves_nothing_behind() -> None:
+    # Whatever form startup accepts for an entry.
+    document = (
+        "'UAGENT_OPENAI_API_KEY'=old\n"
+        "\n"
+        'export  UAGENT_PEM="old\nolder"\n'
+        "UAGENT_A=1\n"
+        "OTHER='a\nb'\n"
+        "UAGENT_A=2\n"
+    )
+    updated = runtime_env._update_env_document(document, {"UAGENT_A": "3"})
+    assert "'UAGENT_OPENAI_API_KEY'=old" in updated
+    replaced = runtime_env._update_env_document(
+        document, {"UAGENT_A": "3"}, replace=True
+    )
+    assert "old" not in replaced
+    assert replaced.lstrip() == "UAGENT_A=3\nOTHER='a\nb'\n"

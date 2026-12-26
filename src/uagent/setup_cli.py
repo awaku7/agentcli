@@ -17,6 +17,8 @@ Notes:
 from __future__ import annotations
 
 import os
+import shutil
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -2316,11 +2318,35 @@ def _env_lines_from_state(st: _WizardState) -> list[str]:
     return out
 
 
+def _keep_unreadable_env(target: Path) -> None:
+    """Copy an ``.env.sec`` that cannot be decrypted before it is replaced.
+
+    The wizard started without its settings, so they would be lost.
+    """
+    if not target.exists():
+        return
+    try:
+        decrypt_text(target.read_text(encoding="utf-8").strip())
+        return
+    except Exception:
+        if not target.read_bytes().strip():
+            return
+    number = 1
+    while (kept := target.with_name(f"{target.name}.old{number}")).exists():
+        number += 1
+    shutil.copy2(target, kept)
+    print(
+        _("The old .env.sec could not be read. It was kept as %(path)s.", path=kept),
+        file=sys.stderr,
+    )
+
+
 def _write_encrypted_env(out_dir: Path, env_text: str) -> Path:
     """Encrypt the settings and save them as ``.env.sec`` atomically."""
     ensure_key_file()
     payload = encrypt_env_document(env_text)
     target = out_dir / f".env{DEFAULT_SEC_SUFFIX}"
+    _keep_unreadable_env(target)
     temp_path = target.with_name(target.name + ".tmp")
     try:
         temp_path.write_text(payload, encoding="utf-8", newline="\n")

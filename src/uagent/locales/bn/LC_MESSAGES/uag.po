@@ -6906,3 +6906,25 @@ msgstr ":instructions show <number> মডেলকে দেওয়া লে
 #: src/uagent/util_help.py
 msgid "Show which instruction files are loaded"
 msgstr "কোন নির্দেশনা ফাইলগুলো লোড হয়েছে তা দেখান"
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] The settings in .env.sec are not in use. The file was not changed."
+msgstr "[WARN] .env.sec-এর সেটিংস ব্যবহৃত হচ্ছে না। ফাইলটি পরিবর্তন করা হয়নি।"
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] Start again. If this keeps happening, set UAGENT_KEYRING_TIMEOUT to a longer time in seconds before starting."
+msgstr "[WARN] আবার চালু করুন। বারবার হলে, চালু করার আগে UAGENT_KEYRING_TIMEOUT-এ আরও বেশি সেকেন্ড দিন।"
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] It may have been encrypted with another key. Restore that key, or rename .env.sec to start a new one."
+msgstr "[WARN] এটি সম্ভবত অন্য কী দিয়ে এনক্রিপ্ট করা। সেই কী ফিরিয়ে আনুন, অথবা নতুন করে শুরু করতে .env.sec-এর নাম বদলান।"
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid ".env.sec was not saved, because the current one cannot be read: %(err)s"
+msgstr "বর্তমান .env.sec পড়া যাচ্ছে না বলে সংরক্ষণ করা হয়নি: %(err)s"
+
+#: src/uagent/setup_cli.py
+#, python-format
+msgid "The old .env.sec could not be read. It was kept as %(path)s."
+msgstr "পুরোনো .env.sec পড়া যায়নি। এটি %(path)s নামে রাখা হয়েছে।"

@@ -6777,3 +6777,25 @@ msgstr ":instructions show <number> menampilkan teks yang diberikan kepada model
 #: src/uagent/util_help.py
 msgid "Show which instruction files are loaded"
 msgstr "Tampilkan file instruksi yang dimuat"
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] The settings in .env.sec are not in use. The file was not changed."
+msgstr "[WARN] Pengaturan di .env.sec tidak digunakan. File tidak diubah."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] Start again. If this keeps happening, set UAGENT_KEYRING_TIMEOUT to a longer time in seconds before starting."
+msgstr "[WARN] Mulai ulang. Jika terus terjadi, atur UAGENT_KEYRING_TIMEOUT ke detik yang lebih lama sebelum memulai."
+
+#: src/uagent/runtime/runtime_env.py
+msgid "[WARN] It may have been encrypted with another key. Restore that key, or rename .env.sec to start a new one."
+msgstr "[WARN] Mungkin dienkripsi dengan kunci lain. Pulihkan kunci itu, atau ganti nama .env.sec untuk membuat yang baru."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid ".env.sec was not saved, because the current one cannot be read: %(err)s"
+msgstr ".env.sec tidak disimpan karena file saat ini tidak dapat dibaca: %(err)s"
+
+#: src/uagent/setup_cli.py
+#, python-format
+msgid "The old .env.sec could not be read. It was kept as %(path)s."
+msgstr ".env.sec lama tidak dapat dibaca. File itu disimpan sebagai %(path)s."

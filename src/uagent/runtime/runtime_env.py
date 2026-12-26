@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import os
 import re
 import sys
@@ -104,6 +105,40 @@ def _parse_uagent_env_text(text: str) -> dict[str, str]:
     return values
 
 
+def _update_env_document(
+    document: str, values: Mapping[str, str], *, replace: bool = False
+) -> str:
+    """Put ``UAGENT_*`` values into a dotenv document, keeping its other lines.
+
+    ``.env.sec`` may also hold other secrets and comments, which startup
+    loads or the user wrote; rewriting it must not drop them. With
+    ``replace``, ``UAGENT_*`` lines that are not in ``values`` are removed.
+    """
+    # The parser startup uses, so both agree on what is an entry: a quoted
+    # name or a value over several lines must not leave an old secret behind.
+    from dotenv.parser import parse_stream
+
+    left = dict(values)
+    parts: list[str] = []
+    for item in parse_stream(io.StringIO(document)):
+        text, name = item.original.string, item.key
+        if name is None or not name.startswith("UAGENT_"):
+            parts.append(text)
+            continue
+        # Blank lines before an entry belong to its text.
+        blank = text[: len(text) - len(text.lstrip())]
+        if name in left:
+            parts.append(f"{blank}{name}={_format_env_value(left.pop(name))}\n")
+        elif name in values or replace:
+            parts.append(blank)  # repeated, or not wanted any more
+        else:
+            parts.append(text)
+    kept = "".join(parts).rstrip()
+    lines = [kept] if kept else []
+    lines += [f"{name}={_format_env_value(left[name])}" for name in sorted(left)]
+    return "\n".join(lines) + "\n" if lines else ""
+
+
 def _build_uagent_env_text(
     env: Mapping[str, str] | None = None,
     prefix: str = "UAGENT_",
@@ -145,6 +180,44 @@ def _write_text_atomic(path: Path, content: str) -> None:
                 tmp_path.unlink()
             except OSError:
                 pass
+
+
+class EnvsecUnreadableError(RuntimeError):
+    """``.env.sec`` exists but cannot be read, so it must not be rewritten."""
+
+
+# Files whose settings the last load could not read, with the reason. The
+# process runs without them, so writing its values back would delete them.
+_unreadable_envsec: dict[str, str] = {}
+
+
+def _envsec_id(sec_path: Path) -> str:
+    return os.path.normcase(os.path.realpath(sec_path))
+
+
+def note_envsec_readable(sec_path: Path) -> None:
+    _unreadable_envsec.pop(_envsec_id(sec_path), None)
+
+
+def warn_envsec_unreadable(sec_path: Path, exc: BaseException) -> None:
+    """Say once what an unreadable ``.env.sec`` means and what to do."""
+    _unreadable_envsec[_envsec_id(sec_path)] = describe_error(exc)
+    if isinstance(exc, TimeoutError):
+        advice = _(
+            "[WARN] Start again. If this keeps happening, set "
+            "UAGENT_KEYRING_TIMEOUT to a longer time in seconds before starting."
+        )
+    else:
+        advice = _(
+            "[WARN] It may have been encrypted with another key. Restore that "
+            "key, or rename .env.sec to start a new one."
+        )
+    for line in (
+        _("[WARN] Failed to decrypt .env.sec: %(err)s", err=describe_error(exc)),
+        _("[WARN] The settings in .env.sec are not in use. The file was not changed."),
+        advice,
+    ):
+        print(line, file=sys.stderr)
 
 
 def _read_envsec_plaintext(sec_path: Path) -> str:
@@ -190,15 +263,26 @@ def save_uagent_envsec(*, env: Mapping[str, str] | None = None) -> Path:
     # choice) must survive: the live environment cannot contribute them,
     # so without this they would silently vanish on every save.
     merged = dict(snapshot)
+    document = ""
     if sec_path.exists():
-        try:
-            stored = _parse_uagent_env_text(_read_envsec_plaintext(sec_path))
-        except Exception:
-            stored = {}
-        for key, value in stored.items():
+        reason = _unreadable_envsec.get(_envsec_id(sec_path))
+        if not reason:
+            try:
+                document = _read_envsec_plaintext(sec_path)
+            except Exception as exc:
+                reason = describe_error(exc)
+        if reason:
+            raise EnvsecUnreadableError(
+                _(
+                    ".env.sec was not saved, because the current one cannot be "
+                    "read: %(err)s",
+                    err=reason,
+                )
+            )
+        for key, value in _parse_uagent_env_text(document).items():
             if key in _RUNTIME_ONLY_UAGENT_KEYS and key not in merged:
                 merged[key] = value
-    plaintext = _build_uagent_env_text(merged, include_runtime_only=True)
+    plaintext = _update_env_document(document, merged, replace=True)
     _write_text_atomic(sec_path, encrypt_env_document(plaintext))
     return sec_path
 
@@ -215,15 +299,15 @@ def _maybe_offer_envsec_sync(
 
     sec_plain = ""
     if sec_path.exists():
+        # A file that cannot be read is never rewritten: that would delete
+        # the settings that only it has.
+        if _envsec_id(sec_path) in _unreadable_envsec:
+            return False  # the load has already said so
         try:
             sec_plain = _read_envsec_plaintext(sec_path)
         except Exception as e:
-            print(
-                "[WARN] Failed to decrypt .env.sec: %(err)s"
-                % {"err": describe_error(e)},
-                file=sys.stderr,
-            )
-            sec_plain = ""
+            warn_envsec_unreadable(sec_path, e)
+            return False
 
     sec_values = _parse_uagent_env_text(sec_plain) if sec_plain.strip() else {}
 
@@ -240,12 +324,9 @@ def _maybe_offer_envsec_sync(
         # answering "y" did when the CLI used to ask.
         try:
             ensure_key_file()
-            merged_values = dict(sec_values)
-            merged_values.update(snapshot)
-            # The snapshot side is already filtered, so keeping
-            # runtime-only keys here only preserves ones the file
-            # already carries (e.g. a persisted session-store choice).
-            plaintext = _build_uagent_env_text(merged_values, include_runtime_only=True)
+            # The snapshot side is already filtered; everything else the
+            # file carries (runtime-only keys, other secrets) stays.
+            plaintext = _update_env_document(sec_plain, snapshot)
             _write_text_atomic(sec_path, encrypt_env_document(plaintext))
             # sys.stderr, not sys.__stderr__: the CLI's startup output
             # capture wraps sys.stderr, and only what passes through it
