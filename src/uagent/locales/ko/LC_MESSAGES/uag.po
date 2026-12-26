@@ -6620,3 +6620,102 @@ msgstr "[WARN] 이 프로젝트 외부에 있어 불러오지 않았습니다: %
 #, python-format
 msgid " (large file: %(n)s characters)"
 msgstr " (큰 파일: %(n)s자)"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Instruction files the model has now:"
+msgstr "현재 모델에 전달된 지침 파일:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Not loaded:"
+msgstr "로드되지 않음:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "personal"
+msgstr "개인"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "project"
+msgstr "프로젝트"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "local"
+msgstr "로컬"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "rule"
+msgstr "규칙"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(n)s characters"
+msgstr "%(n)s자"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "loaded at the start"
+msgstr "시작할 때 로드됨"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on moving to %(path)s"
+msgstr "%(path)s(으)로 이동할 때 로드됨"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on using %(path)s"
+msgstr "%(path)s 사용 시 로드됨"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "only the beginning"
+msgstr "앞부분만"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(path)s is used instead"
+msgstr "대신 %(path)s 사용"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "waits until a matching file is used: %(patterns)s"
+msgstr "일치하는 파일이 사용될 때까지 대기: %(patterns)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "outside this project; run :skills trust, then restart"
+msgstr "이 프로젝트 외부에 있음. :skills trust 실행 후 다시 시작하세요"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "same text as a file beside it"
+msgstr "옆에 있는 파일과 내용이 같음"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "empty, unreadable or larger than 4 MiB"
+msgstr "비어 있거나 읽을 수 없거나 4 MiB보다 큼"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "left out by %(name)s"
+msgstr "%(name)s 설정으로 제외됨"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "comes with your next message"
+msgstr "다음 메시지와 함께 전달됨"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "not loaded yet; run :reload"
+msgstr "아직 로드되지 않음. :reload를 실행하세요"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "Instruction files are turned off by %(name)s."
+msgstr "%(name)s 설정으로 지침 파일이 꺼져 있습니다."
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Files in subfolders are loaded when the agent uses a file there."
+msgstr "하위 폴더의 파일은 에이전트가 그곳의 파일을 사용할 때 로드됩니다."
+
+#: src/uagent/runtime/instruction_report.py
+msgid ":instructions show <number> shows the text the model was given."
+msgstr ":instructions show <number>는 모델에 전달된 텍스트를 표시합니다."
+
+#: src/uagent/util_help.py
+msgid "Show which instruction files are loaded"
+msgstr "로드된 지침 파일 표시"

@@ -6533,3 +6533,102 @@ msgstr "[WARN] Ikke indlæst, fordi de ligger uden for dette projekt: %(files)s\
 #, python-format
 msgid " (large file: %(n)s characters)"
 msgstr " (stor fil: %(n)s tegn)"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Instruction files the model has now:"
+msgstr "Instruktionsfiler, som modellen har nu:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Not loaded:"
+msgstr "Ikke indlæst:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "personal"
+msgstr "personlig"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "project"
+msgstr "projekt"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "local"
+msgstr "lokal"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "rule"
+msgstr "regel"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(n)s characters"
+msgstr "%(n)s tegn"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "loaded at the start"
+msgstr "indlæst ved start"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on moving to %(path)s"
+msgstr "indlæst ved skift til %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on using %(path)s"
+msgstr "indlæst ved brug af %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "only the beginning"
+msgstr "kun begyndelsen"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(path)s is used instead"
+msgstr "%(path)s bruges i stedet"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "waits until a matching file is used: %(patterns)s"
+msgstr "venter, til en matchende fil bruges: %(patterns)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "outside this project; run :skills trust, then restart"
+msgstr "uden for dette projekt; kør :skills trust, og genstart"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "same text as a file beside it"
+msgstr "samme tekst som en fil ved siden af"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "empty, unreadable or larger than 4 MiB"
+msgstr "tom, ulæselig eller større end 4 MiB"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "left out by %(name)s"
+msgstr "udeladt af %(name)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "comes with your next message"
+msgstr "kommer med din næste besked"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "not loaded yet; run :reload"
+msgstr "ikke indlæst endnu; kør :reload"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "Instruction files are turned off by %(name)s."
+msgstr "Instruktionsfiler er slået fra med %(name)s."
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Files in subfolders are loaded when the agent uses a file there."
+msgstr "Filer i undermapper indlæses, når agenten bruger en fil der."
+
+#: src/uagent/runtime/instruction_report.py
+msgid ":instructions show <number> shows the text the model was given."
+msgstr ":instructions show <number> viser den tekst, modellen fik."
+
+#: src/uagent/util_help.py
+msgid "Show which instruction files are loaded"
+msgstr "Vis, hvilke instruktionsfiler der er indlæst"

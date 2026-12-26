@@ -6856,3 +6856,102 @@ msgstr "[WARN] Não carregados, porque estão fora deste projeto: %(files)s\nPar
 #, python-format
 msgid " (large file: %(n)s characters)"
 msgstr " (ficheiro grande: %(n)s carateres)"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Instruction files the model has now:"
+msgstr "Ficheiros de instruções que o modelo tem agora:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Not loaded:"
+msgstr "Não carregados:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "personal"
+msgstr "pessoal"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "project"
+msgstr "projeto"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "local"
+msgstr "local"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "rule"
+msgstr "regra"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(n)s characters"
+msgstr "%(n)s carateres"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "loaded at the start"
+msgstr "carregado no início"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on moving to %(path)s"
+msgstr "carregado ao mudar para %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on using %(path)s"
+msgstr "carregado ao usar %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "only the beginning"
+msgstr "apenas o início"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(path)s is used instead"
+msgstr "é usado %(path)s em vez deste"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "waits until a matching file is used: %(patterns)s"
+msgstr "aguarda o uso de um ficheiro correspondente: %(patterns)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "outside this project; run :skills trust, then restart"
+msgstr "fora deste projeto; execute :skills trust e reinicie"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "same text as a file beside it"
+msgstr "mesmo texto que um ficheiro ao lado"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "empty, unreadable or larger than 4 MiB"
+msgstr "vazio, ilegível ou com mais de 4 MiB"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "left out by %(name)s"
+msgstr "omitido por %(name)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "comes with your next message"
+msgstr "segue com a sua próxima mensagem"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "not loaded yet; run :reload"
+msgstr "ainda não carregado; execute :reload"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "Instruction files are turned off by %(name)s."
+msgstr "Os ficheiros de instruções estão desativados por %(name)s."
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Files in subfolders are loaded when the agent uses a file there."
+msgstr "Os ficheiros das subpastas são carregados quando o agente usa um ficheiro nelas."
+
+#: src/uagent/runtime/instruction_report.py
+msgid ":instructions show <number> shows the text the model was given."
+msgstr ":instructions show <number> mostra o texto dado ao modelo."
+
+#: src/uagent/util_help.py
+msgid "Show which instruction files are loaded"
+msgstr "Mostrar os ficheiros de instruções carregados"

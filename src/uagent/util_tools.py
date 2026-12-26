@@ -111,6 +111,7 @@ from .util_cmd_files import (
     _handle_cmd_cp,
     _handle_cmd_mv,
     _handle_cmd_head,
+    _handle_cmd_instructions,
     _handle_cmd_tail,
     _handle_cmd_rm,
 )
@@ -254,6 +255,9 @@ def handle_command(
 
     if cmd == "reload":
         return _handle_cmd_reload(arg, messages_ref, core=core, tr=tr)
+
+    if cmd == "instructions":
+        return _handle_cmd_instructions(arg, messages_ref, core=core)
 
     if cmd == "ls":
         return _handle_cmd_ls(arg, tr=tr)

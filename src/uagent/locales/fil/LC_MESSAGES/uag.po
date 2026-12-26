@@ -6610,3 +6610,102 @@ msgstr "[WARN] Hindi na-load dahil nasa labas ng proyektong ito: %(files)s\nPara
 #, python-format
 msgid " (large file: %(n)s characters)"
 msgstr " (malaking file: %(n)s karakter)"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Instruction files the model has now:"
+msgstr "Mga file ng pagtuturo na hawak ngayon ng modelo:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Not loaded:"
+msgstr "Hindi na-load:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "personal"
+msgstr "personal"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "project"
+msgstr "proyekto"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "local"
+msgstr "lokal"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "rule"
+msgstr "panuntunan"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(n)s characters"
+msgstr "%(n)s karakter"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "loaded at the start"
+msgstr "na-load sa simula"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on moving to %(path)s"
+msgstr "na-load sa paglipat sa %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on using %(path)s"
+msgstr "na-load sa paggamit ng %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "only the beginning"
+msgstr "simula lang"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(path)s is used instead"
+msgstr "%(path)s ang ginagamit sa halip nito"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "waits until a matching file is used: %(patterns)s"
+msgstr "naghihintay na magamit ang isang tugmang file: %(patterns)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "outside this project; run :skills trust, then restart"
+msgstr "nasa labas ng proyektong ito; patakbuhin ang :skills trust, saka i-restart"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "same text as a file beside it"
+msgstr "kapareho ng teksto ng katabing file"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "empty, unreadable or larger than 4 MiB"
+msgstr "walang laman, hindi mabasa o mas malaki sa 4 MiB"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "left out by %(name)s"
+msgstr "hindi isinama dahil sa %(name)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "comes with your next message"
+msgstr "kasama sa susunod mong mensahe"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "not loaded yet; run :reload"
+msgstr "hindi pa na-load; patakbuhin ang :reload"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "Instruction files are turned off by %(name)s."
+msgstr "Naka-off ang mga file ng pagtuturo dahil sa %(name)s."
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Files in subfolders are loaded when the agent uses a file there."
+msgstr "Nilo-load ang mga file sa mga subfolder kapag gumamit ang agent ng file doon."
+
+#: src/uagent/runtime/instruction_report.py
+msgid ":instructions show <number> shows the text the model was given."
+msgstr "Ipinapakita ng :instructions show <number> ang tekstong ibinigay sa modelo."
+
+#: src/uagent/util_help.py
+msgid "Show which instruction files are loaded"
+msgstr "Ipakita kung aling mga file ng pagtuturo ang na-load"

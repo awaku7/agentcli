@@ -6547,3 +6547,102 @@ msgstr ""
 #, python-format
 msgid " (large file: %(n)s characters)"
 msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Instruction files the model has now:"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Not loaded:"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+msgid "personal"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+msgid "project"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+msgid "local"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+msgid "rule"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(n)s characters"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+msgid "loaded at the start"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on moving to %(path)s"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on using %(path)s"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+msgid "only the beginning"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(path)s is used instead"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "waits until a matching file is used: %(patterns)s"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+msgid "outside this project; run :skills trust, then restart"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+msgid "same text as a file beside it"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+msgid "empty, unreadable or larger than 4 MiB"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "left out by %(name)s"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+msgid "comes with your next message"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+msgid "not loaded yet; run :reload"
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "Instruction files are turned off by %(name)s."
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Files in subfolders are loaded when the agent uses a file there."
+msgstr ""
+
+#: src/uagent/runtime/instruction_report.py
+msgid ":instructions show <number> shows the text the model was given."
+msgstr ""
+
+#: src/uagent/util_help.py
+msgid "Show which instruction files are loaded"
+msgstr ""

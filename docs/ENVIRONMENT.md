@@ -701,6 +701,7 @@ Instruction files tell the model how to work for you and in a project. They are 
 - Files loaded while working are given once, together with the tool's result, and again after compaction removed them. Past 40,000 characters only the start is given. They are not loaded when `UAGENT_INSTRUCTIONS_SKIP_PROMPT=0`.
 - **Sub-agents** get the startup files too, and those that come with the files they use or are asked to look at. `summarizer` and `translator` do not. A role file leaves them out with `"project_instructions": false`, an agent of a plugin with `omitClaudeMd: true`. When you are asked which files to load, sub-agents only get the ones you chose.
 - **When the working directory changes**, by `:cd`, a loaded session, the Web or GUI, or the agent itself, your next message tells the model the new directory and gives it the instruction files there that it does not have yet. Those of the earlier directory then apply only to work inside it.
+- **To check what is loaded**, `:instructions` lists the files the model has now, with how each one got there, and the files left out, with the reason. `:instructions show 1` shows the text the model was given for the first one.
 - After you edit an instruction file, `:reload` reads the files again. What was loaded at startup stays through compaction.
 - A file over 4 MiB is not loaded. One over 40,000 characters is marked as a large file in the list, because it takes that much of every request.
 - In Sandbox mode only the files inside the workspace are read. In non-interactive mode none are.

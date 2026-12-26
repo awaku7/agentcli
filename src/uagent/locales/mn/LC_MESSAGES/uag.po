@@ -6863,3 +6863,102 @@ msgstr "[WARN] Энэ төслийн гадна байгаа тул ачаалс
 #, python-format
 msgid " (large file: %(n)s characters)"
 msgstr " (том файл: %(n)s тэмдэгт)"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Instruction files the model has now:"
+msgstr "Загварт одоо байгаа зааварчилгааны файлууд:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Not loaded:"
+msgstr "Ачаалаагүй:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "personal"
+msgstr "хувийн"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "project"
+msgstr "төсөл"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "local"
+msgstr "локал"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "rule"
+msgstr "дүрэм"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(n)s characters"
+msgstr "%(n)s тэмдэгт"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "loaded at the start"
+msgstr "эхлэхэд ачаалсан"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on moving to %(path)s"
+msgstr "%(path)s руу шилжихэд ачаалсан"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on using %(path)s"
+msgstr "%(path)s-г ашиглахад ачаалсан"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "only the beginning"
+msgstr "зөвхөн эхний хэсэг"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(path)s is used instead"
+msgstr "оронд нь %(path)s-г ашиглаж байна"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "waits until a matching file is used: %(patterns)s"
+msgstr "тохирох файл ашиглагдахыг хүлээж байна: %(patterns)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "outside this project; run :skills trust, then restart"
+msgstr "энэ төслөөс гадуур; :skills trust ажиллуулаад дахин эхлүүлнэ үү"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "same text as a file beside it"
+msgstr "хажуугийн файлтай ижил агуулгатай"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "empty, unreadable or larger than 4 MiB"
+msgstr "хоосон, унших боломжгүй эсвэл 4 MiB-ээс том"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "left out by %(name)s"
+msgstr "%(name)s-ээр хасагдсан"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "comes with your next message"
+msgstr "таны дараагийн мессежтэй хамт очно"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "not loaded yet; run :reload"
+msgstr "хараахан ачаалаагүй; :reload ажиллуулна уу"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "Instruction files are turned off by %(name)s."
+msgstr "Зааварчилгааны файлуудыг %(name)s-ээр унтраасан байна."
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Files in subfolders are loaded when the agent uses a file there."
+msgstr "Дэд хавтсуудын файлыг агент тэндхийн файлыг ашиглах үед ачаална."
+
+#: src/uagent/runtime/instruction_report.py
+msgid ":instructions show <number> shows the text the model was given."
+msgstr ":instructions show <number> нь загварт өгсөн текстийг харуулна."
+
+#: src/uagent/util_help.py
+msgid "Show which instruction files are loaded"
+msgstr "Ачаалсан зааварчилгааны файлуудыг харуулах"

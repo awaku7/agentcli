@@ -6850,3 +6850,102 @@ msgstr "[WARN] Ei ladattu, koska ne ovat tämän projektin ulkopuolella: %(files
 #, python-format
 msgid " (large file: %(n)s characters)"
 msgstr " (suuri tiedosto: %(n)s merkkiä)"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Instruction files the model has now:"
+msgstr "Ohjetiedostot, jotka mallilla on nyt:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Not loaded:"
+msgstr "Ei ladattu:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "personal"
+msgstr "henkilökohtainen"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "project"
+msgstr "projekti"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "local"
+msgstr "paikallinen"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "rule"
+msgstr "sääntö"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(n)s characters"
+msgstr "%(n)s merkkiä"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "loaded at the start"
+msgstr "ladattu käynnistettäessä"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on moving to %(path)s"
+msgstr "ladattu siirryttäessä kansioon %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on using %(path)s"
+msgstr "ladattu käytettäessä tiedostoa %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "only the beginning"
+msgstr "vain alku"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(path)s is used instead"
+msgstr "sen sijaan käytetään tiedostoa %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "waits until a matching file is used: %(patterns)s"
+msgstr "odottaa vastaavan tiedoston käyttöä: %(patterns)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "outside this project; run :skills trust, then restart"
+msgstr "tämän projektin ulkopuolella; suorita :skills trust ja käynnistä uudelleen"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "same text as a file beside it"
+msgstr "sama teksti kuin viereisessä tiedostossa"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "empty, unreadable or larger than 4 MiB"
+msgstr "tyhjä, lukukelvoton tai suurempi kuin 4 MiB"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "left out by %(name)s"
+msgstr "jätetty pois asetuksella %(name)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "comes with your next message"
+msgstr "tulee seuraavan viestisi mukana"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "not loaded yet; run :reload"
+msgstr "ei vielä ladattu; suorita :reload"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "Instruction files are turned off by %(name)s."
+msgstr "Ohjetiedostot on poistettu käytöstä asetuksella %(name)s."
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Files in subfolders are loaded when the agent uses a file there."
+msgstr "Alikansioiden tiedostot ladataan, kun agentti käyttää siellä olevaa tiedostoa."
+
+#: src/uagent/runtime/instruction_report.py
+msgid ":instructions show <number> shows the text the model was given."
+msgstr ":instructions show <number> näyttää mallille annetun tekstin."
+
+#: src/uagent/util_help.py
+msgid "Show which instruction files are loaded"
+msgstr "Näytä ladatut ohjetiedostot"

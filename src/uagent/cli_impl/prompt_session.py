@@ -480,6 +480,7 @@ def _get_prompt_session(*, reply: bool = False) -> Any:
                                 "head",
                                 "tail",
                                 "reload",
+                                "instructions",
                                 "exit",
                                 "quit",
                             }
@@ -489,6 +490,10 @@ def _get_prompt_session(*, reply: bool = False) -> Any:
                                     yield Completion(
                                         topic, start_position=-len(help_arg)
                                     )
+                    elif stripped.startswith(":instructions "):
+                        word = stripped[len(":instructions ") :]
+                        if "show".startswith(word):
+                            yield Completion("show", start_position=-len(word))
                     elif stripped.startswith(":tools "):
                         # Tool operations share the canonical :tools namespace.
                         cmd_prefix_len = len(":tools ")
@@ -831,6 +836,7 @@ def _get_prompt_session(*, reply: bool = False) -> Any:
                             "profile-clear",
                             "model",
                             "reload",
+                            "instructions",
                             "plugin",
                         ]
                         # Add dynamic command names (e.g., "tool" from CMD_SPEC)

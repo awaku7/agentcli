@@ -90,7 +90,7 @@ def _handle_cmd_reload(
         from .runtime.runtime_instructions import reload_instruction_files
 
         counts = [
-            reload_instruction_files(messages_ref),
+            reload_instruction_files(messages_ref, workdir=_logs_scope_workdir(core)),
             refresh_added_instructions(messages_ref),
         ]
         count = sum(item or 0 for item in counts)
@@ -117,6 +117,29 @@ def _handle_cmd_reload(
             % {"etype": type(e).__name__, "err": e}
         )
 
+    return True
+
+
+def _handle_cmd_instructions(
+    arg: str, messages_ref: list[dict[str, Any]], *, core: Any
+) -> bool:
+    """Show the instruction files in the conversation, and those left out."""
+    from .runtime.instruction_report import format_report, given_files
+
+    try:
+        words = (arg or "").split()
+        if not words:
+            print(format_report(messages_ref, _logs_scope_workdir(core)))
+            return True
+        if len(words) == 2 and words[0] == "show" and words[1].isdecimal():
+            files = given_files(messages_ref)
+            number = int(words[1])
+            if 1 <= number <= len(files):
+                print(files[number - 1].text)
+                return True
+        print(_("Usage:") + " :instructions [show <n>]")
+    except Exception as e:
+        print(_("[Command Error] %(err)s") % {"err": e})
     return True
 
 

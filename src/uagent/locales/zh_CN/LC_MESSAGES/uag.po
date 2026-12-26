@@ -6602,3 +6602,102 @@ msgstr "[WARN] 未加载，因为它们位于此项目之外: %(files)s\n要加�
 #, python-format
 msgid " (large file: %(n)s characters)"
 msgstr "（大文件：%(n)s 个字符）"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Instruction files the model has now:"
+msgstr "模型当前拥有的指示文件："
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Not loaded:"
+msgstr "未加载："
+
+#: src/uagent/runtime/instruction_report.py
+msgid "personal"
+msgstr "个人"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "project"
+msgstr "项目"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "local"
+msgstr "本地"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "rule"
+msgstr "规则"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(n)s characters"
+msgstr "%(n)s 个字符"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "loaded at the start"
+msgstr "启动时加载"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on moving to %(path)s"
+msgstr "切换到 %(path)s 时加载"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on using %(path)s"
+msgstr "使用 %(path)s 时加载"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "only the beginning"
+msgstr "仅开头部分"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(path)s is used instead"
+msgstr "改用 %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "waits until a matching file is used: %(patterns)s"
+msgstr "等待使用匹配的文件：%(patterns)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "outside this project; run :skills trust, then restart"
+msgstr "位于此项目之外；请运行 :skills trust，然后重启"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "same text as a file beside it"
+msgstr "与旁边的文件内容相同"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "empty, unreadable or larger than 4 MiB"
+msgstr "为空、无法读取或大于 4 MiB"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "left out by %(name)s"
+msgstr "被 %(name)s 排除"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "comes with your next message"
+msgstr "将随您的下一条消息一起发送"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "not loaded yet; run :reload"
+msgstr "尚未加载；请运行 :reload"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "Instruction files are turned off by %(name)s."
+msgstr "指示文件已由 %(name)s 关闭。"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Files in subfolders are loaded when the agent uses a file there."
+msgstr "当代理使用子文件夹中的文件时，会加载该处的指示文件。"
+
+#: src/uagent/runtime/instruction_report.py
+msgid ":instructions show <number> shows the text the model was given."
+msgstr ":instructions show <number> 显示提供给模型的文本。"
+
+#: src/uagent/util_help.py
+msgid "Show which instruction files are loaded"
+msgstr "显示已加载的指示文件"
