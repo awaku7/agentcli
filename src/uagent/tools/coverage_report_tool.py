@@ -196,7 +196,9 @@ def _adapter(language: str, target: str, output: Path) -> tuple[str, list[str], 
             "go test -coverprofile",
         )
     if language in {"java", "kotlin"}:
-        if Path("gradlew").is_file() or Path("gradlew.bat").is_file():
+        if (current_workdir_root() / "gradlew").is_file() or (
+            current_workdir_root() / "gradlew.bat"
+        ).is_file():
             return (
                 "Java/Kotlin",
                 [
@@ -219,7 +221,9 @@ def _adapter(language: str, target: str, output: Path) -> tuple[str, list[str], 
         )
     if language == "dart":
         try:
-            is_flutter = "flutter" in Path("pubspec.yaml").read_text(encoding="utf-8")
+            is_flutter = "flutter" in (
+                current_workdir_root() / "pubspec.yaml"
+            ).read_text(encoding="utf-8")
         except OSError:
             is_flutter = False
         if is_flutter:
@@ -462,7 +466,7 @@ def _ensure_dependencies(language: str, auto_install: bool, timeout: int) -> Non
 
 
 def _command_available(command: str) -> bool:
-    path = Path(command)
+    path = current_workdir_root() / command
     return path.is_file() or shutil.which(command) is not None
 
 
@@ -561,8 +565,9 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                     result["coverage"] = coverage
             elif code == 0 and language in {"java", "kotlin", "dotnet"}:
                 candidates = [
-                    Path("target/site/jacoco/jacoco.xml"),
-                    Path("build/reports/jacoco/test/jacocoTestReport.xml"),
+                    current_workdir_root() / "target/site/jacoco/jacoco.xml",
+                    current_workdir_root()
+                    / "build/reports/jacoco/test/jacocoTestReport.xml",
                     *_sorted_files("**/coverage.cobertura.xml"),
                 ]
                 report_path = _first_existing(candidates)
@@ -572,9 +577,9 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             elif code == 0 and language in {"cpp", "dart"}:
                 report_path = _first_existing(
                     [
-                        Path("coverage.info"),
-                        Path("coverage/lcov.info"),
-                        Path("build/coverage.info"),
+                        current_workdir_root() / "coverage.info",
+                        current_workdir_root() / "coverage/lcov.info",
+                        current_workdir_root() / "build/coverage.info",
                         *_sorted_files("**/lcov.info"),
                     ]
                 )
@@ -583,7 +588,10 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                     result["coverage"] = coverage
             elif code == 0 and language == "php":
                 report_path = _first_existing(
-                    [Path("coverage.xml"), Path("build/logs/clover.xml")]
+                    [
+                        current_workdir_root() / "coverage.xml",
+                        current_workdir_root() / "build/logs/clover.xml",
+                    ]
                 )
                 coverage = _parse_xml_coverage(report_path) if report_path else None
                 if coverage:

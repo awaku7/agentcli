@@ -174,3 +174,25 @@ def test_parallel_tasks_keep_their_own_roots(trees) -> None:
 
     for root, out in zip(trees, asyncio.run(both())):
         assert json.loads(out)["d"]["path"] == str(root)
+
+
+def test_coverage_is_read_from_the_worktree(bound, monkeypatch) -> None:
+    from uagent.tools import coverage_report_tool
+
+    for root, covered in zip(bound, (1, 3)):
+        (root / "coverage.xml").write_text(
+            "<coverage><metrics statements='4' "
+            f"coveredstatements='{covered}'/></coverage>",
+            "utf-8",
+        )
+    # Only the worktree has the command.
+    phpunit = bound[1] / "vendor" / "bin" / "phpunit"
+    phpunit.parent.mkdir(parents=True)
+    phpunit.write_text("", "utf-8")
+    ran_in: list[Path] = []
+    monkeypatch.setattr(
+        coverage_report_tool, "_run", lambda *_a: ran_in.append(1) or (0, "", "")
+    )
+    out = json.loads(coverage_report_tool.run_tool({"language": "php"}))
+    assert ran_in and out["ok"], out
+    assert out["d"]["coverage"]["statements_percent"] == 75
