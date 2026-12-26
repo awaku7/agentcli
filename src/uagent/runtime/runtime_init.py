@@ -100,8 +100,8 @@ def load_dotenv_custom() -> None:
     """
 
     # A cold OS keyring can take tens of seconds, and without it the settings
-    # in .env.sec are missing. An explicit
-    # user override from the process environment is preserved.
+    # in .env.sec are missing. An explicit user override from the process
+    # environment is preserved.
     if not os.environ.get("UAGENT_KEYRING_TIMEOUT", "").strip():
         os.environ["UAGENT_KEYRING_TIMEOUT"] = "60"
 

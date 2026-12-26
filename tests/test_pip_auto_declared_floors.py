@@ -16,7 +16,7 @@ pytest.importorskip("packaging")
 # Illustrative declared metadata for the parser tests; these values are
 # fixtures and intentionally do not track pyproject.toml.
 REQUIRES = [
-    "uag-envsec>=0.1.3",
+    "uag-envsec>=0.1.2",
     'llmcapa>=0.6.24; extra == "core"',
     'google-genai[httpx]<4,>=3.9.0; extra == "providers"',
     'openai>=3.66.0; extra == "providers"',
