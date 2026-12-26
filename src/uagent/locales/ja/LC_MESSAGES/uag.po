@@ -4718,6 +4718,11 @@ msgstr "muse-inference リクエストのタイムアウト (秒単位) (デフ�
 msgid "muse-inference temperature (optional)"
 msgstr "muse-inference 温度 (オプション)"
 
+#: src/uagent/core.py
+msgid ""
+"- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
+msgstr "- 依頼の中に、それぞれ手間がかかり、互いに前提としないファイル変更が2つ以上あるときは、1つずつ順番に行わず、parallel_edits で同時に行ってください。これは自分で気づいてください。ユーザーから頼まれることはありません。小さな編集や、互いに関係する変更は、自分で行ってください。\n"
+
 #~ msgid "getch() fallback to input()"
 #~ msgstr "getch() は input() にフォールバックします"
 

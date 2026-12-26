@@ -6932,3 +6932,8 @@ msgstr "পুরোনো .env.sec পড়া যায়নি। এটি
 #: src/uagent/runtime/runtime_init.py
 msgid "[INFO] Waiting for the OS keyring to answer..."
 msgstr "[INFO] OS কীরিং-এর সাড়ার অপেক্ষায়..."
+
+#: src/uagent/core.py
+msgid ""
+"- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
+msgstr "- অনুরোধে যদি ফাইলের দুই বা তার বেশি পরিবর্তন থাকে যার প্রতিটিতে সত্যিকারের কাজ লাগে এবং একটি অন্যটির ওপর নির্ভর করে না, তবে একটির পর একটি না করে parallel_edits দিয়ে একসঙ্গে করো। এটি নিজেই লক্ষ করো; ব্যবহারকারী বলবে না। ছোট সম্পাদনা ও পরস্পরনির্ভর পরিবর্তন নিজে করো।\n"

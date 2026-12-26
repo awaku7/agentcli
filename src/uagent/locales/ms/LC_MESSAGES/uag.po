@@ -6666,3 +6666,8 @@ msgstr ".env.sec lama tidak dapat dibaca. Ia disimpan sebagai %(path)s."
 #: src/uagent/runtime/runtime_init.py
 msgid "[INFO] Waiting for the OS keyring to answer..."
 msgstr "[INFO] Menunggu jawapan daripada keyring OS..."
+
+#: src/uagent/core.py
+msgid ""
+"- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
+msgstr "- Apabila permintaan mengandungi dua atau lebih perubahan fail yang masing-masing memerlukan kerja sebenar dan tidak saling bergantung, buat serentak dengan parallel_edits dan bukannya satu demi satu. Sedari perkara ini sendiri; pengguna tidak akan memintanya. Buat sendiri suntingan kecil dan perubahan yang saling bergantung.\n"

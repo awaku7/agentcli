@@ -8,12 +8,13 @@ import re
 import shutil
 import sqlite3
 import subprocess
+import tempfile
 import threading
 import time
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterator, Sequence
 
@@ -21,6 +22,8 @@ from ..utils.paths import get_state_dir
 
 _REPOSITORY_LOCKS: dict[str, threading.RLock] = {}
 _REPOSITORY_LOCKS_GUARD = threading.Lock()
+# New files are copied into Git for a snapshot, and into every worktree.
+_MAX_SNAPSHOT_BYTES = 100 * 1024 * 1024
 
 
 class WorkspaceManagerError(RuntimeError):
@@ -261,7 +264,9 @@ class WorkspaceManager:
                 f"could not acquire repository workspace lock: {exc}"
             ) from exc
 
-    def _run_git(self, args: Sequence[str], *, cwd: Path) -> str:
+    def _run_git(
+        self, args: Sequence[str], *, cwd: Path, env: dict[str, str] | None = None
+    ) -> str:
         self._ensure_open()
         try:
             result = subprocess.run(
@@ -280,6 +285,7 @@ class WorkspaceManager:
                         if not key.upper().startswith("GIT_")
                     },
                     "GIT_TERMINAL_PROMPT": "0",
+                    **(env or {}),
                 },
             )
         except FileNotFoundError as exc:
@@ -373,6 +379,27 @@ class WorkspaceManager:
             raise WorkspaceManagerError(f"unknown workspace: {workspace_id}")
         return row
 
+    def _check_supported(self, repo_root: Path, commit: str) -> None:
+        """Refuse a repository whose files a worktree would not hold."""
+        if self._is_within(self.worktree_root, repo_root):
+            raise WorkspaceManagerError("worktree root must be outside the repository")
+        if self._is_within(self.registry_path, repo_root):
+            raise WorkspaceManagerError("registry path must be outside the repository")
+        if (repo_root / ".gitmodules").is_file():
+            raise WorkspaceManagerError(
+                "repositories with submodules are not supported for isolated workspaces"
+            )
+        try:
+            tree_entries = self._run_git(
+                ["ls-tree", "-r", "--full-tree", commit], cwd=repo_root
+            )
+        except WorkspaceManagerError as exc:
+            raise WorkspaceManagerError("could not inspect repository tree") from exc
+        if any(line.startswith("160000 commit ") for line in tree_entries.splitlines()):
+            raise WorkspaceManagerError(
+                "repositories with submodules are not supported for isolated workspaces"
+            )
+
     def create(
         self,
         repository_path: str | Path,
@@ -380,8 +407,13 @@ class WorkspaceManager:
         session_id: str,
         task_id: str,
         agent_name: str | None = None,
+        base_commit: str | None = None,
     ) -> Workspace:
-        """Create a worktree from a clean repository at its current HEAD."""
+        """Create a worktree from a clean repository at its current HEAD.
+
+        With ``base_commit``, usually a ``snapshot``, it starts from that commit
+        instead, and uncommitted changes of the repository do not matter.
+        """
         self._ensure_open()
         if not isinstance(session_id, str) or not session_id.strip():
             raise WorkspaceManagerError("session_id is required")
@@ -390,35 +422,12 @@ class WorkspaceManager:
 
         repo_root, git_common_dir, _ = self._repository_info(repository_path)
         with self._repository_lock(git_common_dir):
-            repo_root, locked_common_dir, base_commit = self._repository_info(repo_root)
+            repo_root, locked_common_dir, head = self._repository_info(repo_root)
+            carries_changes = base_commit is not None
+            base_commit = base_commit or head
             if locked_common_dir != git_common_dir:
                 raise WorkspaceManagerError("repository identity changed during setup")
-            if self._is_within(self.worktree_root, repo_root):
-                raise WorkspaceManagerError(
-                    "worktree root must be outside the repository"
-                )
-            if self._is_within(self.registry_path, repo_root):
-                raise WorkspaceManagerError(
-                    "registry path must be outside the repository"
-                )
-            if (repo_root / ".gitmodules").is_file():
-                raise WorkspaceManagerError(
-                    "repositories with submodules are not supported for isolated workspaces"
-                )
-            try:
-                tree_entries = self._run_git(
-                    ["ls-tree", "-r", "--full-tree", base_commit], cwd=repo_root
-                )
-            except WorkspaceManagerError as exc:
-                raise WorkspaceManagerError(
-                    "could not inspect repository tree"
-                ) from exc
-            if any(
-                line.startswith("160000 commit ") for line in tree_entries.splitlines()
-            ):
-                raise WorkspaceManagerError(
-                    "repositories with submodules are not supported for isolated workspaces"
-                )
+            self._check_supported(repo_root, base_commit)
 
             try:
                 dirty_output = self._run_git(
@@ -428,7 +437,7 @@ class WorkspaceManager:
                 raise WorkspaceManagerError(
                     "could not inspect repository status"
                 ) from exc
-            if dirty_output:
+            if dirty_output and not carries_changes:
                 raise WorkspaceManagerError(
                     "repository has uncommitted changes; worktree creation was refused",
                     code="uncommitted_changes",
@@ -492,6 +501,12 @@ class WorkspaceManager:
             try:
                 self._run_git(
                     [
+                        # A hook of the project is for the user's own checkouts.
+                        *(
+                            ("-c", "core.hooksPath=/dev/null")
+                            if carries_changes
+                            else ()
+                        ),
                         "worktree",
                         "add",
                         "-b",
@@ -872,24 +887,129 @@ class WorkspaceManager:
 
             self._delete_record(workspace_id)
 
-    def remove_unused(self, workspace_id: str) -> None:
-        """Remove a worktree that holds nothing, and its branch.
+    def snapshot(self, repository_path: str | Path) -> tuple[Path, str]:
+        """The files as they are now, as a commit that no branch points to.
 
-        Needs no confirmation, because nothing can be lost: ``remove`` refuses
-        changes and commits, and Git deletes the branch only if it still is at
-        the commit it was created from.
+        Holds uncommitted changes and new files, but not ignored ones. The
+        user's index, branch and files are not touched. Returns the root of the
+        repository and the commit.
+        """
+        self._ensure_open()
+        repo_root, _common_dir, head = self._repository_info(repository_path)
+        new_files = self._run_git(
+            ["ls-files", "--others", "--exclude-standard", "-z"], cwd=repo_root
+        )
+        size = 0
+        for name in filter(None, new_files.split("\0")):
+            try:
+                size += (repo_root / name).lstat().st_size
+            except OSError:
+                continue
+        if size > _MAX_SNAPSHOT_BYTES:
+            raise WorkspaceManagerError("the files that Git does not track are too big")
+
+        index = Path(self._run_git(["rev-parse", "--git-path", "index"], cwd=repo_root))
+        with tempfile.TemporaryDirectory(prefix="uag-index-") as folder:
+            own_index = Path(folder) / "index"
+            if (repo_root / index).is_file():
+                shutil.copy2(repo_root / index, own_index)
+            env = {"GIT_INDEX_FILE": str(own_index)}
+            self._run_git(
+                ["-c", "core.safecrlf=false", "add", "-A"], cwd=repo_root, env=env
+            )
+            tree = self._run_git(["write-tree"], cwd=repo_root, env=env)
+        # Also a repository inside this one, which Git records as a submodule.
+        self._check_supported(repo_root, tree)
+        if tree == self._run_git(["rev-parse", "HEAD^{tree}"], cwd=repo_root):
+            return repo_root, head
+        commit = self._run_git(
+            [
+                *("-c", "user.name=uag", "-c", "user.email=uag@localhost"),
+                *("commit-tree", tree, "-p", head, "-m", "uag: files of a task"),
+            ],
+            cwd=repo_root,
+        )
+        return repo_root, commit
+
+    def export_patch(self, workspace_id: str, target: Path) -> tuple[str, ...]:
+        """Write all changes of a worktree to ``target``; return the files.
+
+        Also files that Git ignores: a new worktree has none, so the task made
+        them. Without changes nothing is written.
         """
         workspace = self.get_workspace(workspace_id)
-        self.remove(workspace_id, confirmed=True)
+        self._verify_worktree(workspace)
+        cwd = workspace.workspace_path
+        self._run_git(["-c", "core.safecrlf=false", "add", "-A", "-f"], cwd=cwd)
+        diff = ["diff", "--cached", "--no-renames"]
+        names = self._run_git(
+            [*diff, "--name-only", "-z", workspace.base_commit], cwd=cwd
+        )
+        files = tuple(filter(None, names.split("\0")))
+        if not files:
+            return ()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        # The options keep the user's settings for diffs out of the patch.
         self._run_git(
             [
-                "update-ref",
-                "-d",
-                f"refs/heads/{workspace.branch_name}",
+                *diff,
+                *("--binary", "--full-index", "--no-color", "--no-ext-diff"),
+                *("--no-textconv", "--src-prefix=a/", "--dst-prefix=b/"),
+                f"--output={target}",
                 workspace.base_commit,
             ],
-            cwd=workspace.repo_root,
+            cwd=cwd,
         )
+        if not target.is_file() or not target.stat().st_size:
+            raise WorkspaceManagerError("could not save the changes of the workspace")
+        return files
+
+    def apply_patch(self, repo_root: Path, patch: Path) -> None:
+        """Make the changes of a patch in the user's files, all or none."""
+        self._run_git(
+            [
+                *("-c", "core.safecrlf=false", "apply", "--whitespace=nowarn"),
+                str(patch),
+            ],
+            cwd=repo_root,
+        )
+
+    def discard(self, workspace_id: str) -> None:
+        """Remove a worktree with everything in it, and its branch.
+
+        For worktrees whose changes were exported or are not wanted. A branch
+        that got a commit in the meantime is kept.
+        """
+        workspace = self.get_workspace(workspace_id)
+        with self._repository_lock(workspace.git_common_dir):
+            if not self._is_within(workspace.workspace_path, self.worktree_root):
+                raise WorkspaceManagerError("workspace is outside the managed folder")
+            if workspace.workspace_path.exists():
+                self._verify_worktree(workspace)
+                self._set_state(workspace_id, "cleanup_pending")
+                self._run_git(
+                    ["worktree", "remove", "--force", str(workspace.workspace_path)],
+                    cwd=workspace.repo_root,
+                )
+            branch = f"refs/heads/{workspace.branch_name}"
+            try:
+                self._run_git(
+                    ["update-ref", "-d", branch, workspace.base_commit],
+                    cwd=workspace.repo_root,
+                )
+            except WorkspaceManagerError:
+                pass
+            self._delete_record(workspace_id)
+
+    def discard_abandoned(self, agent_name: str, *, days: float) -> None:
+        """Discard worktrees that a crashed or killed process left behind."""
+        oldest = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+        for row in self._all_rows():
+            if row["agent_name"] == agent_name and row["updated_at"] < oldest:
+                try:
+                    self.discard(row["workspace_id"])
+                except (OSError, WorkspaceManagerError):
+                    continue
 
     def close(self) -> None:
         """Close the registry connection; safe to call more than once."""

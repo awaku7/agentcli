@@ -13,20 +13,24 @@ result = await run_agents([
 
 Set `fail_fast=False` to collect exceptions as result values for reporting. Duplicate agent names are rejected.
 
-### A sub-agent that writes in its own worktree
+### Several changes at the same time
 
-`run_sub_agent` with `permission_level="worktree_write"` creates and edits files in a new Git worktree, so the user's checkout stays as it is. It is the same in the CLI, GUI, Web and A2A, because all of them run the tool through the same dispatcher. Users ask for it in words, for example "try that fix in a separate worktree".
+The model has a tool, `parallel_edits`, for requests that hold two to four independent changes. It notices them by itself: the tool is loaded from the start, and one line of the system prompt says when to use it. Users ask as usual, for example "fix the login error and add a search box", and read what is done at the same time and what has ended. It is the same in the CLI, GUI, Web and A2A.
 
-- **Tools:** the read-only ones except `code_map` (it writes result files), `create_file`, `replace_in_file` and `apply_patch`. No shell, so it cannot run tests. A role's tool list narrows this further.
-- **Limits:** every path has to be inside the worktree, also after links are followed, and Git's own data is refused. The usual policies, hooks and confirmations apply too; a run in plan mode refuses the call.
-- **Start:** the repository needs a commit and no uncommitted changes, otherwise the call is refused before anything is created. Submodules and sandboxed sessions are not supported.
-- **End:** the user sees the folder, the branch, the changed files, and how to merge or discard them. The tool result has the same in `d.worktree`. The changes are not committed, and nothing is merged or deleted automatically, also after a failure or a stop. Only a worktree in which nothing was changed is removed, with its branch.
-- **Turns:** 20 per round and 300 seconds per request by default, instead of 3 and 120.
-- `run_sub_agent_chain` and background jobs refuse this level.
+1. The files as they are now, with uncommitted changes and new files, become a commit that no branch points to. The user's index, branch and files are not touched.
+1. Each change gets a Git worktree of that commit and an agent of its own. The agent has the read-only tools except `code_map` (it writes result files), and `create_file`, `replace_in_file` and `apply_patch`. It has no shell. Every path has to be inside its worktree, also after links are followed, and Git's own data is refused. The usual policies, hooks and confirmations apply.
+1. When all have ended, their changes are put into the user's files one after another, uncommitted, and the worktrees are removed. Each change is applied as a whole or not at all.
+1. A change that overlaps with an earlier one, or with what the user changed meanwhile, and a change that an agent did not finish are not applied. The main agent gets their diffs and makes them itself. It also runs the tests, which the agents cannot.
+
+- **Not possible** without a Git repository that has a commit, with submodules, in a sandboxed session, or with more than 100 MB of files that Git does not track. The model is then told to make the changes one after another. Embedded mode does not offer the tool.
+- **Stop** (F12) ends the turn at once and changes nothing.
+- **Taking a change back:** the result names a patch per change; `git apply -R <patch>` in the root of the repository. Patches stay in the state directory for 14 days.
+- Ignored files, such as `node_modules` or `.env`, are missing in the worktrees.
+- Several agents need more tokens than one that works through the same changes. To switch it off, write into your `AGENTS.md` that `parallel_edits` is not to be used.
 
 Providers without native tool calls (Claude, Gemini, Vertex AI, Grok and the Messages and Converse transports) get the tool schemas in the prompt and answer with JSON between `<tool_call>` tags, because the older `tool(arg="value")` form cannot carry source code.
 
-`runtime/worktree_task.py` makes and binds the worktree; `tests/test_worktree_entry_points.py` runs one turn per entry point.
+`runtime/worktree_task.py` makes the snapshot and the worktrees; `tests/test_parallel_edits_entry_points.py` runs one turn per entry point.
 
 ### Tasks with their own worktree
 

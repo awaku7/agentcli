@@ -1,0 +1,372 @@
+{
+  "ar": {
+    "tool.description": "ينفّذ في الوقت نفسه من تغييرين إلى أربعة تغييرات مستقلة في الملفات، بوكيل واحد لكل تغيير، ويضعها في ملفات المستخدم. استخدمه من تلقاء نفسك عندما يتضمن الطلب عدة تغييرات يتطلب كل منها عملاً حقيقياً ولا يعتمد بعضها على بعض. ليس للتعديلات الصغيرة.",
+    "describe": "جارٍ العمل على %(count)d تغييرات في الوقت نفسه",
+    "progress.done": "اكتمل: %s",
+    "progress.failed": "لم يكتمل: %s",
+    "err.tasks": "يلزم من مهمتين إلى أربع مهام، لكل منها عنوان وتعليمات.",
+    "err.unavailable": "ستُنفَّذ التغييرات واحداً تلو الآخر، لأنه لا يمكن تشغيلها هنا في الوقت نفسه (%s).",
+    "stopped": "تم الإيقاف. لم تتغير ملفاتك.",
+    "summary": "%(done)d من %(total)d تغييرات موجودة في ملفاتك"
+  },
+  "bn": {
+    "tool.description": "ফাইলে দুই থেকে চারটি স্বাধীন পরিবর্তন একসঙ্গে করে, প্রতিটি পরিবর্তনের জন্য একটি এজেন্ট দিয়ে, এবং সেগুলো ব্যবহারকারীর ফাইলে বসায়। অনুরোধে যদি একাধিক পরিবর্তন থাকে যার প্রতিটিতে সত্যিকারের কাজ লাগে এবং একটি অন্যটির ওপর নির্ভর করে না, তবে নিজে থেকেই এটি ব্যবহার করো। ছোট সম্পাদনার জন্য নয়।",
+    "describe": "%(count)dটি পরিবর্তনের কাজ একসঙ্গে চলছে",
+    "progress.done": "সম্পন্ন: %s",
+    "progress.failed": "অসমাপ্ত: %s",
+    "err.tasks": "দুই থেকে চারটি কাজ দরকার, প্রতিটির শিরোনাম ও নির্দেশনা থাকতে হবে।",
+    "err.unavailable": "এখানে একসঙ্গে চালানো যায় না বলে পরিবর্তনগুলো একটির পর একটি করা হবে (%s)।",
+    "stopped": "থামানো হয়েছে। আপনার ফাইল বদলায়নি।",
+    "summary": "%(total)dটির মধ্যে %(done)dটি পরিবর্তন আপনার ফাইলে আছে"
+  },
+  "cs": {
+    "tool.description": "Provede současně dvě až čtyři nezávislé změny souborů, každou s vlastním agentem, a vloží je do souborů uživatele. Použij z vlastní iniciativy, když požadavek obsahuje více změn, z nichž každá vyžaduje skutečnou práci a nenavazuje na ostatní. Není pro drobné úpravy.",
+    "describe": "Souběžně probíhá změn: %(count)d",
+    "progress.done": "Hotovo: %s",
+    "progress.failed": "Nedokončeno: %s",
+    "err.tasks": "Jsou potřeba dva až čtyři úkoly, každý s názvem a pokyny.",
+    "err.unavailable": "Změny se provedou jedna po druhé, protože zde nemohou běžet současně (%s).",
+    "stopped": "Zastaveno. Vaše soubory nebyly změněny.",
+    "summary": "Změny ve vašich souborech: %(done)d z %(total)d"
+  },
+  "de": {
+    "tool.description": "Führt zwei bis vier voneinander unabhängige Dateiänderungen gleichzeitig aus, mit je einem Agenten pro Änderung, und übernimmt sie in die Dateien des Benutzers. Von sich aus verwenden, wenn eine Anfrage mehrere Änderungen enthält, die jeweils echte Arbeit bedeuten und nicht aufeinander aufbauen. Nicht für kleine Bearbeitungen.",
+    "describe": "%(count)d Änderungen werden gleichzeitig bearbeitet",
+    "progress.done": "Fertig: %s",
+    "progress.failed": "Nicht abgeschlossen: %s",
+    "err.tasks": "Es werden zwei bis vier Aufgaben mit Titel und Anweisungen benötigt.",
+    "err.unavailable": "Die Änderungen werden nacheinander gemacht, weil sie hier nicht gleichzeitig laufen können (%s).",
+    "stopped": "Gestoppt. Ihre Dateien wurden nicht geändert.",
+    "summary": "%(done)d von %(total)d Änderungen sind in Ihren Dateien"
+  },
+  "es": {
+    "tool.description": "Realiza a la vez de dos a cuatro cambios independientes en archivos, con un agente por cambio, y los incorpora a los archivos del usuario. Úsala por iniciativa propia cuando una petición contenga varios cambios que requieran trabajo real y no dependan unos de otros. No es para ediciones pequeñas.",
+    "describe": "Trabajando en %(count)d cambios a la vez",
+    "progress.done": "Listo: %s",
+    "progress.failed": "Sin terminar: %s",
+    "err.tasks": "Se necesitan de dos a cuatro tareas, cada una con título e instrucciones.",
+    "err.unavailable": "Estos cambios se harán uno tras otro, porque aquí no pueden ejecutarse a la vez (%s).",
+    "stopped": "Detenido. Sus archivos no se han modificado.",
+    "summary": "%(done)d de %(total)d cambios están en sus archivos"
+  },
+  "fa": {
+    "tool.description": "دو تا چهار تغییر مستقل در فایل‌ها را هم‌زمان، با یک عامل برای هر تغییر، انجام می‌دهد و در فایل‌های کاربر می‌گذارد. وقتی درخواستی چند تغییر دارد که هر کدام کار واقعی می‌خواهد و به هم وابسته نیستند، خودت از آن استفاده کن. برای ویرایش‌های کوچک نیست.",
+    "describe": "کار هم‌زمان روی %(count)d تغییر",
+    "progress.done": "انجام شد: %s",
+    "progress.failed": "ناتمام: %s",
+    "err.tasks": "دو تا چهار کار لازم است که هر کدام عنوان و دستورالعمل داشته باشد.",
+    "err.unavailable": "این تغییرها یکی پس از دیگری انجام می‌شوند، چون اینجا هم‌زمان اجرا نمی‌شوند (%s).",
+    "stopped": "متوقف شد. فایل‌های شما تغییر نکردند.",
+    "summary": "%(done)d از %(total)d تغییر در فایل‌های شماست"
+  },
+  "fi": {
+    "tool.description": "Tekee kahdesta neljään toisistaan riippumatonta tiedostomuutosta samaan aikaan, yksi agentti muutosta kohti, ja vie ne käyttäjän tiedostoihin. Käytä oma-aloitteisesti, kun pyynnössä on useita muutoksia, jotka kukin vaativat todellista työtä eivätkä perustu toisiinsa. Ei pieniin muokkauksiin.",
+    "describe": "Tehdään %(count)d muutosta samaan aikaan",
+    "progress.done": "Valmis: %s",
+    "progress.failed": "Kesken: %s",
+    "err.tasks": "Tarvitaan kahdesta neljään tehtävää, joilla kullakin on otsikko ja ohjeet.",
+    "err.unavailable": "Muutokset tehdään yksi kerrallaan, koska niitä ei voi ajaa täällä samaan aikaan (%s).",
+    "stopped": "Pysäytetty. Tiedostojasi ei muutettu.",
+    "summary": "%(done)d/%(total)d muutosta on tiedostoissasi"
+  },
+  "fr": {
+    "tool.description": "Effectue en même temps deux à quatre modifications de fichiers indépendantes, avec un agent par modification, et les intègre aux fichiers de l'utilisateur. À utiliser de ta propre initiative quand une demande contient plusieurs modifications qui exigent chacune un vrai travail et ne dépendent pas les unes des autres. Pas pour les petites retouches.",
+    "describe": "%(count)d modifications en cours en même temps",
+    "progress.done": "Terminé : %s",
+    "progress.failed": "Non terminé : %s",
+    "err.tasks": "Il faut deux à quatre tâches, chacune avec un titre et des instructions.",
+    "err.unavailable": "Ces modifications seront faites l'une après l'autre, car elles ne peuvent pas s'exécuter en même temps ici (%s).",
+    "stopped": "Arrêté. Vos fichiers n'ont pas été modifiés.",
+    "summary": "%(done)d modifications sur %(total)d sont dans vos fichiers"
+  },
+  "hi": {
+    "tool.description": "फ़ाइलों में दो से चार स्वतंत्र बदलाव एक साथ करता है, हर बदलाव के लिए एक एजेंट के साथ, और उन्हें उपयोगकर्ता की फ़ाइलों में डालता है। जब किसी अनुरोध में कई ऐसे बदलाव हों जिनमें असली मेहनत लगे और जो एक-दूसरे पर निर्भर न हों, तो इसे अपने आप इस्तेमाल करो। छोटे संपादनों के लिए नहीं।",
+    "describe": "%(count)d बदलावों पर एक साथ काम चल रहा है",
+    "progress.done": "पूरा: %s",
+    "progress.failed": "अधूरा: %s",
+    "err.tasks": "दो से चार कार्य चाहिए, हर एक के शीर्षक और निर्देश के साथ।",
+    "err.unavailable": "ये बदलाव एक के बाद एक किए जाएँगे, क्योंकि यहाँ वे एक साथ नहीं चल सकते (%s)।",
+    "stopped": "रोक दिया गया। आपकी फ़ाइलें नहीं बदली गईं।",
+    "summary": "%(total)d में से %(done)d बदलाव आपकी फ़ाइलों में हैं"
+  },
+  "id": {
+    "tool.description": "Membuat dua hingga empat perubahan file yang saling lepas secara bersamaan, satu agen per perubahan, lalu memasukkannya ke file pengguna. Gunakan atas inisiatif sendiri bila permintaan berisi beberapa perubahan yang masing-masing butuh pekerjaan nyata dan tidak saling bergantung. Bukan untuk suntingan kecil.",
+    "describe": "Mengerjakan %(count)d perubahan secara bersamaan",
+    "progress.done": "Selesai: %s",
+    "progress.failed": "Belum selesai: %s",
+    "err.tasks": "Diperlukan dua hingga empat tugas, masing-masing dengan judul dan instruksi.",
+    "err.unavailable": "Perubahan ini dikerjakan satu per satu, karena di sini tidak bisa dijalankan bersamaan (%s).",
+    "stopped": "Dihentikan. File Anda tidak diubah.",
+    "summary": "%(done)d dari %(total)d perubahan sudah ada di file Anda"
+  },
+  "it": {
+    "tool.description": "Esegue contemporaneamente da due a quattro modifiche indipendenti ai file, con un agente per modifica, e le riporta nei file dell'utente. Usalo di tua iniziativa quando una richiesta contiene più modifiche che richiedono ciascuna un vero lavoro e non dipendono l'una dall'altra. Non per piccoli ritocchi.",
+    "describe": "%(count)d modifiche in corso contemporaneamente",
+    "progress.done": "Fatto: %s",
+    "progress.failed": "Non completato: %s",
+    "err.tasks": "Servono da due a quattro attività, ciascuna con titolo e istruzioni.",
+    "err.unavailable": "Queste modifiche verranno fatte una dopo l'altra, perché qui non possono essere eseguite insieme (%s).",
+    "stopped": "Interrotto. I tuoi file non sono stati modificati.",
+    "summary": "%(done)d modifiche su %(total)d sono nei tuoi file"
+  },
+  "ja": {
+    "tool.description": "互いに独立した2〜4個のファイル変更を、変更ごとに1つのエージェントで同時に行い、ユーザーのファイルに反映します。依頼の中に、それぞれ手間がかかり、互いに前提としない変更が複数あれば、自分の判断で使ってください。小さな編集には使いません。",
+    "describe": "%(count)d件の変更を同時に進めます",
+    "progress.done": "完了: %s",
+    "progress.failed": "未完了: %s",
+    "err.tasks": "タイトルと指示のある作業が2〜4件必要です。",
+    "err.unavailable": "ここでは同時に進められないため、1件ずつ変更します（%s）。",
+    "stopped": "停止しました。ファイルは変更していません。",
+    "summary": "%(total)d件中%(done)d件の変更をファイルに反映しました"
+  },
+  "ko": {
+    "tool.description": "서로 독립된 파일 변경 2~4건을 변경마다 에이전트 하나로 동시에 수행하고 사용자의 파일에 반영합니다. 요청에 각각 상당한 작업이 필요하고 서로를 전제로 하지 않는 변경이 여러 개 있으면 스스로 판단해 사용하세요. 작은 편집에는 쓰지 않습니다.",
+    "describe": "변경 %(count)d건을 동시에 진행합니다",
+    "progress.done": "완료: %s",
+    "progress.failed": "미완료: %s",
+    "err.tasks": "제목과 지시가 있는 작업이 2~4건 필요합니다.",
+    "err.unavailable": "여기서는 동시에 진행할 수 없어 하나씩 변경합니다(%s).",
+    "stopped": "중지했습니다. 파일은 변경되지 않았습니다.",
+    "summary": "변경 %(total)d건 중 %(done)d건을 파일에 반영했습니다"
+  },
+  "mn": {
+    "tool.description": "Файлд хоёроос дөрвөн бие даасан өөрчлөлтийг өөрчлөлт бүрд нэг агент ашиглан зэрэг хийж, хэрэглэгчийн файлд оруулна. Хүсэлтэд тус бүр нь жинхэнэ ажил шаардсан, бие биенээсээ хамаарахгүй хэд хэдэн өөрчлөлт байвал өөрийн санаачилгаар ашигла. Жижиг засварт зориулаагүй.",
+    "describe": "%(count)d өөрчлөлтийг зэрэг хийж байна",
+    "progress.done": "Дууссан: %s",
+    "progress.failed": "Дуусаагүй: %s",
+    "err.tasks": "Гарчиг, заавартай хоёроос дөрвөн ажил хэрэгтэй.",
+    "err.unavailable": "Энд зэрэг ажиллуулах боломжгүй тул өөрчлөлтүүдийг ээлж дараалан хийнэ (%s).",
+    "stopped": "Зогсоолоо. Таны файлууд өөрчлөгдөөгүй.",
+    "summary": "%(total)d өөрчлөлтөөс %(done)d нь таны файлд орсон"
+  },
+  "mr": {
+    "tool.description": "फाइलमधील दोन ते चार स्वतंत्र बदल एकाच वेळी करते, प्रत्येक बदलासाठी एक एजंट वापरून, आणि ते वापरकर्त्याच्या फाइलमध्ये आणते. विनंतीत अनेक बदल असतील, प्रत्येकाला खरे काम लागत असेल आणि ते एकमेकांवर अवलंबून नसतील, तेव्हा स्वतःहून वापरा. लहान संपादनांसाठी नाही.",
+    "describe": "%(count)d बदलांवर एकाच वेळी काम सुरू आहे",
+    "progress.done": "पूर्ण: %s",
+    "progress.failed": "अपूर्ण: %s",
+    "err.tasks": "दोन ते चार कामे हवीत, प्रत्येकाला शीर्षक आणि सूचना असाव्यात.",
+    "err.unavailable": "हे बदल एकामागून एक केले जातील, कारण येथे ते एकाच वेळी चालू शकत नाहीत (%s).",
+    "stopped": "थांबवले. तुमच्या फाइल बदलल्या नाहीत.",
+    "summary": "%(total)d पैकी %(done)d बदल तुमच्या फाइलमध्ये आहेत"
+  },
+  "el": {
+    "tool.description": "Κάνει ταυτόχρονα δύο έως τέσσερις ανεξάρτητες αλλαγές σε αρχεία, με έναν πράκτορα ανά αλλαγή, και τις περνά στα αρχεία του χρήστη. Χρησιμοποίησέ το με δική σου πρωτοβουλία όταν ένα αίτημα περιέχει πολλές αλλαγές που απαιτούν πραγματική δουλειά και δεν βασίζονται η μία στην άλλη. Όχι για μικρές διορθώσεις.",
+    "describe": "Εκτελούνται %(count)d αλλαγές ταυτόχρονα",
+    "progress.done": "Ολοκληρώθηκε: %s",
+    "progress.failed": "Δεν ολοκληρώθηκε: %s",
+    "err.tasks": "Χρειάζονται δύο έως τέσσερις εργασίες, η καθεμία με τίτλο και οδηγίες.",
+    "err.unavailable": "Οι αλλαγές θα γίνουν η μία μετά την άλλη, επειδή εδώ δεν μπορούν να εκτελεστούν ταυτόχρονα (%s).",
+    "stopped": "Διακόπηκε. Τα αρχεία σας δεν άλλαξαν.",
+    "summary": "%(done)d από %(total)d αλλαγές βρίσκονται στα αρχεία σας"
+  },
+  "he": {
+    "tool.description": "מבצע בו-זמנית שניים עד ארבעה שינויים בלתי תלויים בקבצים, עם סוכן אחד לכל שינוי, ומכניס אותם לקבצים של המשתמש. השתמש בו מיוזמתך כשבקשה מכילה כמה שינויים שכל אחד מהם דורש עבודה ממשית ואינם נשענים זה על זה. לא לעריכות קטנות.",
+    "describe": "עובדים על %(count)d שינויים בו-זמנית",
+    "progress.done": "הושלם: %s",
+    "progress.failed": "לא הושלם: %s",
+    "err.tasks": "נדרשות שתיים עד ארבע משימות, לכל אחת כותרת והוראות.",
+    "err.unavailable": "השינויים יבוצעו בזה אחר זה, כי כאן אי אפשר להריץ אותם בו-זמנית (%s).",
+    "stopped": "נעצר. הקבצים שלך לא השתנו.",
+    "summary": "%(done)d מתוך %(total)d שינויים נמצאים בקבצים שלך"
+  },
+  "hu": {
+    "tool.description": "Két–négy egymástól független fájlmódosítást végez el egyszerre, módosításonként egy ügynökkel, és beírja őket a felhasználó fájljaiba. Használd magadtól, ha egy kérés több olyan módosítást tartalmaz, amelyek mindegyike valódi munka, és nem épülnek egymásra. Apró szerkesztésekhez nem való.",
+    "describe": "%(count)d módosítás készül egyszerre",
+    "progress.done": "Kész: %s",
+    "progress.failed": "Nem készült el: %s",
+    "err.tasks": "Két–négy feladat szükséges, mindegyik címmel és utasításokkal.",
+    "err.unavailable": "A módosítások egymás után készülnek el, mert itt nem futhatnak egyszerre (%s).",
+    "stopped": "Leállítva. A fájljai nem változtak.",
+    "summary": "%(total)d módosításból %(done)d került be a fájljaiba"
+  },
+  "ro": {
+    "tool.description": "Face în același timp două până la patru modificări independente ale fișierelor, cu câte un agent pentru fiecare, și le pune în fișierele utilizatorului. Folosește-l din proprie inițiativă când o cerere conține mai multe modificări care cer fiecare muncă reală și nu se bazează una pe alta. Nu pentru editări mici.",
+    "describe": "Se lucrează la %(count)d modificări în același timp",
+    "progress.done": "Gata: %s",
+    "progress.failed": "Neterminat: %s",
+    "err.tasks": "Sunt necesare două până la patru sarcini, fiecare cu titlu și instrucțiuni.",
+    "err.unavailable": "Modificările vor fi făcute una după alta, deoarece aici nu pot rula în același timp (%s).",
+    "stopped": "Oprit. Fișierele dvs. nu au fost modificate.",
+    "summary": "%(done)d din %(total)d modificări sunt în fișierele dvs."
+  },
+  "nb": {
+    "tool.description": "Gjør to til fire uavhengige filendringer samtidig, med én agent per endring, og legger dem inn i brukerens filer. Bruk det på eget initiativ når en forespørsel inneholder flere endringer som hver krever reelt arbeid og ikke bygger på hverandre. Ikke for små redigeringer.",
+    "describe": "Arbeider med %(count)d endringer samtidig",
+    "progress.done": "Ferdig: %s",
+    "progress.failed": "Ikke fullført: %s",
+    "err.tasks": "Det trengs to til fire oppgaver, hver med tittel og instruksjoner.",
+    "err.unavailable": "Endringene gjøres én etter én, fordi de ikke kan kjøres samtidig her (%s).",
+    "stopped": "Stoppet. Filene dine er ikke endret.",
+    "summary": "%(done)d av %(total)d endringer er i filene dine"
+  },
+  "nl": {
+    "tool.description": "Voert twee tot vier onafhankelijke bestandswijzigingen tegelijk uit, met één agent per wijziging, en zet ze in de bestanden van de gebruiker. Gebruik dit uit jezelf wanneer een verzoek meerdere wijzigingen bevat die elk echt werk vragen en niet op elkaar voortbouwen. Niet voor kleine bewerkingen.",
+    "describe": "Er wordt tegelijk aan %(count)d wijzigingen gewerkt",
+    "progress.done": "Klaar: %s",
+    "progress.failed": "Niet voltooid: %s",
+    "err.tasks": "Er zijn twee tot vier taken nodig, elk met een titel en instructies.",
+    "err.unavailable": "Deze wijzigingen worden na elkaar gemaakt, omdat ze hier niet tegelijk kunnen worden uitgevoerd (%s).",
+    "stopped": "Gestopt. Uw bestanden zijn niet gewijzigd.",
+    "summary": "%(done)d van %(total)d wijzigingen staan in uw bestanden"
+  },
+  "pl": {
+    "tool.description": "Wykonuje jednocześnie od dwóch do czterech niezależnych zmian w plikach, po jednym agencie na zmianę, i wprowadza je do plików użytkownika. Używaj z własnej inicjatywy, gdy prośba zawiera kilka zmian, z których każda wymaga rzeczywistej pracy i nie opiera się na innych. Nie do drobnych poprawek.",
+    "describe": "Jednoczesna praca nad zmianami: %(count)d",
+    "progress.done": "Gotowe: %s",
+    "progress.failed": "Nieukończone: %s",
+    "err.tasks": "Potrzeba od dwóch do czterech zadań, każde z tytułem i instrukcjami.",
+    "err.unavailable": "Zmiany zostaną wykonane jedna po drugiej, ponieważ tutaj nie mogą działać jednocześnie (%s).",
+    "stopped": "Zatrzymano. Twoje pliki nie zostały zmienione.",
+    "summary": "Zmiany wprowadzone do plików: %(done)d z %(total)d"
+  },
+  "pt": {
+    "tool.description": "Faz ao mesmo tempo duas a quatro alterações independentes em ficheiros, com um agente por alteração, e coloca-as nos ficheiros do utilizador. Use por iniciativa própria quando um pedido tiver várias alterações que exijam trabalho real e não dependam umas das outras. Não serve para pequenas edições.",
+    "describe": "A trabalhar em %(count)d alterações ao mesmo tempo",
+    "progress.done": "Concluído: %s",
+    "progress.failed": "Por terminar: %s",
+    "err.tasks": "São necessárias duas a quatro tarefas, cada uma com título e instruções.",
+    "err.unavailable": "Estas alterações serão feitas uma a seguir à outra, porque aqui não podem ser executadas ao mesmo tempo (%s).",
+    "stopped": "Parado. Os seus ficheiros não foram alterados.",
+    "summary": "%(done)d de %(total)d alterações estão nos seus ficheiros"
+  },
+  "pt_BR": {
+    "tool.description": "Faz ao mesmo tempo de duas a quatro alterações independentes em arquivos, com um agente por alteração, e as coloca nos arquivos do usuário. Use por iniciativa própria quando um pedido tiver várias alterações que exijam trabalho real e não dependam umas das outras. Não é para pequenas edições.",
+    "describe": "Trabalhando em %(count)d alterações ao mesmo tempo",
+    "progress.done": "Concluído: %s",
+    "progress.failed": "Não concluído: %s",
+    "err.tasks": "São necessárias de duas a quatro tarefas, cada uma com título e instruções.",
+    "err.unavailable": "Estas alterações serão feitas uma após a outra, porque aqui não podem ser executadas ao mesmo tempo (%s).",
+    "stopped": "Parado. Seus arquivos não foram alterados.",
+    "summary": "%(done)d de %(total)d alterações estão nos seus arquivos"
+  },
+  "ru": {
+    "tool.description": "Выполняет одновременно от двух до четырёх независимых изменений в файлах, по одному агенту на изменение, и вносит их в файлы пользователя. Используй по своей инициативе, когда в запросе есть несколько изменений, каждое из которых требует настоящей работы и не опирается на другие. Не для мелких правок.",
+    "describe": "Одновременно выполняется изменений: %(count)d",
+    "progress.done": "Готово: %s",
+    "progress.failed": "Не завершено: %s",
+    "err.tasks": "Нужно от двух до четырёх задач, каждая с названием и инструкциями.",
+    "err.unavailable": "Изменения будут внесены по очереди, потому что здесь их нельзя выполнять одновременно (%s).",
+    "stopped": "Остановлено. Ваши файлы не изменены.",
+    "summary": "Изменений внесено в ваши файлы: %(done)d из %(total)d"
+  },
+  "sv": {
+    "tool.description": "Gör två till fyra oberoende filändringar samtidigt, med en agent per ändring, och lägger in dem i användarens filer. Använd det på eget initiativ när en begäran innehåller flera ändringar som var och en kräver verkligt arbete och inte bygger på varandra. Inte för små redigeringar.",
+    "describe": "Arbetar med %(count)d ändringar samtidigt",
+    "progress.done": "Klar: %s",
+    "progress.failed": "Inte klar: %s",
+    "err.tasks": "Det behövs två till fyra uppgifter, var och en med titel och instruktioner.",
+    "err.unavailable": "Ändringarna görs en i taget, eftersom de inte kan köras samtidigt här (%s).",
+    "stopped": "Stoppad. Dina filer har inte ändrats.",
+    "summary": "%(done)d av %(total)d ändringar finns i dina filer"
+  },
+  "sw": {
+    "tool.description": "Hufanya mabadiliko mawili hadi manne ya faili yasiyotegemeana kwa wakati mmoja, wakala mmoja kwa kila badiliko, na kuyaweka katika faili za mtumiaji. Itumie kwa hiari yako ombi linapokuwa na mabadiliko kadhaa ambayo kila moja linahitaji kazi halisi na hayategemeani. Si kwa marekebisho madogo.",
+    "describe": "Inashughulikia mabadiliko %(count)d kwa wakati mmoja",
+    "progress.done": "Imekamilika: %s",
+    "progress.failed": "Haijakamilika: %s",
+    "err.tasks": "Zinahitajika kazi mbili hadi nne, kila moja ikiwa na kichwa na maelekezo.",
+    "err.unavailable": "Mabadiliko haya yatafanywa moja baada ya jingine, kwa sababu hayawezi kuendeshwa kwa pamoja hapa (%s).",
+    "stopped": "Imesimamishwa. Faili zako hazijabadilishwa.",
+    "summary": "Mabadiliko %(done)d kati ya %(total)d yako katika faili zako"
+  },
+  "th": {
+    "tool.description": "แก้ไขไฟล์สองถึงสี่รายการที่ไม่ขึ้นต่อกันพร้อมกัน โดยใช้เอเจนต์หนึ่งตัวต่อหนึ่งรายการ แล้วนำผลไปใส่ในไฟล์ของผู้ใช้ ให้ใช้เองเมื่อคำขอมีการแก้ไขหลายรายการที่แต่ละรายการต้องลงแรงจริงและไม่ได้ต่อยอดจากกัน ไม่ใช้กับการแก้ไขเล็กน้อย",
+    "describe": "กำลังทำการแก้ไข %(count)d รายการพร้อมกัน",
+    "progress.done": "เสร็จแล้ว: %s",
+    "progress.failed": "ยังไม่เสร็จ: %s",
+    "err.tasks": "ต้องมีงานสองถึงสี่งาน แต่ละงานมีชื่อและคำสั่ง",
+    "err.unavailable": "จะแก้ไขทีละรายการ เพราะที่นี่ทำพร้อมกันไม่ได้ (%s)",
+    "stopped": "หยุดแล้ว ไฟล์ของคุณไม่ถูกเปลี่ยนแปลง",
+    "summary": "นำการแก้ไข %(done)d จาก %(total)d รายการใส่ในไฟล์ของคุณแล้ว"
+  },
+  "tr": {
+    "tool.description": "Birbirinden bağımsız iki ila dört dosya değişikliğini, her değişiklik için bir aracıyla aynı anda yapar ve kullanıcının dosyalarına aktarır. Bir istekte her biri gerçek emek isteyen ve birbirine dayanmayan birden çok değişiklik varsa kendiliğinden kullan. Küçük düzenlemeler için değildir.",
+    "describe": "%(count)d değişiklik üzerinde aynı anda çalışılıyor",
+    "progress.done": "Tamamlandı: %s",
+    "progress.failed": "Tamamlanmadı: %s",
+    "err.tasks": "Her birinin başlığı ve talimatı olan iki ila dört görev gerekir.",
+    "err.unavailable": "Burada aynı anda çalışamadıkları için değişiklikler sırayla yapılacak (%s).",
+    "stopped": "Durduruldu. Dosyalarınız değiştirilmedi.",
+    "summary": "%(total)d değişiklikten %(done)d tanesi dosyalarınızda"
+  },
+  "uk": {
+    "tool.description": "Виконує одночасно від двох до чотирьох незалежних змін у файлах, по одному агенту на зміну, і вносить їх у файли користувача. Використовуй з власної ініціативи, коли в запиті є кілька змін, кожна з яких потребує справжньої роботи й не спирається на інші. Не для дрібних правок.",
+    "describe": "Одночасно виконується змін: %(count)d",
+    "progress.done": "Готово: %s",
+    "progress.failed": "Не завершено: %s",
+    "err.tasks": "Потрібно від двох до чотирьох завдань, кожне з назвою та інструкціями.",
+    "err.unavailable": "Зміни буде внесено по черзі, бо тут їх не можна виконувати одночасно (%s).",
+    "stopped": "Зупинено. Ваші файли не змінено.",
+    "summary": "Змін внесено у ваші файли: %(done)d з %(total)d"
+  },
+  "vi": {
+    "tool.description": "Thực hiện cùng lúc hai đến bốn thay đổi tệp độc lập, mỗi thay đổi một tác nhân, và đưa chúng vào tệp của người dùng. Hãy tự dùng khi yêu cầu có nhiều thay đổi, mỗi thay đổi cần công sức thật sự và không dựa vào nhau. Không dùng cho chỉnh sửa nhỏ.",
+    "describe": "Đang thực hiện %(count)d thay đổi cùng lúc",
+    "progress.done": "Xong: %s",
+    "progress.failed": "Chưa xong: %s",
+    "err.tasks": "Cần hai đến bốn việc, mỗi việc có tiêu đề và hướng dẫn.",
+    "err.unavailable": "Các thay đổi sẽ được thực hiện lần lượt, vì ở đây không thể chạy cùng lúc (%s).",
+    "stopped": "Đã dừng. Các tệp của bạn không bị thay đổi.",
+    "summary": "%(done)d trên %(total)d thay đổi đã có trong tệp của bạn"
+  },
+  "zh_CN": {
+    "tool.description": "同时进行两到四项相互独立的文件更改，每项由一个代理完成，并写入用户的文件。当请求中包含多项各自需要实际工作量、且互不依赖的更改时，请主动使用。不用于小修改。",
+    "describe": "正在同时进行 %(count)d 项更改",
+    "progress.done": "已完成：%s",
+    "progress.failed": "未完成：%s",
+    "err.tasks": "需要两到四项任务，每项都要有标题和说明。",
+    "err.unavailable": "此处无法同时进行，将逐项更改（%s）。",
+    "stopped": "已停止。您的文件没有变化。",
+    "summary": "%(total)d 项更改中有 %(done)d 项已写入您的文件"
+  },
+  "zh_TW": {
+    "tool.description": "同時進行兩到四項相互獨立的檔案變更，每項由一個代理完成，並寫入使用者的檔案。當請求中包含多項各自需要實際工作量、且互不相依的變更時，請主動使用。不用於小修改。",
+    "describe": "正在同時進行 %(count)d 項變更",
+    "progress.done": "已完成：%s",
+    "progress.failed": "未完成：%s",
+    "err.tasks": "需要兩到四項任務，每項都要有標題和說明。",
+    "err.unavailable": "此處無法同時進行，將逐項變更（%s）。",
+    "stopped": "已停止。您的檔案沒有變更。",
+    "summary": "%(total)d 項變更中有 %(done)d 項已寫入您的檔案"
+  },
+  "fil": {
+    "tool.description": "Sabay na gumagawa ng dalawa hanggang apat na magkakahiwalay na pagbabago sa mga file, isang agent bawat pagbabago, at inilalagay ang mga ito sa mga file ng user. Gamitin nang kusa kapag ang isang kahilingan ay may ilang pagbabagong nangangailangan ng totoong trabaho at hindi nakasalalay sa isa't isa. Hindi para sa maliliit na edit.",
+    "describe": "Sabay na ginagawa ang %(count)d pagbabago",
+    "progress.done": "Tapos na: %s",
+    "progress.failed": "Hindi natapos: %s",
+    "err.tasks": "Kailangan ang dalawa hanggang apat na gawain, bawat isa ay may pamagat at tagubilin.",
+    "err.unavailable": "Isa-isang gagawin ang mga pagbabago, dahil hindi maaaring sabay na patakbuhin dito (%s).",
+    "stopped": "Itinigil. Hindi binago ang iyong mga file.",
+    "summary": "%(done)d sa %(total)d pagbabago ang nasa iyong mga file"
+  },
+  "ms": {
+    "tool.description": "Membuat dua hingga empat perubahan fail yang tidak bergantung antara satu sama lain secara serentak, satu ejen bagi setiap perubahan, dan memasukkannya ke dalam fail pengguna. Gunakan atas inisiatif sendiri apabila permintaan mengandungi beberapa perubahan yang masing-masing memerlukan kerja sebenar dan tidak saling bergantung. Bukan untuk suntingan kecil.",
+    "describe": "Mengerjakan %(count)d perubahan secara serentak",
+    "progress.done": "Selesai: %s",
+    "progress.failed": "Belum selesai: %s",
+    "err.tasks": "Dua hingga empat tugasan diperlukan, setiap satu dengan tajuk dan arahan.",
+    "err.unavailable": "Perubahan ini dibuat satu demi satu, kerana di sini ia tidak dapat dijalankan serentak (%s).",
+    "stopped": "Dihentikan. Fail anda tidak diubah.",
+    "summary": "%(done)d daripada %(total)d perubahan ada dalam fail anda"
+  },
+  "da": {
+    "tool.description": "Udfører to til fire uafhængige filændringer på samme tid med én agent pr. ændring og lægger dem i brugerens filer. Brug det på eget initiativ, når en anmodning indeholder flere ændringer, der hver kræver reelt arbejde og ikke bygger på hinanden. Ikke til små rettelser.",
+    "describe": "Arbejder på %(count)d ændringer på samme tid",
+    "progress.done": "Færdig: %s",
+    "progress.failed": "Ikke færdig: %s",
+    "err.tasks": "Der skal bruges to til fire opgaver, hver med titel og instruktioner.",
+    "err.unavailable": "Ændringerne laves en ad gangen, fordi de ikke kan køre samtidig her (%s).",
+    "stopped": "Stoppet. Dine filer er ikke ændret.",
+    "summary": "%(done)d af %(total)d ændringer er i dine filer"
+  },
+  "nn": {
+    "tool.description": "Gjer to til fire uavhengige filendringar samstundes, med éin agent per endring, og legg dei inn i filene til brukaren. Bruk det på eige initiativ når ein førespurnad inneheld fleire endringar som kvar krev reelt arbeid og ikkje byggjer på kvarandre. Ikkje for små redigeringar.",
+    "describe": "Arbeider med %(count)d endringar samstundes",
+    "progress.done": "Ferdig: %s",
+    "progress.failed": "Ikkje fullført: %s",
+    "err.tasks": "Det trengst to til fire oppgåver, kvar med tittel og instruksjonar.",
+    "err.unavailable": "Endringane blir gjorde éi etter éi, fordi dei ikkje kan køyrast samstundes her (%s).",
+    "stopped": "Stoppa. Filene dine er ikkje endra.",
+    "summary": "%(done)d av %(total)d endringar er i filene dine"
+  }
+}

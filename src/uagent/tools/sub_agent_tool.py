@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from contextlib import contextmanager
 from contextvars import ContextVar
-from threading import Lock
+from threading import Event, Lock
 from typing import Any, Dict, List, Optional
 
 from .context import (
@@ -52,8 +52,6 @@ from ..runtime.workspace_context import (
     current_workspace_context,
     resolve_workspace_path,
 )
-from ..runtime.workspace_manager import WorkspaceManagerError
-from ..runtime.worktree_task import WorktreeTask, worktree_task
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -85,8 +83,12 @@ _SUB_AGENT_WORKTREE_TOOLS = frozenset({"apply_patch", "create_file", "replace_in
 # Reading for "worktree_write": code_map writes result files on its own.
 _SUB_AGENT_WORKTREE_READ_TOOLS = _SUB_AGENT_READ_ONLY_TOOLS - {"code_map"}
 _INVALID_TOOL_CALL = "invalid_tool_call"
-# Writing files takes more and longer turns than answering a question.
-_WORKTREE_DEFAULTS = {"max_tool_turns": 20, "timeout": 300}
+# The role behind ``parallel_edits``. Not offered to the model by name.
+_EDITOR_ROLE = "parallel_editor"
+_EDITOR_PROMPT = """You make one change in the files of a project. Other agents make other changes at the same time, each in a copy of its own. Do only your task, and leave everything else as it is.
+Read what you need first, then edit the files. Follow the style of the code around your change. Files that Git ignores are missing in your copy.
+When the change is complete, answer in plain text, in the language of the task: what you changed in which file, what should be tested, and what you could not do."""
+_EDITOR_STOP: ContextVar[Optional[Event]] = ContextVar("uag_editor_stop", default=None)
 _DEFAULT_CACHE_DIR = get_state_dir() / "subagent_cache"
 _SUB_AGENT_LOG_DIR = get_state_dir() / "subagent_logs"
 _SUB_AGENT_ROLES_DIR = get_state_dir() / "subagent_roles"
@@ -244,6 +246,7 @@ class PermissionLevel(str, Enum):
     NONE = "none"
     READ_ONLY = "read_only"
     PROPOSE_ONLY = "propose_only"
+    # Only for ``parallel_edits``, which binds a worktree first.
     WORKTREE_WRITE = "worktree_write"
 
 
@@ -600,10 +603,10 @@ TOOL_SPEC: Dict[str, Any] = {
                 },
                 "permission_level": {
                     "type": "string",
-                    "enum": ["none", "read_only", "propose_only", "worktree_write"],
+                    "enum": ["none", "read_only", "propose_only"],
                     "description": _(
                         "param.permission_level.description",
-                        default="Sub-agent tool access. 'read_only' permits a limited local-read allowlist; 'propose_only' also returns a create_file proposal without creating or overwriting a file. 'worktree_write' lets it create and edit files in a new Git worktree of its own, so the current files stay unchanged; it cannot run commands, and the repository must have no uncommitted changes.",
+                        default="Sub-agent tool access. 'read_only' permits a limited local-read allowlist; 'propose_only' also returns a create_file proposal without creating or overwriting a file.",
                     ),
                 },
                 "cache_ttl": {
@@ -657,7 +660,7 @@ TOOL_SPEC: Dict[str, Any] = {
                     "minimum": 2,
                     "description": _(
                         "param.max_tool_turns.description",
-                        default="Maximum LLM/tool turns inside one autonomous Sub-Agent round. Default 3, or 20 with permission_level worktree_write.",
+                        default="Maximum LLM/tool turns inside one autonomous Sub-Agent round. Default 3.",
                     ),
                 },
                 "max_agent_rounds": {
@@ -735,6 +738,10 @@ def _unloaded_tool_spec(name: str) -> Optional[dict[str, Any]]:
         "type": "function",
         "function": {key: function[key] for key in keys if key in function},
     }
+
+
+class EditorStopped(BaseException):
+    """The user stopped the turn. No handler for failures may keep this."""
 
 
 def _is_git_data(name: str) -> bool:
@@ -830,6 +837,12 @@ class SubAgentRunner:
         }
         ext_specs = self._load_external_roles()
         self.specs.update(ext_specs)
+        self.specs[_EDITOR_ROLE] = AgentSpec(
+            name=_EDITOR_ROLE,
+            description="Makes one of several changes",
+            system_prompt=_EDITOR_PROMPT,
+            default_response_mode="text",
+        )
         self._shared_store: Dict[str, Any] = {}
         self._pending_handoff_results: Dict[str, tuple[str, Dict[str, int], int]] = {}
         self._handoff_result_slots: set[str] = set()
@@ -1302,6 +1315,7 @@ class SubAgentRunner:
         agent_name: str = "",
         spec: Optional[AgentSpec] = None,
     ) -> tuple[str, str]:
+        self._check_job_active()
         if tool_name == _INVALID_TOOL_CALL:
             return str(args.get("message") or "invalid tool call"), "failed"
         level = self._normalize_permission_level(permission_level)
@@ -1381,6 +1395,9 @@ class SubAgentRunner:
     @staticmethod
     def _check_job_active() -> None:
         """Cooperatively enforce cancellation and absolute deadlines."""
+        stop = _EDITOR_STOP.get()
+        if stop is not None and stop.is_set():
+            raise EditorStopped
         job_context = get_current_sub_agent_job()
         if job_context is not None:
             job_context.raise_if_cancelled()
@@ -2032,7 +2049,11 @@ class SubAgentRunner:
                     if in_worktree
                     else "Direct operations with side effects are prohibited"
                 ),
-                "Reliable return in JSON format",
+                (
+                    "Answer in plain text"
+                    if in_worktree
+                    else "Reliable return in JSON format"
+                ),
             ],
             relevant_snippets=(
                 []
@@ -2472,7 +2493,8 @@ class SubAgentRunner:
             )
             if background_job is not None:
                 background_job.log("judge", message)
-            else:
+            elif permission_level != PermissionLevel.WORKTREE_WRITE.value:
+                # Several editors at once would fill the screen with these.
                 _print_sub_agent_judge_event(message)
             if background_job is None and cb and getattr(cb, "log_message", None):
                 try:
@@ -3072,109 +3094,31 @@ def publish_shared_result(store_key: str, result: str) -> None:
     _runner.publish_shared_result(store_key, result)
 
 
-def _worktree_report(agent_name: str, task: WorktreeTask) -> str:
-    """Tell the user where a sub-agent's changes are and what to do with them."""
-    workspace = task.workspace
-    if task.removed:
-        return f"{agent_name}: " + _("worktree.no_changes", default="(no changes)")
-    files = "\n".join(f"  {path}" for path in task.changed_files)
-    if task.status_error:
-        files = f"  ({task.status_error})"
-    elif not files:
-        files = "  " + _("worktree.no_changes", default="(no changes)")
-    return _(
-        "worktree.report",
-        default=(
-            "Sub-agent %(agent)s worked in its own Git worktree. Your files are unchanged.\n"
-            "Folder: %(path)s\n"
-            "Branch: %(branch)s\n"
-            "Changed files:\n%(files)s\n"
-            "To take the changes over, commit them in that folder, then run: git merge %(branch)s\n"
-            'To discard them, run: git worktree remove --force "%(path)s" and git branch -D %(branch)s'
-        ),
-    ) % {
-        "agent": agent_name,
-        "path": workspace.workspace_path,
-        "branch": workspace.branch_name,
-        "files": files,
-    }
+def run_editor(title: str, instructions: str, *, stop: Event) -> dict[str, Any]:
+    """Run one task of ``parallel_edits`` in the worktree that is bound.
 
-
-def _worktree_refusal(error: WorkspaceManagerError) -> str:
-    if error.code == "uncommitted_changes":
-        return _(
-            "worktree.err.uncommitted_changes",
-            default="The sub-agent was not started: the repository has uncommitted changes, which its worktree would not contain. Commit or stash them first.",
+    ``stop`` ends it before its next request or tool call, with ``EditorStopped``.
+    """
+    token = _EDITOR_STOP.set(stop)
+    try:
+        response = run_tool(
+            {
+                "agent_name": _EDITOR_ROLE,
+                "_label": title,
+                "task": instructions,
+                "permission_level": PermissionLevel.WORKTREE_WRITE.value,
+                "response_mode": "text",
+                # Writing files takes more and longer turns than an answer.
+                "max_tool_turns": 25,
+                "timeout": 300,
+            }
         )
-    if error.code == "no_repository":
-        return _(
-            "worktree.err.no_repository",
-            default="The sub-agent was not started: its own worktree needs a Git repository with at least one commit.",
-        )
-    return _(
-        "worktree.err.unavailable",
-        default="The sub-agent was not started: its worktree could not be created (%(detail)s).",
-    ) % {"detail": error}
+    finally:
+        _EDITOR_STOP.reset(token)
+    return json.loads(response)
 
 
 def run_tool(
-    args: Dict[str, Any], *, handoff_dispatch: Optional[SubAgentDispatch] = None
-) -> str:
-    level = SubAgentRunner._normalize_permission_level(args.get("permission_level"))
-    agent_name = str(args.get("agent_name") or "")
-    if (
-        level != PermissionLevel.WORKTREE_WRITE.value
-        or handoff_dispatch is not None
-        # An unknown role is reported without leaving a worktree behind.
-        or (
-            agent_name not in _runner.specs and _declared_agent_spec(agent_name) is None
-        )
-    ):
-        return _run_sub_agent(args, handoff_dispatch=handoff_dispatch)
-
-    args = {**args}
-    for key, value in _WORKTREE_DEFAULTS.items():
-        if args.get(key) is None:
-            args[key] = value
-    task: Optional[WorktreeTask] = None
-    try:
-        with worktree_task(agent_name) as task:
-            if args.get("current_file"):
-                args["current_file"] = task.localize(str(args["current_file"]))
-            response = _run_sub_agent(args)
-    except WorkspaceManagerError as exc:
-        if task is not None:
-            raise
-        message = _worktree_refusal(exc)
-        return make_std_response(False, message, {"text": message})
-    finally:
-        # Also after a failure or a stop: the worktree is still there.
-        if task is not None:
-            print(_worktree_report(agent_name, task), file=sys.stderr)
-    workspace = task.workspace
-    result = json.loads(response)
-    if task.removed:
-        result.setdefault("d", {})["worktree"] = {
-            "changed_files": [],
-            "removed": True,
-            "note": "The sub-agent changed no file. Its empty worktree was removed.",
-        }
-        return json.dumps(result, ensure_ascii=False)
-    result.setdefault("d", {})["worktree"] = {
-        "path": str(workspace.workspace_path),
-        "branch": workspace.branch_name,
-        "base_commit": workspace.base_commit,
-        "changed_files": list(task.changed_files),
-        "note": (
-            "The changes are uncommitted in this worktree, and nothing was tested. "
-            "The user's checkout is unchanged. Tell the user what changed and where. "
-            "Merge or remove the worktree only when the user asks."
-        ),
-    }
-    return json.dumps(result, ensure_ascii=False)
-
-
-def _run_sub_agent(
     args: Dict[str, Any], *, handoff_dispatch: Optional[SubAgentDispatch] = None
 ) -> str:
     cb = get_callbacks()
@@ -3184,7 +3128,9 @@ def _run_sub_agent(
     model_name = args.get("model")
     reasoning = args.get("reasoning")
     reasoning_token = _SUB_AGENT_REASONING_OVERRIDE.set(reasoning)
-    sub_agent_token = set_active_sub_agent(agent_name)
+    # What the user sees of it: the title of its task, for an editor.
+    label = str(args.get("_label") or agent_name)
+    sub_agent_token = set_active_sub_agent(label)
     try:
         current_file = args.get("current_file")
         if isinstance(current_file, str):
@@ -3224,7 +3170,7 @@ def _run_sub_agent(
         completion_regex = str(args.get("completion_regex") or "")
         shared_context = args.get("_shared_context")
 
-        _set_sub_agent_status(cb, agent_name, entering=True)
+        _set_sub_agent_status(cb, label, entering=True)
 
         # Fire SubagentStart hook
         try:
@@ -3270,7 +3216,7 @@ def _run_sub_agent(
     finally:
         reset_active_sub_agent(sub_agent_token)
         _SUB_AGENT_REASONING_OVERRIDE.reset(reasoning_token)
-        _set_sub_agent_status(cb, agent_name, entering=False)
+        _set_sub_agent_status(cb, label, entering=False)
 
     # Fire SubagentStop hook
     try:

@@ -6782,3 +6782,8 @@ msgstr "Không đọc được .env.sec cũ. Tệp được giữ lại với t�
 #: src/uagent/runtime/runtime_init.py
 msgid "[INFO] Waiting for the OS keyring to answer..."
 msgstr "[INFO] Đang chờ phản hồi từ kho khóa của hệ điều hành..."
+
+#: src/uagent/core.py
+msgid ""
+"- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
+msgstr "- Khi một yêu cầu có từ hai thay đổi tệp trở lên, mỗi thay đổi cần công sức thật sự và không dựa vào nhau, hãy thực hiện chúng cùng lúc bằng parallel_edits thay vì lần lượt. Hãy tự nhận ra điều này; người dùng sẽ không yêu cầu. Hãy tự làm các chỉnh sửa nhỏ và các thay đổi phụ thuộc nhau.\n"

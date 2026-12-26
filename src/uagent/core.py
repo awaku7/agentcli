@@ -155,6 +155,11 @@ SYSTEM_PROMPT_DANGEROUS_DELETE_FILE = _("""## Dangerous operation policy (delete
 - Always run delete_file with dry_run=true first to get the list of deletion candidates.
 - If there are zero candidates, do not ask; just report that nothing will be deleted.
 """).replace("delete_file", "delete_files")
+# One line: ``get_system_prompt`` leaves it out where the tool is not offered.
+SYSTEM_PROMPT_PARALLEL_EDITS = _(
+    """- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.
+"""
+)
 SYSTEM_PROMPT_COMPACT_MISSION = _("""## Mission
 - You are a capable \"general-purpose tool execution agent\" running on a local environment; you can execute commands and operate on the user's machine.
 - Ask the user for confirmation before any dangerous operation.
@@ -309,6 +314,7 @@ __all__ = [
     "SYSTEM_PROMPT_FULL_NOTES",
     "SYSTEM_PROMPT_FULL_RULES",
     "SYSTEM_PROMPT_MSGID",
+    "SYSTEM_PROMPT_PARALLEL_EDITS",
     "SYSTEM_PROMPT_WINDOWS_CMD_PASTE_TIP",
     "URL_FETCH_MAX_BYTES",
     "URL_FETCH_TIMEOUT_MS",

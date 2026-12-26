@@ -381,7 +381,7 @@ ______________________________________________________________________
     - 共通の完了判定: `src/uagent/decision/goal_completion.py` が、判定プロバイダー用の、型付きの目標達成の要求と結果を持ちます。Auto-pilotは、上限付きの状態、テレメトリー、LLMへの切り替え方針を渡します。サブエージェントも同じ判定を使えます。
     - サブエージェントの自律実行: `src/uagent/runtime/sub_agent_autonomy.py` は、Auto-pilotと同じ完了の優先順位（正規表現 → 任意の目印 → 判定プロバイダー → LLM）を使います。`run_sub_agent` では `max_tool_turns` と `max_agent_rounds` が別々です。
     - サブエージェントの連鎖の確認: `run_sub_agent_chain` は、どの作業ステップにもレビュアーを付けられます。`retry` は、承認されるか再試行の上限に達するまで、具体的な指摘を作業側に戻します。
-    - サブエージェントの書き込み: `run_sub_agent` の `permission_level="worktree_write"` は、専用の新しいGitワークツリーの中でだけファイルを作成・編集します（`src/uagent/runtime/worktree_task.py`）。シェルは使えません。変更はコミットせず、取り込みも削除も自動では行いません。何も変更しなかったワークツリーだけは、ブランチごと削除します。詳しくは [`docs/MULTI_AGENT_RUNTIME.md`](../../../docs/MULTI_AGENT_RUNTIME.md) を見てください。
+    - 複数の変更を同時に: `parallel_edits` は、独立した2〜4個の変更を、それぞれ専用のGitワークツリーとエージェントで同時に行い、終わったらユーザーのファイルに反映してワークツリーを消します（`src/uagent/runtime/worktree_task.py`）。使うかどうかはモデルが判断します。重なった変更と終わらなかった変更は反映せず、差分をメインのエージェントに渡します。詳しくは [`docs/MULTI_AGENT_RUNTIME.md`](../../../docs/MULTI_AGENT_RUNTIME.md) を見てください。
     - サブエージェントの並列グループ: 空でない `parallel_group` が同じ、連続するステップを同時に実行します。ContextVarを引き継ぎ、結果は入力順に並べ、ストアへの公開は全員が終わるまで待ちます。兄弟間の依存を検証し、ワーカー数に上限があります。実行中のサブエージェントは処理中の参照数を共有し、各グループは全員が終わるまで進行役の枠を持つので、ワーカーの入れ替わりの間でもホストから割り込めます。Webのルームと表示言語はContextVarで引き継ぎます。Webの `human_ask` の確認はルームごとに1件ずつ、CLI / GUIでは確認の入力欄が1つなのでプロセス全体で1件ずつ処理します。
 - 起動時の初期化: `src/uagent/runtime/runtime_init.py`（互換のための再エクスポート）
   - `src/uagent/runtime/runtime_workdir.py`: `decide_workdir()` / `apply_workdir()`

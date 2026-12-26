@@ -7048,3 +7048,8 @@ msgstr "Το παλιό .env.sec δεν μπόρεσε να διαβαστεί. 
 #: src/uagent/runtime/runtime_init.py
 msgid "[INFO] Waiting for the OS keyring to answer..."
 msgstr "[INFO] Αναμονή απάντησης από την κλειδοθήκη του λειτουργικού..."
+
+#: src/uagent/core.py
+msgid ""
+"- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
+msgstr "- Όταν ένα αίτημα περιέχει δύο ή περισσότερες αλλαγές σε αρχεία που απαιτούν πραγματική δουλειά και δεν βασίζονται η μία στην άλλη, κάνε τις ταυτόχρονα με το parallel_edits αντί για τη μία μετά την άλλη. Εντόπισέ το μόνος σου· ο χρήστης δεν θα το ζητήσει. Κάνε μόνος σου τις μικρές διορθώσεις και τις αλλαγές που εξαρτώνται μεταξύ τους.\n"

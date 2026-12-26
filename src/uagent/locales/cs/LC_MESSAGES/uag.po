@@ -6968,3 +6968,8 @@ msgstr "Starý soubor .env.sec nebylo možné přečíst. Byl ponechán jako %(p
 #: src/uagent/runtime/runtime_init.py
 msgid "[INFO] Waiting for the OS keyring to answer..."
 msgstr "[INFO] Čeká se na odpověď klíčenky operačního systému..."
+
+#: src/uagent/core.py
+msgid ""
+"- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
+msgstr "- Když požadavek obsahuje dvě nebo více změn souborů, z nichž každá vyžaduje skutečnou práci a nenavazuje na ostatní, proveď je současně pomocí parallel_edits místo jedné po druhé. Všimni si toho sám; uživatel o to nepožádá. Drobné úpravy a změny, které na sobě závisejí, proveď sám.\n"

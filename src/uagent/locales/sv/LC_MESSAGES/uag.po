@@ -6933,3 +6933,8 @@ msgstr "Den gamla .env.sec kunde inte läsas. Den behölls som %(path)s."
 #: src/uagent/runtime/runtime_init.py
 msgid "[INFO] Waiting for the OS keyring to answer..."
 msgstr "[INFO] Väntar på svar från operativsystemets nyckelring..."
+
+#: src/uagent/core.py
+msgid ""
+"- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
+msgstr "- När en begäran innehåller två eller fler filändringar som var och en kräver verkligt arbete och inte bygger på varandra, gör dem samtidigt med parallel_edits i stället för en i taget. Märk detta själv; användaren kommer inte att be om det. Gör små redigeringar och ändringar som beror på varandra själv.\n"

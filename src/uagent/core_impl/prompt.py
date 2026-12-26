@@ -10,18 +10,34 @@ from .. import core as _core
 
 
 def _strip_catalog_steering_text(text: str) -> str:
-    """Remove catalog-before-answer steering bullets from prompt text.
+    """Remove catalog-before-answer steering bullets from prompt text."""
+    return _strip_steering_lines(text, "tool_catalog")
 
-    Catalog steering lines always mention tool_catalog (EN/JA and other
-    locales keep the tool name). Safe for Rules blocks that only use that
-    name on the catalog bullet.
+
+def _parallel_edits_offered() -> bool:
+    """False where the tool is hidden: embedded mode and sandboxed sessions."""
+    from ..runtime.execution_broker import current_sandbox_enabled
+
+    embedded = (env_get("UAGENT_EMBEDDED") or "").strip().lower()
+    return not (
+        embedded in ("1", "true", "yes", "on")
+        or getattr(_core, "_sandbox_enabled", False)
+        or current_sandbox_enabled()
+    )
+
+
+def _strip_steering_lines(text: str, tool_name: str) -> str:
+    """Remove the bullets that steer the model to ``tool_name``.
+
+    Every translation keeps the tool name, and no other bullet of the prompt
+    uses it.
     """
     if not text:
         return text
     out_lines: list[str] = []
     for line in text.splitlines():
         stripped = line.strip()
-        if stripped.startswith("-") and "tool_catalog" in stripped:
+        if stripped.startswith("-") and tool_name in stripped:
             continue
         out_lines.append(line)
     result = "\n".join(out_lines)
@@ -57,7 +73,8 @@ def _build_system_prompt_full() -> str:
     parts = [
         _core.SYSTEM_PROMPT_FULL_MISSION,
         "",
-        _core.SYSTEM_PROMPT_FULL_RULES,
+        _core.SYSTEM_PROMPT_FULL_RULES.rstrip("\n"),
+        _core.SYSTEM_PROMPT_PARALLEL_EDITS,
         "",
         _core.SYSTEM_PROMPT_FULL_NOTES,
         "",
@@ -74,7 +91,8 @@ def _build_system_prompt_compact() -> str:
     parts = [
         _core.SYSTEM_PROMPT_COMPACT_MISSION,
         "",
-        _core.SYSTEM_PROMPT_COMPACT_RULES,
+        _core.SYSTEM_PROMPT_COMPACT_RULES.rstrip("\n"),
+        _core.SYSTEM_PROMPT_PARALLEL_EDITS,
         "",
         _core.SYSTEM_PROMPT_COMPACT_NOTES,
         "",
@@ -114,6 +132,8 @@ def get_system_prompt(
         use_responses_api=use_responses_api,
     ):
         text = _strip_catalog_steering_text(text)
+    if not _parallel_edits_offered():
+        text = _strip_steering_lines(text, "parallel_edits")
     return text
 
 
