@@ -211,6 +211,44 @@ def test_stopped_agents_are_cancelled_not_failed(
     while not all(span.ends for span in agents) and time.monotonic() < deadline:
         time.sleep(0.05)
     assert [span.statuses for span in agents] == [[("unset", "cancelled")]] * 2
+    assert all(span.attributes["uag.status"] == "cancelled" for span in agents)
     # Nothing of the tool's own span is touched by agents that end later.
     assert all(span.ends == 1 for span in backend.spans)
     assert not (repo / "one.txt").exists()
+
+
+def test_a_stop_is_no_error_in_otel(monkeypatch) -> None:
+    pytest.importorskip("opentelemetry.sdk")
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
+        InMemorySpanExporter,
+    )
+    from opentelemetry.trace import StatusCode
+
+    from uagent.runtime.observability.otel_backend import OpenTelemetryBackend
+    from uagent.runtime.observability.settings import get_observability_settings
+    from uagent.tools import context
+
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    real = OpenTelemetryBackend(
+        tracer=provider.get_tracer("test"),
+        provider=provider,
+        settings=get_observability_settings(),
+    )
+    monkeypatch.setattr(bootstrap, "get_observability_backend", lambda: real)
+    for error in (sub_agent_tool.EditorStopped, RuntimeError):
+        with pytest.raises(error):
+            token = context.set_active_sub_agent("Title", role="parallel_editor")
+            try:
+                raise error
+            finally:
+                context.reset_active_sub_agent(token)
+    stopped, failed = exporter.get_finished_spans()
+    assert stopped.name == "invoke_agent parallel_editor"
+    assert stopped.status.status_code is StatusCode.UNSET
+    assert stopped.attributes["uag.status"] == "cancelled"
+    assert "error.type" not in stopped.attributes and not stopped.events
+    assert failed.status.status_code is StatusCode.ERROR

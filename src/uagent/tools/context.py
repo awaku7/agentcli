@@ -183,6 +183,8 @@ def mark_span_cancelled(span: Any, exc_type: type[BaseException] | None) -> None
         return
     try:
         span.set_status("unset", "cancelled")
+        # OTel drops the description of a status that is not an error.
+        span.set_attribute("uag.status", "cancelled")
     except Exception:
         pass
 
