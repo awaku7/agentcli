@@ -6923,3 +6923,102 @@ msgstr "[WARN] Δεν φορτώθηκαν, επειδή βρίσκονται ε
 #, python-format
 msgid " (large file: %(n)s characters)"
 msgstr " (μεγάλο αρχείο: %(n)s χαρακτήρες)"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Instruction files the model has now:"
+msgstr "Αρχεία οδηγιών που έχει τώρα το μοντέλο:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Not loaded:"
+msgstr "Δεν φορτώθηκαν:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "personal"
+msgstr "προσωπικό"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "project"
+msgstr "έργο"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "local"
+msgstr "τοπικό"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "rule"
+msgstr "κανόνας"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(n)s characters"
+msgstr "%(n)s χαρακτήρες"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "loaded at the start"
+msgstr "φορτώθηκε στην εκκίνηση"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on moving to %(path)s"
+msgstr "φορτώθηκε κατά τη μετάβαση στο %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on using %(path)s"
+msgstr "φορτώθηκε κατά τη χρήση του %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "only the beginning"
+msgstr "μόνο η αρχή"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(path)s is used instead"
+msgstr "χρησιμοποιείται αντ' αυτού το %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "waits until a matching file is used: %(patterns)s"
+msgstr "περιμένει να χρησιμοποιηθεί αρχείο που ταιριάζει: %(patterns)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "outside this project; run :skills trust, then restart"
+msgstr "εκτός αυτού του έργου· εκτελέστε :skills trust και επανεκκινήστε"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "same text as a file beside it"
+msgstr "ίδιο κείμενο με διπλανό αρχείο"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "empty, unreadable or larger than 4 MiB"
+msgstr "κενό, μη αναγνώσιμο ή μεγαλύτερο από 4 MiB"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "left out by %(name)s"
+msgstr "παραλείφθηκε λόγω %(name)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "comes with your next message"
+msgstr "έρχεται με το επόμενο μήνυμά σας"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "not loaded yet; run :reload"
+msgstr "δεν έχει φορτωθεί ακόμη· εκτελέστε :reload"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "Instruction files are turned off by %(name)s."
+msgstr "Τα αρχεία οδηγιών είναι απενεργοποιημένα από το %(name)s."
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Files in subfolders are loaded when the agent uses a file there."
+msgstr "Τα αρχεία σε υποφακέλους φορτώνονται όταν ο πράκτορας χρησιμοποιεί αρχείο εκεί."
+
+#: src/uagent/runtime/instruction_report.py
+msgid ":instructions show <number> shows the text the model was given."
+msgstr "Το :instructions show <number> εμφανίζει το κείμενο που δόθηκε στο μοντέλο."
+
+#: src/uagent/util_help.py
+msgid "Show which instruction files are loaded"
+msgstr "Εμφάνιση των φορτωμένων αρχείων οδηγιών"

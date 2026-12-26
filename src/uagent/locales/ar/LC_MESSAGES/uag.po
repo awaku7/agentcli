@@ -6761,3 +6761,102 @@ msgstr "[WARN] لم تُحمَّل لأنها خارج هذا المشروع: %(
 #, python-format
 msgid " (large file: %(n)s characters)"
 msgstr " (ملف كبير: %(n)s حرف)"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Instruction files the model has now:"
+msgstr "ملفات التعليمات الموجودة لدى النموذج الآن:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Not loaded:"
+msgstr "لم يتم تحميلها:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "personal"
+msgstr "شخصي"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "project"
+msgstr "المشروع"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "local"
+msgstr "محلي"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "rule"
+msgstr "قاعدة"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(n)s characters"
+msgstr "%(n)s حرف"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "loaded at the start"
+msgstr "تم التحميل عند البدء"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on moving to %(path)s"
+msgstr "تم التحميل عند الانتقال إلى %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on using %(path)s"
+msgstr "تم التحميل عند استخدام %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "only the beginning"
+msgstr "البداية فقط"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(path)s is used instead"
+msgstr "يُستخدم %(path)s بدلاً منه"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "waits until a matching file is used: %(patterns)s"
+msgstr "بانتظار استخدام ملف مطابق: %(patterns)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "outside this project; run :skills trust, then restart"
+msgstr "خارج هذا المشروع؛ شغّل :skills trust ثم أعد التشغيل"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "same text as a file beside it"
+msgstr "النص نفسه الموجود في ملف مجاور"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "empty, unreadable or larger than 4 MiB"
+msgstr "فارغ أو غير قابل للقراءة أو أكبر من 4 MiB"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "left out by %(name)s"
+msgstr "مستبعد بواسطة %(name)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "comes with your next message"
+msgstr "يُرسل مع رسالتك التالية"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "not loaded yet; run :reload"
+msgstr "لم يُحمَّل بعد؛ شغّل :reload"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "Instruction files are turned off by %(name)s."
+msgstr "تم إيقاف ملفات التعليمات بواسطة %(name)s."
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Files in subfolders are loaded when the agent uses a file there."
+msgstr "تُحمَّل ملفات المجلدات الفرعية عندما يستخدم الوكيل ملفًا فيها."
+
+#: src/uagent/runtime/instruction_report.py
+msgid ":instructions show <number> shows the text the model was given."
+msgstr "يعرض :instructions show <number> النص الذي أُعطي للنموذج."
+
+#: src/uagent/util_help.py
+msgid "Show which instruction files are loaded"
+msgstr "عرض ملفات التعليمات المحمّلة"

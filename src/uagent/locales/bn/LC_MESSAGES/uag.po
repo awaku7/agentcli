@@ -6807,3 +6807,102 @@ msgstr "[WARN] এই প্রকল্পের বাইরে হওয়�
 #, python-format
 msgid " (large file: %(n)s characters)"
 msgstr " (বড় ফাইল: %(n)s অক্ষর)"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Instruction files the model has now:"
+msgstr "মডেলের কাছে এখন যে নির্দেশনা ফাইলগুলো আছে:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Not loaded:"
+msgstr "লোড করা হয়নি:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "personal"
+msgstr "ব্যক্তিগত"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "project"
+msgstr "প্রকল্প"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "local"
+msgstr "স্থানীয়"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "rule"
+msgstr "নিয়ম"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(n)s characters"
+msgstr "%(n)s অক্ষর"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "loaded at the start"
+msgstr "শুরুতে লোড করা হয়েছে"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on moving to %(path)s"
+msgstr "%(path)s-এ যাওয়ার সময় লোড করা হয়েছে"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on using %(path)s"
+msgstr "%(path)s ব্যবহারের সময় লোড করা হয়েছে"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "only the beginning"
+msgstr "শুধু শুরুর অংশ"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(path)s is used instead"
+msgstr "এর বদলে %(path)s ব্যবহৃত হচ্ছে"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "waits until a matching file is used: %(patterns)s"
+msgstr "মিলে যাওয়া ফাইল ব্যবহৃত হওয়ার অপেক্ষায়: %(patterns)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "outside this project; run :skills trust, then restart"
+msgstr "এই প্রকল্পের বাইরে; :skills trust চালিয়ে পুনরায় চালু করুন"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "same text as a file beside it"
+msgstr "পাশের একটি ফাইলের মতো একই লেখা"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "empty, unreadable or larger than 4 MiB"
+msgstr "খালি, পড়া যায় না বা 4 MiB-এর বড়"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "left out by %(name)s"
+msgstr "%(name)s দ্বারা বাদ দেওয়া"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "comes with your next message"
+msgstr "আপনার পরের বার্তার সঙ্গে যাবে"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "not loaded yet; run :reload"
+msgstr "এখনও লোড হয়নি; :reload চালান"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "Instruction files are turned off by %(name)s."
+msgstr "%(name)s দ্বারা নির্দেশনা ফাইল বন্ধ করা আছে।"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Files in subfolders are loaded when the agent uses a file there."
+msgstr "এজেন্ট কোনো উপফোল্ডারের ফাইল ব্যবহার করলে সেখানকার ফাইলগুলো লোড হয়।"
+
+#: src/uagent/runtime/instruction_report.py
+msgid ":instructions show <number> shows the text the model was given."
+msgstr ":instructions show <number> মডেলকে দেওয়া লেখা দেখায়।"
+
+#: src/uagent/util_help.py
+msgid "Show which instruction files are loaded"
+msgstr "কোন নির্দেশনা ফাইলগুলো লোড হয়েছে তা দেখান"

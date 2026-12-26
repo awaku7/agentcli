@@ -658,6 +658,7 @@ RESERVED_COLON_COMMANDS: frozenset[str] = frozenset(
         "verbosity",
         "cd",
         "reload",
+        "instructions",
         "ls",
         "logs",
         "tools",

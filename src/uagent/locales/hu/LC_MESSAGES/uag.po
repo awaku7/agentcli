@@ -6880,3 +6880,102 @@ msgstr "[WARN] Nem lett betöltve, mert a projekten kívül van: %(files)s\nA be
 #, python-format
 msgid " (large file: %(n)s characters)"
 msgstr " (nagy fájl: %(n)s karakter)"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Instruction files the model has now:"
+msgstr "A modellnél jelenleg lévő utasításfájlok:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Not loaded:"
+msgstr "Nincs betöltve:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "personal"
+msgstr "személyes"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "project"
+msgstr "projekt"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "local"
+msgstr "helyi"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "rule"
+msgstr "szabály"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(n)s characters"
+msgstr "%(n)s karakter"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "loaded at the start"
+msgstr "indításkor betöltve"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on moving to %(path)s"
+msgstr "betöltve ide lépéskor: %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on using %(path)s"
+msgstr "betöltve ennek használatakor: %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "only the beginning"
+msgstr "csak az eleje"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(path)s is used instead"
+msgstr "helyette ez van használatban: %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "waits until a matching file is used: %(patterns)s"
+msgstr "egyező fájl használatára vár: %(patterns)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "outside this project; run :skills trust, then restart"
+msgstr "a projekten kívül van; futtassa a :skills trust parancsot, majd indítsa újra"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "same text as a file beside it"
+msgstr "ugyanaz a szöveg, mint egy mellette lévő fájlban"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "empty, unreadable or larger than 4 MiB"
+msgstr "üres, olvashatatlan vagy 4 MiB-nál nagyobb"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "left out by %(name)s"
+msgstr "kihagyva a következő miatt: %(name)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "comes with your next message"
+msgstr "a következő üzenetével érkezik"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "not loaded yet; run :reload"
+msgstr "még nincs betöltve; futtassa a :reload parancsot"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "Instruction files are turned off by %(name)s."
+msgstr "Az utasításfájlokat a(z) %(name)s kikapcsolta."
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Files in subfolders are loaded when the agent uses a file there."
+msgstr "Az almappák fájljai akkor töltődnek be, amikor az ügynök egy ottani fájlt használ."
+
+#: src/uagent/runtime/instruction_report.py
+msgid ":instructions show <number> shows the text the model was given."
+msgstr "Az :instructions show <number> megjeleníti a modellnek adott szöveget."
+
+#: src/uagent/util_help.py
+msgid "Show which instruction files are loaded"
+msgstr "A betöltött utasításfájlok megjelenítése"

@@ -55,6 +55,27 @@ class InstructionCandidate:
     blocked_includes: list[str] = field(default_factory=list)
     scope: str = "project"  # or "user", or "local" for a *.local.md file
     applies_to: list[str] = field(default_factory=list)  # a rule's ``paths``
+    # Other imports left out, with the reason.
+    skipped_includes: list[tuple[str, str]] = field(default_factory=list)
+
+
+# Why a file that exists is not read; ``SkippedFile.reason``.
+SKIPPED_EXCLUDED = "excluded"  # UAGENT_INSTRUCTION_EXCLUDES
+SKIPPED_MODE = "mode"  # UAGENT_INSTRUCTION_FILES
+SKIPPED_HAS_AGENTS = "has-agents"  # detail: the AGENTS.md read instead
+SKIPPED_OUTSIDE = "outside"  # the project is not trusted
+SKIPPED_PATHS = "paths"  # detail: the patterns a used file has to match
+SKIPPED_UNREADABLE = "unreadable"  # empty, not text, or too large
+SKIPPED_REPEAT = "repeat"  # the same text as a file beside it
+
+
+@dataclass(frozen=True)
+class SkippedFile:
+    """An instruction file that a search came across and did not read."""
+
+    path: str
+    reason: str
+    detail: str = ""
 
 
 def _key(path: str) -> str:
@@ -198,6 +219,7 @@ def _read_with_imports(
             if confine_to is not None and not _is_within(found, confine_to):
                 continue
             if _is_excluded(found):
+                candidate.skipped_includes.append((found, SKIPPED_EXCLUDED))
                 continue
             seen.add(_key(found))
             if roots is not None and not any(_is_within(found, r) for r in roots):
@@ -207,6 +229,8 @@ def _read_with_imports(
             if content.strip():
                 candidate.resolved_includes.append(found)
                 visit(found, content, depth + 1)
+            else:
+                candidate.skipped_includes.append((found, SKIPPED_UNREADABLE))
 
     visit(path, text, 0)
     candidate.content = "".join(blocks)
@@ -417,6 +441,7 @@ class _Finder:
         self.trusted = _is_trusted(workdir)
         self.user_uag, self.user_claude = _user_dirs()
         self.candidates: list[InstructionCandidate] = []
+        self.skipped: dict[str, SkippedFile] = {}
         self._seen_paths: set[str] = set()
         # Texts and imports, by the folder and scope they were read for. A
         # file is left out as a repeat only of its neighbours: elsewhere, a
@@ -424,12 +449,19 @@ class _Finder:
         # win.
         self._seen_near: set[tuple[str | None, str, str]] = set()
 
+    def skip(self, path: str, reason: str, detail: str = "") -> None:
+        """Remember why a file is not read; the first reason counts."""
+        self.skipped.setdefault(_key(path), SkippedFile(path, reason, detail))
+
     def exists(self, path: str) -> bool:
-        return (
-            os.path.isfile(path)
-            and (self.confine_to is None or _is_within(path, self.confine_to))
-            and not _is_excluded(path)
-        )
+        if not os.path.isfile(path) or (
+            self.confine_to is not None and not _is_within(path, self.confine_to)
+        ):
+            return False
+        if _is_excluded(path):
+            self.skip(path, SKIPPED_EXCLUDED)
+            return False
+        return True
 
     def add(self, path: str, folder: str | None, *, rules: str = "") -> None:
         """Add one file. ``folder`` is the project folder it speaks for,
@@ -458,6 +490,7 @@ class _Finder:
                 if rules == "always" or not matches_paths(
                     self.target, patterns, folder or self.workdir
                 ):
+                    self.skip(path, SKIPPED_PATHS, ", ".join(patterns))
                     return
             elif rules == "matching":
                 return
@@ -478,9 +511,12 @@ class _Finder:
         body = candidate.content.strip()
         # A CLAUDE.md that is a copy of the AGENTS.md beside it.
         if (*near, body) in self._seen_near:
+            self.skip(path, SKIPPED_REPEAT)
             return
         if body:
             self._seen_near.add((*near, body))
+        else:
+            self.skip(path, SKIPPED_UNREADABLE)
         for item in candidate.resolved_includes:
             self._seen_near.add((*near, _key(item)))
         self.candidates.append(candidate)
@@ -512,27 +548,68 @@ class _Finder:
             if not self._is_users(os.path.dirname(path)) and self.exists(path)
         ]
 
-    def has_agents(self, folder: str) -> bool:
-        return bool(self.project_files(folder, (*AGENTS_NAMES, AGENTS_LOCAL)))
+    def agents_files(self, folder: str) -> list[str]:
+        return self.project_files(folder, (*AGENTS_NAMES, AGENTS_LOCAL))
 
-    def add_folder(self, folder: str, *, has_agents: bool, rules: str) -> None:
-        """Add a project folder's files: shared ones, rules, private ones."""
+    def add_folder(self, folder: str, *, agents: list[str], rules: str) -> None:
+        """Add a project folder's files: shared ones, rules, private ones.
+
+        ``agents`` are the ``AGENTS.md`` files that stand in for its
+        ``CLAUDE.md`` files."""
         mode = instruction_files_mode()
         shared: list[str] = []
         private: list[str] = []
         if mode in (AGENTS_AND_CLAUDE, CLAUDE_ONLY) or (
-            mode == AGENTS_OR_CLAUDE and not has_agents
+            mode == AGENTS_OR_CLAUDE and not agents
         ):
             shared += self.project_files(folder, CLAUDE_NAMES)
             private += self.project_files(folder, (CLAUDE_LOCAL,))
+        else:
+            for path in self.project_files(folder, (*CLAUDE_NAMES, CLAUDE_LOCAL)):
+                if mode == AGENTS_OR_CLAUDE:
+                    self.skip(path, SKIPPED_HAS_AGENTS, agents[0])
+                else:
+                    self.skip(path, SKIPPED_MODE)
         if mode != CLAUDE_ONLY:
             shared += self.project_files(folder, AGENTS_NAMES)
             private += self.project_files(folder, (AGENTS_LOCAL,))
+        else:
+            for path in self.agents_files(folder):
+                self.skip(path, SKIPPED_MODE)
         for path in shared:
             self.add(path, folder)
         self.add_rules(folder, folder, rules)
         for path in private:
             self.add(path, folder)
+
+
+def _search(workdir: str, stop_at: str | None, confine_to: str | None) -> _Finder:
+    mode = instruction_files_mode()
+    finder = _Finder(workdir, confine_to)
+    if confine_to is None:
+        own = os.path.join(finder.user_uag, "AGENTS.md")
+        claude = os.path.join(finder.user_claude, "CLAUDE.md")
+        has_own = finder.exists(own)
+        if mode in (AGENTS_AND_CLAUDE, CLAUDE_ONLY) or (
+            mode == AGENTS_OR_CLAUDE and not has_own
+        ):
+            finder.add(claude, None)
+        elif finder.exists(claude):
+            if mode == AGENTS_OR_CLAUDE:
+                finder.skip(claude, SKIPPED_HAS_AGENTS, own)
+            else:
+                finder.skip(claude, SKIPPED_MODE)
+        if has_own and mode != CLAUDE_ONLY:
+            finder.add(own, None)
+        elif has_own:
+            finder.skip(own, SKIPPED_MODE)
+        finder.add_user_rules("always")
+
+    folders = _folders(workdir, stop_at)
+    agents = [path for folder in folders for path in finder.agents_files(folder)]
+    for folder in folders:
+        finder.add_folder(folder, agents=agents, rules="always")
+    return finder
 
 
 def find_instruction_files(
@@ -546,24 +623,26 @@ def find_instruction_files(
     (Sandbox mode: a workspace file must not pull host files into the
     model context).
     """
-    mode = instruction_files_mode()
-    finder = _Finder(workdir, confine_to)
-    if confine_to is None:
-        own = os.path.join(finder.user_uag, "AGENTS.md")
-        has_own = mode != CLAUDE_ONLY and finder.exists(own)
-        if mode in (AGENTS_AND_CLAUDE, CLAUDE_ONLY) or (
-            mode == AGENTS_OR_CLAUDE and not has_own
-        ):
-            finder.add(os.path.join(finder.user_claude, "CLAUDE.md"), None)
-        if has_own:
-            finder.add(own, None)
-        finder.add_user_rules("always")
+    return _search(workdir, stop_at, confine_to).candidates
 
-    folders = _folders(workdir, stop_at)
-    has_agents = any(finder.has_agents(folder) for folder in folders)
-    for folder in folders:
-        finder.add_folder(folder, has_agents=has_agents, rules="always")
-    return finder.candidates
+
+def find_skipped_files(
+    workdir: str, *, stop_at: str | None = None, confine_to: str | None = None
+) -> list[SkippedFile]:
+    """The files the same search came across and did not read, and why."""
+    finder = _search(workdir, stop_at, confine_to)
+    for candidate in finder.candidates:
+        for path in candidate.blocked_includes:
+            finder.skip(path, SKIPPED_OUTSIDE)
+        for path, reason in candidate.skipped_includes:
+            finder.skip(path, reason)
+    read = {
+        _key(path)
+        for candidate in finder.candidates
+        if candidate.content.strip()
+        for path in (candidate.path, *candidate.resolved_includes)
+    }
+    return [item for key, item in finder.skipped.items() if key not in read]
 
 
 def find_instructions_for_file(
@@ -600,5 +679,5 @@ def find_instructions_for_file(
         if _key(folder) != _key(workdir):
             below = []  # reached through a link; its own place is elsewhere
     for folder in reversed(below):
-        finder.add_folder(folder, has_agents=finder.has_agents(folder), rules="both")
+        finder.add_folder(folder, agents=finder.agents_files(folder), rules="both")
     return finder.candidates

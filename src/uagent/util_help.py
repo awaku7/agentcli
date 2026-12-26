@@ -53,6 +53,7 @@ def format_help(*, core: Any, topic: str | None = None) -> str:
         "  :cp / :mv / :rm       " + tr("Copy, move, delete paths"),
         "  :head / :tail         " + tr("Show file head/tail"),
         "  :reload               " + tr("Reload runtime pieces"),
+        "  :instructions         " + tr("Show which instruction files are loaded"),
         "  :exit / :quit         " + tr("Exit"),
     ]
 
@@ -365,6 +366,13 @@ def _static_help_catalog(*, tr: Any) -> dict[str, dict[str, Any]]:
         "reload": e(
             tr("Reload runtime configuration / modules"),
             usage=(":reload [target]"),
+        ),
+        "instructions": e(
+            tr("Show which instruction files are loaded"),
+            usage=(":instructions [show <n>]"),
+            detail=tr(
+                ":instructions show <number> shows the text the model was given."
+            ),
         ),
         "exit": e(
             tr("Exit the interactive session"), usage=(":exit"), aliases=["quit"]

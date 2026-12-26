@@ -6657,3 +6657,102 @@ msgstr "[WARN] Không được tải vì nằm ngoài dự án này: %(files)s\n
 #, python-format
 msgid " (large file: %(n)s characters)"
 msgstr " (tệp lớn: %(n)s ký tự)"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Instruction files the model has now:"
+msgstr "Các tệp hướng dẫn mà mô hình đang có:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Not loaded:"
+msgstr "Không được tải:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "personal"
+msgstr "cá nhân"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "project"
+msgstr "dự án"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "local"
+msgstr "cục bộ"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "rule"
+msgstr "quy tắc"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(n)s characters"
+msgstr "%(n)s ký tự"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "loaded at the start"
+msgstr "được tải khi bắt đầu"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on moving to %(path)s"
+msgstr "được tải khi chuyển đến %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on using %(path)s"
+msgstr "được tải khi dùng %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "only the beginning"
+msgstr "chỉ phần đầu"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(path)s is used instead"
+msgstr "%(path)s được dùng thay thế"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "waits until a matching file is used: %(patterns)s"
+msgstr "chờ đến khi một tệp phù hợp được dùng: %(patterns)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "outside this project; run :skills trust, then restart"
+msgstr "nằm ngoài dự án này; chạy :skills trust rồi khởi động lại"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "same text as a file beside it"
+msgstr "cùng nội dung với một tệp bên cạnh"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "empty, unreadable or larger than 4 MiB"
+msgstr "trống, không đọc được hoặc lớn hơn 4 MiB"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "left out by %(name)s"
+msgstr "bị loại bởi %(name)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "comes with your next message"
+msgstr "sẽ gửi kèm tin nhắn tiếp theo của bạn"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "not loaded yet; run :reload"
+msgstr "chưa được tải; chạy :reload"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "Instruction files are turned off by %(name)s."
+msgstr "Tệp hướng dẫn đã bị tắt bởi %(name)s."
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Files in subfolders are loaded when the agent uses a file there."
+msgstr "Tệp trong thư mục con được tải khi tác tử dùng một tệp ở đó."
+
+#: src/uagent/runtime/instruction_report.py
+msgid ":instructions show <number> shows the text the model was given."
+msgstr ":instructions show <number> hiển thị văn bản đã đưa cho mô hình."
+
+#: src/uagent/util_help.py
+msgid "Show which instruction files are loaded"
+msgstr "Hiển thị các tệp hướng dẫn đã được tải"

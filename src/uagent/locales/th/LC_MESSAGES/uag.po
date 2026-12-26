@@ -6773,3 +6773,102 @@ msgstr "[WARN] ไม่ได้โหลด เพราะอยู่นอ�
 #, python-format
 msgid " (large file: %(n)s characters)"
 msgstr " (ไฟล์ขนาดใหญ่: %(n)s อักขระ)"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Instruction files the model has now:"
+msgstr "ไฟล์คำสั่งที่โมเดลมีอยู่ในขณะนี้:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Not loaded:"
+msgstr "ไม่ได้โหลด:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "personal"
+msgstr "ส่วนตัว"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "project"
+msgstr "โครงการ"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "local"
+msgstr "เฉพาะเครื่อง"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "rule"
+msgstr "กฎ"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(n)s characters"
+msgstr "%(n)s อักขระ"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "loaded at the start"
+msgstr "โหลดเมื่อเริ่มต้น"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on moving to %(path)s"
+msgstr "โหลดเมื่อย้ายไปที่ %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on using %(path)s"
+msgstr "โหลดเมื่อใช้ %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "only the beginning"
+msgstr "เฉพาะส่วนต้น"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(path)s is used instead"
+msgstr "ใช้ %(path)s แทน"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "waits until a matching file is used: %(patterns)s"
+msgstr "รอจนกว่าจะใช้ไฟล์ที่ตรงกัน: %(patterns)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "outside this project; run :skills trust, then restart"
+msgstr "อยู่นอกโครงการนี้ ให้เรียกใช้ :skills trust แล้วเริ่มใหม่"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "same text as a file beside it"
+msgstr "ข้อความเหมือนกับไฟล์ที่อยู่ข้างกัน"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "empty, unreadable or larger than 4 MiB"
+msgstr "ว่างเปล่า อ่านไม่ได้ หรือใหญ่กว่า 4 MiB"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "left out by %(name)s"
+msgstr "ถูกละเว้นโดย %(name)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "comes with your next message"
+msgstr "จะส่งไปพร้อมข้อความถัดไปของคุณ"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "not loaded yet; run :reload"
+msgstr "ยังไม่ได้โหลด ให้เรียกใช้ :reload"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "Instruction files are turned off by %(name)s."
+msgstr "ไฟล์คำสั่งถูกปิดใช้งานโดย %(name)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Files in subfolders are loaded when the agent uses a file there."
+msgstr "ไฟล์ในโฟลเดอร์ย่อยจะถูกโหลดเมื่อเอเจนต์ใช้ไฟล์ในนั้น"
+
+#: src/uagent/runtime/instruction_report.py
+msgid ":instructions show <number> shows the text the model was given."
+msgstr ":instructions show <number> แสดงข้อความที่ส่งให้โมเดล"
+
+#: src/uagent/util_help.py
+msgid "Show which instruction files are loaded"
+msgstr "แสดงไฟล์คำสั่งที่โหลดแล้ว"

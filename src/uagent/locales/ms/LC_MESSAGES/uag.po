@@ -6541,3 +6541,102 @@ msgstr "[WARN] Tidak dimuatkan kerana berada di luar projek ini: %(files)s\nUntu
 #, python-format
 msgid " (large file: %(n)s characters)"
 msgstr " (fail besar: %(n)s aksara)"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Instruction files the model has now:"
+msgstr "Fail arahan yang ada pada model sekarang:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Not loaded:"
+msgstr "Tidak dimuatkan:"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "personal"
+msgstr "peribadi"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "project"
+msgstr "projek"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "local"
+msgstr "setempat"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "rule"
+msgstr "peraturan"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(n)s characters"
+msgstr "%(n)s aksara"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "loaded at the start"
+msgstr "dimuatkan semasa mula"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on moving to %(path)s"
+msgstr "dimuatkan semasa berpindah ke %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "loaded on using %(path)s"
+msgstr "dimuatkan semasa menggunakan %(path)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "only the beginning"
+msgstr "bahagian awal sahaja"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "%(path)s is used instead"
+msgstr "%(path)s digunakan sebagai ganti"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "waits until a matching file is used: %(patterns)s"
+msgstr "menunggu fail yang sepadan digunakan: %(patterns)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "outside this project; run :skills trust, then restart"
+msgstr "di luar projek ini; jalankan :skills trust, kemudian mulakan semula"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "same text as a file beside it"
+msgstr "teks sama dengan fail di sebelahnya"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "empty, unreadable or larger than 4 MiB"
+msgstr "kosong, tidak boleh dibaca atau lebih besar daripada 4 MiB"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "left out by %(name)s"
+msgstr "diketepikan oleh %(name)s"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "comes with your next message"
+msgstr "disertakan dengan mesej anda yang seterusnya"
+
+#: src/uagent/runtime/instruction_report.py
+msgid "not loaded yet; run :reload"
+msgstr "belum dimuatkan; jalankan :reload"
+
+#: src/uagent/runtime/instruction_report.py
+#, python-format
+msgid "Instruction files are turned off by %(name)s."
+msgstr "Fail arahan dimatikan oleh %(name)s."
+
+#: src/uagent/runtime/instruction_report.py
+msgid "Files in subfolders are loaded when the agent uses a file there."
+msgstr "Fail dalam subfolder dimuatkan apabila ejen menggunakan fail di situ."
+
+#: src/uagent/runtime/instruction_report.py
+msgid ":instructions show <number> shows the text the model was given."
+msgstr ":instructions show <number> memaparkan teks yang diberikan kepada model."
+
+#: src/uagent/util_help.py
+msgid "Show which instruction files are loaded"
+msgstr "Tunjukkan fail arahan yang dimuatkan"
