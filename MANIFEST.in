@@ -8,3 +8,4 @@ recursive-include src/uagent/docs *
 # Exclude local tests and bytecode from the source distribution.
 prune tests
 global-exclude *.py[co]
+global-exclude *.org*
