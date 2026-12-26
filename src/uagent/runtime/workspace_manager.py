@@ -590,6 +590,13 @@ class WorkspaceManager:
                 "SELECT * FROM workspaces ORDER BY rowid"
             ).fetchall()
 
+    def _rows_for_repository(self, git_common_dir: str) -> list[sqlite3.Row]:
+        with self._db_lock:
+            return self._connection.execute(
+                "SELECT * FROM workspaces WHERE git_common_dir = ? ORDER BY rowid",
+                (git_common_dir,),
+            ).fetchall()
+
     def _delete_record(self, workspace_id: str) -> None:
         with self._db_lock:
             try:
@@ -615,23 +622,26 @@ class WorkspaceManager:
         """
         self._ensure_open()
         rows = self._all_rows()
-        grouped: dict[str, list[sqlite3.Row]] = {}
+        repositories: dict[str, Path] = {}
         for row in rows:
-            grouped.setdefault(str(row["git_common_dir"]), []).append(row)
+            repositories.setdefault(
+                str(row["git_common_dir"]), Path(str(row["repo_root"]))
+            )
 
         interrupted: list[str] = []
         missing: list[str] = []
         completed_removals: list[str] = []
         unavailable: list[str] = []
-        known_paths = {
-            self._normalized_path(str(row["workspace_path"])) for row in rows
-        }
-
-        for common_text, repository_rows in grouped.items():
+        for common_text, repo_root in repositories.items():
             common_dir = Path(common_text)
-            repo_root = Path(str(repository_rows[0]["repo_root"]))
             try:
                 with self._repository_lock(common_dir):
+                    # Creation/removal may have completed while this operation
+                    # waited for the repository lock. Never apply lifecycle
+                    # decisions from the earlier registry snapshot.
+                    repository_rows = self._rows_for_repository(common_text)
+                    if not repository_rows:
+                        continue
                     try:
                         worktree_output = self._run_git(
                             ["worktree", "list", "--porcelain"], cwd=repo_root
@@ -693,6 +703,10 @@ class WorkspaceManager:
                     continue
                 raise
 
+        known_paths = {
+            self._normalized_path(str(row["workspace_path"]))
+            for row in self._all_rows()
+        }
         unregistered = tuple(
             sorted(
                 str(path)

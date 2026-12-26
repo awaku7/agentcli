@@ -86,10 +86,22 @@ async def run_agents(
             mode="worktree",
             workspace_id=workspace.workspace_id,
         )
-        with bind_workspace_context(execution_context):
-            value = task.run(task_context)
-            if inspect.isawaitable(value):
-                value = await value
+        try:
+            with bind_workspace_context(execution_context):
+                value = task.run(task_context)
+                if inspect.isawaitable(value):
+                    value = await value
+        except BaseException as task_error:
+            try:
+                # The task has stopped, but keep its worktree and original
+                # exception so cleanup/recovery remains explicit.
+                workspace_manager.mark_completed(workspace.workspace_id)
+            except Exception as state_error:
+                task_error.add_note(
+                    "Could not finalize the failed workspace: "
+                    f"{type(state_error).__name__}: {state_error}"
+                )
+            raise
         await asyncio.to_thread(
             workspace_manager.mark_completed, workspace.workspace_id
         )

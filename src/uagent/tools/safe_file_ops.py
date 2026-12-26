@@ -263,7 +263,12 @@ def safe_rename_path(
     """Safely rename/move a file or directory with confirmations."""
     if not src or not dst:
         raise ValueError(_("err.src_dst_required", default="src and dst are required"))
-    src_p = Path(src)
+    src_p = Path(src).expanduser()
+    dst_p = Path(dst).expanduser()
+    if not src_p.is_absolute():
+        src_p = current_workdir_root() / src_p
+    if not dst_p.is_absolute():
+        dst_p = current_workdir_root() / dst_p
     if not src_p.exists():
         raise FileNotFoundError(
             _("err.src_not_found", default="src does not exist: {src}").format(src=src)
@@ -283,7 +288,7 @@ def safe_rename_path(
             _("reason.dst_trigger", default="dst matches risky path conditions")
         )
 
-    dst_exists = Path(dst).exists()
+    dst_exists = dst_p.exists()
     if dst_exists and overwrite:
         need_confirm = True
         reasons.append(
@@ -312,15 +317,14 @@ def safe_rename_path(
             )
 
     if mkdirs:
-        _ensure_parent_dir_exists(dst)
+        _ensure_parent_dir_exists(str(dst_p))
 
     if dst_exists and overwrite:
-        d = Path(dst)
-        if d.is_dir():
-            shutil.rmtree(dst)
+        if dst_p.is_dir():
+            shutil.rmtree(dst_p)
         else:
-            os.remove(dst)
-    os.replace(src, dst)
+            os.remove(dst_p)
+    os.replace(src_p, dst_p)
 
 
 def clear_session_allowlist() -> None:

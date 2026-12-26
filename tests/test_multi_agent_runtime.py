@@ -48,6 +48,55 @@ def test_shared_agent_does_not_inherit_parent_worktree_context(tmp_path):
     assert result["shared"] == Path.cwd().resolve()
 
 
+def test_failed_worktree_agent_marks_workspace_completed(tmp_path):
+    git = shutil.which("git")
+    if git is None:
+        pytest.skip("Git is required for workspace manager tests")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+
+    def run_git(*args: str, cwd=repo) -> str:
+        result = subprocess.run(
+            [git, *args], cwd=cwd, capture_output=True, text=True, check=False
+        )
+        if result.returncode != 0:
+            raise AssertionError(result.stderr)
+        return result.stdout.strip()
+
+    run_git("init")
+    run_git("config", "user.name", "Workspace Tests")
+    run_git("config", "user.email", "workspace-tests@example.invalid")
+    (repo / "README.md").write_text("baseline", encoding="utf-8")
+    run_git("add", "README.md")
+    run_git("commit", "-m", "initial")
+
+    manager = WorkspaceManager(
+        worktree_root=tmp_path / "worktrees",
+        registry_path=tmp_path / "workspaces.sqlite3",
+    )
+
+    async def failed_worker(_context: dict[str, str]) -> None:
+        raise RuntimeError("agent failed")
+
+    async def scenario():
+        return await run_agents(
+            [AgentTask("broken", failed_worker, workspace_mode="worktree")],
+            fail_fast=False,
+            workspace_manager=manager,
+            repository_path=repo,
+            session_id="session-failure",
+        )
+
+    try:
+        result = asyncio.run(scenario())
+        assert isinstance(result["broken"], RuntimeError)
+        workspaces = manager.list_workspaces(session_id="session-failure")
+        assert len(workspaces) == 1
+        assert workspaces[0].state == "completed"
+    finally:
+        manager.close()
+
+
 def test_worktree_agent_receives_isolated_root_and_completes_workspace(tmp_path):
     git = shutil.which("git")
     if git is None:

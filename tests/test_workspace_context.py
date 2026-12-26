@@ -15,6 +15,7 @@ from uagent.tools.create_file_tool import run_tool as create_file
 from uagent.tools.apply_patch_tool import run_tool as apply_patch
 from uagent.tools.replace_in_file_tool import run_tool as replace_in_file
 from uagent.tools.run_tests_tool import run_tool as run_tests
+from uagent.tools.safe_file_ops import safe_rename_path
 
 
 def _response_data(response: str) -> dict:
@@ -213,3 +214,40 @@ def test_run_tests_auto_detects_framework_in_bound_workspace(tmp_path, monkeypat
 
     assert data["framework"] == "npm"
     assert data["detected"] == "npm"
+
+
+def test_relative_rename_uses_bound_worktree_and_preserves_parent_files(
+    tmp_path, monkeypatch
+):
+    parent_root = tmp_path / "parent"
+    parent_root.mkdir()
+    workspace_root = tmp_path / "worktree"
+    workspace_root.mkdir()
+    monkeypatch.chdir(parent_root)
+
+    parent_source = parent_root / "source.txt"
+    parent_target = parent_root / "target.txt"
+    parent_source.write_text("parent source", encoding="utf-8")
+    parent_target.write_text("parent target", encoding="utf-8")
+    workspace_source = workspace_root / "source.txt"
+    workspace_target = workspace_root / "target.txt"
+    workspace_source.write_text("workspace source", encoding="utf-8")
+    workspace_target.write_text("workspace target", encoding="utf-8")
+    context = WorkspaceExecutionContext(
+        root=workspace_root,
+        mode="worktree",
+        workspace_id="workspace-1",
+    )
+
+    with bind_workspace_context(context):
+        safe_rename_path(
+            "source.txt",
+            "target.txt",
+            overwrite=True,
+            confirmation_already_granted=True,
+        )
+
+    assert not workspace_source.exists()
+    assert workspace_target.read_text(encoding="utf-8") == "workspace source"
+    assert parent_source.read_text(encoding="utf-8") == "parent source"
+    assert parent_target.read_text(encoding="utf-8") == "parent target"

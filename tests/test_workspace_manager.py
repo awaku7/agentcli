@@ -482,3 +482,43 @@ def test_repository_lock_serializes_managers_with_different_registries(
         release_first.set()
         first.close()
         second.close()
+
+
+def test_reconcile_refreshes_rows_after_waiting_for_create_lock(
+    git_repo, manager, monkeypatch
+):
+    repo, _ = git_repo
+    create_waiting_for_git = threading.Event()
+    release_create = threading.Event()
+    reconcile_snapshot_read = threading.Event()
+    original_run_git = manager._run_git
+    original_all_rows = manager._all_rows
+
+    def pause_create(args, *, cwd):
+        if list(args[:2]) == ["worktree", "add"]:
+            create_waiting_for_git.set()
+            assert release_create.wait(timeout=5)
+        return original_run_git(args, cwd=cwd)
+
+    def observe_reconcile_snapshot():
+        rows = original_all_rows()
+        reconcile_snapshot_read.set()
+        return rows
+
+    monkeypatch.setattr(manager, "_run_git", pause_create)
+    monkeypatch.setattr(manager, "_all_rows", observe_reconcile_snapshot)
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            create_future = pool.submit(
+                manager.create, repo, session_id="s", task_id="writer"
+            )
+            assert create_waiting_for_git.wait(timeout=5)
+            reconcile_future = pool.submit(manager.reconcile)
+            assert reconcile_snapshot_read.wait(timeout=5)
+            release_create.set()
+            workspace = create_future.result(timeout=10)
+            reconcile_future.result(timeout=10)
+
+        assert manager.get_workspace(workspace.workspace_id).state == "active"
+    finally:
+        release_create.set()
