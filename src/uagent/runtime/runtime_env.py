@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import os
 import re
 import sys
@@ -113,18 +114,29 @@ def _update_env_document(
     loads or the user wrote; rewriting it must not drop them. With
     ``replace``, ``UAGENT_*`` lines that are not in ``values`` are removed.
     """
+    # The parser startup uses, so both agree on what is an entry: a quoted
+    # name or a value over several lines must not leave an old secret behind.
+    from dotenv.parser import parse_stream
+
     left = dict(values)
-    lines: list[str] = []
-    for line in document.splitlines():
-        name = line.strip().removeprefix("export ").split("=", 1)[0].strip()
-        if "=" not in line or not name.startswith("UAGENT_"):
-            lines.append(line)
-        elif name in left:
-            lines.append(f"{name}={_format_env_value(left.pop(name))}")
-        elif name not in values and not replace:
-            lines.append(line)
+    parts: list[str] = []
+    for item in parse_stream(io.StringIO(document)):
+        text, name = item.original.string, item.key
+        if name is None or not name.startswith("UAGENT_"):
+            parts.append(text)
+            continue
+        # Blank lines before an entry belong to its text.
+        blank = text[: len(text) - len(text.lstrip())]
+        if name in left:
+            parts.append(f"{blank}{name}={_format_env_value(left.pop(name))}\n")
+        elif name in values or replace:
+            parts.append(blank)  # repeated, or not wanted any more
+        else:
+            parts.append(text)
+    kept = "".join(parts).rstrip()
+    lines = [kept] if kept else []
     lines += [f"{name}={_format_env_value(left[name])}" for name in sorted(left)]
-    return "\n".join(lines).rstrip() + "\n" if lines else ""
+    return "\n".join(lines) + "\n" if lines else ""
 
 
 def _build_uagent_env_text(

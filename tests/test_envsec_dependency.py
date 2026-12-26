@@ -417,3 +417,22 @@ def test_setup_keeps_an_envsec_it_could_not_read(
     # The new file is readable, so writing again keeps nothing.
     setup_cli._write_encrypted_env(tmp_path, "UAGENT_B=3\n")
     assert not (tmp_path / ".env.sec.old2").exists()
+
+
+def test_an_unset_entry_leaves_nothing_behind() -> None:
+    # Whatever form startup accepts for an entry.
+    document = (
+        "'UAGENT_OPENAI_API_KEY'=old\n"
+        "\n"
+        'export  UAGENT_PEM="old\nolder"\n'
+        "UAGENT_A=1\n"
+        "OTHER='a\nb'\n"
+        "UAGENT_A=2\n"
+    )
+    updated = runtime_env._update_env_document(document, {"UAGENT_A": "3"})
+    assert "'UAGENT_OPENAI_API_KEY'=old" in updated
+    replaced = runtime_env._update_env_document(
+        document, {"UAGENT_A": "3"}, replace=True
+    )
+    assert "old" not in replaced
+    assert replaced.lstrip() == "UAGENT_A=3\nOTHER='a\nb'\n"
