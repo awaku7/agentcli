@@ -15,12 +15,13 @@
       "commit_sha": null,
       "wheel_file": null,
       "release_url": null,
-      "completed_steps": []
+      "completed_steps": [],
+      "changelog_skipped": false
     }
   },
   "methods": {
     "prepare": {
-      "description": "作業ツリー確認・配布先判定・Ruff/Black整形・CHANGELOG作成と、危険操作の事前確認を行う",
+      "description": "作業ツリー確認・配布先判定・Ruff/Black整形・CHANGELOG作成（skip_changelog で省略可）と、危険操作の事前確認を行う",
       "kind": "prompt",
       "source": "references/prepare.md",
       "input_schema": "references/prepare.input.schema.json",

@@ -20,6 +20,9 @@ metadata:
   - 既定: `v<pyproject.tomlのversion>`
 - Release description
   - 既定: 差分から生成（GitLab: `--generate-description`、GitHub: `gh release create --generate-notes`）
+- CHANGELOG の自動更新をスキップするか
+  - 既定: スキップしない（自動で更新する）
+  - ユーザーが「CHANGELOG は飛ばして」「CHANGELOG は更新しない」のように頼んだ場合だけスキップする。頼まれていなければ、スキップするかを改めて質問しない。
 
 # 前提（環境）
 
@@ -69,8 +72,9 @@ metadata:
 確認文（固定）:
 
 - 最新のコミット履歴に基づき、`CHANGELOG.md`（英語版）および `CHANGELOG.ja.md`（日本語版）の変更履歴を自動で更新/新規作成します
+  - スキップする場合は、この行の代わりに「CHANGELOG の自動更新をスキップします（`CHANGELOG.md` / `CHANGELOG.ja.md` は変更しません）」と提示する
 - `pyproject.toml` の version を更新するか確認します
-- *ユーザーが希望する場合のみ* patch +1 と合わせて変更履歴（CHANGELOG）ファイルを commit します
+- *ユーザーが希望する場合のみ* patch +1 と合わせて変更履歴（CHANGELOG）ファイルを commit します（スキップする場合、CHANGELOG は commit に含めません）
 - `origin/main` に push します
 - wheel をビルドします（`python -m build`）
 - 配布先（GitHub/GitLab）へ最新 whl をアップロードします
@@ -112,6 +116,7 @@ git remote origin の URL から配布先を自動判定する（「入力」欄
 
 ## 0-C) CHANGELOGの自動作成/更新
 
+- スキップを頼まれた場合は、この手順を行わず、`CHANGELOG.md` / `CHANGELOG.ja.md` を作成・変更しない。新しい版の項目がなくても失敗とせず、最後の報告でスキップしたことを伝える。
 - 最新のコミット履歴（`git log`）および今回の追加機能（差分）に基づき、`CHANGELOG.md`（英語）および `CHANGELOG.ja.md`（日本語）の双方に変更内容（バージョンアップに含む全変更点）を自動で作成または追記する。
 
 ## 0-D) Markdown ファイルの必須再整形
@@ -129,6 +134,7 @@ git remote origin の URL から配布先を自動判定する（「入力」欄
 
 - `git add -- pyproject.toml CHANGELOG.md CHANGELOG.ja.md src tests`（Ruff/Blackの修正を含む）。この実行でスキルファイルも変更した場合は、そのファイルも追加する。
 - `git commit -m "Bump version to X.Y.Z and update CHANGELOG"`
+- CHANGELOG の自動更新をスキップした場合は、`git add -- pyproject.toml src tests` とし、`git commit -m "Bump version to X.Y.Z"` とする。
 
 ## 3) push
 
