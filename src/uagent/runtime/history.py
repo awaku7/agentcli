@@ -35,6 +35,26 @@ def _truncate_text_to_limit(
 UNBOUNDED_RESULT_TOOLS = frozenset({"skills_load"})
 
 
+class ResultWithInstructions(str):
+    """A tool result followed by the instruction files that came with it.
+
+    The limits on tool results are for the result. Provider adapters apply
+    them again to the text they are given, so it carries where the result
+    ends; the instructions after that are kept whole.
+    """
+
+    result: str
+
+    def __new__(cls, result: str, instructions: str) -> ResultWithInstructions:
+        joined = super().__new__(cls, f"{result}\n\n{instructions}")
+        joined.result = result
+        return joined
+
+    def __getnewargs__(self) -> tuple[str, str]:  # type: ignore[override]
+        """Let requests be copied and pickled."""
+        return self.result, self[len(self.result) + 2 :]
+
+
 def truncate_history_tool_result(text: Any, *, tool_name: str | None = None) -> str:
     """Limit a tool result before it is retained in an LLM conversation.
 
@@ -44,6 +64,9 @@ def truncate_history_tool_result(text: Any, *, tool_name: str | None = None) -> 
     end are kept
     because command output often contains a summary at the end.
     """
+    if isinstance(text, ResultWithInstructions):
+        result = truncate_history_tool_result(text.result, tool_name=tool_name)
+        return result + text[len(text.result) :]
     value = "" if text is None else str(text)
     limit = history_tool_result_max_chars(tool_name=tool_name)
     if limit == 0:

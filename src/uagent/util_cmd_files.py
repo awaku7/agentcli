@@ -80,27 +80,36 @@ def _handle_cmd_reload(
     core: Any,
     tr: Any,
 ) -> bool:
-    """Reload project instruction files (CLAUDE.md / AGENTS.md) for current workdir.
+    """Read the instruction files again (AGENTS.md / CLAUDE.md, rules).
 
-    Only loads files that haven't been loaded before in this session.
-    Skips the interactive prompt; new files are auto-loaded.
+    New and changed files are loaded without asking; see
+    ``reload_instruction_files``.
     """
     try:
+        from .runtime.nested_instructions import refresh_added_instructions
         from .runtime.runtime_instructions import reload_instruction_files
 
-        instructions = reload_instruction_files(workdir=os.getcwd())
-        if not instructions:
+        counts = [
+            reload_instruction_files(messages_ref),
+            refresh_added_instructions(messages_ref),
+        ]
+        count = sum(item or 0 for item in counts)
+        if any(item is not None for item in counts):
+            # Replaced and removed files must not come back on a resume.
+            from .util_cmd_session import _persist_messages_with_warn
+
+            _persist_messages_with_warn(messages_ref, core=core, label="reload")
+            # A Responses API server remembers the earlier text: send the
+            # whole conversation again instead of continuing from it.
+            clear = getattr(core, "clear_responses_continuation", None)
+            if callable(clear):
+                clear()
+        if not count:
             print(tr("[reload] No new instruction files found."))
             return True
 
-        for instr in instructions:
-            msg = {"role": "system", "content": instr}
-            messages_ref.append(msg)
-            core.log_message(msg)
-
         print(
-            tr("[reload] Loaded %(count)d new instruction file(s).")
-            % {"count": len(instructions)}
+            tr("[reload] Loaded %(count)d new instruction file(s).") % {"count": count}
         )
     except Exception as e:
         print(
