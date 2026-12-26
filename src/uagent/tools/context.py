@@ -102,6 +102,7 @@ _SAFE_OBSERVABILITY_SUB_AGENT_NAMES = frozenset(
         "error_analyst",
         "translator",
         "general",
+        "parallel_editor",
     }
 )
 
@@ -137,19 +138,20 @@ def _reset_active_sub_agent_context_token(token: Any) -> None:
         token_var.reset(token)
 
 
-def set_active_sub_agent(name: str | None):
+def set_active_sub_agent(name: str | None, *, role: str | None = None):
     """Bind the active sub-agent and open its canonical child Agent span.
 
     The process-local active name remains available to tool behavior, but the
     exported span name is restricted to built-in role names or the fixed
     ``custom`` bucket. Arbitrary tool arguments never become remote metadata.
+    ``role`` is exported instead of a ``name`` that was made up for the user.
     """
 
     normalized = str(name) if name else None
     context_token = set_active_sub_agent_name(normalized)
     span_manager = None
     span = None
-    observability_name = _observability_sub_agent_name(normalized)
+    observability_name = _observability_sub_agent_name(role or normalized)
 
     if observability_name:
         try:
@@ -172,6 +174,21 @@ def set_active_sub_agent(name: str | None):
     )
 
 
+def mark_span_cancelled(span: Any, exc_type: type[BaseException] | None) -> None:
+    """Record a stop by the user as cancelled, not as an error.
+
+    Such exceptions, ``KeyboardInterrupt`` for example, are no ``Exception``.
+    """
+    if span is None or exc_type is None or issubclass(exc_type, Exception):
+        return
+    try:
+        span.set_status("unset", "cancelled")
+        # OTel drops the description of a status that is not an error.
+        span.set_attribute("uag.status", "cancelled")
+    except Exception:
+        pass
+
+
 def reset_active_sub_agent(token: Any) -> None:
     """Close the active sub-agent span and restore the prior context.
 
@@ -191,6 +208,7 @@ def reset_active_sub_agent(token: Any) -> None:
                         span.set_status("ok")
                     except Exception:
                         pass
+                mark_span_cancelled(span, exc_type)
                 try:
                     span_manager.__exit__(exc_type, exc, traceback)
                 except Exception:

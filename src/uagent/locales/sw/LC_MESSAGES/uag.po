@@ -6845,3 +6845,8 @@ msgstr ".env.sec ya zamani haikuweza kusomwa. Imehifadhiwa kama %(path)s."
 #: src/uagent/runtime/runtime_init.py
 msgid "[INFO] Waiting for the OS keyring to answer..."
 msgstr "[INFO] Inasubiri jibu la hifadhi ya funguo ya OS..."
+
+#: src/uagent/core.py
+msgid ""
+"- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
+msgstr "- Ombi linapokuwa na mabadiliko mawili au zaidi ya faili ambayo kila moja linahitaji kazi halisi na hayategemeani, yafanye kwa wakati mmoja kwa parallel_edits badala ya moja baada ya jingine. Litambue hili mwenyewe; mtumiaji hataliomba. Fanya mwenyewe marekebisho madogo na mabadiliko yanayotegemeana.\n"

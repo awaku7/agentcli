@@ -6745,3 +6745,8 @@ msgstr "이전 .env.sec를 읽을 수 없었습니다. %(path)s(으)로 보관�
 #: src/uagent/runtime/runtime_init.py
 msgid "[INFO] Waiting for the OS keyring to answer..."
 msgstr "[INFO] OS 키링의 응답을 기다리는 중..."
+
+#: src/uagent/core.py
+msgid ""
+"- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
+msgstr "- 요청에 각각 상당한 작업이 필요하고 서로를 전제로 하지 않는 파일 변경이 두 개 이상 있으면 하나씩 하지 말고 parallel_edits로 동시에 하세요. 이는 스스로 알아차리세요. 사용자가 요청하지 않습니다. 작은 편집과 서로 관련된 변경은 직접 하세요.\n"

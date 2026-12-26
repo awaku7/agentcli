@@ -6902,3 +6902,8 @@ msgstr "जुनी .env.sec वाचता आली नाही. ती %(p
 #: src/uagent/runtime/runtime_init.py
 msgid "[INFO] Waiting for the OS keyring to answer..."
 msgstr "[INFO] OS कीरिंगच्या उत्तराची प्रतीक्षा करत आहे..."
+
+#: src/uagent/core.py
+msgid ""
+"- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
+msgstr "- विनंतीत फाइलमधील दोन किंवा अधिक बदल असतील, प्रत्येकाला खरे काम लागत असेल आणि ते एकमेकांवर अवलंबून नसतील, तर ते एकामागून एक न करता parallel_edits ने एकाच वेळी करा. हे स्वतः ओळखा; वापरकर्ता ते सांगणार नाही. लहान संपादने आणि एकमेकांवर अवलंबून असलेले बदल स्वतः करा.\n"

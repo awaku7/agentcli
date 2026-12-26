@@ -7033,3 +7033,8 @@ msgstr "L'ancien .env.sec n'a pas pu être lu. Il a été conservé sous %(path)
 #: src/uagent/runtime/runtime_init.py
 msgid "[INFO] Waiting for the OS keyring to answer..."
 msgstr "[INFO] En attente de la réponse du trousseau du système d'exploitation..."
+
+#: src/uagent/core.py
+msgid ""
+"- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
+msgstr "- Quand une demande contient au moins deux modifications de fichiers qui exigent chacune un vrai travail et ne dépendent pas l'une de l'autre, fais-les en même temps avec parallel_edits plutôt que l'une après l'autre. Remarque-le toi-même ; l'utilisateur ne le demandera pas. Fais toi-même les petites retouches et les modifications liées entre elles.\n"

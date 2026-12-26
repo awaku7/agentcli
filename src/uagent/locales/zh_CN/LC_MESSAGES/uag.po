@@ -6727,3 +6727,8 @@ msgstr "无法读取旧的 .env.sec。已将其保留为 %(path)s。"
 #: src/uagent/runtime/runtime_init.py
 msgid "[INFO] Waiting for the OS keyring to answer..."
 msgstr "[INFO] 正在等待操作系统密钥环响应..."
+
+#: src/uagent/core.py
+msgid ""
+"- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
+msgstr "- 当请求中包含两项或更多各自需要实际工作量、且互不依赖的文件更改时，请用 parallel_edits 同时进行，而不是逐项进行。请自己注意到这一点；用户不会主动要求。小修改和相互依赖的更改请自己完成。\n"

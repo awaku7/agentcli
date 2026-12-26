@@ -7,6 +7,7 @@ re-exports these names; package-level state is read at call time.
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from contextlib import contextmanager
@@ -609,6 +610,8 @@ _HIDDEN_ARGUMENT_RE = re.compile(
     re.IGNORECASE,
 )
 _HIDDEN_ARGUMENTS = frozenset({("secrets", "text")})
+# The action line of the tool already says what the user needs to know.
+_DESCRIBED_ARGUMENTS = frozenset({("parallel_edits", "tasks")})
 _KNOWN_TOKEN_RE = re.compile(
     r"\b(?:nsec1[a-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
     r"AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|"
@@ -751,6 +754,7 @@ def _argument_tier(
         key = str(raw_key)
         if (
             key in seen
+            or (not full and (name, key) in _DESCRIBED_ARGUMENTS)
             or not value
             or value == _SECRET_MASK
             or not isinstance(value, (str, list, dict))
@@ -837,7 +841,7 @@ def _emit_remote_tool_progress(name: str, args: dict[str, Any]) -> None:
 
         if current_sub_agent_job_mode() == "background":
             return
-        text = tool_action_sentence(name, args)
+        text = tool_action_sentence(name, _args_for_display(args))
         if text:
             if runtime is not None:
                 runtime.note_tool_action(name, text)
@@ -1247,6 +1251,25 @@ def make_exec_progress_sink(name: str) -> _ExecProgressSink:
     return _ExecProgressSink(name)
 
 
+def _args_for_display(args: dict[str, Any]) -> dict[str, Any]:
+    """Shorten paths in the worktree of a task: the user knows no such folder."""
+    from ..runtime.workspace_context import current_workspace_context
+
+    context = current_workspace_context()
+    if context is None or context.mode != "worktree":
+        return args
+    root = str(context.root)
+
+    def shorten(value: Any) -> Any:
+        if isinstance(value, list):
+            return [shorten(item) for item in value]
+        if isinstance(value, str) and value.startswith(root + os.sep):
+            return value[len(root) + 1 :]
+        return "." if value == root else value
+
+    return {key: shorten(value) for key, value in args.items()}
+
+
 def _emit_tool_trace(
     name: str, args: dict[str, Any], *, call_id: str | None = None
 ) -> None:
@@ -1256,6 +1279,7 @@ def _emit_tool_trace(
     # is created: their elapsed time is keyed by this call id.
     _record_tool_call_start(call_id)
     try:
+        args = _args_for_display(args)
         localized = _localized_tool_action(name, args)
         body = _tool_trace_body(name, args)
         # A describer may add extra lines after the action sentence

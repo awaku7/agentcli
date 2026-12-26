@@ -6735,3 +6735,8 @@ msgstr "Hindi mabasa ang lumang .env.sec. Itinago ito bilang %(path)s."
 #: src/uagent/runtime/runtime_init.py
 msgid "[INFO] Waiting for the OS keyring to answer..."
 msgstr "[INFO] Hinihintay ang sagot ng keyring ng OS..."
+
+#: src/uagent/core.py
+msgid ""
+"- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
+msgstr "- Kapag ang isang kahilingan ay may dalawa o higit pang pagbabago sa mga file na nangangailangan ng totoong trabaho at hindi nakasalalay sa isa't isa, gawin ang mga ito nang sabay gamit ang parallel_edits sa halip na isa-isa. Pansinin ito nang kusa; hindi ito hihilingin ng user. Ikaw mismo ang gumawa ng maliliit na edit at ng mga pagbabagong magkakaugnay.\n"

@@ -6886,3 +6886,8 @@ msgstr "تعذرت قراءة ملف .env.sec القديم. تم الاحتفا�
 #: src/uagent/runtime/runtime_init.py
 msgid "[INFO] Waiting for the OS keyring to answer..."
 msgstr "[INFO] في انتظار استجابة مخزن مفاتيح نظام التشغيل..."
+
+#: src/uagent/core.py
+msgid ""
+"- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
+msgstr "- عندما يتضمن الطلب تغييرين أو أكثر في الملفات يتطلب كل منها عملاً حقيقياً ولا يعتمد بعضها على بعض، نفّذها في الوقت نفسه باستخدام parallel_edits بدلاً من تنفيذها واحداً تلو الآخر. لاحظ ذلك بنفسك؛ فلن يطلبه المستخدم. نفّذ بنفسك التعديلات الصغيرة والتغييرات المترابطة.\n"

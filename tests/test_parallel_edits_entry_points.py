@@ -1,7 +1,7 @@
-"""A turn of each entry point starts a sub-agent that writes in a worktree.
+"""A turn of each entry point makes two changes at the same time.
 
-Only the two models are fakes. The turn loop, the tool dispatcher, Git and the
-files are real, and the process stays in the parent's checkout.
+Only the models are fakes. The turn loop, the tool dispatcher, Git and the files
+are real.
 """
 
 from __future__ import annotations
@@ -18,22 +18,30 @@ from tests.test_registry_chat_parity import _Core
 from tests.test_round_integration_regressions import (
     DeterministicTestWorkspaceKeyProvider,
 )
-from tests.test_sub_agent_worktree import git, native
-from tests.test_sub_agent_worktree import repo as repo  # noqa: F401  (fixture)
+from tests.test_parallel_edits import agents, create, git, nothing_left
+from tests.test_parallel_edits import repo as repo  # noqa: F401  (fixture)
 from uagent import uagent_llm
 from uagent.runtime.turn_context_runtime import call_with_resolved_turn_context
-from uagent.runtime.workspace_manager import WorkspaceManager
 
 CALL = {
-    "agent_name": "general",
-    "task": "write new.txt",
-    "permission_level": "worktree_write",
+    "tasks": [
+        {"title": "First", "instructions": "first"},
+        {"title": "Second", "instructions": "second"},
+    ]
 }
+
+
+def two_agents(monkeypatch) -> None:
+    agents(
+        monkeypatch,
+        first=[[("read_file", {"filename": "a.txt"}), create("new.txt")]],
+        second=[[create("sub/new.txt")]],
+    )
 
 
 @pytest.fixture()
 def turn(repo, monkeypatch):  # noqa: F811
-    """Run one turn whose model starts the sub-agent; return the tool result."""
+    """Run one turn whose model calls the tool; return the tool's result."""
     monkeypatch.setenv("UAGENT_PROVIDER", "deepseek")
     monkeypatch.setenv("UAGENT_RESPONSES", "0")
     monkeypatch.setenv("UAGENT_STREAMING", "0")
@@ -42,20 +50,16 @@ def turn(repo, monkeypatch):  # noqa: F811
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
         lambda: DeterministicTestWorkspaceKeyProvider(),
     )
-    native(
-        monkeypatch,
-        [
-            ("read_file", {"filename": "a.txt"}),
-            ("create_file", {"filename": "new.txt", "content": "new"}),
-        ],
-    )
+    two_agents(monkeypatch)
     requests: list[dict] = []
 
     def create(**kwargs):
         requests.append(kwargs)
         calls = None
         if len(requests) == 1:
-            function = SimpleNamespace(name="run_sub_agent", arguments=json.dumps(CALL))
+            function = SimpleNamespace(
+                name="parallel_edits", arguments=json.dumps(CALL)
+            )
             calls = [SimpleNamespace(id="c1", type="function", function=function)]
         message = SimpleNamespace(role="assistant", content="ok", tool_calls=calls)
         reason = "tool_calls" if calls else "stop"
@@ -92,13 +96,10 @@ def turn(repo, monkeypatch):  # noqa: F811
 
 def check(repo: Path, result: dict) -> None:  # noqa: F811
     assert result["ok"], result
-    tree = result["d"]["worktree"]
-    root = Path(tree["path"])
-    assert (root / "new.txt").read_text("utf-8") == "new"
-    assert tree["changed_files"] == ["new.txt"]
-    assert not (repo / "new.txt").exists()
-    assert git(repo, "status", "--porcelain") == ""
+    assert [entry["title"] for entry in result["d"]["done"]] == ["First", "Second"]
+    assert git(repo, "status", "--porcelain") == "?? new.txt\n?? sub/new.txt\n"
     assert Path.cwd() == repo
+    nothing_left(repo)
 
 
 def test_cli(repo, turn) -> None:  # noqa: F811
@@ -126,9 +127,7 @@ def test_cli(repo, turn) -> None:  # noqa: F811
             **kwargs,
         )
 
-    result = turn(host)
-    check(repo, result)
-    assert result["d"]["worktree"]["branch"].startswith("uag/cli-session/general-")
+    check(repo, turn(host))
 
 
 def test_gui(repo, turn) -> None:  # noqa: F811
@@ -223,7 +222,7 @@ def test_a2a(repo, monkeypatch) -> None:  # noqa: F811
     from uagent.a2a.task_store import InMemoryTaskStore
     from uagent.tools import configure_default_confirmation, set_confirmation_callback
 
-    native(monkeypatch, [("create_file", {"filename": "new.txt", "content": "new"})])
+    two_agents(monkeypatch)
 
     async def allow():
         return {"subject": "test"}
@@ -239,7 +238,7 @@ def test_a2a(repo, monkeypatch) -> None:  # noqa: F811
         )
 
         def call(**extra) -> dict:
-            payload = {"toolCall": {"name": "run_sub_agent", "args": CALL}, **extra}
+            payload = {"toolCall": {"name": "parallel_edits", "args": CALL}, **extra}
             with client.stream("POST", "/agui/run", json=payload) as response:
                 assert response.status_code == 200, response.read()
                 for line in response.iter_lines():
@@ -250,16 +249,15 @@ def test_a2a(repo, monkeypatch) -> None:  # noqa: F811
             raise AssertionError("the run did not finish")
 
         call(permissionMode="plan")
-        with WorkspaceManager() as manager:
-            assert manager.list_workspaces() == []
+        assert git(repo, "status", "--porcelain") == ""
         finished = call()
         check(repo, json.loads(finished["toolResult"]["content"]))
     finally:
         set_confirmation_callback(None)
 
 
-def test_a2a_tools_of_a_sub_agent_are_authorized() -> None:
-    """The task waits for ``run_sub_agent`` while that calls its own tools."""
+def test_a2a_tools_of_the_agents_are_authorized() -> None:
+    """The task waits for ``parallel_edits`` while its agents call tools."""
     from uagent.a2a.engine import (
         _a2a_task_authorization_is_current,
         _trusted_a2a_task_scope,

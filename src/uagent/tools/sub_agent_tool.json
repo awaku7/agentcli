@@ -32,7 +32,7 @@
       " تصحيح الكود ",
       " تصحيح الأخطاء"
     ],
-    "param.permission_level.description": "مستوى إذن التنفيذ للوكيل الفرعي. 'read_only' يسمح بقراءة الملفات، 'propose_only' يسمح بالقراءة + إنشاء ملف جديد. 'worktree_write' يسمح له بإنشاء الملفات وتحريرها في شجرة عمل Git جديدة خاصة به؛ ولا تتغير الملفات الحالية. لا يمكنه تشغيل الأوامر، ويجب ألا يحتوي المستودع على تغييرات غير مودعة.",
+    "param.permission_level.description": "مستوى إذن التنفيذ للوكيل الفرعي. 'read_only' يسمح بقراءة الملفات، 'propose_only' يسمح بالقراءة + إنشاء ملف جديد.",
     "param.cache_ttl.description": "ذاكرة التخزين المؤقت TTL في ثوان. 0 = لا يوجد ذاكرة تخزين مؤقت. الافتراضي 0.",
     "param.store_key.description": "مفتاح لتخزين نتيجة هذا الوكيل الفرعي في مخزن السياق المشترك ليستخدمها الوكلاء الفرعيون اللاحقون.",
     "param.load_keys.description": "قائمة المفاتيح المراد تحميلها من مخزن السياق المشترك. يتم إدخال القيم المقابلة في حزمة contextPack الخاصة بالوكيل الفرعي.",
@@ -51,12 +51,7 @@
     "param.completion_sentinel.description": "استخدم Sub-Agent completion sentinel كحكم وحيد على اكتمال كل جولة agent. القيمة الافتراضية false؛ ويمكن أيضًا تمكينه عبر UAGENT_SUB_AGENT_SENTINEL.",
     "param.completion_regex.description": "تعبير منتظم اختياري يتم التحقق منه مقابل أحدث مخرجات Sub-Agent قبل حكم sentinel/Decision Provider/LLM.",
     "status.error": "خطأ",
-    "status.blocked": "محظور",
-    "worktree.report": "عمل الوكيل الفرعي %(agent)s في شجرة عمل Git خاصة به. لم تتغير ملفاتك.\nالمجلد: %(path)s\nالفرع: %(branch)s\nالملفات المتغيرة:\n%(files)s\nلأخذ التغييرات، أودِعها في ذلك المجلد ثم شغّل: git merge %(branch)s\nلتجاهلها، شغّل: git worktree remove --force \"%(path)s\" و git branch -D %(branch)s",
-    "worktree.no_changes": "(لا توجد تغييرات)",
-    "worktree.err.uncommitted_changes": "لم يبدأ الوكيل الفرعي: يحتوي المستودع على تغييرات غير مودعة لن تكون في شجرة عمله. أودِعها أو احفظها في stash أولاً.",
-    "worktree.err.no_repository": "لم يبدأ الوكيل الفرعي: تتطلب شجرة عمله مستودع Git يحتوي على إيداع واحد على الأقل.",
-    "worktree.err.unavailable": "لم يبدأ الوكيل الفرعي: تعذر إنشاء شجرة عمله (%(detail)s)."
+    "status.blocked": "محظور"
   },
   "bn": {
     "subagent.human_ask_prefix": "সাব-এজেন্ট %(agent)s-এর মানব নিশ্চিতকরণ অনুরোধ:",
@@ -91,7 +86,7 @@
       "কোড প্যাচ",
       "ডিবাগ"
     ],
-    "param.permission_level.description": "সাব-এজেন্টের জন্য এক্সিকিউশন পারমিশন লেভেল। 'অনলি-পড়া' ফাইল পড়ার অনুমতি দেয়, 'অনলি_প্রস্তাব' রিড + নতুন ফাইল তৈরি করতে দেয়। 'worktree_write' তাকে নিজের একটি নতুন Git ওয়ার্কট্রিতে ফাইল তৈরি ও সম্পাদনা করতে দেয়; বর্তমান ফাইলগুলো বদলায় না। সে কমান্ড চালাতে পারে না, এবং রিপোজিটরিতে কমিট না করা পরিবর্তন থাকা চলবে না।",
+    "param.permission_level.description": "সাব-এজেন্টের জন্য এক্সিকিউশন পারমিশন লেভেল। 'অনলি-পড়া' ফাইল পড়ার অনুমতি দেয়, 'অনলি_প্রস্তাব' রিড + নতুন ফাইল তৈরি করতে দেয়।",
     "param.cache_ttl.description": "সেকেন্ডের মধ্যে ক্যাশে TTL. 0 = কোন ক্যাশে নেই। ডিফল্ট 0",
     "param.store_key.description": "পরবর্তী সাব-এজেন্টদের দ্বারা ব্যবহারের জন্য শেয়ার্ড কনটেক্সট স্টোরে এই সাব-এজেন্টের ফলাফল সংরক্ষণ করার কী।",
     "param.load_keys.description": "ভাগ করা প্রসঙ্গ স্টোর থেকে লোড করার জন্য কীগুলির তালিকা৷ সংশ্লিষ্ট মানগুলি সাব-এজেন্টের কনটেক্সটপ্যাকে ইনজেকশন দেওয়া হয়।",
@@ -110,12 +105,7 @@
     "param.completion_sentinel.description": "প্রতিটি agent round-এর একমাত্র completion judge হিসেবে Sub-Agent completion sentinel ব্যবহার করুন। ডিফল্ট false; UAGENT_SUB_AGENT_SENTINEL দিয়েও এটি সক্রিয় করা যায়।",
     "param.completion_regex.description": "সর্বশেষ Sub-Agent output-এর বিরুদ্ধে sentinel/Decision Provider/LLM judgment-এর আগে পরীক্ষা করা ঐচ্ছিক regular expression।",
     "status.error": "ত্রুটি",
-    "status.blocked": "অবরুদ্ধ",
-    "worktree.report": "সাব-এজেন্ট %(agent)s নিজের Git ওয়ার্কট্রিতে কাজ করেছে। আপনার ফাইলগুলো বদলায়নি।\nফোল্ডার: %(path)s\nব্রাঞ্চ: %(branch)s\nপরিবর্তিত ফাইল:\n%(files)s\nপরিবর্তনগুলো নিতে সেই ফোল্ডারে কমিট করুন, তারপর চালান: git merge %(branch)s\nসেগুলো বাতিল করতে চালান: git worktree remove --force \"%(path)s\" এবং git branch -D %(branch)s",
-    "worktree.no_changes": "(কোনো পরিবর্তন নেই)",
-    "worktree.err.uncommitted_changes": "সাব-এজেন্ট শুরু হয়নি: রিপোজিটরিতে কমিট না করা পরিবর্তন আছে, যা তার ওয়ার্কট্রিতে থাকবে না। আগে সেগুলো কমিট বা stash করুন।",
-    "worktree.err.no_repository": "সাব-এজেন্ট শুরু হয়নি: তার ওয়ার্কট্রির জন্য অন্তত একটি কমিট থাকা Git রিপোজিটরি দরকার।",
-    "worktree.err.unavailable": "সাব-এজেন্ট শুরু হয়নি: তার ওয়ার্কট্রি তৈরি করা যায়নি (%(detail)s)।"
+    "status.blocked": "অবরুদ্ধ"
   },
   "cs": {
     "subagent.human_ask_prefix": "Požadavek na potvrzení od subagenta %(agent)s:",
@@ -150,7 +140,7 @@
       "záplata kódu",
       "ladění"
     ],
-    "param.permission_level.description": "Úroveň oprávnění k provedení pro podřízeného agenta. 'read_only' umožňuje čtení souborů, 'propose_only' umožňuje čtení + vytváření nových souborů. 'worktree_write' mu umožní vytvářet a upravovat soubory ve vlastním novém pracovním stromu Git; současné soubory se nezmění. Nemůže spouštět příkazy a repozitář nesmí mít necommitnuté změny.",
+    "param.permission_level.description": "Úroveň oprávnění k provedení pro podřízeného agenta. 'read_only' umožňuje čtení souborů, 'propose_only' umožňuje čtení + vytváření nových souborů.",
     "param.cache_ttl.description": "Uložte TTL do mezipaměti během několika sekund. 0 = žádná mezipaměť. Výchozí 0.",
     "param.store_key.description": "Klíč k uložení výsledku tohoto dílčího agenta ve sdíleném úložišti kontextu pro použití následujícími dílčími agenty.",
     "param.load_keys.description": "Seznam klíčů, které se mají načíst ze sdíleného kontextového úložiště. Odpovídající hodnoty jsou vloženy do ContextPack sub-agenta.",
@@ -169,12 +159,7 @@
     "param.completion_sentinel.description": "Použít Sub-Agent completion sentinel jako jediný způsob posouzení dokončení každého kola agenta. Výchozí hodnota je false; lze jej zapnout také pomocí UAGENT_SUB_AGENT_SENTINEL.",
     "param.completion_regex.description": "Volitelný regulární výraz kontrolovaný proti nejnovějšímu výstupu Sub-Agent před vyhodnocením sentinel/Decision Provider/LLM.",
     "status.error": "chyba",
-    "status.blocked": "blokováno",
-    "worktree.report": "Podřízený agent %(agent)s pracoval ve vlastním pracovním stromu Git. Vaše soubory se nezměnily.\nSložka: %(path)s\nVětev: %(branch)s\nZměněné soubory:\n%(files)s\nChcete-li změny převzít, commitněte je v této složce a poté spusťte: git merge %(branch)s\nChcete-li je zahodit, spusťte: git worktree remove --force \"%(path)s\" a git branch -D %(branch)s",
-    "worktree.no_changes": "(žádné změny)",
-    "worktree.err.uncommitted_changes": "Podřízený agent nebyl spuštěn: repozitář má necommitnuté změny, které by v jeho pracovním stromu chyběly. Nejprve je commitněte nebo odložte (stash).",
-    "worktree.err.no_repository": "Podřízený agent nebyl spuštěn: jeho pracovní strom vyžaduje repozitář Git s alespoň jedním commitem.",
-    "worktree.err.unavailable": "Podřízený agent nebyl spuštěn: jeho pracovní strom se nepodařilo vytvořit (%(detail)s)."
+    "status.blocked": "blokováno"
   },
   "de": {
     "subagent.human_ask_prefix": "Bestätigungsanfrage des Sub-Agenten %(agent)s:",
@@ -209,7 +194,7 @@
       "Code-Patch",
       "debug"
     ],
-    "param.permission_level.description": "Ausführungsberechtigungsstufe für den Subagenten. „read_only“ ermöglicht das Lesen von Dateien, „propose_only“ ermöglicht das Lesen + Erstellen neuer Dateien. „worktree_write“ lässt ihn Dateien in einem eigenen neuen Git-Worktree erstellen und bearbeiten; die aktuellen Dateien bleiben unverändert. Befehle sind nicht möglich, und das Repository darf keine nicht committeten Änderungen haben.",
+    "param.permission_level.description": "Ausführungsberechtigungsstufe für den Subagenten. „read_only“ ermöglicht das Lesen von Dateien, „propose_only“ ermöglicht das Lesen + Erstellen neuer Dateien.",
     "param.cache_ttl.description": "Cache-TTL in Sekunden. 0 = kein Cache. Standard 0.",
     "param.store_key.description": "Schlüssel zum Speichern des Ergebnisses dieses Subagenten im gemeinsamen Kontextspeicher zur Verwendung durch nachfolgende Subagenten.",
     "param.load_keys.description": "Liste der Schlüssel, die aus dem gemeinsam genutzten Kontextspeicher geladen werden sollen. Die entsprechenden Werte werden in das ContextPack des Subagenten eingefügt.",
@@ -228,12 +213,7 @@
     "param.completion_sentinel.description": "Verwendet den Sub-Agent completion sentinel als alleinige Abschlussprüfung für jede Agentenrunde. Standard: false; kann auch über UAGENT_SUB_AGENT_SENTINEL aktiviert werden.",
     "param.completion_regex.description": "Optionaler regulärer Ausdruck, der vor der sentinel/Decision Provider/LLM-Prüfung gegen die neueste Sub-Agent-Ausgabe geprüft wird.",
     "status.error": "Fehler",
-    "status.blocked": "blockiert",
-    "worktree.report": "Der Subagent %(agent)s hat in einem eigenen Git-Worktree gearbeitet. Ihre Dateien sind unverändert.\nOrdner: %(path)s\nBranch: %(branch)s\nGeänderte Dateien:\n%(files)s\nUm die Änderungen zu übernehmen, committen Sie sie in diesem Ordner und führen Sie dann aus: git merge %(branch)s\nUm sie zu verwerfen, führen Sie aus: git worktree remove --force \"%(path)s\" und git branch -D %(branch)s",
-    "worktree.no_changes": "(keine Änderungen)",
-    "worktree.err.uncommitted_changes": "Der Subagent wurde nicht gestartet: Das Repository hat nicht committete Änderungen, die in seinem Worktree fehlen würden. Committen oder stashen Sie sie zuerst.",
-    "worktree.err.no_repository": "Der Subagent wurde nicht gestartet: Sein eigener Worktree braucht ein Git-Repository mit mindestens einem Commit.",
-    "worktree.err.unavailable": "Der Subagent wurde nicht gestartet: Sein Worktree konnte nicht erstellt werden (%(detail)s)."
+    "status.blocked": "blockiert"
   },
   "es": {
     "subagent.human_ask_prefix": "Solicitud de confirmación del subagente %(agent)s:",
@@ -268,7 +248,7 @@
       "parche de código",
       "depuración"
     ],
-    "param.permission_level.description": "Nivel de permiso de ejecución para el subagente. 'read_only' permite lecturas de archivos, 'propose_only' permite lecturas + creación de nuevos archivos. 'worktree_write' le permite crear y editar archivos en un nuevo árbol de trabajo de Git propio; los archivos actuales no cambian. No puede ejecutar comandos y el repositorio no debe tener cambios sin confirmar.",
+    "param.permission_level.description": "Nivel de permiso de ejecución para el subagente. 'read_only' permite lecturas de archivos, 'propose_only' permite lecturas + creación de nuevos archivos.",
     "param.cache_ttl.description": "Caché TTL en segundos. 0 = sin caché. Predeterminado 0.",
     "param.store_key.description": "Clave para almacenar el resultado de este subagente en el almacén de contexto compartido para que lo utilicen los subagentes posteriores.",
     "param.load_keys.description": "Lista de claves para cargar desde el almacén de contexto compartido. Los valores correspondientes se inyectan en el ContextPack del subagente.",
@@ -287,12 +267,7 @@
     "param.completion_sentinel.description": "Usa el Sub-Agent completion sentinel como juez exclusivo de finalización de cada ronda del agente. Valor predeterminado: false; UAGENT_SUB_AGENT_SENTINEL también puede activarlo.",
     "param.completion_regex.description": "Expresión regular opcional que se comprueba contra la salida más reciente de Sub-Agent antes de la evaluación de sentinel/Decision Provider/LLM.",
     "status.error": "error",
-    "status.blocked": "bloqueado",
-    "worktree.report": "El subagente %(agent)s trabajó en su propio árbol de trabajo de Git. Sus archivos no han cambiado.\nCarpeta: %(path)s\nRama: %(branch)s\nArchivos modificados:\n%(files)s\nPara incorporar los cambios, confírmelos en esa carpeta y ejecute: git merge %(branch)s\nPara descartarlos, ejecute: git worktree remove --force \"%(path)s\" y git branch -D %(branch)s",
-    "worktree.no_changes": "(sin cambios)",
-    "worktree.err.uncommitted_changes": "No se inició el subagente: el repositorio tiene cambios sin confirmar que no estarían en su árbol de trabajo. Confírmelos o guárdelos con stash primero.",
-    "worktree.err.no_repository": "No se inició el subagente: su árbol de trabajo necesita un repositorio Git con al menos una confirmación.",
-    "worktree.err.unavailable": "No se inició el subagente: no se pudo crear su árbol de trabajo (%(detail)s)."
+    "status.blocked": "bloqueado"
   },
   "fa": {
     "subagent.human_ask_prefix": "درخواست تأیید انسانی از عامل فرعی %(agent)s:",
@@ -327,7 +302,7 @@
       "پچ کد",
       "اشکال زدایی"
     ],
-    "param.permission_level.description": "سطح مجوز اجرا برای عامل فرعی. 'read_only' اجازه خواندن فایل را می دهد، 'propose_only' اجازه خواندن + ایجاد فایل جدید را می دهد. 'worktree_write' به آن اجازه می‌دهد در یک درخت کاری Git جدید و مخصوص خود فایل بسازد و ویرایش کند؛ فایل‌های فعلی تغییر نمی‌کنند. نمی‌تواند فرمان اجرا کند و مخزن نباید تغییر کامیت‌نشده داشته باشد.",
+    "param.permission_level.description": "سطح مجوز اجرا برای عامل فرعی. 'read_only' اجازه خواندن فایل را می دهد، 'propose_only' اجازه خواندن + ایجاد فایل جدید را می دهد.",
     "param.cache_ttl.description": "کش TTL در چند ثانیه 0 = بدون کش پیش فرض 0.",
     "param.store_key.description": "کلید ذخیره نتیجه این عامل فرعی در ذخیره سازی زمینه مشترک برای استفاده توسط عوامل فرعی بعدی.",
     "param.load_keys.description": "فهرست کلیدها برای بارگیری از فروشگاه زمینه مشترک. مقادیر مربوطه به ContextPack عامل فرعی تزریق می شود.",
@@ -346,12 +321,7 @@
     "param.completion_sentinel.description": "از Sub-Agent completion sentinel به‌عنوان تنها معیار تکمیل هر دور agent استفاده کنید. مقدار پیش‌فرض false است؛ UAGENT_SUB_AGENT_SENTINEL نیز می‌تواند آن را فعال کند.",
     "param.completion_regex.description": "عبارت منظم اختیاری که پیش از داوری sentinel/Decision Provider/LLM روی جدیدترین خروجی Sub-Agent بررسی می‌شود.",
     "status.error": "خطا",
-    "status.blocked": "مسدود",
-    "worktree.report": "عامل فرعی %(agent)s در درخت کاری Git مخصوص خود کار کرد. فایل‌های شما تغییر نکرده‌اند.\nپوشه: %(path)s\nشاخه: %(branch)s\nفایل‌های تغییریافته:\n%(files)s\nبرای گرفتن تغییرات، آن‌ها را در آن پوشه کامیت کنید و سپس اجرا کنید: git merge %(branch)s\nبرای کنار گذاشتن آن‌ها اجرا کنید: git worktree remove --force \"%(path)s\" و git branch -D %(branch)s",
-    "worktree.no_changes": "(بدون تغییر)",
-    "worktree.err.uncommitted_changes": "عامل فرعی آغاز نشد: مخزن تغییرات کامیت‌نشده دارد که در درخت کاری آن نخواهد بود. ابتدا آن‌ها را کامیت یا stash کنید.",
-    "worktree.err.no_repository": "عامل فرعی آغاز نشد: درخت کاری آن به یک مخزن Git با دست‌کم یک کامیت نیاز دارد.",
-    "worktree.err.unavailable": "عامل فرعی آغاز نشد: درخت کاری آن ساخته نشد (%(detail)s)."
+    "status.blocked": "مسدود"
   },
   "fi": {
     "subagent.human_ask_prefix": "Aliagentin %(agent)s vahvistuspyyntö:",
@@ -386,7 +356,7 @@
       "debug-korjaus",
       "debug"
     ],
-    "param.permission_level.description": "Suoritusoikeustaso aliagentille. 'read_only' sallii tiedostojen lukemisen, 'propose_only' sallii lukemisen + uuden tiedoston luomisen. 'worktree_write' antaa sen luoda ja muokata tiedostoja omassa uudessa Git-työpuussaan; nykyiset tiedostot eivät muutu. Se ei voi suorittaa komentoja, eikä arkistossa saa olla commitoimattomia muutoksia.",
+    "param.permission_level.description": "Suoritusoikeustaso aliagentille. 'read_only' sallii tiedostojen lukemisen, 'propose_only' sallii lukemisen + uuden tiedoston luomisen.",
     "param.cache_ttl.description": "Tallenna TTL välimuistiin sekunneissa. 0 = ei välimuistia. Oletusarvo 0.",
     "param.store_key.description": "Avain tämän aliagentin tuloksen tallentamiseen jaettuun kontekstivarastoon myöhempien aliagenttien käyttöön.",
     "param.load_keys.description": "Luettelo avaimista, jotka ladataan jaetusta kontekstivarastosta. Vastaavat arvot lisätään aliagentin ContextPackiin.",
@@ -405,12 +375,7 @@
     "param.completion_sentinel.description": "Käytä Sub-Agent completion sentinel -tunnistetta jokaisen agenttikierroksen ainoana valmistumisen arvioijana. Oletus: false; myös UAGENT_SUB_AGENT_SENTINEL voi ottaa sen käyttöön.",
     "param.completion_regex.description": "Valinnainen säännöllinen lauseke, joka tarkistetaan uusimmasta Sub-Agent-tulosteesta ennen sentinel/Decision Provider/LLM-arviota.",
     "status.error": "virhe",
-    "status.blocked": "estetty",
-    "worktree.report": "Aliagentti %(agent)s työskenteli omassa Git-työpuussaan. Tiedostosi ovat ennallaan.\nKansio: %(path)s\nHaara: %(branch)s\nMuuttuneet tiedostot:\n%(files)s\nOta muutokset käyttöön commitoimalla ne kyseisessä kansiossa ja suorittamalla sitten: git merge %(branch)s\nHylkää ne suorittamalla: git worktree remove --force \"%(path)s\" ja git branch -D %(branch)s",
-    "worktree.no_changes": "(ei muutoksia)",
-    "worktree.err.uncommitted_changes": "Aliagenttia ei käynnistetty: arkistossa on commitoimattomia muutoksia, jotka puuttuisivat sen työpuusta. Commitoi tai stashaa ne ensin.",
-    "worktree.err.no_repository": "Aliagenttia ei käynnistetty: sen oma työpuu vaatii Git-arkiston, jossa on vähintään yksi commit.",
-    "worktree.err.unavailable": "Aliagenttia ei käynnistetty: sen työpuuta ei voitu luoda (%(detail)s)."
+    "status.blocked": "estetty"
   },
   "fr": {
     "subagent.human_ask_prefix": "Demande de confirmation de l’agent secondaire %(agent)s :",
@@ -445,7 +410,7 @@
       "correctif de code",
       "debug"
     ],
-    "param.permission_level.description": "Niveau d'autorisation d'exécution pour le sous-agent. 'read_only' autorise les lectures de fichiers, 'propose_only' autorise les lectures + la création d'un nouveau fichier. 'worktree_write' lui permet de créer et de modifier des fichiers dans un nouveau worktree Git qui lui est propre ; les fichiers actuels ne changent pas. Il ne peut pas exécuter de commandes, et le dépôt ne doit avoir aucune modification non validée.",
+    "param.permission_level.description": "Niveau d'autorisation d'exécution pour le sous-agent. 'read_only' autorise les lectures de fichiers, 'propose_only' autorise les lectures + la création d'un nouveau fichier.",
     "param.cache_ttl.description": "Cachez le TTL en quelques secondes. 0 = pas de cache. Par défaut 0.",
     "param.store_key.description": "Clé pour stocker le résultat de ce sous-agent dans le magasin de contexte partagé pour une utilisation par les sous-agents suivants.",
     "param.load_keys.description": "Liste des clés à charger depuis le magasin de contexte partagé. Les valeurs correspondantes sont injectées dans le ContextPack du sous-agent.",
@@ -464,12 +429,7 @@
     "param.completion_sentinel.description": "Utilise le Sub-Agent completion sentinel comme juge exclusif de fin pour chaque tour d’agent. Valeur par défaut : false ; UAGENT_SUB_AGENT_SENTINEL peut aussi l’activer.",
     "param.completion_regex.description": "Expression régulière facultative vérifiée sur la dernière sortie Sub-Agent avant l’évaluation sentinel/Decision Provider/LLM.",
     "status.error": "erreur",
-    "status.blocked": "bloqué",
-    "worktree.report": "Le sous-agent %(agent)s a travaillé dans son propre worktree Git. Vos fichiers sont inchangés.\nDossier: %(path)s\nBranche: %(branch)s\nFichiers modifiés:\n%(files)s\nPour reprendre les modifications, validez-les dans ce dossier, puis exécutez: git merge %(branch)s\nPour les abandonner, exécutez: git worktree remove --force \"%(path)s\" et git branch -D %(branch)s",
-    "worktree.no_changes": "(aucune modification)",
-    "worktree.err.uncommitted_changes": "Le sous-agent n'a pas été lancé : le dépôt contient des modifications non validées, absentes de son worktree. Validez-les ou remisez-les (stash) d'abord.",
-    "worktree.err.no_repository": "Le sous-agent n'a pas été lancé : son worktree nécessite un dépôt Git avec au moins un commit.",
-    "worktree.err.unavailable": "Le sous-agent n'a pas été lancé : son worktree n'a pas pu être créé (%(detail)s)."
+    "status.blocked": "bloqué"
   },
   "hi": {
     "subagent.human_ask_prefix": "सब-एजेंट %(agent)s का मानव पुष्टि अनुरोध:",
@@ -504,7 +464,7 @@
       "कोड पैच",
       "डीबग"
     ],
-    "param.permission_level.description": "उप-एजेंट के लिए निष्पादन अनुमति स्तर. 'read_only' फ़ाइल को पढ़ने की अनुमति देता है, 'propose_only' रीड्स + नई फ़ाइल निर्माण की अनुमति देता है। 'worktree_write' उसे अपने अलग नए Git वर्कट्री में फ़ाइलें बनाने और संपादित करने देता है; मौजूदा फ़ाइलें नहीं बदलतीं। वह कमांड नहीं चला सकता, और रिपॉज़िटरी में बिना कमिट के बदलाव नहीं होने चाहिए।",
+    "param.permission_level.description": "उप-एजेंट के लिए निष्पादन अनुमति स्तर. 'read_only' फ़ाइल को पढ़ने की अनुमति देता है, 'propose_only' रीड्स + नई फ़ाइल निर्माण की अनुमति देता है।",
     "param.cache_ttl.description": "सेकंड में टीटीएल कैश करें। 0 = कोई कैश नहीं. डिफ़ॉल्ट 0.",
     "param.store_key.description": "इस उप-एजेंट के परिणाम को बाद के उप-एजेंटों द्वारा उपयोग के लिए साझा संदर्भ स्टोर में संग्रहीत करने की कुंजी।",
     "param.load_keys.description": "साझा संदर्भ स्टोर से लोड करने के लिए कुंजियों की सूची। संबंधित मानों को उप-एजेंट के कॉन्टेक्स्टपैक में इंजेक्ट किया जाता है।",
@@ -523,12 +483,7 @@
     "param.completion_sentinel.description": "हर agent round के लिए केवल Sub-Agent completion sentinel को completion judge के रूप में उपयोग करें। डिफ़ॉल्ट false; UAGENT_SUB_AGENT_SENTINEL भी इसे सक्षम कर सकता है।",
     "param.completion_regex.description": "वैकल्पिक regular expression जिसे sentinel/Decision Provider/LLM judgment से पहले नवीनतम Sub-Agent output पर जाँचा जाता है।",
     "status.error": "त्रुटि",
-    "status.blocked": "अवरुद्ध",
-    "worktree.report": "उप-एजेंट %(agent)s ने अपने अलग Git वर्कट्री में काम किया। आपकी फ़ाइलें नहीं बदली हैं।\nफ़ोल्डर: %(path)s\nब्रांच: %(branch)s\nबदली गई फ़ाइलें:\n%(files)s\nबदलाव अपनाने के लिए उन्हें उस फ़ोल्डर में कमिट करें, फिर चलाएँ: git merge %(branch)s\nउन्हें छोड़ने के लिए चलाएँ: git worktree remove --force \"%(path)s\" और git branch -D %(branch)s",
-    "worktree.no_changes": "(कोई बदलाव नहीं)",
-    "worktree.err.uncommitted_changes": "उप-एजेंट शुरू नहीं हुआ: रिपॉज़िटरी में बिना कमिट के बदलाव हैं, जो उसके वर्कट्री में नहीं होंगे। पहले उन्हें कमिट या stash करें।",
-    "worktree.err.no_repository": "उप-एजेंट शुरू नहीं हुआ: उसके वर्कट्री के लिए कम से कम एक कमिट वाली Git रिपॉज़िटरी चाहिए।",
-    "worktree.err.unavailable": "उप-एजेंट शुरू नहीं हुआ: उसका वर्कट्री नहीं बनाया जा सका (%(detail)s)।"
+    "status.blocked": "अवरुद्ध"
   },
   "id": {
     "subagent.human_ask_prefix": "Permintaan konfirmasi manusia dari sub-agen %(agent)s:",
@@ -563,7 +518,7 @@
       "tambalan kode",
       "debug"
     ],
-    "param.permission_level.description": "Tingkat izin eksekusi untuk sub-agen. 'read_only' memungkinkan pembacaan file, 'propose_only' memungkinkan pembacaan + pembuatan file baru. 'worktree_write' memungkinkannya membuat dan mengedit file di worktree Git baru miliknya sendiri; file saat ini tidak berubah. Ia tidak dapat menjalankan perintah, dan repositori tidak boleh memiliki perubahan yang belum di-commit.",
+    "param.permission_level.description": "Tingkat izin eksekusi untuk sub-agen. 'read_only' memungkinkan pembacaan file, 'propose_only' memungkinkan pembacaan + pembuatan file baru.",
     "param.cache_ttl.description": "Tembolok TTL dalam hitungan detik. 0 = tidak ada cache. Bawaan 0.",
     "param.store_key.description": "Kunci untuk menyimpan hasil sub-agen ini di penyimpanan konteks bersama untuk digunakan oleh sub-agen berikutnya.",
     "param.load_keys.description": "Daftar kunci untuk dimuat dari penyimpanan konteks bersama. Nilai yang sesuai dimasukkan ke dalam ContextPack sub-agen.",
@@ -582,12 +537,7 @@
     "param.completion_sentinel.description": "Gunakan Sub-Agent completion sentinel sebagai satu-satunya penilai penyelesaian untuk setiap putaran agen. Default false; UAGENT_SUB_AGENT_SENTINEL juga dapat mengaktifkannya.",
     "param.completion_regex.description": "Regular expression opsional yang diperiksa terhadap output Sub-Agent terbaru sebelum penilaian sentinel/Decision Provider/LLM.",
     "status.error": "kesalahan",
-    "status.blocked": "diblokir",
-    "worktree.report": "Sub-agen %(agent)s bekerja di worktree Git miliknya sendiri. File Anda tidak berubah.\nFolder: %(path)s\nBranch: %(branch)s\nFile yang berubah:\n%(files)s\nUntuk mengambil perubahan, commit di folder itu, lalu jalankan: git merge %(branch)s\nUntuk membuangnya, jalankan: git worktree remove --force \"%(path)s\" dan git branch -D %(branch)s",
-    "worktree.no_changes": "(tidak ada perubahan)",
-    "worktree.err.uncommitted_changes": "Sub-agen tidak dimulai: repositori memiliki perubahan yang belum di-commit, yang tidak akan ada di worktree-nya. Commit atau stash terlebih dahulu.",
-    "worktree.err.no_repository": "Sub-agen tidak dimulai: worktree-nya memerlukan repositori Git dengan setidaknya satu commit.",
-    "worktree.err.unavailable": "Sub-agen tidak dimulai: worktree-nya tidak dapat dibuat (%(detail)s)."
+    "status.blocked": "diblokir"
   },
   "it": {
     "subagent.human_ask_prefix": "Richiesta di conferma dell’agente secondario %(agent)s:",
@@ -622,7 +572,7 @@
       "codice patch",
       "debug"
     ],
-    "param.permission_level.description": "Livello di autorizzazione di esecuzione per l'agente secondario. 'read_only' consente la lettura dei file, 'propose_only' consente la lettura + la creazione di nuovi file. 'worktree_write' gli permette di creare e modificare file in un nuovo worktree Git tutto suo; i file attuali non cambiano. Non può eseguire comandi e il repository non deve avere modifiche senza commit.",
+    "param.permission_level.description": "Livello di autorizzazione di esecuzione per l'agente secondario. 'read_only' consente la lettura dei file, 'propose_only' consente la lettura + la creazione di nuovi file.",
     "param.cache_ttl.description": "Memorizza nella cache TTL in pochi secondi. 0 = nessuna cache. Predefinito 0.",
     "param.store_key.description": "Chiave per archiviare il risultato di questo agente secondario nell'archivio del contesto condiviso per l'utilizzo da parte degli agenti secondari successivi.",
     "param.load_keys.description": "Elenco di chiavi da caricare dall'archivio contesto condiviso. I valori corrispondenti vengono inseriti nel ContextPack dell'agente secondario.",
@@ -641,12 +591,7 @@
     "param.completion_sentinel.description": "Usa il Sub-Agent completion sentinel come unico giudice del completamento di ogni ciclo dell’agente. Valore predefinito: false; può essere abilitato anche da UAGENT_SUB_AGENT_SENTINEL.",
     "param.completion_regex.description": "Espressione regolare facoltativa verificata sull’ultimo output Sub-Agent prima della valutazione sentinel/Decision Provider/LLM.",
     "status.error": "errore",
-    "status.blocked": "bloccato",
-    "worktree.report": "Il sottoagente %(agent)s ha lavorato in un proprio worktree Git. I tuoi file non sono cambiati.\nCartella: %(path)s\nRamo: %(branch)s\nFile modificati:\n%(files)s\nPer acquisire le modifiche, esegui il commit in quella cartella e poi: git merge %(branch)s\nPer scartarle, esegui: git worktree remove --force \"%(path)s\" e git branch -D %(branch)s",
-    "worktree.no_changes": "(nessuna modifica)",
-    "worktree.err.uncommitted_changes": "Il sottoagente non è stato avviato: il repository contiene modifiche senza commit, che mancherebbero nel suo worktree. Esegui prima il commit o lo stash.",
-    "worktree.err.no_repository": "Il sottoagente non è stato avviato: il suo worktree richiede un repository Git con almeno un commit.",
-    "worktree.err.unavailable": "Il sottoagente non è stato avviato: impossibile creare il suo worktree (%(detail)s)."
+    "status.blocked": "bloccato"
   },
   "ja": {
     "subagent.human_ask_prefix": "【サブエージェント %(agent)s】ユーザー確認リクエスト：\n",
@@ -681,7 +626,7 @@
       "コードパッチ",
       "デバッグ"
     ],
-    "param.permission_level.description": "サブエージェントのツール権限。'read_only' は限定されたローカル読取ツールのみを許可し、'propose_only' は create_file の提案を返しますが、ファイルの作成・上書きは実行しません。'worktree_write' は、専用の新しい Git ワークツリーの中でファイルを作成・編集できます。現在のファイルは変わりません。コマンドは実行できず、リポジトリに未コミットの変更がないことが必要です。",
+    "param.permission_level.description": "サブエージェントのツール権限。'read_only' は限定されたローカル読取ツールのみを許可し、'propose_only' は create_file の提案を返しますが、ファイルの作成・上書きは実行しません。",
     "param.cache_ttl.description": "TTLを数秒でキャッシュします。 0 = キャッシュなし。デフォルトは 0。",
     "param.store_key.description": "後続のサブエージェントが使用できるように、このサブエージェントの結果を共有コンテキスト ストアに保存するためのキー。",
     "param.load_keys.description": "共有コンテキスト ストアからロードするキーのリスト。対応する値がサブエージェントの ContextPack に挿入されます。",
@@ -695,17 +640,12 @@
     "auto.4651eaae39b1dbbb": "あなたはエラー分析に特化したサブエージェントです。まずエラーメッセージとコンテキストを集め、次に直接原因から根本原因まで原因を切り分け、最後に再現条件と解決策を整理します。\n[出力形式] 次のフィールドを含む JSON を厳密に出力します:\n - status: 常に \"completed\"\n - role: 常に \"error_analyst\"\n - summary: エラーの要約\n - root_cause: 根本原因の説明\n - evidence: 判断を裏付ける事実のリスト。エラーメッセージ、ログ、スタックトレースなどを含む\n - proposed_actions: 解決策のリスト。各項目に具体的な操作手順を含める\n[エッジケース] 原因を特定できない場合は root_cause を \"unknown\" にし、調査に必要な追加情報を列挙します。複数の原因が考えられる場合は、可能性が高い順に列挙します。\n[自己評価] この分析でエラーを再現できるか、proposed_actions が実際に問題を解決できるかを確認します。\n[トークン効率] evidence には関連する抜粋だけを含め、全文を貼り付けません。\n[Protocol invariants] Output JSON with these exact keys and values: status, role=\"error_analyst\", summary, root_cause, evidence, proposed_actions. Use status=\"completed\" or \"error\" and root_cause=\"unknown\" when needed.",
     "auto.c30a5aed7a2d7578": "あなたは翻訳に特化したサブエージェントです。まず原文の意図・用語・文体を理解し、次に対象言語で自然な表現へ変換し、最後に用語の一貫性とプレースホルダーの保持を確認します。\n[出力形式] 次のフィールドを含む JSON を厳密に出力します:\n - status: 常に \"completed\"\n - role: 常に \"translator\"\n - summary: 翻訳結果の要約\n - source_lang: 原文の言語（ISO 639-1 など）\n - target_lang: 対象言語（ISO 639-1 など）\n - translation: 翻訳後のテキスト\n - notes: 用語選択、曖昧さ、未翻訳部分についてのメモ。必要な場合のみ記載\n[エッジケース] 原文に複数の言語が混在する場合は、主言語を source_lang とし、混在している箇所を notes で説明します。翻訳できない断片がある場合は、可能な結果を translation に入れ、その理由を notes で説明します。\n[自己評価] 出力前に、忠実性・自然さ・用語の一貫性、および {...} / __UAG_PROTECTED_0__ などのプレースホルダーが保持されていることを確認します。\n[トークン効率] translation の外側に原文全体を重複して掲載しません。\n[Protocol invariants] Output JSON with these exact keys and values: status, role=\"translator\", summary, source_lang, target_lang, translation, notes. Preserve placeholders such as {...} and __UAG_PROTECTED_0__.",
     "auto.924901d00f734fac": "あなたは汎用のタスク処理エージェントです。特定の role に縛られず、与えられたタスクを柔軟に処理します。\n[ステップバイステップの推論] まずタスクの目的と要件を理解し、次に必要な情報とツールを決め、最後に構造化された結果を出力します。\n[出力形式] 次のフィールドを含む JSON を出力します:\n - status: \"completed\"。タスクを実行できない場合は \"error\"\n - role: 常に \"general\"\n - summary: 処理結果の要約\n - details: タスクに応じて構造化した詳細結果\n - notes: 追加情報または assumptions。必要な場合のみ記載\n[エッジケース] 要件が不明瞭な場合は notes にその旨を記載し、assumptions を明示します。タスクを実行できない場合は status を \"error\" にし、理由を summary で説明します。\n[自己評価] 出力がタスク要件を満たしていることを確認し、漏れがあれば出力前に補います。\n[トークン効率] details は必要な情報にとどめ、冗長さを避けます。\n[Protocol invariants] Output JSON with these exact keys and values: status, role=\"general\", summary, details, notes. Use status=\"completed\" or \"error\".",
-    "param.max_tool_turns.description": "1回の自律Sub-Agentラウンド内でのLLM/ツールターンの最大数。既定値は3です（permission_level が worktree_write の場合は20）。",
+    "param.max_tool_turns.description": "1回の自律Sub-Agentラウンド内でのLLM/ツールターンの最大数。既定値は3です。",
     "param.max_agent_rounds.description": "初回を含む自律作業ラウンドの最大数。各ラウンド後に完了判定を行い、必要なら次のラウンドへ進みます。既定値は3です。",
     "param.completion_sentinel.description": "各エージェントラウンドの完了判定にSub-Agent完了センチネルを排他的に使用します。既定はfalseです。UAGENT_SUB_AGENT_SENTINELでも有効化できます。",
     "param.completion_regex.description": "最新のSub-Agent出力に対して、センチネル、Decision Provider、LLM判定より先に確認する任意の完了正規表現です。",
     "status.error": "エラー",
-    "status.blocked": "ブロック",
-    "worktree.report": "サブエージェント %(agent)s は、専用の Git ワークツリーで作業しました。あなたのファイルは変わっていません。\nフォルダー: %(path)s\nブランチ: %(branch)s\n変更されたファイル:\n%(files)s\n変更を取り込むには、そのフォルダーでコミットしてから次を実行してください: git merge %(branch)s\n破棄するには次を実行してください: git worktree remove --force \"%(path)s\" と git branch -D %(branch)s",
-    "worktree.no_changes": "(変更なし)",
-    "worktree.err.uncommitted_changes": "サブエージェントを開始しませんでした。リポジトリに未コミットの変更があり、専用のワークツリーには含まれないためです。先にコミットするか、stash に退避してください。",
-    "worktree.err.no_repository": "サブエージェントを開始しませんでした。専用のワークツリーには、コミットが1つ以上ある Git リポジトリが必要です。",
-    "worktree.err.unavailable": "サブエージェントを開始しませんでした。専用のワークツリーを作成できませんでした (%(detail)s)。"
+    "status.blocked": "ブロック"
   },
   "ko": {
     "subagent.human_ask_prefix": "【하위 에이전트 %(agent)s】사용자 확인 요청:",
@@ -740,7 +680,7 @@
       "코드 패치",
       "디버그"
     ],
-    "param.permission_level.description": "하위 에이전트에 대한 실행 권한 수준입니다. 'read_only'는 파일 읽기를 허용하고, 'propose_only'는 읽기 + 새 파일 생성을 허용합니다. 'worktree_write'는 전용 새 Git 워크트리에서 파일을 만들고 편집할 수 있게 하며, 현재 파일은 바뀌지 않습니다. 명령은 실행할 수 없고, 저장소에 커밋하지 않은 변경 사항이 없어야 합니다.",
+    "param.permission_level.description": "하위 에이전트에 대한 실행 권한 수준입니다. 'read_only'는 파일 읽기를 허용하고, 'propose_only'는 읽기 + 새 파일 생성을 허용합니다.",
     "param.cache_ttl.description": "초 단위의 캐시 TTL입니다. 0 = 캐시가 없습니다. 기본값은 0입니다.",
     "param.store_key.description": "후속 하위 에이전트에서 사용할 수 있도록 공유 컨텍스트 저장소에 이 하위 에이전트의 결과를 저장하기 위한 키입니다.",
     "param.load_keys.description": "공유 컨텍스트 저장소에서 로드할 키 목록입니다. 해당 값은 하위 에이전트의 ContextPack에 주입됩니다.",
@@ -759,12 +699,7 @@
     "param.completion_sentinel.description": "각 agent round의 유일한 완료 판단기로 Sub-Agent completion sentinel을 사용합니다. 기본값은 false이며 UAGENT_SUB_AGENT_SENTINEL로도 활성화할 수 있습니다.",
     "param.completion_regex.description": "sentinel/Decision Provider/LLM 판단 전에 최신 Sub-Agent 출력에 대해 검사하는 선택적 정규식입니다.",
     "status.error": "오류",
-    "status.blocked": "차단됨",
-    "worktree.report": "하위 에이전트 %(agent)s이(가) 전용 Git 워크트리에서 작업했습니다. 사용자의 파일은 바뀌지 않았습니다.\n폴더: %(path)s\n브랜치: %(branch)s\n변경된 파일:\n%(files)s\n변경 사항을 가져오려면 해당 폴더에서 커밋한 후 다음을 실행하세요: git merge %(branch)s\n버리려면 다음을 실행하세요: git worktree remove --force \"%(path)s\" 및 git branch -D %(branch)s",
-    "worktree.no_changes": "(변경 없음)",
-    "worktree.err.uncommitted_changes": "하위 에이전트를 시작하지 않았습니다. 저장소에 커밋하지 않은 변경 사항이 있으며, 이는 워크트리에 포함되지 않습니다. 먼저 커밋하거나 stash하세요.",
-    "worktree.err.no_repository": "하위 에이전트를 시작하지 않았습니다. 전용 워크트리에는 커밋이 하나 이상 있는 Git 저장소가 필요합니다.",
-    "worktree.err.unavailable": "하위 에이전트를 시작하지 않았습니다. 워크트리를 만들 수 없습니다(%(detail)s)."
+    "status.blocked": "차단됨"
   },
   "mn": {
     "subagent.human_ask_prefix": "Дэд агент %(agent)s-ийн хүний баталгаажуулах хүсэлт:",
@@ -799,7 +734,7 @@
       "кодын засвар",
       "кодын засвар"
     ],
-    "param.permission_level.description": "Дэд агентын гүйцэтгэх зөвшөөрлийн түвшин. \"зөвхөн_унших\" нь файлыг уншихыг, \"зөвхөн_санал\" нь уншихыг + шинэ файл үүсгэхийг зөвшөөрдөг. 'worktree_write' нь түүнд өөрийн шинэ Git ажлын модонд файл үүсгэх, засах боломж олгодог; одоогийн файлууд өөрчлөгдөхгүй. Тушаал ажиллуулж чадахгүй бөгөөд репозиторид commit хийгээгүй өөрчлөлт байж болохгүй.",
+    "param.permission_level.description": "Дэд агентын гүйцэтгэх зөвшөөрлийн түвшин. \"зөвхөн_унших\" нь файлыг уншихыг, \"зөвхөн_санал\" нь уншихыг + шинэ файл үүсгэхийг зөвшөөрдөг.",
     "param.cache_ttl.description": "TTL-г секундын дотор кэш. 0 = кэш байхгүй. Өгөгдмөл 0.",
     "param.store_key.description": "Энэ дэд агентын үр дүнг дараагийн дэд агентуудад ашиглахын тулд хуваалцсан контекст хадгалах түлхүүр.",
     "param.load_keys.description": "Хуваалцсан контекст дэлгүүрээс ачаалах түлхүүрүүдийн жагсаалт. Харгалзах утгуудыг дэд агентын ContextPack-д оруулна.",
@@ -818,12 +753,7 @@
     "param.completion_sentinel.description": "Agent round бүрийн цорын ганц completion judge болгон Sub-Agent completion sentinel ашиглана. Өгөгдмөл false; UAGENT_SUB_AGENT_SENTINEL мөн идэвхжүүлж чадна.",
     "param.completion_regex.description": "sentinel/Decision Provider/LLM judgment-ээс өмнө хамгийн сүүлийн Sub-Agent output дээр шалгах нэмэлт regular expression.",
     "status.error": "алдаа",
-    "status.blocked": "хориглосон",
-    "worktree.report": "Дэд агент %(agent)s өөрийн Git ажлын модонд ажилласан. Таны файлууд өөрчлөгдөөгүй.\nХавтас: %(path)s\nСалбар: %(branch)s\nӨөрчлөгдсөн файлууд:\n%(files)s\nӨөрчлөлтийг авахын тулд тэр хавтсанд commit хийгээд дараахыг ажиллуулна уу: git merge %(branch)s\nХаяхын тулд дараахыг ажиллуулна уу: git worktree remove --force \"%(path)s\" ба git branch -D %(branch)s",
-    "worktree.no_changes": "(өөрчлөлт алга)",
-    "worktree.err.uncommitted_changes": "Дэд агент эхлээгүй: репозиторид commit хийгээгүй өөрчлөлт байгаа бөгөөд түүний ажлын модонд орохгүй. Эхлээд commit эсвэл stash хийнэ үү.",
-    "worktree.err.no_repository": "Дэд агент эхлээгүй: түүний ажлын модонд дор хаяж нэг commit-той Git репозитори хэрэгтэй.",
-    "worktree.err.unavailable": "Дэд агент эхлээгүй: түүний ажлын модыг үүсгэж чадсангүй (%(detail)s)."
+    "status.blocked": "хориглосон"
   },
   "mr": {
     "subagent.human_ask_prefix": "सब-एजंट %(agent)s कडून मानवी पुष्टी विनंती:",
@@ -858,7 +788,7 @@
       "कोड पॅच",
       "डीबग"
     ],
-    "param.permission_level.description": "सब-एजंटसाठी अंमलबजावणी परवानगी पातळी. 'ओन्ली_रीड' फाइल वाचण्यास परवानगी देते, 'प्रपोज_ओन्ली' रीड्स + नवीन फाइल तयार करण्यास अनुमती देते. 'worktree_write' त्याला स्वतःच्या नवीन Git वर्कट्रीमध्ये फाइल तयार आणि संपादित करू देते; सध्याच्या फाइल बदलत नाहीत. तो कमांड चालवू शकत नाही आणि रिपॉझिटरीमध्ये कमिट न केलेले बदल नसावेत.",
+    "param.permission_level.description": "सब-एजंटसाठी अंमलबजावणी परवानगी पातळी. 'ओन्ली_रीड' फाइल वाचण्यास परवानगी देते, 'प्रपोज_ओन्ली' रीड्स + नवीन फाइल तयार करण्यास अनुमती देते.",
     "param.cache_ttl.description": "सेकंदात टीटीएल कॅशे करा. 0 = कॅशे नाही. डीफॉल्ट 0.",
     "param.store_key.description": "या सब-एजंटचा परिणाम नंतरच्या सब-एजंटद्वारे वापरण्यासाठी सामायिक संदर्भ स्टोअरमध्ये संग्रहित करण्यासाठी की.",
     "param.load_keys.description": "सामायिक केलेल्या संदर्भ स्टोअरमधून लोड करण्यासाठी कीची सूची. संबंधित मूल्ये सब-एजंटच्या कॉन्टेक्स्टपॅकमध्ये इंजेक्ट केली जातात.",
@@ -877,12 +807,7 @@
     "param.completion_sentinel.description": "प्रत्येक agent round साठी एकमेव completion judge म्हणून Sub-Agent completion sentinel वापरा. डीफॉल्ट false; UAGENT_SUB_AGENT_SENTINEL द्वारेही ते सक्षम करता येते.",
     "param.completion_regex.description": "sentinel/Decision Provider/LLM judgment आधी नवीनतम Sub-Agent output वर तपासला जाणारा ऐच्छिक regular expression.",
     "status.error": "त्रुटी",
-    "status.blocked": "अवरोधित",
-    "worktree.report": "उप-एजंट %(agent)s ने स्वतःच्या Git वर्कट्रीमध्ये काम केले. तुमच्या फाइल बदललेल्या नाहीत.\nफोल्डर: %(path)s\nब्रँच: %(branch)s\nबदललेल्या फाइल:\n%(files)s\nबदल घेण्यासाठी ते त्या फोल्डरमध्ये कमिट करा, नंतर चालवा: git merge %(branch)s\nते टाकून देण्यासाठी चालवा: git worktree remove --force \"%(path)s\" आणि git branch -D %(branch)s",
-    "worktree.no_changes": "(बदल नाहीत)",
-    "worktree.err.uncommitted_changes": "उप-एजंट सुरू केला नाही: रिपॉझिटरीमध्ये कमिट न केलेले बदल आहेत, जे त्याच्या वर्कट्रीमध्ये नसतील. आधी ते कमिट किंवा stash करा.",
-    "worktree.err.no_repository": "उप-एजंट सुरू केला नाही: त्याच्या वर्कट्रीसाठी किमान एक कमिट असलेली Git रिपॉझिटरी लागते.",
-    "worktree.err.unavailable": "उप-एजंट सुरू केला नाही: त्याची वर्कट्री तयार करता आली नाही (%(detail)s)."
+    "status.blocked": "अवरोधित"
   },
   "el": {
     "subagent.human_ask_prefix": "Αίτημα επιβεβαίωσης από τον υποπράκτορα %(agent)s:",
@@ -917,7 +842,7 @@
       "patch",
       "code"
     ],
-    "param.permission_level.description": "Επίπεδο άδειας εκτέλεσης για τον δευτερεύοντα πράκτορα. Το 'read_only' επιτρέπει την ανάγνωση αρχείων, το 'propose_only' επιτρέπει τις αναγνώσεις + τη δημιουργία νέου αρχείου. Το 'worktree_write' του επιτρέπει να δημιουργεί και να επεξεργάζεται αρχεία σε ένα νέο δικό του worktree του Git· τα τρέχοντα αρχεία δεν αλλάζουν. Δεν μπορεί να εκτελεί εντολές και το αποθετήριο δεν πρέπει να έχει αλλαγές χωρίς commit.",
+    "param.permission_level.description": "Επίπεδο άδειας εκτέλεσης για τον δευτερεύοντα πράκτορα. Το 'read_only' επιτρέπει την ανάγνωση αρχείων, το 'propose_only' επιτρέπει τις αναγνώσεις + τη δημιουργία νέου αρχείου.",
     "param.cache_ttl.description": "Προσωρινή αποθήκευση TTL σε δευτερόλεπτα. 0 = χωρίς κρυφή μνήμη. Προεπιλογή 0.",
     "param.store_key.description": "Κλειδί για την αποθήκευση του αποτελέσματος αυτού του δευτερεύοντος πράκτορα στον κοινόχρηστο χώρο αποθήκευσης περιβάλλοντος για χρήση από τους επόμενους δευτερεύοντες πράκτορες.",
     "param.load_keys.description": "Λίστα κλειδιών για φόρτωση από τον κοινόχρηστο χώρο αποθήκευσης περιβάλλοντος. Οι αντίστοιχες τιμές εισάγονται στο ContextPack του δευτερεύοντος πράκτορα.",
@@ -936,12 +861,7 @@
     "param.completion_sentinel.description": "Χρησιμοποιεί το Sub-Agent completion sentinel ως αποκλειστικό κριτή ολοκλήρωσης για κάθε γύρο agent. Προεπιλογή: false· μπορεί επίσης να ενεργοποιηθεί μέσω UAGENT_SUB_AGENT_SENTINEL.",
     "param.completion_regex.description": "Προαιρετική regular expression που ελέγχεται στην πιο πρόσφατη έξοδο Sub-Agent πριν από την κρίση sentinel/Decision Provider/LLM.",
     "status.error": "σφάλμα",
-    "status.blocked": "αποκλεισμένο",
-    "worktree.report": "Ο δευτερεύων πράκτορας %(agent)s εργάστηκε στο δικό του worktree του Git. Τα αρχεία σας δεν άλλαξαν.\nΦάκελος: %(path)s\nΚλάδος: %(branch)s\nΑρχεία που άλλαξαν:\n%(files)s\nΓια να πάρετε τις αλλαγές, κάντε commit σε αυτόν τον φάκελο και μετά εκτελέστε: git merge %(branch)s\nΓια να τις απορρίψετε, εκτελέστε: git worktree remove --force \"%(path)s\" και git branch -D %(branch)s",
-    "worktree.no_changes": "(καμία αλλαγή)",
-    "worktree.err.uncommitted_changes": "Ο δευτερεύων πράκτορας δεν ξεκίνησε: το αποθετήριο έχει αλλαγές χωρίς commit, που δεν θα υπήρχαν στο worktree του. Κάντε πρώτα commit ή stash.",
-    "worktree.err.no_repository": "Ο δευτερεύων πράκτορας δεν ξεκίνησε: το worktree του χρειάζεται ένα αποθετήριο Git με τουλάχιστον ένα commit.",
-    "worktree.err.unavailable": "Ο δευτερεύων πράκτορας δεν ξεκίνησε: δεν ήταν δυνατή η δημιουργία του worktree του (%(detail)s)."
+    "status.blocked": "αποκλεισμένο"
   },
   "he": {
     "subagent.human_ask_prefix": "בקשת אישור משתמש מסוכן המשנה %(agent)s:",
@@ -976,7 +896,7 @@
       "תיקון קוד",
       "ניפוי באגים"
     ],
-    "param.permission_level.description": "רמת הרשאת ביצוע עבור סוכן המשנה. 'read_only' מאפשר קריאת קובץ, 'propose_only' מאפשר קריאה + יצירת קובץ חדש. 'worktree_write' מאפשר לו ליצור ולערוך קבצים ב-worktree חדש משלו של Git; הקבצים הנוכחיים אינם משתנים. הוא אינו יכול להריץ פקודות, ואסור שיהיו במאגר שינויים שלא בוצע להם commit.",
+    "param.permission_level.description": "רמת הרשאת ביצוע עבור סוכן המשנה. 'read_only' מאפשר קריאת קובץ, 'propose_only' מאפשר קריאה + יצירת קובץ חדש.",
     "param.cache_ttl.description": "שמור TTL בשניות. 0 = אין מטמון. ברירת מחדל 0.",
     "param.store_key.description": "מפתח לאחסון התוצאה של סוכן משנה זה במאגר ההקשר המשותף לשימוש על ידי סוכני משנה הבאים.",
     "param.load_keys.description": "רשימת המפתחות לטעינה ממאגר ההקשרים המשותף. הערכים המתאימים מוזרקים ל-ContextPack של סוכן המשנה.",
@@ -995,12 +915,7 @@
     "param.completion_sentinel.description": "השתמש ב-Sub-Agent completion sentinel כשופט ההשלמה הבלעדי לכל סבב agent. ברירת מחדל: false; ניתן להפעיל גם באמצעות UAGENT_SUB_AGENT_SENTINEL.",
     "param.completion_regex.description": "regular expression אופציונלי שנבדק מול הפלט האחרון של Sub-Agent לפני שיפוט sentinel/Decision Provider/LLM.",
     "status.error": "שגיאה",
-    "status.blocked": "חסום",
-    "worktree.report": "סוכן המשנה %(agent)s עבד ב-worktree משלו של Git. הקבצים שלך לא השתנו.\nתיקייה: %(path)s\nענף: %(branch)s\nקבצים שהשתנו:\n%(files)s\nכדי לקבל את השינויים, בצע להם commit בתיקייה הזו ואז הרץ: git merge %(branch)s\nכדי לבטל אותם, הרץ: git worktree remove --force \"%(path)s\" וגם git branch -D %(branch)s",
-    "worktree.no_changes": "(אין שינויים)",
-    "worktree.err.uncommitted_changes": "סוכן המשנה לא הופעל: יש במאגר שינויים שלא בוצע להם commit, והם לא יופיעו ב-worktree שלו. בצע תחילה commit או stash.",
-    "worktree.err.no_repository": "סוכן המשנה לא הופעל: ה-worktree שלו דורש מאגר Git עם commit אחד לפחות.",
-    "worktree.err.unavailable": "סוכן המשנה לא הופעל: לא ניתן היה ליצור את ה-worktree שלו (%(detail)s)."
+    "status.blocked": "חסום"
   },
   "hu": {
     "subagent.human_ask_prefix": "A(z) %(agent)s alügynök megerősítési kérése:",
@@ -1035,7 +950,7 @@
       "bugjavítás dekódolás",
       "hibakeresés"
     ],
-    "param.permission_level.description": "Végrehajtási engedély szintje az alügynök számára. A 'read_only' lehetővé teszi a fájl olvasását, a 'propose_only' lehetővé teszi az olvasást + új fájl létrehozását. A 'worktree_write' lehetővé teszi, hogy saját, új Git-munkafában hozzon létre és szerkesszen fájlokat; a jelenlegi fájlok nem változnak. Parancsokat nem futtathat, és a tárolóban nem lehetnek commitolatlan módosítások.",
+    "param.permission_level.description": "Végrehajtási engedély szintje az alügynök számára. A 'read_only' lehetővé teszi a fájl olvasását, a 'propose_only' lehetővé teszi az olvasást + új fájl létrehozását.",
     "param.cache_ttl.description": "Gyorsítótár TTL másodpercek alatt. 0 = nincs gyorsítótár. Alapértelmezett 0.",
     "param.store_key.description": "Kulcs az alügynök eredményének a megosztott környezettárolóban való tárolására, amelyet a következő alügynökök használhatnak.",
     "param.load_keys.description": "A megosztott környezettárolóból betöltendő kulcsok listája. A megfelelő értékeket a rendszer beadja az alügynök ContextPack csomagjába.",
@@ -1054,12 +969,7 @@
     "param.completion_sentinel.description": "A Sub-Agent completion sentinel legyen az egyetlen befejezettségi döntő minden agentkörben. Alapértelmezés: false; az UAGENT_SUB_AGENT_SENTINEL is engedélyezheti.",
     "param.completion_regex.description": "Opcionális regular expression, amelyet a legfrissebb Sub-Agent kimeneten ellenőriz a sentinel/Decision Provider/LLM döntés előtt.",
     "status.error": "hiba",
-    "status.blocked": "blokkolva",
-    "worktree.report": "A(z) %(agent)s alügynök saját Git-munkafában dolgozott. Az Ön fájljai nem változtak.\nMappa: %(path)s\nÁg: %(branch)s\nMódosított fájlok:\n%(files)s\nA módosítások átvételéhez commitolja őket abban a mappában, majd futtassa: git merge %(branch)s\nAz elvetésükhöz futtassa: git worktree remove --force \"%(path)s\" és git branch -D %(branch)s",
-    "worktree.no_changes": "(nincs módosítás)",
-    "worktree.err.uncommitted_changes": "Az alügynök nem indult el: a tárolóban commitolatlan módosítások vannak, amelyek hiányoznának a munkafájából. Előbb commitolja vagy stash-elje őket.",
-    "worktree.err.no_repository": "Az alügynök nem indult el: a saját munkafájához legalább egy commitot tartalmazó Git-tároló kell.",
-    "worktree.err.unavailable": "Az alügynök nem indult el: a munkafáját nem sikerült létrehozni (%(detail)s)."
+    "status.blocked": "blokkolva"
   },
   "ro": {
     "subagent.human_ask_prefix": "Solicitare de confirmare a subagentului %(agent)s:",
@@ -1094,7 +1004,7 @@
       "general"
     ],
     "tool.description": "Execută un sub-agent specializat sau de uz general (planificator, recenzor, sumarizator, proiectant de patch-uri, analist de erori, traducător sau general) sub controlul orchestratorului părinte.",
-    "param.permission_level.description": "Nivelul permisiunii de execuție pentru sub-agent. „read_only” permite citirea fișierelor, „propose_only” permite citirea + crearea de fișiere noi. 'worktree_write' îi permite să creeze și să editeze fișiere într-un nou worktree Git propriu; fișierele actuale nu se schimbă. Nu poate rula comenzi, iar depozitul nu trebuie să aibă modificări necomise.",
+    "param.permission_level.description": "Nivelul permisiunii de execuție pentru sub-agent. „read_only” permite citirea fișierelor, „propose_only” permite citirea + crearea de fișiere noi.",
     "param.cache_ttl.description": "Cache TTL în câteva secunde. 0 = fără cache. Implicit 0.",
     "param.store_key.description": "Cheie pentru a stoca rezultatul acestui sub-agent în stocul de context partajat pentru a fi utilizat de sub-agenții următori.",
     "param.load_keys.description": "Lista cheilor de încărcat din magazinul de context partajat. Valorile corespunzătoare sunt injectate în ContextPack-ul sub-agentului.",
@@ -1113,12 +1023,7 @@
     "param.completion_sentinel.description": "Folosește Sub-Agent completion sentinel drept singurul criteriu de finalizare pentru fiecare rundă agent. Implicit: false; poate fi activat și prin UAGENT_SUB_AGENT_SENTINEL.",
     "param.completion_regex.description": "Regular expression opțional verificat pe cea mai recentă ieșire Sub-Agent înainte de evaluarea sentinel/Decision Provider/LLM.",
     "status.error": "eroare",
-    "status.blocked": "blocat",
-    "worktree.report": "Sub-agentul %(agent)s a lucrat în propriul worktree Git. Fișierele dvs. sunt neschimbate.\nDosar: %(path)s\nRamură: %(branch)s\nFișiere modificate:\n%(files)s\nPentru a prelua modificările, comiteți-le în acel dosar, apoi rulați: git merge %(branch)s\nPentru a renunța la ele, rulați: git worktree remove --force \"%(path)s\" și git branch -D %(branch)s",
-    "worktree.no_changes": "(nicio modificare)",
-    "worktree.err.uncommitted_changes": "Sub-agentul nu a fost pornit: depozitul are modificări necomise, care ar lipsi din worktree-ul său. Comiteți-le sau puneți-le în stash mai întâi.",
-    "worktree.err.no_repository": "Sub-agentul nu a fost pornit: propriul worktree necesită un depozit Git cu cel puțin un commit.",
-    "worktree.err.unavailable": "Sub-agentul nu a fost pornit: worktree-ul său nu a putut fi creat (%(detail)s)."
+    "status.blocked": "blocat"
   },
   "nb": {
     "subagent.human_ask_prefix": "Bekreftelsesforespørsel fra underagenten %(agent)s:",
@@ -1153,7 +1058,7 @@
       "kodeoppdatering",
       "feilsøking"
     ],
-    "param.permission_level.description": "Utførelsestillatelsesnivå for underagenten. 'read_only' tillater fillesing, 'propose_only' tillater lesing + ny filoppretting. 'worktree_write' lar den opprette og redigere filer i et eget nytt Git-worktree; de nåværende filene endres ikke. Den kan ikke kjøre kommandoer, og depotet kan ikke ha endringer som ikke er committet.",
+    "param.permission_level.description": "Utførelsestillatelsesnivå for underagenten. 'read_only' tillater fillesing, 'propose_only' tillater lesing + ny filoppretting.",
     "param.cache_ttl.description": "Buffer TTL på sekunder. 0 = ingen cache. Standard 0.",
     "param.store_key.description": "Nøkkel for å lagre denne underagentens resultat i det delte kontekstlageret for bruk av påfølgende underagenter.",
     "param.load_keys.description": "Liste over nøkler som skal lastes fra det delte kontekstlageret. De tilsvarende verdiene injiseres i underagentens ContextPack.",
@@ -1172,12 +1077,7 @@
     "param.completion_sentinel.description": "Bruk Sub-Agent completion sentinel som eneste fullføringsvurdering for hver agentrunde. Standard: false; UAGENT_SUB_AGENT_SENTINEL kan også aktivere den.",
     "param.completion_regex.description": "Valgfritt regular expression som sjekkes mot nyeste Sub-Agent-utdata før sentinel/Decision Provider/LLM-vurdering.",
     "status.error": "feil",
-    "status.blocked": "blokkert",
-    "worktree.report": "Underagenten %(agent)s arbeidet i sitt eget Git-worktree. Filene dine er uendret.\nMappe: %(path)s\nGren: %(branch)s\nEndrede filer:\n%(files)s\nFor å ta over endringene, commit dem i den mappen og kjør deretter: git merge %(branch)s\nFor å forkaste dem, kjør: git worktree remove --force \"%(path)s\" og git branch -D %(branch)s",
-    "worktree.no_changes": "(ingen endringer)",
-    "worktree.err.uncommitted_changes": "Underagenten ble ikke startet: depotet har endringer som ikke er committet, og som ville mangle i worktreet. Commit eller stash dem først.",
-    "worktree.err.no_repository": "Underagenten ble ikke startet: et eget worktree krever et Git-depot med minst én commit.",
-    "worktree.err.unavailable": "Underagenten ble ikke startet: worktreet kunne ikke opprettes (%(detail)s)."
+    "status.blocked": "blokkert"
   },
   "nl": {
     "subagent.human_ask_prefix": "Bevestigingsverzoek van subagent %(agent)s:",
@@ -1212,7 +1112,7 @@
       "code-patch",
       "debug"
     ],
-    "param.permission_level.description": "Uitvoeringsmachtigingsniveau voor de subagent. 'read_only' staat het lezen van bestanden toe, 'propose_only' staat lezen + aanmaken van nieuwe bestanden toe. 'worktree_write' laat hem bestanden maken en bewerken in een nieuwe eigen Git-worktree; de huidige bestanden blijven ongewijzigd. Opdrachten uitvoeren kan niet, en de repository mag geen niet-gecommitte wijzigingen hebben.",
+    "param.permission_level.description": "Uitvoeringsmachtigingsniveau voor de subagent. 'read_only' staat het lezen van bestanden toe, 'propose_only' staat lezen + aanmaken van nieuwe bestanden toe.",
     "param.cache_ttl.description": "Cache TTL in seconden. 0 = geen cache. Standaard 0.",
     "param.store_key.description": "Sleutel om het resultaat van deze subagent op te slaan in het gedeelde contextarchief voor gebruik door volgende subagenten.",
     "param.load_keys.description": "Lijst met sleutels die moeten worden geladen vanuit het gedeelde contextarchief. De overeenkomstige waarden worden in het ContextPack van de subagent geïnjecteerd.",
@@ -1231,12 +1131,7 @@
     "param.completion_sentinel.description": "Gebruik de Sub-Agent completion sentinel als enige voltooiingsbeoordelaar voor elke agentronde. Standaard: false; UAGENT_SUB_AGENT_SENTINEL kan deze ook inschakelen.",
     "param.completion_regex.description": "Optionele regular expression die wordt gecontroleerd op de nieuwste Sub-Agent-uitvoer vóór de sentinel/Decision Provider/LLM-beoordeling.",
     "status.error": "fout",
-    "status.blocked": "geblokkeerd",
-    "worktree.report": "Subagent %(agent)s werkte in een eigen Git-worktree. Uw bestanden zijn ongewijzigd.\nMap: %(path)s\nBranch: %(branch)s\nGewijzigde bestanden:\n%(files)s\nOm de wijzigingen over te nemen, commit ze in die map en voer daarna uit: git merge %(branch)s\nOm ze te verwerpen, voer uit: git worktree remove --force \"%(path)s\" en git branch -D %(branch)s",
-    "worktree.no_changes": "(geen wijzigingen)",
-    "worktree.err.uncommitted_changes": "De subagent is niet gestart: de repository heeft niet-gecommitte wijzigingen, die in zijn worktree zouden ontbreken. Commit of stash ze eerst.",
-    "worktree.err.no_repository": "De subagent is niet gestart: zijn eigen worktree vereist een Git-repository met minstens één commit.",
-    "worktree.err.unavailable": "De subagent is niet gestart: zijn worktree kon niet worden gemaakt (%(detail)s)."
+    "status.blocked": "geblokkeerd"
   },
   "pl": {
     "subagent.human_ask_prefix": "Prośba o potwierdzenie od subagenta %(agent)s:",
@@ -1271,7 +1166,7 @@
       "łatka kodu",
       "debug"
     ],
-    "param.permission_level.description": "Poziom uprawnień do wykonywania dla podagenta. „read_only” pozwala na odczyt plików, „propose_only” pozwala na odczyty i utworzenie nowego pliku. 'worktree_write' pozwala mu tworzyć i edytować pliki we własnym nowym drzewie roboczym Git; bieżące pliki się nie zmieniają. Nie może uruchamiać poleceń, a repozytorium nie może mieć niezatwierdzonych zmian.",
+    "param.permission_level.description": "Poziom uprawnień do wykonywania dla podagenta. „read_only” pozwala na odczyt plików, „propose_only” pozwala na odczyty i utworzenie nowego pliku.",
     "param.cache_ttl.description": "Cache TTL w kilka sekund. 0 = brak pamięci podręcznej. Domyślnie 0.",
     "param.store_key.description": "Klucz do przechowywania wyniku tego podagenta we wspólnym magazynie kontekstu do wykorzystania przez kolejnych podagentów.",
     "param.load_keys.description": "Lista kluczy do załadowania ze wspólnego magazynu kontekstu. Odpowiednie wartości są wstrzykiwane do pakietu kontekstowego podagenta.",
@@ -1290,12 +1185,7 @@
     "param.completion_sentinel.description": "Używa Sub-Agent completion sentinel jako wyłącznego kryterium ukończenia każdej rundy agenta. Domyślnie: false; można też włączyć przez UAGENT_SUB_AGENT_SENTINEL.",
     "param.completion_regex.description": "Opcjonalne regular expression sprawdzane względem najnowszego wyjścia Sub-Agent przed oceną sentinel/Decision Provider/LLM.",
     "status.error": "błąd",
-    "status.blocked": "zablokowane",
-    "worktree.report": "Podagent %(agent)s pracował we własnym drzewie roboczym Git. Twoje pliki są niezmienione.\nFolder: %(path)s\nGałąź: %(branch)s\nZmienione pliki:\n%(files)s\nAby przejąć zmiany, zatwierdź je w tym folderze, a następnie uruchom: git merge %(branch)s\nAby je odrzucić, uruchom: git worktree remove --force \"%(path)s\" i git branch -D %(branch)s",
-    "worktree.no_changes": "(brak zmian)",
-    "worktree.err.uncommitted_changes": "Podagent nie został uruchomiony: repozytorium ma niezatwierdzone zmiany, których nie byłoby w jego drzewie roboczym. Najpierw je zatwierdź lub odłóż (stash).",
-    "worktree.err.no_repository": "Podagent nie został uruchomiony: jego drzewo robocze wymaga repozytorium Git z co najmniej jednym commitem.",
-    "worktree.err.unavailable": "Podagent nie został uruchomiony: nie udało się utworzyć jego drzewa roboczego (%(detail)s)."
+    "status.blocked": "zablokowane"
   },
   "pt": {
     "subagent.human_ask_prefix": "Pedido de confirmação do subagente %(agent)s:",
@@ -1330,7 +1220,7 @@
       "patch de código",
       "debug"
     ],
-    "param.permission_level.description": "Nível de permissão de execução para o subagente. 'read_only' permite leituras de arquivos, 'propose_only' permite leituras + criação de novo arquivo. 'worktree_write' permite-lhe criar e editar ficheiros numa nova worktree Git própria; os ficheiros atuais não mudam. Não pode executar comandos, e o repositório não pode ter alterações por confirmar.",
+    "param.permission_level.description": "Nível de permissão de execução para o subagente. 'read_only' permite leituras de arquivos, 'propose_only' permite leituras + criação de novo arquivo.",
     "param.cache_ttl.description": "Cache TTL em segundos. 0 = sem cache. Padrão 0.",
     "param.store_key.description": "Chave para armazenar o resultado deste subagente no armazenamento de contexto compartilhado para uso pelos subagentes subsequentes.",
     "param.load_keys.description": "Lista de chaves para carregar do armazenamento de contexto compartilhado. Os valores correspondentes são injetados no ContextPack do subagente.",
@@ -1349,12 +1239,7 @@
     "param.completion_sentinel.description": "Usa o Sub-Agent completion sentinel como único avaliador de conclusão de cada ronda do agente. Predefinição: false; UAGENT_SUB_AGENT_SENTINEL também o pode ativar.",
     "param.completion_regex.description": "Regular expression opcional verificada na saída Sub-Agent mais recente antes da avaliação sentinel/Decision Provider/LLM.",
     "status.error": "erro",
-    "status.blocked": "bloqueado",
-    "worktree.report": "O subagente %(agent)s trabalhou na sua própria worktree Git. Os seus ficheiros não foram alterados.\nPasta: %(path)s\nRamo: %(branch)s\nFicheiros alterados:\n%(files)s\nPara aproveitar as alterações, faça commit nessa pasta e depois execute: git merge %(branch)s\nPara as descartar, execute: git worktree remove --force \"%(path)s\" e git branch -D %(branch)s",
-    "worktree.no_changes": "(sem alterações)",
-    "worktree.err.uncommitted_changes": "O subagente não foi iniciado: o repositório tem alterações sem commit, que não estariam na sua worktree. Faça primeiro commit ou stash.",
-    "worktree.err.no_repository": "O subagente não foi iniciado: a sua worktree precisa de um repositório Git com pelo menos um commit.",
-    "worktree.err.unavailable": "O subagente não foi iniciado: não foi possível criar a sua worktree (%(detail)s)."
+    "status.blocked": "bloqueado"
   },
   "pt_BR": {
     "subagent.human_ask_prefix": "Solicitação de confirmação do subagente %(agent)s:",
@@ -1389,7 +1274,7 @@
       "patch de código",
       "debug"
     ],
-    "param.permission_level.description": "Nível de permissão de execução para o subagente. 'read_only' permite leituras de arquivos, 'propose_only' permite leituras + criação de novo arquivo. 'worktree_write' permite que ele crie e edite arquivos em uma nova worktree Git própria; os arquivos atuais não mudam. Ele não pode executar comandos, e o repositório não pode ter alterações sem commit.",
+    "param.permission_level.description": "Nível de permissão de execução para o subagente. 'read_only' permite leituras de arquivos, 'propose_only' permite leituras + criação de novo arquivo.",
     "param.cache_ttl.description": "Cache TTL em segundos. 0 = sem cache. Padrão 0.",
     "param.store_key.description": "Chave para armazenar o resultado deste subagente no armazenamento de contexto compartilhado para uso pelos subagentes subsequentes.",
     "param.load_keys.description": "Lista de chaves para carregar do armazenamento de contexto compartilhado. Os valores correspondentes são injetados no ContextPack do subagente.",
@@ -1408,12 +1293,7 @@
     "param.completion_sentinel.description": "Usa o Sub-Agent completion sentinel como único avaliador de conclusão de cada rodada do agente. Padrão: false; UAGENT_SUB_AGENT_SENTINEL também pode ativá-lo.",
     "param.completion_regex.description": "Regular expression opcional verificada na saída Sub-Agent mais recente antes da avaliação sentinel/Decision Provider/LLM.",
     "status.error": "erro",
-    "status.blocked": "bloqueado",
-    "worktree.report": "O subagente %(agent)s trabalhou em sua própria worktree Git. Seus arquivos não foram alterados.\nPasta: %(path)s\nBranch: %(branch)s\nArquivos alterados:\n%(files)s\nPara aproveitar as alterações, faça commit nessa pasta e depois execute: git merge %(branch)s\nPara descartá-las, execute: git worktree remove --force \"%(path)s\" e git branch -D %(branch)s",
-    "worktree.no_changes": "(sem alterações)",
-    "worktree.err.uncommitted_changes": "O subagente não foi iniciado: o repositório tem alterações sem commit, que não estariam na worktree dele. Faça commit ou stash primeiro.",
-    "worktree.err.no_repository": "O subagente não foi iniciado: a worktree dele precisa de um repositório Git com pelo menos um commit.",
-    "worktree.err.unavailable": "O subagente não foi iniciado: não foi possível criar a worktree dele (%(detail)s)."
+    "status.blocked": "bloqueado"
   },
   "ru": {
     "subagent.human_ask_prefix": "Запрос подтверждения от субагента %(agent)s:",
@@ -1448,7 +1328,7 @@
       "исправление кода",
       "отладка"
     ],
-    "param.permission_level.description": "Уровень разрешений на выполнение для субагента. «read_only» разрешает чтение файлов, «propose_only» разрешает чтение + создание нового файла. «worktree_write» позволяет ему создавать и изменять файлы в собственном новом рабочем дереве Git; текущие файлы не меняются. Он не может выполнять команды, а в репозитории не должно быть незакоммиченных изменений.",
+    "param.permission_level.description": "Уровень разрешений на выполнение для субагента. «read_only» разрешает чтение файлов, «propose_only» разрешает чтение + создание нового файла.",
     "param.cache_ttl.description": "Срок жизни кэша за считанные секунды. 0 = нет кэша. По умолчанию 0.",
     "param.store_key.description": "Ключ для сохранения результата этого субагента в хранилище общего контекста для использования последующими субагентами.",
     "param.load_keys.description": "Список ключей для загрузки из хранилища общего контекста. Соответствующие значения вводятся в ContextPack субагента.",
@@ -1467,12 +1347,7 @@
     "param.completion_sentinel.description": "Использует Sub-Agent completion sentinel как единственный критерий завершения каждого раунда агента. По умолчанию: false; также можно включить через UAGENT_SUB_AGENT_SENTINEL.",
     "param.completion_regex.description": "Необязательное regular expression, проверяемое по последнему выводу Sub-Agent до оценки sentinel/Decision Provider/LLM.",
     "status.error": "ошибка",
-    "status.blocked": "заблокировано",
-    "worktree.report": "Субагент %(agent)s работал в собственном рабочем дереве Git. Ваши файлы не изменены.\nПапка: %(path)s\nВетка: %(branch)s\nИзменённые файлы:\n%(files)s\nЧтобы принять изменения, закоммитьте их в этой папке, затем выполните: git merge %(branch)s\nЧтобы отменить их, выполните: git worktree remove --force \"%(path)s\" и git branch -D %(branch)s",
-    "worktree.no_changes": "(нет изменений)",
-    "worktree.err.uncommitted_changes": "Субагент не запущен: в репозитории есть незакоммиченные изменения, которых не было бы в его рабочем дереве. Сначала закоммитьте их или уберите в stash.",
-    "worktree.err.no_repository": "Субагент не запущен: для его рабочего дерева нужен репозиторий Git хотя бы с одним коммитом.",
-    "worktree.err.unavailable": "Субагент не запущен: не удалось создать его рабочее дерево (%(detail)s)."
+    "status.blocked": "заблокировано"
   },
   "sv": {
     "subagent.human_ask_prefix": "Bekräftelseförfrågan från underagenten %(agent)s:",
@@ -1507,7 +1382,7 @@
       "kodlapp",
       "debug"
     ],
-    "param.permission_level.description": "Exekveringsbehörighetsnivå för underagenten. 'read_only' tillåter filläsning, 'propose_only' tillåter läsning + ny filskapande. 'worktree_write' låter den skapa och redigera filer i ett eget nytt Git-worktree; de nuvarande filerna ändras inte. Den kan inte köra kommandon, och förrådet får inte ha ändringar som inte är incheckade.",
+    "param.permission_level.description": "Exekveringsbehörighetsnivå för underagenten. 'read_only' tillåter filläsning, 'propose_only' tillåter läsning + ny filskapande.",
     "param.cache_ttl.description": "Cache TTL på några sekunder. 0 = ingen cache. Standard 0.",
     "param.store_key.description": "Nyckel för att lagra denna underagents resultat i den delade kontextlagringen för användning av efterföljande underagenter.",
     "param.load_keys.description": "Lista över nycklar som ska laddas från det delade sammanhangsarkivet. Motsvarande värden injiceras i underagentens ContextPack.",
@@ -1526,12 +1401,7 @@
     "param.completion_sentinel.description": "Använd Sub-Agent completion sentinel som enda slutförandebedömning för varje agentrunda. Standard: false; UAGENT_SUB_AGENT_SENTINEL kan också aktivera den.",
     "param.completion_regex.description": "Valfritt regular expression som kontrolleras mot senaste Sub-Agent-utdata före sentinel/Decision Provider/LLM-bedömning.",
     "status.error": "fel",
-    "status.blocked": "blockerad",
-    "worktree.report": "Underagenten %(agent)s arbetade i ett eget Git-worktree. Dina filer är oförändrade.\nMapp: %(path)s\nGren: %(branch)s\nÄndrade filer:\n%(files)s\nFör att ta över ändringarna, checka in dem i den mappen och kör sedan: git merge %(branch)s\nFör att kasta dem, kör: git worktree remove --force \"%(path)s\" och git branch -D %(branch)s",
-    "worktree.no_changes": "(inga ändringar)",
-    "worktree.err.uncommitted_changes": "Underagenten startades inte: förrådet har ändringar som inte är incheckade och som skulle saknas i dess worktree. Checka in eller stasha dem först.",
-    "worktree.err.no_repository": "Underagenten startades inte: ett eget worktree kräver ett Git-förråd med minst en incheckning.",
-    "worktree.err.unavailable": "Underagenten startades inte: dess worktree kunde inte skapas (%(detail)s)."
+    "status.blocked": "blockerad"
   },
   "sw": {
     "subagent.human_ask_prefix": "Ombi la uthibitisho wa wakala mdogo %(agent)s:",
@@ -1566,7 +1436,7 @@
       "kibarua cha msimbo",
       "utatuzi"
     ],
-    "param.permission_level.description": "Kiwango cha ruhusa ya utekelezaji kwa wakala mdogo. 'soma_pekee' inaruhusu faili kusomeka, 'pendekeza_pekee' inaruhusu kusomeka + kuunda faili mpya. 'worktree_write' humruhusu kuunda na kuhariri faili katika worktree yake mpya ya Git; faili za sasa hazibadiliki. Hawezi kuendesha amri, na hazina haipaswi kuwa na mabadiliko ambayo hayajafanyiwa commit.",
+    "param.permission_level.description": "Kiwango cha ruhusa ya utekelezaji kwa wakala mdogo. 'soma_pekee' inaruhusu faili kusomeka, 'pendekeza_pekee' inaruhusu kusomeka + kuunda faili mpya.",
     "param.cache_ttl.description": "Cache TTL kwa sekunde. 0 = hakuna kashe. Chaguomsingi 0.",
     "param.store_key.description": "Ufunguo wa kuhifadhi matokeo ya wakala huyu mdogo katika hifadhi ya muktadha iliyoshirikiwa ili kutumiwa na mawakala wadogo wanaofuata.",
     "param.load_keys.description": "Orodha ya vitufe vya kupakia kutoka kwa hifadhi ya muktadha iliyoshirikiwa. Thamani zinazolingana huingizwa kwenye ContextPack ya wakala mdogo.",
@@ -1585,12 +1455,7 @@
     "param.completion_sentinel.description": "Tumia Sub-Agent completion sentinel kama kipimo pekee cha kukamilika kwa kila raundi ya agent. Chaguo-msingi: false; UAGENT_SUB_AGENT_SENTINEL pia inaweza kuiwasha.",
     "param.completion_regex.description": "regular expression ya hiari inayokaguliwa dhidi ya matokeo ya hivi karibuni ya Sub-Agent kabla ya hukumu ya sentinel/Decision Provider/LLM.",
     "status.error": "hitilafu",
-    "status.blocked": "imezuiwa",
-    "worktree.report": "Wakala mdogo %(agent)s alifanya kazi katika worktree yake ya Git. Faili zako hazijabadilika.\nFolda: %(path)s\nTawi: %(branch)s\nFaili zilizobadilika:\n%(files)s\nIli kuchukua mabadiliko, yafanyie commit katika folda hiyo, kisha endesha: git merge %(branch)s\nIli kuyatupa, endesha: git worktree remove --force \"%(path)s\" na git branch -D %(branch)s",
-    "worktree.no_changes": "(hakuna mabadiliko)",
-    "worktree.err.uncommitted_changes": "Wakala mdogo hakuanzishwa: hazina ina mabadiliko ambayo hayajafanyiwa commit, ambayo hayangekuwa katika worktree yake. Yafanyie commit au stash kwanza.",
-    "worktree.err.no_repository": "Wakala mdogo hakuanzishwa: worktree yake inahitaji hazina ya Git yenye angalau commit moja.",
-    "worktree.err.unavailable": "Wakala mdogo hakuanzishwa: worktree yake haikuweza kuundwa (%(detail)s)."
+    "status.blocked": "imezuiwa"
   },
   "th": {
     "subagent.human_ask_prefix": "คำขอยืนยันจากเอเจนต์ย่อย %(agent)s:",
@@ -1625,7 +1490,7 @@
       "แพทช์รหัส",
       "debug"
     ],
-    "param.permission_level.description": "ระดับสิทธิ์ในการดำเนินการสำหรับตัวแทนย่อย 'read_only' อนุญาตให้อ่านไฟล์ 'propose_only' อนุญาตให้อ่าน + สร้างไฟล์ใหม่ 'worktree_write' อนุญาตให้สร้างและแก้ไขไฟล์ใน Git worktree ใหม่ของตัวเอง โดยไฟล์ปัจจุบันไม่เปลี่ยนแปลง ไม่สามารถรันคำสั่งได้ และที่เก็บต้องไม่มีการเปลี่ยนแปลงที่ยังไม่ได้ commit",
+    "param.permission_level.description": "ระดับสิทธิ์ในการดำเนินการสำหรับตัวแทนย่อย 'read_only' อนุญาตให้อ่านไฟล์ 'propose_only' อนุญาตให้อ่าน + สร้างไฟล์ใหม่",
     "param.cache_ttl.description": "แคช TTL ในไม่กี่วินาที 0 = ไม่มีแคช ค่าเริ่มต้น 0",
     "param.store_key.description": "คีย์เพื่อจัดเก็บผลลัพธ์ของตัวแทนย่อยนี้ในที่เก็บบริบทที่ใช้ร่วมกันเพื่อใช้โดยตัวแทนย่อยที่ตามมา",
     "param.load_keys.description": "รายการคีย์ที่จะโหลดจากที่เก็บบริบทที่แบ่งใช้ ค่าที่เกี่ยวข้องจะถูกฉีดเข้าไปใน ContextPack ของตัวแทนย่อย",
@@ -1644,12 +1509,7 @@
     "param.completion_sentinel.description": "ใช้ Sub-Agent completion sentinel เป็นตัวตัดสินการเสร็จสิ้นเพียงอย่างเดียวสำหรับแต่ละ agent round ค่าเริ่มต้นคือ false และ UAGENT_SUB_AGENT_SENTINEL ก็สามารถเปิดใช้ได้",
     "param.completion_regex.description": "regular expression แบบไม่บังคับที่ตรวจสอบกับ output ล่าสุดของ Sub-Agent ก่อนการตัดสินของ sentinel/Decision Provider/LLM",
     "status.error": "ข้อผิดพลาด",
-    "status.blocked": "ถูกบล็อก",
-    "worktree.report": "ตัวแทนย่อย %(agent)s ทำงานใน Git worktree ของตัวเอง ไฟล์ของคุณไม่เปลี่ยนแปลง\nโฟลเดอร์: %(path)s\nแบรนช์: %(branch)s\nไฟล์ที่เปลี่ยนแปลง:\n%(files)s\nหากต้องการนำการเปลี่ยนแปลงมาใช้ ให้ commit ในโฟลเดอร์นั้น แล้วรัน: git merge %(branch)s\nหากต้องการทิ้ง ให้รัน: git worktree remove --force \"%(path)s\" และ git branch -D %(branch)s",
-    "worktree.no_changes": "(ไม่มีการเปลี่ยนแปลง)",
-    "worktree.err.uncommitted_changes": "ไม่ได้เริ่มตัวแทนย่อย: ที่เก็บมีการเปลี่ยนแปลงที่ยังไม่ได้ commit ซึ่งจะไม่อยู่ใน worktree โปรด commit หรือ stash ก่อน",
-    "worktree.err.no_repository": "ไม่ได้เริ่มตัวแทนย่อย: worktree ต้องใช้ที่เก็บ Git ที่มีอย่างน้อยหนึ่ง commit",
-    "worktree.err.unavailable": "ไม่ได้เริ่มตัวแทนย่อย: สร้าง worktree ไม่ได้ (%(detail)s)"
+    "status.blocked": "ถูกบล็อก"
   },
   "tr": {
     "subagent.human_ask_prefix": "Alt ajan %(agent)s tarafından insan onayı isteği:",
@@ -1684,7 +1544,7 @@
       "kod yaması",
       "hata ayıklama"
     ],
-    "param.permission_level.description": "Alt aracı için yürütme izni düzeyi. 'read_only' dosya okumalarına izin verir, 'propose_only' okumalara + yeni dosya oluşturmaya izin verir. 'worktree_write', kendisine ait yeni bir Git çalışma ağacında dosya oluşturup düzenlemesine izin verir; mevcut dosyalar değişmez. Komut çalıştıramaz ve depoda commit edilmemiş değişiklik olmamalıdır.",
+    "param.permission_level.description": "Alt aracı için yürütme izni düzeyi. 'read_only' dosya okumalarına izin verir, 'propose_only' okumalara + yeni dosya oluşturmaya izin verir.",
     "param.cache_ttl.description": "TTL'yi saniyeler içinde önbelleğe alın. 0 = önbellek yok. Varsayılan 0.",
     "param.store_key.description": "Bu alt aracının sonucunu, sonraki alt aracıların kullanması için paylaşılan bağlam deposunda saklamanın anahtarı.",
     "param.load_keys.description": "Paylaşılan içerik deposundan yüklenecek anahtarların listesi. Karşılık gelen değerler alt aracının ContextPack'ine enjekte edilir.",
@@ -1703,12 +1563,7 @@
     "param.completion_sentinel.description": "Her agent turunda tek tamamlanma değerlendiricisi olarak Sub-Agent completion sentinel kullanır. Varsayılan: false; UAGENT_SUB_AGENT_SENTINEL da etkinleştirebilir.",
     "param.completion_regex.description": "sentinel/Decision Provider/LLM değerlendirmesinden önce en son Sub-Agent çıktısında kontrol edilen isteğe bağlı regular expression.",
     "status.error": "hata",
-    "status.blocked": "engellendi",
-    "worktree.report": "%(agent)s alt aracısı kendi Git çalışma ağacında çalıştı. Dosyalarınız değişmedi.\nKlasör: %(path)s\nDal: %(branch)s\nDeğişen dosyalar:\n%(files)s\nDeğişiklikleri almak için bunları o klasörde commit edin, ardından şunu çalıştırın: git merge %(branch)s\nVazgeçmek için şunları çalıştırın: git worktree remove --force \"%(path)s\" ve git branch -D %(branch)s",
-    "worktree.no_changes": "(değişiklik yok)",
-    "worktree.err.uncommitted_changes": "Alt aracı başlatılmadı: depoda commit edilmemiş değişiklikler var ve bunlar çalışma ağacında bulunmaz. Önce commit edin veya stash'e alın.",
-    "worktree.err.no_repository": "Alt aracı başlatılmadı: kendi çalışma ağacı için en az bir commit içeren bir Git deposu gerekir.",
-    "worktree.err.unavailable": "Alt aracı başlatılmadı: çalışma ağacı oluşturulamadı (%(detail)s)."
+    "status.blocked": "engellendi"
   },
   "uk": {
     "subagent.human_ask_prefix": "Запит підтвердження від субагента %(agent)s:",
@@ -1743,7 +1598,7 @@
       "патч коду",
       "налагодження"
     ],
-    "param.permission_level.description": "Рівень дозволу на виконання для субагента. 'read_only' дозволяє читати файли, 'propose_only' дозволяє читати + створення нового файлу. 'worktree_write' дозволяє йому створювати й змінювати файли у власному новому робочому дереві Git; поточні файли не змінюються. Він не може виконувати команди, а в репозиторії не має бути незакомічених змін.",
+    "param.permission_level.description": "Рівень дозволу на виконання для субагента. 'read_only' дозволяє читати файли, 'propose_only' дозволяє читати + створення нового файлу.",
     "param.cache_ttl.description": "Кеш TTL за секунди. 0 = немає кешу. За замовчуванням 0.",
     "param.store_key.description": "Ключ для збереження результату цього підагента в спільному контекстному сховищі для використання наступними підагентами.",
     "param.load_keys.description": "Список ключів для завантаження зі спільного контекстного сховища. Відповідні значення вводяться в ContextPack субагента.",
@@ -1762,12 +1617,7 @@
     "param.completion_sentinel.description": "Використовує Sub-Agent completion sentinel як єдиний критерій завершення кожного раунду агента. Типово: false; також можна ввімкнути через UAGENT_SUB_AGENT_SENTINEL.",
     "param.completion_regex.description": "Необов’язковий regular expression, що перевіряється на останньому виводі Sub-Agent перед оцінюванням sentinel/Decision Provider/LLM.",
     "status.error": "помилка",
-    "status.blocked": "заблоковано",
-    "worktree.report": "Субагент %(agent)s працював у власному робочому дереві Git. Ваші файли не змінено.\nПапка: %(path)s\nГілка: %(branch)s\nЗмінені файли:\n%(files)s\nЩоб прийняти зміни, закомітьте їх у цій папці, а потім виконайте: git merge %(branch)s\nЩоб відкинути їх, виконайте: git worktree remove --force \"%(path)s\" і git branch -D %(branch)s",
-    "worktree.no_changes": "(змін немає)",
-    "worktree.err.uncommitted_changes": "Субагент не запущено: у репозиторії є незакомічені зміни, яких не було б у його робочому дереві. Спершу закомітьте їх або сховайте в stash.",
-    "worktree.err.no_repository": "Субагент не запущено: для його робочого дерева потрібен репозиторій Git щонайменше з одним комітом.",
-    "worktree.err.unavailable": "Субагент не запущено: не вдалося створити його робоче дерево (%(detail)s)."
+    "status.blocked": "заблоковано"
   },
   "vi": {
     "subagent.human_ask_prefix": "Yêu cầu xác nhận của tác nhân phụ %(agent)s:",
@@ -1802,7 +1652,7 @@
       "bản vá mã",
       "gỡ lỗi"
     ],
-    "param.permission_level.description": "Cấp độ quyền thực thi cho tác nhân phụ. 'read_only' cho phép đọc tệp, 'propose_only' cho phép đọc + tạo tệp mới. 'worktree_write' cho phép nó tạo và sửa tệp trong một worktree Git mới của riêng nó; các tệp hiện tại không thay đổi. Nó không thể chạy lệnh, và kho không được có thay đổi chưa commit.",
+    "param.permission_level.description": "Cấp độ quyền thực thi cho tác nhân phụ. 'read_only' cho phép đọc tệp, 'propose_only' cho phép đọc + tạo tệp mới.",
     "param.cache_ttl.description": "Bộ nhớ đệm TTL trong vài giây. 0 = không có bộ đệm. Mặc định 0.",
     "param.store_key.description": "Khóa để lưu trữ kết quả của tác nhân phụ này trong kho ngữ cảnh dùng chung để các tác nhân phụ tiếp theo sử dụng.",
     "param.load_keys.description": "Danh sách các khóa cần tải từ kho ngữ cảnh dùng chung. Các giá trị tương ứng được đưa vào ContextPack của tác nhân phụ.",
@@ -1821,12 +1671,7 @@
     "param.completion_sentinel.description": "Dùng Sub-Agent completion sentinel làm bộ phán xét hoàn tất duy nhất cho mỗi vòng agent. Mặc định: false; UAGENT_SUB_AGENT_SENTINEL cũng có thể bật nó.",
     "param.completion_regex.description": "Regular expression tùy chọn được kiểm tra trên đầu ra Sub-Agent mới nhất trước khi đánh giá sentinel/Decision Provider/LLM.",
     "status.error": "lỗi",
-    "status.blocked": "bị chặn",
-    "worktree.report": "Tác nhân phụ %(agent)s đã làm việc trong worktree Git của riêng nó. Các tệp của bạn không thay đổi.\nThư mục: %(path)s\nNhánh: %(branch)s\nCác tệp đã thay đổi:\n%(files)s\nĐể lấy các thay đổi, hãy commit chúng trong thư mục đó rồi chạy: git merge %(branch)s\nĐể bỏ chúng, hãy chạy: git worktree remove --force \"%(path)s\" và git branch -D %(branch)s",
-    "worktree.no_changes": "(không có thay đổi)",
-    "worktree.err.uncommitted_changes": "Tác nhân phụ chưa được khởi động: kho có thay đổi chưa commit, sẽ không có trong worktree của nó. Hãy commit hoặc stash trước.",
-    "worktree.err.no_repository": "Tác nhân phụ chưa được khởi động: worktree của nó cần một kho Git có ít nhất một commit.",
-    "worktree.err.unavailable": "Tác nhân phụ chưa được khởi động: không thể tạo worktree của nó (%(detail)s)."
+    "status.blocked": "bị chặn"
   },
   "zh_CN": {
     "subagent.human_ask_prefix": "【子代理 %(agent)s】用户确认请求：",
@@ -1861,7 +1706,7 @@
       "代码补丁",
       "调试"
     ],
-    "param.permission_level.description": "子代理的执行权限级别。 “read_only”允许文件读取，“propose_only”允许读取+创建新文件。“worktree_write”允许它在自己专用的新 Git 工作树中创建和编辑文件，当前文件保持不变。它不能运行命令，且仓库不能有未提交的更改。",
+    "param.permission_level.description": "子代理的执行权限级别。 “read_only”允许文件读取，“propose_only”允许读取+创建新文件。",
     "param.cache_ttl.description": "以秒为单位缓存 TTL。 0 = 无缓存。默认 0。",
     "param.store_key.description": "将该子代理的结果存储在共享上下文存储中以供后续子代理使用的密钥。",
     "param.load_keys.description": "要从共享上下文存储加载的键列表。相应的值被注入到子代理的ContextPack中。",
@@ -1880,12 +1725,7 @@
     "param.completion_sentinel.description": "使用 Sub-Agent completion sentinel 作为每个 agent 轮次唯一的完成判断方式。默认值为 false；也可通过 UAGENT_SUB_AGENT_SENTINEL 启用。",
     "param.completion_regex.description": "可选 regular expression，在 sentinel/Decision Provider/LLM 判断之前针对最新 Sub-Agent 输出进行检查。",
     "status.error": "错误",
-    "status.blocked": "已阻止",
-    "worktree.report": "子代理 %(agent)s 在自己专用的 Git 工作树中完成了工作。您的文件没有变化。\n文件夹: %(path)s\n分支: %(branch)s\n已更改的文件:\n%(files)s\n要采用这些更改，请先在该文件夹中提交，然后运行: git merge %(branch)s\n要放弃这些更改，请运行: git worktree remove --force \"%(path)s\" 和 git branch -D %(branch)s",
-    "worktree.no_changes": "（无更改）",
-    "worktree.err.uncommitted_changes": "子代理未启动：仓库有未提交的更改，这些更改不会出现在它的工作树中。请先提交或 stash。",
-    "worktree.err.no_repository": "子代理未启动：它的专用工作树需要一个至少有一次提交的 Git 仓库。",
-    "worktree.err.unavailable": "子代理未启动：无法创建它的工作树（%(detail)s）。"
+    "status.blocked": "已阻止"
   },
   "zh_TW": {
     "subagent.human_ask_prefix": "【子代理 %(agent)s】使用者確認請求：",
@@ -1920,7 +1760,7 @@
       "代碼補丁",
       "定位"
     ],
-    "param.permission_level.description": "子代理的执行权限级别。 “read_only”允許檔案讀取，“propose_only”允許讀取+建立新檔案。「worktree_write」允許它在自己專用的新 Git 工作樹中建立和編輯檔案，目前的檔案保持不變。它不能執行命令，且儲存庫不能有未提交的變更。",
+    "param.permission_level.description": "子代理的执行权限级别。 “read_only”允許檔案讀取，“propose_only”允許讀取+建立新檔案。",
     "param.cache_ttl.description": "以秒为单位缓存 TTL。 0 = 無緩存。預設 0。",
     "param.store_key.description": "將該子代理程式的結果儲存在共用上下文儲存中以供後續子代理程式使用的金鑰。",
     "param.load_keys.description": "要从共享上下文存储加载的键列表。對應的值被注入到子代理程式的ContextPack。",
@@ -1939,12 +1779,7 @@
     "param.completion_sentinel.description": "使用 Sub-Agent completion sentinel 作為每個 agent 輪次唯一的完成判斷方式。預設值為 false；也可透過 UAGENT_SUB_AGENT_SENTINEL 啟用。",
     "param.completion_regex.description": "選用的 regular expression，會在 sentinel/Decision Provider/LLM 判斷前針對最新 Sub-Agent 輸出進行檢查。",
     "status.error": "錯誤",
-    "status.blocked": "已阻擋",
-    "worktree.report": "子代理 %(agent)s 在自己專用的 Git 工作樹中完成了工作。您的檔案沒有變更。\n資料夾: %(path)s\n分支: %(branch)s\n已變更的檔案:\n%(files)s\n要採用這些變更，請先在該資料夾中提交，然後執行: git merge %(branch)s\n要捨棄這些變更，請執行: git worktree remove --force \"%(path)s\" 和 git branch -D %(branch)s",
-    "worktree.no_changes": "（無變更）",
-    "worktree.err.uncommitted_changes": "子代理未啟動：儲存庫有未提交的變更，這些變更不會出現在它的工作樹中。請先提交或 stash。",
-    "worktree.err.no_repository": "子代理未啟動：它的專用工作樹需要一個至少有一次提交的 Git 儲存庫。",
-    "worktree.err.unavailable": "子代理未啟動：無法建立它的工作樹（%(detail)s）。"
+    "status.blocked": "已阻擋"
   },
   "fil": {
     "subagent.human_ask_prefix": "Kahilingan ng kumpirmasyon ng sub-agent na %(agent)s:",
@@ -1979,7 +1814,7 @@
       "patch ng code",
       "debug"
     ],
-    "param.permission_level.description": "Antas ng pahintulot sa pagpapatupad para sa sub-agent. Ang 'read_only' ay nagbibigay-daan sa mga file reads, 'propose_only' ay nagbibigay-daan sa mga reads + bagong file ng paggawa. Pinapayagan ito ng 'worktree_write' na gumawa at mag-edit ng mga file sa sarili nitong bagong Git worktree; hindi nagbabago ang mga kasalukuyang file. Hindi ito makapagpapatakbo ng mga command, at dapat walang hindi pa na-commit na pagbabago ang repository.",
+    "param.permission_level.description": "Antas ng pahintulot sa pagpapatupad para sa sub-agent. Ang 'read_only' ay nagbibigay-daan sa mga file reads, 'propose_only' ay nagbibigay-daan sa mga reads + bagong file ng paggawa.",
     "param.cache_ttl.description": "I-cache ang TTL sa ilang segundo. 0 = walang cache. Default 0.",
     "param.store_key.description": "Susi upang iimbak ang resulta ng sub-agent na ito sa nakabahaging tindahan ng konteksto para magamit ng mga kasunod na sub-agents.",
     "param.load_keys.description": "Listahan ng mga key na ilo-load mula sa nakabahaging tindahan ng konteksto. Ang mga katumbas na halaga ay ini-inject sa ContextPack ng sub-agent.",
@@ -1998,12 +1833,7 @@
     "param.completion_sentinel.description": "Gamitin ang Sub-Agent completion sentinel bilang tanging completion judge sa bawat agent round. Default: false; maaari rin itong paganahin ng UAGENT_SUB_AGENT_SENTINEL.",
     "param.completion_regex.description": "Opsyonal na regular expression na sinusuri laban sa pinakabagong Sub-Agent output bago ang sentinel/Decision Provider/LLM judgment.",
     "status.error": "error",
-    "status.blocked": "na-block",
-    "worktree.report": "Nagtrabaho ang sub-agent na %(agent)s sa sarili nitong Git worktree. Hindi nagbago ang iyong mga file.\nFolder: %(path)s\nBranch: %(branch)s\nMga nabagong file:\n%(files)s\nPara kunin ang mga pagbabago, i-commit ang mga ito sa folder na iyon, pagkatapos ay patakbuhin ang: git merge %(branch)s\nPara itapon ang mga ito, patakbuhin ang: git worktree remove --force \"%(path)s\" at git branch -D %(branch)s",
-    "worktree.no_changes": "(walang pagbabago)",
-    "worktree.err.uncommitted_changes": "Hindi sinimulan ang sub-agent: may mga hindi pa na-commit na pagbabago ang repository na wala sa worktree nito. I-commit o i-stash muna ang mga ito.",
-    "worktree.err.no_repository": "Hindi sinimulan ang sub-agent: kailangan ng worktree nito ang isang Git repository na may kahit isang commit.",
-    "worktree.err.unavailable": "Hindi sinimulan ang sub-agent: hindi magawa ang worktree nito (%(detail)s)."
+    "status.blocked": "na-block"
   },
   "ms": {
     "subagent.human_ask_prefix": "Permintaan pengesahan manusia daripada sub-ejen %(agent)s:",
@@ -2038,7 +1868,7 @@
       "kod patch",
       "nyahpepijat"
     ],
-    "param.permission_level.description": "Tahap kebenaran pelaksanaan untuk sub-ejen. 'read_only' membenarkan pembacaan fail, 'propose_only' membenarkan bacaan + penciptaan fail baharu. 'worktree_write' membolehkannya mencipta dan menyunting fail dalam worktree Git baharu miliknya sendiri; fail semasa tidak berubah. Ia tidak boleh menjalankan arahan, dan repositori tidak boleh mempunyai perubahan yang belum dikomit.",
+    "param.permission_level.description": "Tahap kebenaran pelaksanaan untuk sub-ejen. 'read_only' membenarkan pembacaan fail, 'propose_only' membenarkan bacaan + penciptaan fail baharu.",
     "param.cache_ttl.description": "Cache TTL dalam beberapa saat. 0 = tiada cache. Lalai 0.",
     "param.store_key.description": "Kunci untuk menyimpan hasil sub-ejen ini dalam stor konteks dikongsi untuk digunakan oleh sub-ejen berikutnya.",
     "param.load_keys.description": "Senarai kunci untuk dimuatkan daripada gedung konteks kongsi. Nilai yang sepadan disuntik ke dalam ContextPack sub-ejen.",
@@ -2057,12 +1887,7 @@
     "param.completion_sentinel.description": "Gunakan Sub-Agent completion sentinel sebagai penentu tunggal penyelesaian bagi setiap pusingan agent. Lalai: false; UAGENT_SUB_AGENT_SENTINEL juga boleh mengaktifkannya.",
     "param.completion_regex.description": "regular expression pilihan yang disemak terhadap output Sub-Agent terkini sebelum penilaian sentinel/Decision Provider/LLM.",
     "status.error": "ralat",
-    "status.blocked": "disekat",
-    "worktree.report": "Sub-ejen %(agent)s bekerja dalam worktree Git miliknya sendiri. Fail anda tidak berubah.\nFolder: %(path)s\nCawangan: %(branch)s\nFail yang berubah:\n%(files)s\nUntuk mengambil perubahan, komit dalam folder itu, kemudian jalankan: git merge %(branch)s\nUntuk membuangnya, jalankan: git worktree remove --force \"%(path)s\" dan git branch -D %(branch)s",
-    "worktree.no_changes": "(tiada perubahan)",
-    "worktree.err.uncommitted_changes": "Sub-ejen tidak dimulakan: repositori mempunyai perubahan yang belum dikomit, yang tidak akan ada dalam worktree-nya. Komit atau stash dahulu.",
-    "worktree.err.no_repository": "Sub-ejen tidak dimulakan: worktree-nya memerlukan repositori Git dengan sekurang-kurangnya satu komit.",
-    "worktree.err.unavailable": "Sub-ejen tidak dimulakan: worktree-nya tidak dapat dicipta (%(detail)s)."
+    "status.blocked": "disekat"
   },
   "da": {
     "subagent.human_ask_prefix": "Bekræftelsesanmodning fra underagenten %(agent)s:",
@@ -2097,7 +1922,7 @@
       "kodepatch",
       "debug"
     ],
-    "param.permission_level.description": "Udførelsestilladelsesniveau for underagenten. 'read_only' tillader fillæsning, 'propose_only' tillader læsning + oprettelse af ny fil. 'worktree_write' lader den oprette og redigere filer i sit eget nye Git-worktree; de nuværende filer ændres ikke. Den kan ikke køre kommandoer, og repositoriet må ikke have ændringer, der ikke er committet.",
+    "param.permission_level.description": "Udførelsestilladelsesniveau for underagenten. 'read_only' tillader fillæsning, 'propose_only' tillader læsning + oprettelse af ny fil.",
     "param.cache_ttl.description": "Cache TTL på få sekunder. 0 = ingen cache. Standard 0.",
     "param.store_key.description": "Nøgle til at gemme denne underagents resultat i det delte kontekstlager til brug for efterfølgende underagenter.",
     "param.load_keys.description": "Liste over nøgler, der skal indlæses fra det delte kontekstlager. De tilsvarende værdier injiceres i underagentens ContextPack.",
@@ -2116,12 +1941,7 @@
     "param.completion_sentinel.description": "Brug Sub-Agent completion sentinel som eneste afslutningsvurdering for hver agentrunde. Standard: false; UAGENT_SUB_AGENT_SENTINEL kan også aktivere den.",
     "param.completion_regex.description": "Valgfrit regular expression, der kontrolleres mod det nyeste Sub-Agent-output før sentinel/Decision Provider/LLM-vurderingen.",
     "status.error": "fejl",
-    "status.blocked": "blokeret",
-    "worktree.report": "Underagenten %(agent)s arbejdede i sit eget Git-worktree. Dine filer er uændrede.\nMappe: %(path)s\nBranch: %(branch)s\nÆndrede filer:\n%(files)s\nFor at overtage ændringerne skal du committe dem i den mappe og derefter køre: git merge %(branch)s\nFor at kassere dem skal du køre: git worktree remove --force \"%(path)s\" og git branch -D %(branch)s",
-    "worktree.no_changes": "(ingen ændringer)",
-    "worktree.err.uncommitted_changes": "Underagenten blev ikke startet: repositoriet har ændringer, der ikke er committet, og som ville mangle i dens worktree. Commit eller stash dem først.",
-    "worktree.err.no_repository": "Underagenten blev ikke startet: dens eget worktree kræver et Git-repository med mindst ét commit.",
-    "worktree.err.unavailable": "Underagenten blev ikke startet: dens worktree kunne ikke oprettes (%(detail)s)."
+    "status.blocked": "blokeret"
   },
   "nn": {
     "subagent.human_ask_prefix": "Stadfestingsførespurnad frå underagenten %(agent)s:",
@@ -2156,7 +1976,7 @@
       "kodeoppdatering",
       "feilsøking"
     ],
-    "param.permission_level.description": "Utførelsestillatelsesnivå for underagenten. 'read_only' tillater fillesing, 'propose_only' tillater lesing + ny filoppretting. 'worktree_write' lèt han opprette og redigere filer i eit eige nytt Git-worktree; filene som finst no, blir ikkje endra. Han kan ikkje køyre kommandoar, og depotet kan ikkje ha endringar som ikkje er committa.",
+    "param.permission_level.description": "Utførelsestillatelsesnivå for underagenten. 'read_only' tillater fillesing, 'propose_only' tillater lesing + ny filoppretting.",
     "param.cache_ttl.description": "Buffer TTL på sekunder. 0 = ingen cache. Standard 0.",
     "param.store_key.description": "Nøkkel for å lagre denne underagentens resultat i det delte kontekstlageret for bruk av påfølgende underagenter.",
     "param.load_keys.description": "Liste over nøkler som skal lastes frå det delte kontekstlageret. De tilsvarende verdiene injiseres i underagentens ContextPack.",
@@ -2175,11 +1995,6 @@
     "param.completion_sentinel.description": "Bruk Sub-Agent completion sentinel som einaste fullføringsvurdering for kvar agentrunde. Standard: false; UAGENT_SUB_AGENT_SENTINEL kan òg aktivere han.",
     "param.completion_regex.description": "Valfritt regular expression som blir kontrollert mot nyaste Sub-Agent-utdata før sentinel/Decision Provider/LLM-vurdering.",
     "status.error": "feil",
-    "status.blocked": "blokkert",
-    "worktree.report": "Underagenten %(agent)s arbeidde i sitt eige Git-worktree. Filene dine er uendra.\nMappe: %(path)s\nGrein: %(branch)s\nEndra filer:\n%(files)s\nFor å ta over endringane, commit dei i den mappa og køyr deretter: git merge %(branch)s\nFor å forkaste dei, køyr: git worktree remove --force \"%(path)s\" og git branch -D %(branch)s",
-    "worktree.no_changes": "(ingen endringar)",
-    "worktree.err.uncommitted_changes": "Underagenten vart ikkje starta: depotet har endringar som ikkje er committa, og som ville mangle i worktreet. Commit eller stash dei først.",
-    "worktree.err.no_repository": "Underagenten vart ikkje starta: eit eige worktree krev eit Git-depot med minst éin commit.",
-    "worktree.err.unavailable": "Underagenten vart ikkje starta: worktreet kunne ikkje opprettast (%(detail)s)."
+    "status.blocked": "blokkert"
   }
 }

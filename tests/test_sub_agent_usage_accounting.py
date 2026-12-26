@@ -78,6 +78,7 @@ def test_gemini_single_round_counts_thoughts_tokens(monkeypatch) -> None:
             candidates_token_count=5,
             thoughts_token_count=3,
             total_token_count=18,
+            cached_content_token_count=4,
         ),
     )
     client = SimpleNamespace(
@@ -89,7 +90,12 @@ def test_gemini_single_round_counts_thoughts_tokens(monkeypatch) -> None:
     )
 
     assert text == "ok"
-    assert usage == {"prompt_tokens": 10, "completion_tokens": 8, "total_tokens": 18}
+    assert usage == {
+        "prompt_tokens": 10,
+        "completion_tokens": 8,
+        "total_tokens": 18,
+        "cached_tokens": 4,
+    }
 
 
 def test_claude_single_round_counts_cache_tokens() -> None:
@@ -110,4 +116,52 @@ def test_claude_single_round_counts_cache_tokens() -> None:
     )
 
     assert text == "ok"
-    assert usage == {"prompt_tokens": 130, "completion_tokens": 5, "total_tokens": 135}
+    assert usage == {
+        "prompt_tokens": 130,
+        "completion_tokens": 5,
+        "total_tokens": 135,
+        "cached_tokens": 100,
+    }
+
+
+def test_a_cached_part_that_is_not_reported_stays_unknown(monkeypatch) -> None:
+    """The totals show "cached 0" only if a provider said so."""
+    from uagent import core
+    from uagent.runtime.token_ledger import TokenLedger
+
+    reports = [
+        {"prompt_tokens": 7, "completion_tokens": 1, "total_tokens": 8},
+        {
+            "prompt_tokens": 9,
+            "completion_tokens": 1,
+            "total_tokens": 10,
+            "prompt_tokens_details": SimpleNamespace(cached_tokens=6),
+        },
+    ]
+    message = SimpleNamespace(content="ok")
+    client = SimpleNamespace(
+        chat=SimpleNamespace(
+            completions=SimpleNamespace(
+                create=lambda **_kwargs: SimpleNamespace(
+                    choices=[SimpleNamespace(message=message)],
+                    usage=SimpleNamespace(**reports.pop(0)),
+                )
+            )
+        )
+    )
+    monkeypatch.setattr(core, "token_ledger", TokenLedger(), raising=False)
+    runner = SubAgentRunner()
+
+    def ask() -> dict[str, int]:
+        return runner._call_with_retry(
+            "openai", client, "m", "sys", "user", 0, 0, "text"
+        )[2]
+
+    assert "cached_tokens" not in ask()
+    assert core.token_ledger.usage([]).totals == {"input_tokens": 7, "output_tokens": 1}
+    assert ask()["cached_tokens"] == 6
+    assert core.token_ledger.usage([]).totals == {
+        "input_tokens": 16,
+        "cache_read_input_tokens": 6,
+        "output_tokens": 2,
+    }

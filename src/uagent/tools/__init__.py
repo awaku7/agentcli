@@ -30,10 +30,11 @@ _ = make_tool_translator(__file__)
 # explicitly loading any one of them (practically tool_catalog) enables the
 # whole group, keeping tool discovery and loading functional together.
 _EMBEDDED_EXCLUDED_TOOLS: frozenset[str] = frozenset(
-    {"tool_catalog", "tool_load", "unload_tool"}
+    {"parallel_edits", "tool_catalog", "tool_load", "unload_tool"}
 )
 _EMBEDDED_EXCLUDED_TOOL_GROUPS: tuple[frozenset[str], ...] = (
     frozenset({"tool_catalog", "tool_load", "unload_tool"}),
+    frozenset({"parallel_edits"}),
 )
 
 _SUB_AGENT_JOB_TOOL_NAMES = frozenset(

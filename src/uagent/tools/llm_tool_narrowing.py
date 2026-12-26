@@ -340,7 +340,7 @@ def _select_tool_specs_legacy(
     if "search_files" in hit_names or "file_grep" in hit_names:
         selected_names.add("read_file")
     if "create_file" in hit_names or "replace_in_file" in hit_names:
-        selected_names.update({"python_compile", "lint_format"})
+        selected_names.update({"python_compile", "lint_format", "parallel_edits"})
 
     # Client-declared tools (a hosted run's own, under the reserved
     # prefix) always pass through: they are not in the catalog, so

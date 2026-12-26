@@ -615,18 +615,6 @@ def run_tool(args: Dict[str, Any]) -> str:
     def run_sub_agent(step_args: Dict[str, Any]) -> str:
         # Internal calls keep the historical raw-result contract: the
         # chain stores and reviews the sub-agent's own output text.
-        level = sub_agent_tool.SubAgentRunner._normalize_permission_level(
-            step_args.get("permission_level")
-        )
-        if level == "worktree_write":
-            # The next step would not see the files, and the text alone does
-            # not say where they are.
-            return json.dumps(
-                {
-                    "status": "error",
-                    "message": "worktree_write is available in run_sub_agent only.",
-                }
-            )
         return unwrap_text(sub_agent_tool.run_tool(step_args))
 
     chain: List[Dict[str, Any]] = args["chain"]
