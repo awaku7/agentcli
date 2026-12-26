@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from ..runtime.workspace_context import current_workdir
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .index_tool_helpers import read_index_source, resolve_index_path
@@ -1105,7 +1106,7 @@ class _DdsIndexBuilder:
     def _base_dir(self) -> Path:
         if self.filepath:
             return Path(self.filepath).resolve().parent
-        return Path(os.getcwd()).resolve()
+        return Path(current_workdir()).resolve()
 
     def _resolve_ref_path(self, ref_name: str) -> str | None:
         """Locate REF target source under workdir. Same-dir first, then shallow walk."""
@@ -1113,7 +1114,7 @@ class _DdsIndexBuilder:
         if not name:
             return None
         base = self._base_dir()
-        workdir = Path(os.getcwd()).resolve()
+        workdir = Path(current_workdir()).resolve()
         candidates: list[Path] = []
 
         # Exact / extension variants next to the source file
@@ -1343,7 +1344,7 @@ class _DdsIndexBuilder:
                         rel = str(
                             Path(path)
                             .resolve()
-                            .relative_to(Path(os.getcwd()).resolve())
+                            .relative_to(Path(current_workdir()).resolve())
                         )
                     except Exception:
                         rel = os.path.basename(path)

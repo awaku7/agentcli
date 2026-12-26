@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from ..runtime.workspace_context import current_workdir
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -177,7 +178,7 @@ def _safe_exists(path: Path) -> bool:
 def _run_tool_impl(args: dict[str, Any]) -> str:
     """Return a JSON summary of the active workspace without modifying it."""
     del args
-    cwd = os.getcwd()
+    cwd = current_workdir()
     git_info = _git_status(cwd)
     marker_root = Path(git_info.get("root") or cwd)
     markers = {

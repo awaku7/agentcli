@@ -25,6 +25,7 @@ from ..plugin_shared import (
     validate_plugin_manifest,
 )
 from ..utils.paths import get_state_dir
+from ..runtime.workspace_context import existing_workspace_path
 from ..runtime.skill_lifecycle import SkillLifecycleError, SkillLifecycleManager
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
@@ -163,7 +164,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     """Run the plugin_manage tool with the given arguments."""
     action = args.get("action", "list")
     name = args.get("name", "")
-    source = args.get("source", "")
+    source = existing_workspace_path(args.get("source", ""))
     scope = args.get("scope", "user")
 
     # Allow test injection via _test_* keys

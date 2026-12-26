@@ -21,6 +21,7 @@ from .artifact_access import (
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from ..runtime.artifact_manager import ArtifactManagerError
+from ..runtime.workspace_context import current_workspace_context
 
 _ = make_tool_translator(__file__)
 
@@ -130,8 +131,15 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     manager = None
     try:
         manager, item, source, _callbacks = get_owned_artifact(args.get("artifact_id"))
+        # The payload is found through the session, but the copy goes to the
+        # folder the task works in.
+        context = current_workspace_context()
         workdir = (
-            Path(os.environ.get("UAGENT_WORKDIR") or os.getcwd()).expanduser().resolve()
+            context.root
+            if context is not None
+            else Path(os.environ.get("UAGENT_WORKDIR") or os.getcwd())
+            .expanduser()
+            .resolve()
         )
         destination = resolve_workdir_output(workdir, args.get("output_path", ""))
         overwrite = args.get("overwrite", False)

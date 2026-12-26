@@ -9,6 +9,7 @@ from typing import Any
 from uuid import uuid4
 
 from ..env_utils import env_get
+from ..runtime.workspace_context import current_workdir
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .task_history import list_tasks, load_task, save_task
@@ -720,7 +721,7 @@ def _default_state(batch_id: str) -> dict[str, Any]:
         "task_description": "",
         "instructions": "",
         "conversation_id": "",
-        "workdir": str(Path.cwd()),
+        "workdir": current_workdir(),
         "targets": [],
         "current_target": 0,
         "style_rules": [],

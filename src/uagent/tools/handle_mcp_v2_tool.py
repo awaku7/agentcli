@@ -1,4 +1,5 @@
 from __future__ import annotations
+from ..runtime.workspace_context import current_workdir
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -476,7 +477,7 @@ def _format_result(result: Any) -> str:
         dl_dir = (
             os.path.abspath(os.path.expanduser(env_dir))
             if env_dir
-            else os.path.abspath(os.path.join(os.getcwd(), "downloads"))
+            else os.path.abspath(os.path.join(current_workdir(), "downloads"))
         )
         os.makedirs(dl_dir, exist_ok=True)
 

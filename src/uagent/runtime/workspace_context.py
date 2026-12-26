@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from contextlib import contextmanager
 from contextvars import ContextVar, Token
 from dataclasses import dataclass
@@ -49,6 +50,16 @@ def current_workdir_root() -> Path:
     return context.root if context is not None else Path.cwd().resolve()
 
 
+def current_workdir() -> str:
+    """The working directory to report or start from, as the process names it.
+
+    Unlike ``current_workdir_root`` it does not resolve the process directory,
+    whose name can differ from its real path (a mapped drive, for example).
+    """
+    context = current_workspace_context()
+    return str(context.root) if context is not None else os.getcwd()
+
+
 def resolve_workspace_path(path: str | Path) -> str:
     """Resolve a relative path against the bound task workspace when present."""
     context = current_workspace_context()
@@ -59,6 +70,15 @@ def resolve_workspace_path(path: str | Path) -> str:
     if not candidate.is_absolute():
         candidate = context.root / candidate
     return str(candidate)
+
+
+def existing_workspace_path(value: str) -> str:
+    """Resolve ``value`` only when it names something in the task workspace.
+
+    For arguments that can also be a URL or a short name such as ``owner/repo``.
+    """
+    path = resolve_workspace_path(value)
+    return path if path != value and os.path.exists(path) else value
 
 
 def automatic_backups_enabled(path: str | Path | None = None) -> bool:
@@ -97,7 +117,9 @@ __all__ = [
     "WorkspaceMode",
     "automatic_backups_enabled",
     "bind_workspace_context",
+    "current_workdir",
     "current_workdir_root",
     "current_workspace_context",
+    "existing_workspace_path",
     "resolve_workspace_path",
 ]

@@ -15,6 +15,7 @@ import os
 import subprocess
 from typing import Any
 
+from ..runtime.workspace_context import resolve_workspace_path
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -144,7 +145,9 @@ def run_tool(args: dict[str, Any]) -> str:
             ),
         )
 
-    path_pattern: str = str(args.get("path") or "**/*.{js,ts,tsx,jsx}")
+    path_pattern: str = resolve_workspace_path(
+        str(args.get("path") or "**/*.{js,ts,tsx,jsx}")
+    )
 
     # Resolve files
     matched_files: list[str] = []

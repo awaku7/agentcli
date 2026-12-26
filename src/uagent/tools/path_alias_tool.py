@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from ..runtime.workspace_context import current_workdir
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .path_alias_shared import alias_label, load_aliases, save_aliases
@@ -78,7 +79,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     if action == "list":
         visible = dict(aliases)
         if 0 not in visible:
-            visible[0] = Path.cwd()
+            visible[0] = Path(current_workdir())
         return _result(
             ok=True,
             aliases={

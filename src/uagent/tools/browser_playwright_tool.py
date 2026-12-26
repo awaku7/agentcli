@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import json
 import secrets
 import threading
@@ -11,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from ..runtime.workspace_context import resolve_workspace_path
 from .i18n_helper import make_tool_translator, safe_display_url
 from . import _browser_session_registry as _session_reg
 from .response_util import make_std_response
@@ -943,13 +945,13 @@ class ActionRuntime:
     def resolve_download_path(self, action: dict[str, Any], suggested: str) -> str:
         raw = action.get("path")
         if raw:
-            p = Path(str(raw))
+            p = Path(resolve_workspace_path(str(raw)))
             # Explicit path: keep relative-to-cwd semantics for compatibility
             if not p.is_absolute():
                 p = Path.cwd() / p
             p.parent.mkdir(parents=True, exist_ok=True)
             return str(p)
-        base = Path(self.download_dir)
+        base = Path(resolve_workspace_path(self.download_dir))
         if not base.is_absolute():
             base = Path.cwd() / base
         base.mkdir(parents=True, exist_ok=True)
@@ -1114,7 +1116,9 @@ async def run_actions(
                 runtime.results.append({"type": "trace_start"})
 
             elif a_type == "trace_stop":
-                t_path = action.get("path", kwargs.get("trace_path", "trace.zip"))
+                t_path = resolve_workspace_path(
+                    action.get("path", kwargs.get("trace_path", "trace.zip"))
+                )
                 await context.tracing.stop(path=t_path)
                 runtime.results.append(
                     {"type": "trace_stop", "path": str(Path(t_path).absolute())}
@@ -1155,6 +1159,7 @@ async def run_actions(
                 pdf_path = action.get(
                     "path", f"output_{int(asyncio.get_event_loop().time())}.pdf"
                 )
+                pdf_path = resolve_workspace_path(pdf_path)
                 await runtime.page.pdf(path=pdf_path)
                 runtime.results.append(
                     {"type": "export_pdf", "path": str(Path(pdf_path).absolute())}
@@ -1244,6 +1249,7 @@ async def run_actions(
                 s_path = action.get(
                     "path", f"el_{int(asyncio.get_event_loop().time())}.png"
                 )
+                s_path = resolve_workspace_path(s_path)
                 if el:
                     await el.screenshot(path=s_path)
                 runtime.results.append(
@@ -1255,7 +1261,7 @@ async def run_actions(
 
             elif a_type == "set_input_files":
                 if "paths" in action:
-                    files = action["paths"]
+                    files = [resolve_workspace_path(p) for p in action["paths"]]
                 elif "path" in action:
                     files = [action["path"]]
                 else:
@@ -1512,7 +1518,9 @@ async def run_actions(
                 )
 
             elif a_type == "save_storage":
-                p_path = action.get("path", "storage_state.json")
+                p_path = resolve_workspace_path(
+                    action.get("path", "storage_state.json")
+                )
                 await context.storage_state(path=p_path)
                 runtime.results.append(
                     {"type": "save_storage", "path": str(Path(p_path).absolute())}
@@ -1523,6 +1531,7 @@ async def run_actions(
                 html = await runtime.current_frame.content()
                 c_path = action.get("path")
                 if c_path:
+                    c_path = resolve_workspace_path(c_path)
                     Path(c_path).write_text(html, encoding="utf-8")
                     runtime.results.append(
                         {"type": "content", "path": str(Path(c_path).absolute())}
@@ -1534,6 +1543,7 @@ async def run_actions(
                 s_path = action.get(
                     "path", f"debug_{int(asyncio.get_event_loop().time())}.png"
                 )
+                s_path = resolve_workspace_path(s_path)
                 await runtime.page.screenshot(path=s_path)
                 runtime.results.append(
                     {"type": "screenshot", "path": str(Path(s_path).absolute())}
@@ -1552,7 +1562,7 @@ async def run_actions(
             )
 
         if stop_trace_at_end and trace_opts:
-            t_path = kwargs.get("trace_path", "trace.zip")
+            t_path = resolve_workspace_path(kwargs.get("trace_path", "trace.zip"))
             await context.tracing.stop(path=t_path)
             runtime.results.append(
                 {"type": "trace", "path": str(Path(t_path).absolute())}
@@ -2061,6 +2071,7 @@ def start_session(args: dict[str, Any]) -> dict[str, Any]:
     download_dir = str(
         args.get("download_dir") or Path(DEFAULT_DOWNLOAD_DIR) / session_id
     )
+    download_dir = resolve_workspace_path(download_dir)
     Path(download_dir).mkdir(parents=True, exist_ok=True)
     session = BrowserSession(
         session_id=session_id,
@@ -2072,7 +2083,7 @@ def start_session(args: dict[str, Any]) -> dict[str, Any]:
         auto_focus_new_page=bool(args.get("auto_focus_new_page", False)),
         dialog_policy=str(args.get("dialog_policy") or "manual"),
         trace_opts=args.get("trace"),
-        trace_path=str(args.get("trace_path") or "trace.zip"),
+        trace_path=resolve_workspace_path(str(args.get("trace_path") or "trace.zip")),
         record_video_dir=args.get("record_video_dir"),
         download_dir=download_dir,
     )
@@ -2308,7 +2319,9 @@ def _run_async_blocking(coro_factory: Callable[[], Any]) -> Any:
         except BaseException as exc:
             result_queue.put((False, exc))
 
-    thread = threading.Thread(target=worker, daemon=True)
+    # A new thread does not inherit the workspace of the task.
+    context = contextvars.copy_context()
+    thread = threading.Thread(target=context.run, args=(worker,), daemon=True)
     thread.start()
     thread.join()
     ok, result = result_queue.get()

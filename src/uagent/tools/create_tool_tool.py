@@ -4,6 +4,7 @@ import os
 import re
 from typing import Any
 
+from uagent.runtime.workspace_context import current_workdir
 from uagent.tools.i18n_helper import make_tool_translator
 from uagent.tools.response_util import make_std_response
 
@@ -315,7 +316,7 @@ def run_tool(args: dict[str, Any]) -> str:
             or env_get("UAGENT_EXTERNAL_TOOLS_DIR")
             or ""
         )
-        output_dir = _ext_dirs.split(os.pathsep)[0].strip() or os.getcwd()
+        output_dir = _ext_dirs.split(os.pathsep)[0].strip() or current_workdir()
 
     os.makedirs(output_dir, exist_ok=True)
 

@@ -13,6 +13,7 @@ from ..lazy_import import lazy_module
 
 requests = lazy_module("requests")
 
+from ..runtime.workspace_context import resolve_workspace_path
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -296,7 +297,7 @@ def _resolve_image_url(did: str, cid: str) -> str:
 
 def _download_and_save(url: str, prefix: str, index: int) -> str | None:
     """Download an image and save to outputs/. Returns saved path or None."""
-    out_dir = Path("outputs/bluesky_images")
+    out_dir = Path(resolve_workspace_path("outputs/bluesky_images"))
     out_dir.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     fname = f"{prefix}_{ts}_{index}.jpg"

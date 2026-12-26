@@ -10,6 +10,7 @@ import time
 from datetime import datetime
 from typing import Any, Callable
 
+from ..runtime.workspace_context import resolve_workspace_path
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .context import get_callbacks
@@ -303,8 +304,9 @@ def _read_csv(path: str) -> pd.DataFrame:
 def load_data(data: str) -> pd.DataFrame:
     """Load data from CSV file path or JSON string."""
     # If it's a file path, read CSV
-    if os.path.isfile(data):
-        return _read_csv(data)
+    path = resolve_workspace_path(data)
+    if os.path.isfile(path):
+        return _read_csv(path)
     # Otherwise try JSON
     try:
         parsed = json.loads(data)

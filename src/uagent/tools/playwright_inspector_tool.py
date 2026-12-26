@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from ..runtime.workspace_context import current_workdir
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .context import get_callbacks
@@ -503,13 +504,14 @@ if __name__ == "__main__":
     asyncio.run(main())
 """
 
-    temp_script = f"temp_inspector_{os.getpid()}.py"
+    workdir = current_workdir()
+    temp_script = os.path.join(workdir, f"temp_inspector_{os.getpid()}.py")
     with open(temp_script, "w", encoding="utf-8") as f:
         f.write(logic_code)
 
     try:
         argv = [sys.executable, temp_script, json.dumps(payload, ensure_ascii=False)]
-        result = subprocess.run(argv, capture_output=True, text=True)
+        result = subprocess.run(argv, capture_output=True, text=True, cwd=workdir)
         if result.returncode != 0:
             return make_std_response(
                 False,

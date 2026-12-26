@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from types import SimpleNamespace
 
@@ -54,8 +55,9 @@ def test_playwright_inspector_passes_json_payload_to_child_process(
 
     captured: dict[str, object] = {}
 
-    def fake_run(argv, capture_output, text):
+    def fake_run(argv, capture_output, text, cwd):
         captured["argv"] = argv
+        captured["cwd"] = cwd
         captured["capture_output"] = capture_output
         captured["text"] = text
         return SimpleNamespace(returncode=0, stdout="child ok", stderr="")
@@ -76,3 +78,4 @@ def test_playwright_inspector_passes_json_payload_to_child_process(
     assert payload["prefix"] == "pytest_capture"
     assert captured["capture_output"] is True
     assert captured["text"] is True
+    assert captured["cwd"] == os.getcwd()
