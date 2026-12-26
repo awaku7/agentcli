@@ -63,6 +63,8 @@ def _start_worker() -> None:
         _worker_command(),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
+        # A crash must not write over the full-screen CLI.
+        stderr=subprocess.DEVNULL,
         text=True,
         encoding="utf-8",
         env=worker_env,

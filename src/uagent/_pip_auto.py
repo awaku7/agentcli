@@ -70,6 +70,8 @@ _ALLOWED_PACKAGES = {
         "xverter",
         "CairoSVG",
         # Computer/network/automation packages.
+        "fonttools",
+        "mermaidx",
         "playwright",
         "pyautogui",
         "pygetwindow",
@@ -721,10 +723,19 @@ def install_playwright_with_chromium() -> bool:
     # the same reason as pip's: its progress bars own the terminal
     # otherwise). A failed download now reports False instead of
     # claiming success and letting the browser launch fail later.
-    code, output = _run_captured(
-        [sys.executable, "-m", "playwright", "install", "chromium"],
-        timeout=300,
+    # Nothing is said when the browser is there already, which is quick.
+    notice = threading.Timer(
+        3, _status, (_("Installing %(label)s...") % {"label": "Chromium"},)
     )
+    notice.daemon = True
+    notice.start()
+    try:
+        code, output = _run_captured(
+            [sys.executable, "-m", "playwright", "install", "chromium"],
+            timeout=300,
+        )
+    finally:
+        notice.cancel()
     if code != 0:
         tail = _output_tail(output)
         if tail:

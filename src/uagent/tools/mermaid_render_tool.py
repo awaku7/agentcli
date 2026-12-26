@@ -3,8 +3,6 @@ from __future__ import annotations
 import base64
 import io
 import re
-import subprocess
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -116,7 +114,9 @@ def _load_mermaidx():
 
         return mermaidx
     except ImportError:
-        subprocess.check_call([sys.executable, "-m", "pip", "install", "mermaidx"])
+        from .._pip_auto import install_with_status
+
+        install_with_status("mermaidx")
         import mermaidx
 
         return mermaidx
@@ -194,9 +194,9 @@ def _font_file(source: str) -> Path | None:
             try:
                 from fontTools.ttLib import TTCollection
             except ImportError:
-                subprocess.check_call(
-                    [sys.executable, "-m", "pip", "install", "fonttools"]
-                )
+                from .._pip_auto import install_with_status
+
+                install_with_status("fonttools", "fontTools")
                 from fontTools.ttLib import TTCollection
             collection = TTCollection(source)
             buffer = io.BytesIO()

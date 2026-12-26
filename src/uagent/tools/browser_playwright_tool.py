@@ -620,21 +620,13 @@ def _new_session_id() -> str:
 
 
 def _ensure_playwright_installed() -> dict[str, Any] | None:
-    from .._pip_auto import install_with_status as _install_pw
-    import subprocess as _sp
-    import sys as _sys
+    from .._pip_auto import install_playwright_with_chromium, install_with_status
 
-    if not _install_pw("playwright", display_name="playwright"):
+    if not install_with_status("playwright", display_name="playwright"):
         return {"ok": False, "error": "playwright is not installed."}
-    try:
-        _sp.run(
-            [_sys.executable, "-m", "playwright", "install", "chromium"],
-            stdout=_sys.stderr,
-            stderr=_sys.stderr,
-            timeout=300,
-        )
-    except Exception:
-        return {"ok": False, "error": "playwright chromium browser install failed."}
+    # Its progress must not reach the terminal: the full-screen CLI draws
+    # there. A failed download is shown; a browser may still be there.
+    install_playwright_with_chromium()
     return None
 
 

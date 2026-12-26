@@ -1208,6 +1208,24 @@ def _busy_view(pipe, document, **kwargs):
     return view
 
 
+def test_ctrl_l_draws_the_whole_screen_again(monkeypatch):
+    from prompt_toolkit.input import create_pipe_input
+
+    with create_pipe_input() as pipe:
+        view = _busy_view(pipe, dc.OutputDocument())
+        try:
+            cleared: list[bool] = []
+            renderer = view._app.renderer
+            clear = renderer.clear
+            monkeypatch.setattr(
+                renderer, "clear", lambda: (cleared.append(True), clear())
+            )
+            pipe.send_text("\x0c")
+            assert _wait_for(lambda: bool(cleared))
+        finally:
+            view.stop()
+
+
 def test_view_message_during_generation_queues_after_no():
     from prompt_toolkit.input import create_pipe_input
 
