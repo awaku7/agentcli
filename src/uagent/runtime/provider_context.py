@@ -9,7 +9,11 @@ from typing import Any
 
 from ..providers.gemini_api_mode import gemini_api_mode
 from ..providers.provider_caps import REASONING_REPLAY_PROVIDERS
-from .nested_instructions import INSTRUCTIONS_KEY, with_instructions
+from .nested_instructions import (
+    ATTACHED_KEYS,
+    with_attached_text,
+    without_later_workdir_records,
+)
 from .tool_discovery import (
     provider_converse_api_enabled,
     provider_messages_api_enabled,
@@ -169,7 +173,7 @@ def project_messages_for_provider(
         and not provider_messages_api_enabled(provider_name)
     )
     projected: list[dict[str, Any]] = []
-    for message in messages:
+    for message in without_later_workdir_records(messages):
         if not isinstance(message, dict):
             continue
         item = copy.deepcopy(message)
@@ -223,10 +227,8 @@ def project_messages_for_provider(
             item["tool_calls"] = _without_stream_fields(item["tool_calls"])
         if item.get("role") == "tool" and not isinstance(item.get("content"), str):
             item["content"] = json.dumps(item.get("content"), ensure_ascii=False)
-        if message.get(INSTRUCTIONS_KEY):
-            item["content"] = with_instructions(
-                item.get("content") or "", message[INSTRUCTIONS_KEY]
-            )
+        if any(message.get(key) for key in ATTACHED_KEYS):
+            item["content"] = with_attached_text(item.get("content"), message)
         if provider_name in {"gemini", "vertexai"} and item.get("content") is None:
             item["content"] = ""
         projected.append(item)

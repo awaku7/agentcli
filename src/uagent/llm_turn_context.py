@@ -14,7 +14,7 @@ from .runtime.context_budget import ContextBudget
 from .runtime.context_plan_builder import build_context_plan
 from .runtime.context_policy import ContextPolicy
 from .runtime.memory_projection import prepare_memory_projection
-from .runtime.nested_instructions import INSTRUCTIONS_KEY, message_chars
+from .runtime.nested_instructions import ATTACHED_KEYS, message_chars
 
 
 def _build_round_context_plan(
@@ -126,7 +126,8 @@ def _apply_context_budget(messages: list[dict[str, Any]], core: Any) -> bool:
         suffix = f"\nartifact_ref: {artifact_ref}" if artifact_ref else ""
         message["content"] = "[tool result evicted by ContextBudget]" + suffix
         # Using a file there again brings its instructions back.
-        message.pop(INSTRUCTIONS_KEY, None)
+        for key in ATTACHED_KEYS:
+            message.pop(key, None)
         changed = True
     return changed
 

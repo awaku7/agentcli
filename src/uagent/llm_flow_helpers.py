@@ -899,12 +899,18 @@ def _add_instructions(
         tool_msg[INSTRUCTIONS_KEY] = added
 
 
-def _show_added_instructions(files: list[str], core: Any) -> None:
+def _show_added_instructions(files: list[str], core: Any, notice: str = "") -> None:
     """Tell the user which instruction files the model was just given."""
-    lines = [
-        _("[INFO] Loading %(n)d project instruction file(s).") % {"n": len(files)},
-        *(f"  - {_shown_path(path, os.getcwd())}" for path in files),
-    ]
+    lines = []
+    if files:
+        lines = [
+            _("[INFO] Loading %(n)d project instruction file(s).") % {"n": len(files)},
+            *(f"  - {_shown_path(path, os.getcwd())}" for path in files),
+        ]
+    if notice:
+        lines.append(notice)
+    if not lines:
+        return
     text = "\n".join(lines)
     if _host_ui_active(core):
         core.log_message(
