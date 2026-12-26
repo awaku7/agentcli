@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import importlib
 import os
-from typing import Iterable
+import sys
+from typing import Iterable, Iterator
 
 import pytest
 
@@ -71,6 +72,29 @@ def _extract_major_strings(tool_spec: dict) -> dict[str, str]:
     return out
 
 
+@pytest.fixture
+def _restore_tool_module(tool_module_basename: str) -> Iterator[None]:
+    """Put back the module that the test imports again in two languages.
+
+    Other tests hold functions of the original. A replacement left behind
+    would take their patches, so the real function would run instead.
+    """
+    package = importlib.import_module("uagent.tools")
+    modname = f"{package.__name__}.{tool_module_basename}"
+    module = sys.modules.get(modname)
+    attribute = vars(package).get(tool_module_basename)
+    yield
+    if module is None:
+        sys.modules.pop(modname, None)
+    else:
+        sys.modules[modname] = module
+    if attribute is None:
+        vars(package).pop(tool_module_basename, None)
+    else:
+        setattr(package, tool_module_basename, attribute)
+
+
+@pytest.mark.usefixtures("_restore_tool_module")
 @pytest.mark.parametrize(
     "tool_module_basename", sorted(set(_iter_tool_modules_with_json()))
 )
