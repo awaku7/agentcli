@@ -7011,3 +7011,7 @@ msgstr "Nie zapisano .env.sec, bo obecnego pliku nie można odczytać: %(err)s"
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "Nie udało się odczytać starego .env.sec. Zachowano go jako %(path)s."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] Oczekiwanie na odpowiedź pęku kluczy systemu operacyjnego..."

@@ -6741,3 +6741,7 @@ msgstr "현재 .env.sec를 읽을 수 없어 저장하지 않았습니다: %(err
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "이전 .env.sec를 읽을 수 없었습니다. %(path)s(으)로 보관했습니다."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] OS 키링의 응답을 기다리는 중..."

@@ -6841,3 +6841,7 @@ msgstr ".env.sec haikuhifadhiwa kwa sababu iliyopo haisomeki: %(err)s"
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr ".env.sec ya zamani haikuweza kusomwa. Imehifadhiwa kama %(path)s."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] Inasubiri jibu la hifadhi ya funguo ya OS..."

@@ -6731,3 +6731,7 @@ msgstr "Hindi na-save ang .env.sec dahil hindi mabasa ang kasalukuyang file: %(e
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "Hindi mabasa ang lumang .env.sec. Itinago ito bilang %(path)s."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] Hinihintay ang sagot ng keyring ng OS..."

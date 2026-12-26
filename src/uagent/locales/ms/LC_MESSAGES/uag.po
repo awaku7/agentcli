@@ -6662,3 +6662,7 @@ msgstr ".env.sec tidak disimpan kerana fail semasa tidak dapat dibaca: %(err)s"
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr ".env.sec lama tidak dapat dibaca. Ia disimpan sebagai %(path)s."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] Menunggu jawapan daripada keyring OS..."

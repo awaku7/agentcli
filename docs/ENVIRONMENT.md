@@ -754,6 +754,8 @@ Set `UAGENT_ENVSEC_KEY_BACKEND` to control the backend:
 - `keyring` (or `os`): require the OS keyring; fail if `python-keyring` or a usable backend is unavailable.
 - `file`: always use the key file.
 
+`UAGENT_KEYRING_TIMEOUT` is how many seconds to wait for the OS keyring at startup (default `60`; `uag-envsec` before 0.1.3 waits 30 at most). If it does not answer in time, the settings in `.env.sec` are not used in that run, and the file is not changed. Set it before starting uag: a value in `.env` is read too late.
+
 An explicit `uag_envsec --key-file PATH` continues to use that file regardless of the backend setting.
 
 ## Managing encrypted environment files

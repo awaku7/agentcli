@@ -6721,3 +6721,7 @@ msgstr "由於無法讀取目前的 .env.sec，未儲存：%(err)s"
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "無法讀取舊的 .env.sec。已將其保留為 %(path)s。"
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] 正在等待作業系統金鑰圈回應..."

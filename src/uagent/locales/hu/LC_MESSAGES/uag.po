@@ -7001,3 +7001,7 @@ msgstr "A .env.sec nem lett mentve, mert a jelenlegi nem olvasható: %(err)s"
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "A régi .env.sec nem volt olvasható. Megőrizve ezen a néven: %(path)s."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] Várakozás az operációs rendszer kulcstartójának válaszára..."

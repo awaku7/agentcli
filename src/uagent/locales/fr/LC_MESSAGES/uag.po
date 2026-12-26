@@ -7029,3 +7029,7 @@ msgstr ".env.sec n'a pas été enregistré, car le fichier actuel est illisible 
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "L'ancien .env.sec n'a pas pu être lu. Il a été conservé sous %(path)s."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] En attente de la réponse du trousseau du système d'exploitation..."

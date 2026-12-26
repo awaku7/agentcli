@@ -6971,3 +6971,7 @@ msgstr "Tiedostoa .env.sec ei tallennettu, koska nykyistä ei voi lukea: %(err)s
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "Vanhaa .env.sec-tiedostoa ei voitu lukea. Se säilytettiin nimellä %(path)s."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] Odotetaan käyttöjärjestelmän avainnipun vastausta..."

@@ -6894,3 +6894,7 @@ msgstr "ไม่ได้บันทึก .env.sec เพราะอ่า�
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "อ่าน .env.sec เดิมไม่ได้ จึงเก็บไว้เป็น %(path)s"
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] กำลังรอการตอบกลับจากคีย์ริงของระบบปฏิบัติการ..."

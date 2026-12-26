@@ -5859,3 +5859,7 @@ msgstr ".env.sec was not saved, because the current one cannot be read: %(err)s"
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "The old .env.sec could not be read. It was kept as %(path)s."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] Waiting for the OS keyring to answer..."

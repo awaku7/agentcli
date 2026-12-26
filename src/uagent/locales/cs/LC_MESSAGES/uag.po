@@ -6964,3 +6964,7 @@ msgstr "Soubor .env.sec nebyl uložen, protože ten stávající nelze přečís
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "Starý soubor .env.sec nebylo možné přečíst. Byl ponechán jako %(path)s."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] Čeká se na odpověď klíčenky operačního systému..."

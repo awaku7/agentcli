@@ -6978,3 +6978,7 @@ msgstr ".env.sec is niet opgeslagen, omdat het huidige bestand niet leesbaar is:
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "De oude .env.sec kon niet worden gelezen. Deze is bewaard als %(path)s."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] Wachten op antwoord van de sleutelbos van het besturingssysteem..."

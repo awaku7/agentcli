@@ -6882,3 +6882,7 @@ msgstr "لم يُحفظ .env.sec لأن الملف الحالي لا يمكن ق
 #, python-format
 msgid "The old .env.sec could not be read. It was kept as %(path)s."
 msgstr "تعذرت قراءة ملف .env.sec القديم. تم الاحتفاظ به باسم %(path)s."
+
+#: src/uagent/runtime/runtime_init.py
+msgid "[INFO] Waiting for the OS keyring to answer..."
+msgstr "[INFO] في انتظار استجابة مخزن مفاتيح نظام التشغيل..."
