@@ -51,6 +51,9 @@ def _init_gemini_cache(
             except Exception:
                 pass
         try:
+            from .runtime.nested_instructions import without_later_workdir_records
+
+            messages = without_later_workdir_records(messages)
             system_instruction = "\n".join(
                 [_message_content_text(m) for m in messages if m["role"] == "system"]
             )
@@ -899,6 +902,16 @@ def build_structured_auto_shrink_projection(
     )
 
 
+def _without_attachments(message: Any) -> Any:
+    """A message as it was written. What the program adds to it later does not
+    make an earlier summary of the history out of date."""
+    from .runtime.nested_instructions import ATTACHED_KEYS
+
+    if not isinstance(message, dict):
+        return message
+    return {key: value for key, value in message.items() if key not in ATTACHED_KEYS}
+
+
 def _build_auto_shrink_projection(
     *,
     provider: str,
@@ -927,7 +940,8 @@ def _build_auto_shrink_projection(
             and isinstance(cached_projected, list)
             and cached_provider == provider
             and cached_depname == depname
-            and messages[cached_source_count - 1] == cached_source_tail
+            and _without_attachments(messages[cached_source_count - 1])
+            == _without_attachments(cached_source_tail)
         ):
             reused_base = copy.deepcopy(cached_projected) + copy.deepcopy(
                 messages[cached_source_count:]

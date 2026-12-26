@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -41,6 +41,7 @@ from .runtime.memory_projection import (
     memory_projection_access_is_current,
 )
 from .runtime.message_transform import MessageTransformPipeline
+from .runtime.nested_instructions import follow_projection, note_workdir_change
 from .runtime.provider_context import project_messages_for_provider
 from .runtime.provider_cache import plan_provider_cache
 from .runtime.round_contracts import RoundSummary, RoundTransportSelection
@@ -73,6 +74,7 @@ from .llm_flow_helpers import (
     _emit_final_answer_if_any,
     _handle_openai_empty_no_tool,
     _resolve_empty_no_tool_max,
+    _show_added_instructions,
     _should_keep_assistant_message,
     _consume_empty_no_tool_recovery,
 )
@@ -586,6 +588,20 @@ def _send_tools_allowed_for_current_execution() -> bool:
     return current_sandbox_enabled() or current_remote_host_execution_allowed()
 
 
+def _tell_workdir(
+    ctx: _RoundContext, step: Callable[[], tuple[list[str], str] | None]
+) -> None:
+    """Run a step that may tell the model its working directory changed, and
+    show the user which instruction files came with that."""
+    try:
+        noted = step()
+    except Exception:
+        # The request is worth more than the note.
+        return
+    if noted is not None:
+        _show_added_instructions(noted[0], ctx.core, noted[1])
+
+
 def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
     """Preamble: interrupt / memory checks, message building, planning.
 
@@ -625,6 +641,9 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
             drop_catalog(ctx.messages)
         except Exception:
             pass
+
+    if not ctx.judgment_mode:
+        _tell_workdir(ctx, lambda: note_workdir_change(ctx.messages))
 
     call_messages = _build_call_messages(
         provider=ctx.provider,
@@ -746,9 +765,11 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
             _using_prev_rid = False
         projection_changed = True
         ctx.gemini_cache_name = structured_projection.cache_name
+        shortened = list(structured_projection.messages)
+        _tell_workdir(ctx, lambda: follow_projection(ctx.messages, shortened))
         call_messages = _build_call_messages(
             provider=ctx.provider,
-            messages=list(structured_projection.messages),
+            messages=shortened,
             core=ctx.core,
             depname=ctx.depname,
             gemini_cache_name=ctx.gemini_cache_name,
@@ -777,9 +798,11 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
         if auto_shrink_projection.changed:
             projection_changed = True
             ctx.gemini_cache_name = auto_shrink_projection.cache_name
+            shortened = list(auto_shrink_projection.messages)
+            _tell_workdir(ctx, lambda: follow_projection(ctx.messages, shortened))
             call_messages = _build_call_messages(
                 provider=ctx.provider,
-                messages=list(auto_shrink_projection.messages),
+                messages=shortened,
                 core=ctx.core,
                 depname=ctx.depname,
                 gemini_cache_name=ctx.gemini_cache_name,

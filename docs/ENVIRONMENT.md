@@ -699,7 +699,8 @@ Instruction files tell the model how to work for you and in a project. They are 
 
   Patterns are relative to the folder that holds `.uag` or `.claude`, and for your own rules to the working directory. `*` stays inside one folder, `**` does not, and `{ts,tsx}` stands for either. `*.md` matches in every folder, `/*.md` only in the base folder.
 - Files loaded while working are given once, together with the tool's result, and again after compaction removed them. Past 40,000 characters only the start is given. They are not loaded for sub-agents, or when `UAGENT_INSTRUCTIONS_SKIP_PROMPT=0`.
-- After you edit an instruction file or change the working directory, `:reload` reads the files again. What was loaded at startup stays through compaction.
+- **When the working directory changes**, by `:cd`, a loaded session, the Web or GUI, or the agent itself, your next message tells the model the new directory and gives it the instruction files there that it does not have yet. Those of the earlier directory then apply only to work inside it.
+- After you edit an instruction file, `:reload` reads the files again. What was loaded at startup stays through compaction.
 - A file over 4 MiB is not loaded. One over 40,000 characters is marked as a large file in the list, because it takes that much of every request.
 - In Sandbox mode only the files inside the workspace are read. In non-interactive mode none are.
 

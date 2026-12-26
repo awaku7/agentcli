@@ -9,7 +9,7 @@ from typing import Any, Literal, Sequence
 
 from .context_budget import ContextBudget
 from .context_tokens import estimate_tokens
-from .nested_instructions import INSTRUCTIONS_KEY, attached_text, message_chars
+from .nested_instructions import ATTACHED_KEYS, attached_text, message_chars
 
 ContextAction = Literal["KEEP", "COMPACT", "EXCLUDE", "RETRIEVE_MORE"]
 
@@ -371,10 +371,9 @@ class ActiveContextBuilder:
         for index, message in enumerate(messages):
             priority = _history_priority(message, index, len(messages))
             texts.append((priority, message, "content"))
-            if attached_text(message):
-                texts.append(
-                    ((0, priority[1], 2, index), message[INSTRUCTIONS_KEY], "text")
-                )
+            for key in ATTACHED_KEYS:
+                if message.get(key):
+                    texts.append(((0, priority[1], 2, index), message[key], "text"))
         return texts
 
     def build_message_context(

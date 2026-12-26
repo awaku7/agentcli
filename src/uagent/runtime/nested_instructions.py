@@ -12,10 +12,17 @@ gather those at the top of the request, which would end the prompt cache.
 
 A file is given once. What counts is whether it is still in the conversation,
 so after a compaction dropped it, the next use of a file brings it back.
+
+A change of the working directory reaches the model the same way, on the newest
+user message or tool result and under ``WORKDIR_KEY``, with the instruction
+files of the new directory. ``note_workdir_change`` compares where the model
+was last told it is with where it is, so it does not matter what moved it.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import re
 import shlex
@@ -25,11 +32,15 @@ from .history import ResultWithInstructions
 from .instruction_files import (
     LARGE_FILE_CHARS,
     InstructionCandidate,
+    _is_within,
     _key,
+    find_instruction_files,
     find_instructions_for_file,
 )
 
 INSTRUCTIONS_KEY = "_uagent_instructions"
+WORKDIR_KEY = "_uagent_workdir"
+ATTACHED_KEYS = (INSTRUCTIONS_KEY, WORKDIR_KEY)
 
 # The argument that names the file, for tools that read or change one.
 _PATH_ARGUMENTS = {
@@ -119,11 +130,9 @@ def _given_files(messages: list[dict[str, Any]]) -> set[str]:
     for message in messages:
         if not isinstance(message, dict):
             continue
-        text: Any = None
+        text: Any = attached_text(message)
         if message.get("role") == "system":
             text = message.get("content")
-        elif isinstance(message.get(INSTRUCTIONS_KEY), dict):
-            text = message[INSTRUCTIONS_KEY].get("text")
         if isinstance(text, str):
             given.update(_key(path) for path in _GIVEN.findall(text))
     return given
@@ -139,6 +148,11 @@ def _block(candidate: InstructionCandidate) -> str:
             + f"\n\n[Only the start is shown. Read {candidate.path} for the rest.]\n"
         )
     return f"{describe_file(candidate)}\n\n{text}"
+
+
+def _digests(files: list[InstructionCandidate]) -> list[str]:
+    """What tells whether a file reads differently from when it was given."""
+    return [hashlib.sha256(_block(item).encode()).hexdigest()[:16] for item in files]
 
 
 def instructions_for_call(
@@ -185,9 +199,17 @@ def instructions_for_call(
         assert given is not None
         for item in new:
             given.update(map(_key, (item.path, *item.resolved_includes)))
-        parts.append({"target": path, "files": [item.path for item in new]})
+        parts.append(_part(path, new))
         texts.append(_section(path, new))
     return _added(workdir, parts, texts)
+
+
+def _part(target: str, files: list[InstructionCandidate]) -> dict[str, Any]:
+    return {
+        "target": target,
+        "files": [item.path for item in files],
+        "digests": _digests(files),
+    }
 
 
 def _section(target: str, files: list[InstructionCandidate]) -> str:
@@ -208,6 +230,10 @@ def _added(
     }
 
 
+def _is_system(message: Any) -> bool:
+    return isinstance(message, dict) and message.get("role") == "system"
+
+
 def refresh_added_instructions(messages: list[dict[str, Any]]) -> int | None:
     """Read again what tool calls added to the conversation, for ``:reload``.
 
@@ -218,7 +244,23 @@ def refresh_added_instructions(messages: list[dict[str, Any]]) -> int | None:
 
     workspace = _sandbox_workspace_root()
     count: int | None = None
+    # ``:reload`` has just put the files of the working directory at the top.
+    at_top = _given_files([m for m in messages if _is_system(m)])
     for message in messages:
+        note = message.get(WORKDIR_KEY) if isinstance(message, dict) else None
+        if isinstance(note, dict):
+            kept = set(map(_key, note["files"])) - at_top
+            known = set(map(_key, note["known"])) | at_top
+            found = [
+                item
+                for item in _workdir_instructions(note["cwd"])
+                if _key(item.path) in kept | known
+            ]
+            fresh = _workdir_note(note["cwd"], note["previous"], found, known)
+            if fresh != note:
+                changed = sum(d not in note["digests"] for d in fresh["digests"])
+                count = (count or 0) + changed
+                message[WORKDIR_KEY] = fresh
         old = message.get(INSTRUCTIONS_KEY) if isinstance(message, dict) else None
         if not isinstance(old, dict) or not old.get("parts"):
             continue
@@ -235,11 +277,10 @@ def refresh_added_instructions(messages: list[dict[str, Any]]) -> int | None:
                 )
                 if item.content.strip() and _key(item.path) in wanted
             ]
-            changed += sum(_block(item) not in old["text"] for item in files)
+            given = part.get("digests") or []
+            changed += sum(item not in given for item in _digests(files))
             if files:
-                parts.append(
-                    {"target": part["target"], "files": [item.path for item in files]}
-                )
+                parts.append(_part(part["target"], files))
                 texts.append(_section(part["target"], files))
         new = _added(workdir, parts, texts)
         if new == old:
@@ -252,11 +293,22 @@ def refresh_added_instructions(messages: list[dict[str, Any]]) -> int | None:
     return count
 
 
+def _attached(message: Any) -> list[dict[str, Any]]:
+    """What the program put on a message, with a text for the model."""
+    if not isinstance(message, dict):
+        return []
+    return [
+        added
+        for key in ATTACHED_KEYS
+        if isinstance(added := message.get(key), dict)
+        and isinstance(added.get("text"), str)
+        and added["text"]
+    ]
+
+
 def attached_text(message: Any) -> str:
-    """The instructions on a message; they are sent along with its content."""
-    added = message.get(INSTRUCTIONS_KEY) if isinstance(message, dict) else None
-    text = added.get("text") if isinstance(added, dict) else None
-    return text if isinstance(text, str) else ""
+    """What is sent along with a message's content."""
+    return "\n\n".join(added["text"] for added in _attached(message))
 
 
 def message_chars(message: Any) -> int:
@@ -264,9 +316,211 @@ def message_chars(message: Any) -> int:
     return len(str(message.get("content") or "")) + len(attached_text(message))
 
 
-def with_instructions(content: str, added: Any) -> str:
-    """A tool result as the model sees it, with what came along."""
-    text = added.get("text") if isinstance(added, dict) else None
-    if not isinstance(text, str) or not text:
+def with_attached_text(content: Any, message: dict[str, Any]) -> Any:
+    """A message's content as the model sees it, with what came along.
+
+    It follows a tool result, and comes before what the user wrote.
+    """
+    text = attached_text(message)
+    if not text:
         return content
-    return ResultWithInstructions(content, text)
+    if message.get("role") == "tool":
+        return ResultWithInstructions(content or "", text)
+    if isinstance(content, list):
+        return [{"type": "text", "text": text}, *content]
+    return f"{text}\n\n{content or ''}"
+
+
+# ---------------------------------------------------------------------------
+# The working directory
+# ---------------------------------------------------------------------------
+
+
+def _marked_workdir(message: Any) -> tuple[str, str] | None:
+    """The event and path of a ``[CWD]`` record in the conversation."""
+    content = message.get("content") if isinstance(message, dict) else None
+    if (
+        not isinstance(content, str)
+        or message.get("role") != "system"
+        or not content.startswith("[CWD] ")
+    ):
+        return None
+    try:
+        record = json.loads(content.removeprefix("[CWD] "))
+        return str(record["event"]), str(record["path"])
+    except (ValueError, TypeError, KeyError):
+        return None
+
+
+def _told_workdir(messages: list[dict[str, Any]]) -> str | None:
+    """Where the model was last told the working directory is."""
+    told: str | None = None
+    for message in messages:
+        marked = _marked_workdir(message)
+        if marked and marked[0] == "startup":
+            told = marked[1]
+        elif isinstance(message, dict) and isinstance(message.get(WORKDIR_KEY), dict):
+            told = str(message[WORKDIR_KEY]["cwd"])
+    return told
+
+
+def without_later_workdir_records(
+    messages: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Leave out the ``[CWD]`` records of later moves.
+
+    They are kept in the conversation to find a saved session's directory.
+    Sent as system messages they would end the prompt cache at every move, and
+    ``note_workdir_change`` tells the model already.
+    """
+    if _told_workdir(messages) is None:
+        return messages
+    return [
+        message
+        for message in messages
+        if (marked := _marked_workdir(message)) is None or marked[0] == "startup"
+    ]
+
+
+def _workdir_instructions(cwd: str) -> list[InstructionCandidate]:
+    from .runtime_instructions import (
+        _prompt_requested,
+        _sandbox_workspace_root,
+        instructions_enabled,
+    )
+
+    if not instructions_enabled() or _prompt_requested():
+        return []
+    workspace = _sandbox_workspace_root()
+    if workspace is not None and not _is_within(cwd, workspace):
+        return []
+    return find_instruction_files(cwd, stop_at=workspace, confine_to=workspace)
+
+
+def _workdir_note(
+    cwd: str, previous: str, found: list[InstructionCandidate], given: set[str]
+) -> dict[str, Any]:
+    new = [c for c in found if c.content.strip() and _key(c.path) not in given]
+    known = [c.path for c in found if _key(c.path) in given]
+    lines = [
+        "# Working directory changed",
+        "",
+        "This note was added by the program; the user did not write it.",
+        "",
+        f"The working directory is now {cwd}. It was {previous}. Relative paths "
+        "and commands start from the new one.",
+        "",
+        "Project instructions apply to work inside their own folders, so those "
+        "given earlier for other folders do not apply here. Where instruction "
+        "files conflict, the one from the folder closest to the file wins. What "
+        "the user asks for and the safety, confirmation and tool rules come "
+        "before all of them.",
+    ]
+    if known:
+        lines += ["", "Given earlier, and in force here:"]
+        lines += [f"- {path}" for path in known]
+    if new:
+        lines += ["", "Instruction files for the new working directory:"]
+    return {
+        "cwd": cwd,
+        "previous": previous,
+        "files": [c.path for c in new],
+        "digests": _digests(new),
+        "known": known,
+        "text": "\n\n".join(["\n".join(lines), *map(_block, new)]),
+    }
+
+
+def note_workdir_change(
+    messages: list[dict[str, Any]],
+) -> tuple[list[str], str] | None:
+    """Tell the model that the working directory is another one now.
+
+    The note goes on the newest user message or tool result, which has not
+    been sent yet. Returns the instruction files it brought and a notice about
+    those left out, both for the user, or None when there was nothing to tell.
+    """
+    from .runtime_instructions import _blocked_notice
+
+    previous = _told_workdir(messages)
+    cwd = os.getcwd()
+    if previous is None:
+        return None
+    given = _given_files(messages)
+    if _key(previous) == _key(cwd):
+        last = next(
+            (m[WORKDIR_KEY] for m in reversed(messages) if m.get(WORKDIR_KEY)), None
+        )
+        # The last note may count on files given further up, which a
+        # compaction has dropped since. Then they are given with a new note.
+        if last is None or given.issuperset(map(_key, last["known"])):
+            return None
+        previous = last["previous"]
+    for message in reversed(messages):
+        role = message.get("role") if isinstance(message, dict) else None
+        if role == "assistant":
+            return None
+        if role in ("user", "tool"):
+            break
+    else:
+        return None
+    found = _workdir_instructions(cwd)
+    note = _workdir_note(cwd, previous, found, given)
+    message[WORKDIR_KEY] = note
+    return note["files"], _blocked_notice(found)
+
+
+def _identity(message: Any) -> str:
+    if not isinstance(message, dict):
+        return ""
+    return repr(
+        (message.get("role"), message.get("tool_call_id"), message.get("content"))
+    )
+
+
+def follow_projection(
+    messages: list[dict[str, Any]], projected: list[dict[str, Any]]
+) -> tuple[list[str], str] | None:
+    """Bring a shortened request and the conversation in line.
+
+    A compaction for one request leaves the conversation as it is, and may
+    rebuild the request from what was saved. Notes made after a message was
+    saved are put back on it. What the request no longer has is forgotten in
+    the conversation too, so that it is given again when it is needed: files at
+    their next use, and the working directory at once. Returns what
+    ``note_workdir_change`` does.
+    """
+
+    def copy_notes() -> None:
+        # The same text may occur twice: match by its count from the end,
+        # where both have the same messages.
+        places: dict[str, list[dict[str, Any]]] = {}
+        for message in reversed(projected):
+            places.setdefault(_identity(message), []).append(message)
+        for message in reversed(messages):
+            same = places.get(_identity(message))
+            if not same:
+                continue
+            other = same.pop(0)
+            for key in ATTACHED_KEYS:
+                if message.get(key):
+                    other[key] = message[key]
+
+    copy_notes()
+    sent = {id(added) for message in projected for added in _attached(message)}
+    sent_texts = {
+        added["text"] for message in projected for added in _attached(message)
+    }
+    for message in messages:
+        for key in ATTACHED_KEYS:
+            added = message.get(key) if isinstance(message, dict) else None
+            if (
+                isinstance(added, dict)
+                and id(added) not in sent
+                and added.get("text") not in sent_texts
+            ):
+                del message[key]
+    noted = note_workdir_change(messages)
+    if noted is not None:
+        copy_notes()
+    return noted
