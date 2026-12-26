@@ -20,7 +20,7 @@ Set `fail_fast=False` to collect exceptions as result values for reporting. Dupl
 - **Tools:** the read-only ones except `code_map` (it writes result files), `create_file`, `replace_in_file` and `apply_patch`. No shell, so it cannot run tests. A role's tool list narrows this further.
 - **Limits:** every path has to be inside the worktree, also after links are followed, and Git's own data is refused. The usual policies, hooks and confirmations apply too; a run in plan mode refuses the call.
 - **Start:** the repository needs a commit and no uncommitted changes, otherwise the call is refused before anything is created. Submodules and sandboxed sessions are not supported.
-- **End:** the user sees the folder, the branch, the changed files, and how to merge or discard them. The tool result has the same in `d.worktree`. The changes are not committed, and nothing is merged or deleted automatically, also after a failure, a stop, or a run that changed nothing.
+- **End:** the user sees the folder, the branch, the changed files, and how to merge or discard them. The tool result has the same in `d.worktree`. The changes are not committed, and nothing is merged or deleted automatically, also after a failure or a stop. Only a worktree in which nothing was changed is removed, with its branch.
 - **Turns:** 20 per round and 300 seconds per request by default, instead of 3 and 120.
 - `run_sub_agent_chain` and background jobs refuse this level.
 

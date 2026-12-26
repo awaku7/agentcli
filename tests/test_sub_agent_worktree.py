@@ -276,8 +276,9 @@ def test_text_calls_carry_file_contents(repo, monkeypatch) -> None:
 
 def test_relative_paths_mean_the_folder_of_the_parent(repo, monkeypatch) -> None:
     monkeypatch.chdir(repo / "sub")
-    seen = native(monkeypatch, [("create_file", {"filename": "c", "content": "c"})])
     for name in ("b.txt", str(repo / "sub" / "b.txt")):
+        write = [("create_file", {"filename": "c", "content": "c"})]
+        seen = native(monkeypatch, write)
         out = run(current_file=name, task=f"edit {len(name)}")
         root = Path(out["d"]["worktree"]["path"])
         assert out["ok"], out
@@ -305,7 +306,28 @@ def test_the_same_task_can_be_tried_again(repo, monkeypatch) -> None:
     native(monkeypatch)
     first, second = run(cache_ttl=60), run(cache_ttl=60)
     assert first["ok"] and second["ok"]
-    assert first["d"]["worktree"]["path"] != second["d"]["worktree"]["path"]
+
+
+def test_an_unused_worktree_is_removed(repo, monkeypatch, capsys) -> None:
+    native(monkeypatch, [("read_file", {"filename": "a.txt"})])
+    out = run()
+    assert out["ok"]
+    assert out["d"]["worktree"]["removed"] and "path" not in out["d"]["worktree"]
+    assert "(no changes)" in capsys.readouterr().err
+    assert git(repo, "branch", "--list", "uag/*") == ""
+    assert len(git(repo, "worktree", "list").splitlines()) == 1
+    with WorkspaceManager() as manager:
+        assert manager.list_workspaces() == []
+
+
+def test_a_worktree_with_a_commit_is_kept(repo, monkeypatch) -> None:
+    from uagent.runtime.worktree_task import worktree_task
+
+    with worktree_task("general") as task:
+        (task.root / "x").write_text("x", "utf-8")
+        git(task.root, "add", "-A")
+        git(task.root, "commit", "-qm", "work")
+    assert not task.removed and task.root.is_dir()
 
 
 def test_a_stopped_agent_still_reports_its_worktree(repo, monkeypatch, capsys) -> None:

@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from uagent import tools
-from uagent.tools import sub_agent_tool
+from uagent.tools import _tool_load_util, sub_agent_tool
 
 
 def test_read_only_sub_agent_dispatches_only_allowlisted_read_tools(monkeypatch):
@@ -104,10 +106,24 @@ def test_native_tool_schemas_are_filtered_by_permission_and_role(monkeypatch):
 
     assert [spec["function"]["name"] for spec in read_only] == ["read_file"]
     assert [spec["function"]["name"] for spec in propose_only] == ["read_file"]
+    # Also the ones that the parent has not loaded, but nothing else.
     assert {spec["function"]["name"] for spec in proposal_specs} == {
-        "read_file",
+        "code_map",
         "create_file",
+        "file_exists",
+        "file_grep",
+        "file_hash",
+        "file_type",
+        "read_file",
+        "search_files",
     }
+    # Looking through all tools takes seconds, before every request.
+    monkeypatch.setattr(
+        _tool_load_util, "_find_tool_modules", lambda *_a, **_k: pytest.fail("slow")
+    )
+    assert runner._native_tool_specs(unrestricted_role, "propose_only")
+    for spec in proposal_specs:
+        assert set(spec) <= {"type", "function"}
 
 
 def test_invalid_permission_level_fails_closed():
@@ -253,7 +269,7 @@ def test_final_native_tool_request_is_blocked_without_execution(monkeypatch):
         agent_name="test",
     )
 
-    assert tool_specs_seen[0] == [{"function": {"name": "read_file"}}]
+    assert tool_specs_seen[0][0] == {"function": {"name": "read_file"}}
     assert tool_specs_seen[1] == []
     assert executed == [("read_file", {"filename": "notes.txt"})]
     assert "tool-turn budget exhausted" in result[0]

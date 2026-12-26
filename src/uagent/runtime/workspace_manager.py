@@ -872,6 +872,25 @@ class WorkspaceManager:
 
             self._delete_record(workspace_id)
 
+    def remove_unused(self, workspace_id: str) -> None:
+        """Remove a worktree that holds nothing, and its branch.
+
+        Needs no confirmation, because nothing can be lost: ``remove`` refuses
+        changes and commits, and Git deletes the branch only if it still is at
+        the commit it was created from.
+        """
+        workspace = self.get_workspace(workspace_id)
+        self.remove(workspace_id, confirmed=True)
+        self._run_git(
+            [
+                "update-ref",
+                "-d",
+                f"refs/heads/{workspace.branch_name}",
+                workspace.base_commit,
+            ],
+            cwd=workspace.repo_root,
+        )
+
     def close(self) -> None:
         """Close the registry connection; safe to call more than once."""
         if self._closed:
