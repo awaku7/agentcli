@@ -85,3 +85,67 @@ def test_install_failure_surfaces_output_tail_as_notice(monkeypatch, capsys) -> 
     assert any("ERROR: boom" in text for text in notices)
     # Nothing raw reached the terminal.
     assert "ERROR: boom" not in capsys.readouterr().err
+
+
+def test_browser_download_is_captured_and_announced(monkeypatch) -> None:
+    # Its progress bar wrote over the full-screen CLI.
+    import sys
+    import types
+
+    from uagent.tools import browser_playwright_tool
+
+    calls: list[tuple[list[str], dict]] = []
+    said: list[str] = []
+
+    def fake_run(argv, **kwargs):
+        calls.append((argv, kwargs))
+        return SimpleNamespace(returncode=0, stdout="|====| 100%")
+
+    class SlowDownload:
+        """A timer whose time is up at once."""
+
+        daemon = False
+
+        def __init__(self, _seconds, fn, args):
+            self.start = lambda: fn(*args)
+
+        def cancel(self):
+            said.append("cancelled")
+
+    monkeypatch.setitem(sys.modules, "playwright", types.ModuleType("playwright"))
+    monkeypatch.setattr(_pip_auto, "install_with_status", lambda *_a, **_k: True)
+    monkeypatch.setattr(_pip_auto.subprocess, "run", fake_run)
+    monkeypatch.setattr(_pip_auto.threading, "Timer", SlowDownload)
+    monkeypatch.setattr(_pip_auto, "_status", said.append)
+
+    assert browser_playwright_tool._ensure_playwright_installed() is None
+    ((argv, kwargs),) = calls
+    assert argv[1:] == ["-m", "playwright", "install", "chromium"]
+    assert kwargs["stdout"] is _pip_auto.subprocess.PIPE
+    assert kwargs["stderr"] is _pip_auto.subprocess.STDOUT
+    assert len(said) == 2 and "Chromium" in said[0] and said[1] == "cancelled"
+
+
+def test_installers_never_write_to_the_terminal() -> None:
+    """Every ``-m pip`` / ``-m playwright`` child of a tool is captured."""
+    import ast
+    from pathlib import Path
+
+    import uagent
+
+    direct: list[str] = []
+    for path in (Path(uagent.__file__).parent / "tools").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text("utf-8"))):
+            if not isinstance(node, ast.Call):
+                continue
+            words = {n.value for n in ast.walk(node) if isinstance(n, ast.Constant)}
+            name = getattr(node.func, "attr", "")
+            if (
+                name in {"run", "call", "check_call", "Popen"}
+                and "-m" in words
+                and words & {"pip", "playwright"}
+            ):
+                given = {k.arg for k in node.keywords}
+                if not ("capture_output" in given or {"stdout", "stderr"} <= given):
+                    direct.append(f"{path.name}:{node.lineno}")
+    assert direct == []

@@ -68,6 +68,7 @@ The input line uses Emacs-style editing keys:
 | Key / action | What it does |
 | --- | --- |
 | PageUp / PageDown | Scroll the output area |
+| Ctrl+L | Draw the screen again, when another program has written over it |
 | Mouse wheel | Scroll the output area, wherever the pointer is |
 | Drag with the mouse | Select output text; releasing the button copies it to the clipboard. Holding the pointer at the top or bottom edge keeps scrolling while you select |
 

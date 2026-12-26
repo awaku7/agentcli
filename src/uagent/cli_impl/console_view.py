@@ -2194,6 +2194,11 @@ class ConsoleView:
                 except Exception:
                     pass
 
+        @bindings.add("c-l")
+        def _redraw(event: Any) -> None:
+            # Another program may have written over the screen.
+            event.app.renderer.clear()
+
         @bindings.add("f12")
         def _f12(event: Any) -> None:
             # While the view owns the terminal it also owns the
