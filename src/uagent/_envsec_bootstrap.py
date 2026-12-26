@@ -12,8 +12,8 @@ import stat
 import sys
 from pathlib import Path
 
-_REPAIR_SPEC = "uag-envsec>=0.1.2"
-_REPAIR_HINT = "python -m pip install --force-reinstall --no-deps 'uag-envsec>=0.1.2'"
+_REPAIR_SPEC = "uag-envsec>=0.1.3"
+_REPAIR_HINT = "python -m pip install --force-reinstall --no-deps 'uag-envsec>=0.1.3'"
 _POLICY_LINE = re.compile(r"^\s*(?:export\s+)?UAGENT_AUTO_INSTALL\s*=\s*(.*)$")
 
 # Names agentcli imports from uag_envsec across the codebase. A stale or
