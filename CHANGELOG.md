@@ -14,7 +14,7 @@
 - Keep the progress of browser and package downloads out of the full-screen CLI, where it garbled the screen.
 - Include sub-agents in the session's token totals. If you use sub-agents, the totals are higher than before.
 - Give a sub-agent every tool its permission level allows, even if the main agent has not loaded it yet.
-- A2A: let sub-agents use their tools again. Every call was refused as no longer authorized.
+- A2A: let sub-agents use their tools. Every call was refused as no longer authorized.
 - UCP: report a declined payment as an error with the business's reason, instead of asking to continue in the browser.
 - UCP: keep the buyer when a checkout is made from a cart, and the line IDs when a cart is updated.
 - Record sub-agents that you stop as cancelled in OpenTelemetry traces, not as errors.
