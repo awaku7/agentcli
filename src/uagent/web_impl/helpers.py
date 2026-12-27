@@ -71,12 +71,23 @@ def _file_data_url(path: str, mime: str, base_dir: str | None = None) -> str | N
     directory -- the same base /local-file uses), not the server
     process's working directory: a room can live elsewhere, and a
     same-named file in the server directory must never be read in
-    its place.
+    its place.  The resolved path must stay inside ``base_dir`` --
+    the same boundary /local-file enforces -- because attachment
+    metadata is not a trusted producer: a crafted chat message must
+    not be able to inline arbitrary server-readable files.  Without
+    a ``base_dir`` there is no boundary to check against, so no
+    local file is read at all.
     """
     try:
+        if not base_dir:
+            return None
+        base = Path(base_dir).resolve()
         file_path = Path(path)
-        if not file_path.is_absolute() and base_dir:
-            file_path = Path(base_dir) / file_path
+        if not file_path.is_absolute():
+            file_path = base / file_path
+        file_path = file_path.resolve()
+        if not file_path.is_relative_to(base):
+            return None
         if not file_path.is_file():
             return None
         if file_path.stat().st_size > _ATTACHMENT_DATA_URL_MAX_BYTES:
@@ -124,9 +135,14 @@ def _enrich_message_attachments(
 ) -> dict[str, Any]:
     display_msg = dict(msg or {})
 
-    # Try to extract attachments from tool result JSON content
+    # Try to extract attachments from tool result JSON content.
+    # Only tool messages are trusted producers of the envelope format:
+    # parsing it out of a user (or assistant) message would let a
+    # crafted chat text name arbitrary files for inlining.
     attachments = display_msg.get("attachments")
-    if not isinstance(attachments, list) or not attachments:
+    if (not isinstance(attachments, list) or not attachments) and display_msg.get(
+        "role"
+    ) == "tool":
         content = display_msg.get("content", "")
         if isinstance(content, str) and content.strip().startswith("{"):
             try:
