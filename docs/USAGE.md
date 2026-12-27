@@ -57,6 +57,7 @@ Embedded mode for constrained or reproducibility-sensitive deployments.
 
 - Disables the session store.
 - Hides tool-management tools (`tool_catalog`, `tool_load`, `unload_tool`) unless explicitly enabled.
+- Loads no instruction files such as `AGENTS.md`, unless `UAGENT_LOAD_INSTRUCTIONS=1` is set.
 - Trusts the current project, so its skills (`./.agents/skills`, `./skills`, ...) are found without `:skills trust`.
 - When skills are found, loads `skills_load` and `skills_read_file` automatically (after the `--enable-tool` tools), so the model can use the skills without `tool_load`.
 
@@ -99,7 +100,7 @@ Missing or invalid markers stop auto-pilot safely. This still runs the target LL
 
 Non-interactive mode. Does not start the stdin loop. If a file path is given as a positional argument, it is processed and the program exits immediately.
 
-Instruction files such as `AGENTS.md` are loaded as in an interactive run. Set `UAGENT_LOAD_INSTRUCTIONS=0` to load none, for example in CI that handles files you do not trust. See [Instruction files](ENVIRONMENT.md#instruction-files).
+Instruction files such as `AGENTS.md` are loaded as in an interactive run, except with `--embedded`. Set `UAGENT_LOAD_INSTRUCTIONS=0` to load none, for example in CI that handles files you do not trust. See [Instruction files](ENVIRONMENT.md#instruction-files).
 
 ```
 uag --non-interactive README.md
@@ -173,7 +174,7 @@ Run API-only without HTML templates or static frontend files.
 
 ### `--embedded`
 
-Disable the session store and hide tool-management tools (`tool_catalog`, `tool_load`, `unload_tool`).
+Disable the session store, hide tool-management tools (`tool_catalog`, `tool_load`, `unload_tool`), and load no instruction files unless `UAGENT_LOAD_INSTRUCTIONS=1` is set.
 
 ______________________________________________________________________
 
@@ -205,7 +206,7 @@ Enable or disable Computer Use. Overrides `UAGENT_COMPUTER_USE`.
 
 ### `--embedded`
 
-Disable the session store and hide tool-management tools (`tool_catalog`, `tool_load`, `unload_tool`).
+Disable the session store, hide tool-management tools (`tool_catalog`, `tool_load`, `unload_tool`), and load no instruction files unless `UAGENT_LOAD_INSTRUCTIONS=1` is set.
 
 ______________________________________________________________________
 

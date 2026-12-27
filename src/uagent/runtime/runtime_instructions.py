@@ -561,7 +561,7 @@ def load_project_instruction_files(
     """
     global _pending_candidates, _pending_workdir, _deferral_armed, _resolved_contents
     _last_load.candidates = []
-    # UAGENT_LOAD_INSTRUCTIONS=0 opts out, in non-interactive runs too.
+    # Off with UAGENT_LOAD_INSTRUCTIONS=0, and by default in embedded mode.
     if not instructions_enabled():
         return []
 
@@ -633,14 +633,30 @@ def load_project_instruction_files(
     return _build_contents(selected, workdir)
 
 
+def _is_embedded_mode() -> bool:
+    return os.environ.get("UAGENT_EMBEDDED", "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    )
+
+
+def instructions_off_reason() -> str:
+    """The setting that keeps instruction files from being read, or ""."""
+    value = os.environ.get("UAGENT_LOAD_INSTRUCTIONS", "").strip().lower()
+    if value in ("0", "false", "no", "off"):
+        return "UAGENT_LOAD_INSTRUCTIONS"
+    # An embedded run must not depend on files that happen to be there, so its
+    # caller has to ask for them.
+    if not value and _is_embedded_mode():
+        return "UAGENT_EMBEDDED"
+    return ""
+
+
 def instructions_enabled() -> bool:
     """Whether instruction files are read at all in this run."""
-    return os.environ.get("UAGENT_LOAD_INSTRUCTIONS", "1").strip() not in (
-        "0",
-        "false",
-        "no",
-        "off",
-    )
+    return not instructions_off_reason()
 
 
 def _is_instruction_message(message: Any) -> bool:
@@ -662,8 +678,9 @@ def reload_instruction_files(
     files are new or changed, or None when the messages are as they were: then
     nothing is touched, because a new system prompt costs the provider's prompt
     cache. Otherwise the caller has to save the conversation again.
+    Also None where instruction files are off (``instructions_off_reason``).
     """
-    if _is_non_interactive_mode() and not instructions_enabled():
+    if not instructions_enabled():
         return None
     stop_at = _sandbox_workspace_root()
     workdir = stop_at or workdir or os.getcwd()

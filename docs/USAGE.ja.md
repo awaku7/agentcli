@@ -57,6 +57,7 @@ uag --embedded --enable-tool handle_mcp_v2 --role-file route_item.txt --inject-m
 
 - セッションストアを無効にします。
 - 明示的に有効にしない限り、ツール管理ツール (`tool_catalog`, `tool_load`, `unload_tool`) を非表示にします。
+- `AGENTS.md`などの指示ファイルを読み込みません。読み込むには`UAGENT_LOAD_INSTRUCTIONS=1`を設定します。
 - 現在のプロジェクトを信頼済みとして扱います。そのため、プロジェクトのスキル（`./.agents/skills`、`./skills` など）は `:skills trust` なしで見つかります。
 - スキルが見つかると、`skills_load` と `skills_read_file` を自動で読み込みます（`--enable-tool` で指定したツールの後ろに並びます）。モデルは `tool_load` なしでスキルを使えます。
 
@@ -107,7 +108,7 @@ uag --embedded --enable-tool handle_mcp_v2 --inject-message-auto "項目を並�
 
 非対話モード。stdin ループを開始しません。 ファイルパスが位置引数として指定された場合、それが処理された後、プログラムは直ちに終了します。
 
-`AGENTS.md`などの指示ファイルは、対話モードと同じように読み込みます。信頼できないファイルを扱うCIなどでは、`UAGENT_LOAD_INSTRUCTIONS=0`にすると読み込みません。[指示ファイル](ENVIRONMENT.ja.md#指示ファイル)を参照してください。
+`AGENTS.md`などの指示ファイルは、対話モードと同じように読み込みます（`--embedded`を付けた場合を除く）。信頼できないファイルを扱うCIなどでは、`UAGENT_LOAD_INSTRUCTIONS=0`にすると読み込みません。[指示ファイル](ENVIRONMENT.ja.md#指示ファイル)を参照してください。
 
 ```
 uag --non-interactive README.md
@@ -181,7 +182,7 @@ HTML テンプレートや静的なフロントエンドファイルを使用せ
 
 ### `--embedded`
 
-セッションストアを無効にし、ツール管理ツールを非表示にします (`tool_catalog`, `tool_load`, `unload_tool`)。
+セッションストアを無効にし、ツール管理ツールを非表示にします (`tool_catalog`, `tool_load`, `unload_tool`)。`UAGENT_LOAD_INSTRUCTIONS=1`を設定しない限り、指示ファイルも読み込みません。
 
 ______________________________________________________________________
 
@@ -213,7 +214,7 @@ Computer Use を有効または無効にします。 `UAGENT_COMPUTER_USE` を�
 
 ### `--embedded`
 
-セッションストアを無効にし、ツール管理ツール (`tool_catalog`, `tool_load`, `unload_tool`) を非表示にします。
+セッションストアを無効にし、ツール管理ツール (`tool_catalog`, `tool_load`, `unload_tool`) を非表示にします。`UAGENT_LOAD_INSTRUCTIONS=1`を設定しない限り、指示ファイルも読み込みません。
 
 ______________________________________________________________________
 

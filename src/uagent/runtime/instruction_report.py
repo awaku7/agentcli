@@ -27,7 +27,7 @@ from .runtime_instructions import (
     _is_instruction_message,
     _prompt_requested,
     _sandbox_workspace_root,
-    instructions_enabled,
+    instructions_off_reason,
 )
 
 # A path may have parentheses of its own, so look for the texts that follow it.
@@ -181,11 +181,11 @@ def format_report(messages: list[dict[str, Any]], workdir: str) -> str:
     if not files:
         lines.append("  " + _("(none)"))
 
-    if not instructions_enabled():
+    off_reason = instructions_off_reason()
+    if off_reason:
         lines += [
             "",
-            _("Instruction files are turned off by %(name)s.")
-            % {"name": "UAGENT_LOAD_INSTRUCTIONS"},
+            _("Instruction files are turned off by %(name)s.") % {"name": off_reason},
         ]
         return "\n".join(lines)
 
