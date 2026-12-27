@@ -216,6 +216,17 @@ def test_turn_sends_only_what_it_added(added, outcome, expected) -> None:
     assert runtime.sent == [expected]
 
 
+@pytest.mark.parametrize(
+    ("reason", "outcome"), [("interrupted", "interrupted"), ("error", "failed")]
+)
+def test_round_loop_stop_or_error_is_reported(reason, outcome) -> None:
+    """The round loop returns normally after F12 or an LLM error."""
+    runtime = _Runtime()
+    turn = RequestTurn(runtime, {}, [])
+    turn.finish([{"role": "assistant", "content": "half"}], round_reason=reason)
+    assert runtime.sent == [(outcome, "")]
+
+
 def test_turn_finds_the_answer_after_history_was_compacted() -> None:
     runtime = _Runtime()
     messages = [dict(item) for item in _OLD * 5]

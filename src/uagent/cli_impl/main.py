@@ -1190,7 +1190,9 @@ def main() -> int:
             if local_request_turn is not None:
                 # The previous iteration ran a local peer's request; its
                 # turn has ended on every path that leads back here.
-                local_request_turn.finish(messages)
+                local_request_turn.finish(
+                    messages, round_reason=getattr(core, "_last_round_reason", "")
+                )
                 local_request_turn = None
             if active_room_ctx is not None:
                 # The previous iteration ran a room-bound device's

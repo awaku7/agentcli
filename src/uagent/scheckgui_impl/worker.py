@@ -504,7 +504,10 @@ class ScheckWorker(QtCore.QObject):
                         # its turn has ended on every path back here.
                         _finished_turn = self._local_request_turn
                         self._local_request_turn = None
-                        _finished_turn.finish(self.messages)
+                        _finished_turn.finish(
+                            self.messages,
+                            round_reason=getattr(core, "_last_round_reason", ""),
+                        )
                     ev = core.event_queue.get(timeout=0.5)
                     turn_left(core)
                     kind = ev.get("kind")
@@ -1058,7 +1061,10 @@ class ScheckWorker(QtCore.QObject):
         finally:
             if self._local_request_turn is not None:
                 # Closing the window ended the loop right after the turn.
-                self._local_request_turn.finish(getattr(self, "messages", None))
+                self._local_request_turn.finish(
+                    self.messages,
+                    round_reason=getattr(core, "_last_round_reason", ""),
+                )
                 self._local_request_turn = None
             try:
                 stop_host_local_messaging(core)

@@ -1185,6 +1185,17 @@ def stop_host_local_messaging(host: Any) -> bool:
     return True
 
 
+def outcome_for_round_reason(reason: str) -> str:
+    """The outcome for a round loop that ended early by returning, or "".
+
+    The loop reports an operator's stop and an LLM error in
+    ``core._last_round_reason``; neither raises.
+    """
+    return {"interrupted": OUTCOME_INTERRUPTED, "error": OUTCOME_FAILED}.get(
+        str(reason or ""), ""
+    )
+
+
 def _turn_answer(messages: Any, before: dict[int, Any]) -> str:
     """The last assistant text the turn added, or "" when it added none."""
     from ..util_mode import extract_last_assistant_text
@@ -1217,14 +1228,15 @@ class RequestTurn:
         # The messages themselves are kept so their ids stay unique.
         self._before = {id(item): item for item in list(messages or [])}
 
-    def finish(self, messages: Any) -> bool:
+    def finish(self, messages: Any, *, round_reason: str = "") -> bool:
+        if self.outcome == OUTCOME_COMPLETED:
+            self.outcome = outcome_for_round_reason(round_reason) or self.outcome
         text = (
             _turn_answer(messages, self._before)
             if self.outcome == OUTCOME_COMPLETED
             else ""
         )
-        # A round that ended in an error the round loop reported itself
-        # leaves no answer behind.
+        # Any other round that leaves no answer did not do its work.
         outcome = (
             OUTCOME_FAILED
             if self.outcome == OUTCOME_COMPLETED and not text
@@ -1393,6 +1405,7 @@ __all__ = [
     "external_message_text",
     "local_messaging_enabled",
     "local_endpoint_is_active",
+    "outcome_for_round_reason",
     "reply_notice",
     "reply_turn_text",
     "request_turn_text",

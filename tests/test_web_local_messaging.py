@@ -292,17 +292,6 @@ def test_web_request_turn_is_answered(monkeypatch, tmp_path, answer, expected):
 @pytest.mark.parametrize(
     ("added", "expected"),
     [
-        # A UserPromptSubmit hook's reason looks like an answer in the room.
-        (
-            [
-                {
-                    "role": "assistant",
-                    "content": "Not allowed.",
-                    "_uagent_turn_blocked": True,
-                }
-            ],
-            ("rejected", ""),
-        ),
         # Another turn started before the answer was read.
         (
             [
@@ -354,6 +343,52 @@ def test_web_turn_result_is_limited_to_the_request(added, expected):
         *added,
     ]
     assert WebLocalMessagingAdapter._turn_result("request", messages) == expected
+
+
+@pytest.mark.parametrize(
+    ("reason", "expected"),
+    [
+        # A UserPromptSubmit hook's reason looks like an answer in the room.
+        ("blocked", ("rejected", "")),
+        # The round loop returns normally after a stop or an LLM error.
+        ("interrupted", ("interrupted", "")),
+        ("error", ("failed", "")),
+    ],
+)
+def test_web_turn_that_ended_early_is_not_an_answer(
+    monkeypatch, tmp_path, reason, expected
+):
+    room = _FakeRoom(str(tmp_path))
+    adapter, sent = _reply_adapter(monkeypatch, room, "text")
+    from uagent.web_impl import agent_worker
+
+    worker = agent_worker.run_agent_worker
+
+    def _ends_early(room, *args, **kwargs):
+        worker(room, *args, **kwargs)
+        room.last_turn_reason = reason
+
+    monkeypatch.setattr(agent_worker, "run_agent_worker", _ends_early)
+    adapter._handle_event(_REQUEST_EVENT)
+    assert sent == [expected]
+    # The next turn does not inherit the reason.
+    monkeypatch.setattr(agent_worker, "run_agent_worker", worker)
+    adapter._handle_event(_REQUEST_EVENT)
+    assert sent[1] == ("completed", "text")
+
+
+def test_web_repeated_request_gets_the_new_answer():
+    start = {"_uagent_turn_start": True}
+    messages = [
+        {"role": "user", "content": "request", **start},
+        {"role": "assistant", "content": "old"},
+        {"role": "user", "content": "other", **start},
+        {"role": "assistant", "content": "private"},
+        {"role": "user", "content": "request", **start},
+        {"role": "assistant", "content": "new"},
+    ]
+    result = WebLocalMessagingAdapter._turn_result("request", messages)
+    assert result == ("completed", "new")
 
 
 def test_web_request_that_cannot_start_is_answered(monkeypatch, tmp_path):

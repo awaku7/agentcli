@@ -19,6 +19,7 @@ from ..runtime.local_messaging import (
     current_process_key,
     external_message_text,
     local_messaging_enabled,
+    outcome_for_round_reason,
     reply_notice,
     reply_turn_text,
     request_turn_text,
@@ -239,26 +240,36 @@ class WebLocalMessagingAdapter:
         return not self._stop.is_set()
 
     @staticmethod
-    def _turn_result(text: str, messages: list[Any]) -> tuple[str, str]:
-        """(outcome, answer) of the turn whose room user message is ``text``."""
+    def _turn_result(
+        text: str, messages: list[Any], reason: str = ""
+    ) -> tuple[str, str]:
+        """(outcome, answer) of the last turn whose user message is ``text``.
+
+        ``reason`` is how the worker says the turn ended early.
+        """
+        if reason == "blocked":
+            return OUTCOME_REJECTED, ""
+        ended = outcome_for_round_reason(reason)
+        if ended:
+            return ended, ""
         from ..util_mode import extract_last_assistant_text
 
         added: list[dict[str, Any]] = []
+        closed = False
         for item in messages:
             if not isinstance(item, dict):
                 continue
             role = item.get("role")
             if role == "user":
                 if item.get("content") == text:
-                    added = [item]
-                elif added and item.get("_uagent_turn_start"):
+                    # An identical earlier request is not this one.
+                    added, closed = [item], False
+                elif item.get("_uagent_turn_start"):
                     # The room lock is free again by now, so another turn may
                     # already have started: its answer is not this one's.
-                    break
-            elif not added or item.get("_uagent_ui_only"):
+                    closed = True
+            elif not added or closed or item.get("_uagent_ui_only"):
                 continue
-            elif item.get("_uagent_turn_blocked"):
-                return OUTCOME_REJECTED, ""
             elif role == "tool":
                 # Text before a tool call is not the final answer (the room's
                 # copies do not keep the tool_calls that would show it).
@@ -329,7 +340,7 @@ class WebLocalMessagingAdapter:
         text = request_turn_text(message)
         shown = self._deliver_turn(text)
         if shown is not None:
-            self._reply(message, *self._turn_result(text, shown))
+            self._reply(message, *self._turn_result(text, *shown))
         elif not self._stop.is_set():
             self._post_delivery_failure(
                 str(message.get("sender_endpoint_id") or "peer")
@@ -345,8 +356,8 @@ class WebLocalMessagingAdapter:
                 {"role": "assistant", "content": reply_notice(message)}
             )
 
-    def _deliver_turn(self, text: str) -> list[Any] | None:
-        """Run ``text`` as a turn; the room's messages at its end, or None
+    def _deliver_turn(self, text: str) -> tuple[list[Any], str] | None:
+        """Run ``text`` as a turn; what _start_request_turn returns, or None
         when it never ran."""
         connection = self.connection
         make_turn = getattr(connection, "make_turn", None)
@@ -385,11 +396,11 @@ class WebLocalMessagingAdapter:
         project_path: str,
         turn_context: Any,
         identity_context: Any,
-    ) -> list[Any]:
+    ) -> tuple[list[Any], str]:
         """Start one worker turn for a delivered request and wait for it.
 
-        Returns the room's messages as the worker returned, before a turn
-        started by someone else can add its own.
+        Returns the room's messages and the turn's end reason as the worker
+        returned, before a turn started by someone else can change them.
 
         Mirrors the routes_ws user-message path: a fresh thread running
         run_agent_worker under call_with_trusted_ingress. A local peer
@@ -406,6 +417,9 @@ class WebLocalMessagingAdapter:
         from .agent_worker import run_agent_worker
 
         shown: list[Any] = []
+        reasons: list[str] = []
+        # A worker that dies returns no reason: an older one must not remain.
+        self.room.last_turn_reason = ""
 
         def _target() -> None:
             try:
@@ -421,6 +435,7 @@ class WebLocalMessagingAdapter:
             except Exception:
                 pass
             shown.extend(getattr(self.room, "messages", None) or [])
+            reasons.append(str(getattr(self.room, "last_turn_reason", "") or ""))
 
         thread = threading.Thread(
             target=_target,
@@ -429,7 +444,7 @@ class WebLocalMessagingAdapter:
         )
         thread.start()
         thread.join()
-        return shown
+        return shown, "".join(reasons)
 
 
 def start_web_local_messaging(

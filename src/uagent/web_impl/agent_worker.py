@@ -1058,14 +1058,9 @@ def run_agent_worker(
                         _reason = (_ups_block.get("reason") or "").strip()
                         if not _reason:
                             _reason = "Blocked by UserPromptSubmit hook."
-                        room.add_message(
-                            {
-                                "role": "assistant",
-                                "content": _reason,
-                                # Shown like an answer, but no model ran.
-                                "_uagent_turn_blocked": True,
-                            }
-                        )
+                        # Shown like an answer, but no model ran.
+                        room.last_turn_reason = "blocked"
+                        room.add_message({"role": "assistant", "content": _reason})
                         return
                     inject_hook_context(
                         room.history,
@@ -1190,6 +1185,9 @@ def run_agent_worker(
                             try_open_images_from_text_fn=tools_util.try_open_images_from_text,
                         )
                     _emit_round_outcome()
+                room.last_turn_reason = str(
+                    getattr(core, "_last_round_reason", "") or ""
+                )
             # Sync new assistant messages missed due to skip_log_when_web in _append_assistant_message.
             if not getattr(core, "_memory_projection_invalidated", False):
                 for m in room.history[_before_hist_len:]:
