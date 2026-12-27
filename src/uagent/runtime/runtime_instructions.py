@@ -678,8 +678,9 @@ def reload_instruction_files(
     files are new or changed, or None when the messages are as they were: then
     nothing is touched, because a new system prompt costs the provider's prompt
     cache. Otherwise the caller has to save the conversation again.
+    Also None where instruction files are off (``instructions_off_reason``).
     """
-    if _is_non_interactive_mode() and not instructions_enabled():
+    if not instructions_enabled():
         return None
     stop_at = _sandbox_workspace_root()
     workdir = stop_at or workdir or os.getcwd()

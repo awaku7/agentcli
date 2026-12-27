@@ -111,5 +111,9 @@ def test_embedded_mode_loads_instructions_only_on_request(
 
     assert ("ROOT RULE" in "".join(contents)) is loaded
     assert (added is not None) is loaded
+    # ``:reload`` does not get around it.
+    messages = [{"role": "system", "content": "base"}]
+    assert (ri.reload_instruction_files(messages) is not None) is loaded
+    assert ("ROOT RULE" in str(messages)) is loaded
     reason = "UAGENT_LOAD_INSTRUCTIONS" if setting == "0" else "UAGENT_EMBEDDED"
     assert (reason in format_report([], str(project))) is not loaded
