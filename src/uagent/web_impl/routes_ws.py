@@ -148,8 +148,9 @@ async def websocket_endpoint(websocket: WebSocket):
         # Not gated on room_created: the private-room API endpoint creates
         # the room via get_room() before the first WebSocket connect, so a
         # room_created gate would never start local messaging for those
-        # rooms. start_web_local_messaging is idempotent (an existing
-        # adapter just gets its connection handle refreshed).
+        # rooms. start_web_local_messaging is idempotent and serialized
+        # per room (an existing adapter just gets its connection handle
+        # refreshed).
         from ..runtime.local_messaging import local_messaging_enabled
 
         if local_messaging_enabled():

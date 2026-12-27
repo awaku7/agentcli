@@ -27,6 +27,27 @@ from ..runtime.local_messaging import (
 # request was accepted, so it must never vanish silently).
 _REQUEST_DELIVERY_ATTEMPTS = 3
 
+# Startup/shutdown serialization for one room. start_web_local_messaging
+# checks for an existing adapter and then publishes a new one, and
+# start_host_local_messaging does the same for the runtime; neither
+# check-and-publish is atomic, so two WebSocket connections for the same
+# room arriving together could each build an adapter/runtime and leak the
+# one that loses the assignment race (its endpoint and delivery thread
+# would keep running after the room is retired). A per-room lock, created
+# under a module-level guard, makes the check and the publication atomic.
+_START_LOCKS_GUARD = threading.Lock()
+
+
+def _room_start_lock(room: Any) -> threading.Lock:
+    lock = getattr(room, "_local_messaging_start_lock", None)
+    if lock is None:
+        with _START_LOCKS_GUARD:
+            lock = getattr(room, "_local_messaging_start_lock", None)
+            if lock is None:
+                lock = threading.Lock()
+                room._local_messaging_start_lock = lock
+    return lock
+
 
 def _room_project_scope(room: Any, connection: Any) -> str:
     make_turn = getattr(connection, "make_turn", None)
@@ -336,6 +357,16 @@ class WebLocalMessagingAdapter:
 def start_web_local_messaging(
     room: Any, connection: Any
 ) -> tuple[WebLocalMessagingAdapter, list[dict[str, Any]]]:
+    # Serialized per room: the existing-adapter check below and the
+    # publication at the end must be atomic against a concurrent connect
+    # for the same room (see _room_start_lock).
+    with _room_start_lock(room):
+        return _start_web_local_messaging(room, connection)
+
+
+def _start_web_local_messaging(
+    room: Any, connection: Any
+) -> tuple[WebLocalMessagingAdapter, list[dict[str, Any]]]:
     project_scope = _room_project_scope(room, connection)
     current = getattr(room, "_local_messaging_adapter", None)
     if current is not None and current.runtime is not None:
@@ -368,6 +399,14 @@ def start_web_local_messaging(
 
 
 def stop_web_local_messaging(room: Any) -> bool:
+    # Same per-room lock as startup, so a stop cannot slip in between a
+    # concurrent start's check and publication and leave a live adapter
+    # behind on a retired room.
+    with _room_start_lock(room):
+        return _stop_web_local_messaging(room)
+
+
+def _stop_web_local_messaging(room: Any) -> bool:
     adapter = getattr(room, "_local_messaging_adapter", None)
     if adapter is None:
         return False

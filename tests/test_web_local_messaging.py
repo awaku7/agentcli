@@ -566,3 +566,51 @@ def test_websocket_connect_starts_local_messaging_for_precreated_private_room(
 
     asyncio.run(routes_ws.websocket_endpoint(Socket()))
     assert started == [room]
+
+
+def test_concurrent_starts_create_only_one_adapter(monkeypatch, tmp_path):
+    """Two simultaneous connects for one room must share a single adapter.
+
+    Without per-room serialization both starts pass the existing-adapter
+    check before either publishes, so each builds its own adapter and
+    runtime; the one that loses the assignment race leaks its endpoint
+    and delivery thread. Slowing adapter startup makes the overlap
+    deterministic.
+    """
+    monkeypatch.setenv("UAGENT_STATE_DIR", str(tmp_path))
+    monkeypatch.delenv("UAGENT_LOCAL_MESSAGING", raising=False)
+    room = SimpleNamespace(
+        room_id="private-room",
+        private_session=True,
+        project_id="project-a",
+    )
+    original_start = WebLocalMessagingAdapter.start
+    start_calls = []
+
+    def slow_start(self):
+        start_calls.append(self)
+        time.sleep(0.2)
+        return original_start(self)
+
+    monkeypatch.setattr(WebLocalMessagingAdapter, "start", slow_start)
+    results = []
+    errors = []
+
+    def run_start():
+        try:
+            results.append(start_web_local_messaging(room, _Connection()))
+        except Exception as exc:  # pragma: no cover - failure path
+            errors.append(exc)
+
+    threads = [threading.Thread(target=run_start) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=10)
+    try:
+        assert not errors
+        assert len(start_calls) == 1
+        assert len(results) == 2
+        assert results[0][0] is results[1][0]
+    finally:
+        stop_web_local_messaging(room)
