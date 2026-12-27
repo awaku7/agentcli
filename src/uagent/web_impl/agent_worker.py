@@ -649,8 +649,10 @@ def run_agent_worker(
         # Patch core.log_message during this worker run so streaming deltas can go to WebSocket.
         _orig_log_message = getattr(core, "log_message", None)
 
+        turn_start_shown = False
+
         def _patched_log_message(msg: dict[str, Any]) -> None:
-            nonlocal client_message_id
+            nonlocal client_message_id, turn_start_shown
             try:
                 from ..llm_helpers import is_abandoned_stream_output
 
@@ -730,6 +732,11 @@ def run_agent_worker(
                             # logs; it is only for replacing the browser's echo.
                             display_msg["client_message_id"] = client_message_id
                             client_message_id = ""
+                        if role == "user" and not turn_start_shown:
+                            # Later user messages of a turn are the round
+                            # loop's own (a tool's follow-up, a nudge).
+                            turn_start_shown = True
+                            display_msg["_uagent_turn_start"] = True
                         room.add_message(display_msg)
             except Exception:
                 pass
@@ -1051,7 +1058,14 @@ def run_agent_worker(
                         _reason = (_ups_block.get("reason") or "").strip()
                         if not _reason:
                             _reason = "Blocked by UserPromptSubmit hook."
-                        room.add_message({"role": "assistant", "content": _reason})
+                        room.add_message(
+                            {
+                                "role": "assistant",
+                                "content": _reason,
+                                # Shown like an answer, but no model ran.
+                                "_uagent_turn_blocked": True,
+                            }
+                        )
                         return
                     inject_hook_context(
                         room.history,

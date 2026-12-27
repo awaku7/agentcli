@@ -238,19 +238,33 @@ class WebLocalMessagingAdapter:
             self._stop.wait(0.1)
         return not self._stop.is_set()
 
-    def _turn_result(self, text: str) -> tuple[str, str]:
+    @staticmethod
+    def _turn_result(text: str, messages: list[Any]) -> tuple[str, str]:
         """(outcome, answer) of the turn whose room user message is ``text``."""
         from ..util_mode import extract_last_assistant_text
 
         added: list[dict[str, Any]] = []
-        for item in reversed(list(getattr(self.room, "messages", None) or [])):
+        for item in messages:
             if not isinstance(item, dict):
                 continue
-            if item.get("role") == "user" and item.get("content") == text:
-                break
-            if not item.get("_uagent_ui_only"):
+            role = item.get("role")
+            if role == "user":
+                if item.get("content") == text:
+                    added = [item]
+                elif added and item.get("_uagent_turn_start"):
+                    # The room lock is free again by now, so another turn may
+                    # already have started: its answer is not this one's.
+                    break
+            elif not added or item.get("_uagent_ui_only"):
+                continue
+            elif item.get("_uagent_turn_blocked"):
+                return OUTCOME_REJECTED, ""
+            elif role == "tool":
+                # Text before a tool call is not the final answer (the room's
+                # copies do not keep the tool_calls that would show it).
+                added = added[:1]
+            else:
                 added.append(item)
-        added.reverse()
         answer = extract_last_assistant_text(added) or ""
         # The worker reports these in the room as assistant messages.
         if answer.startswith("[INTERRUPT]"):
@@ -313,8 +327,9 @@ class WebLocalMessagingAdapter:
         or the failure.
         """
         text = request_turn_text(message)
-        if self._deliver_turn(text):
-            self._reply(message, *self._turn_result(text))
+        shown = self._deliver_turn(text)
+        if shown is not None:
+            self._reply(message, *self._turn_result(text, shown))
         elif not self._stop.is_set():
             self._post_delivery_failure(
                 str(message.get("sender_endpoint_id") or "peer")
@@ -323,24 +338,25 @@ class WebLocalMessagingAdapter:
 
     def _deliver_reply(self, message: dict[str, Any]) -> None:
         """Run the reply to this room's own request as a new turn."""
-        if not self._deliver_turn(reply_turn_text(message)):
-            if not self._stop.is_set():
-                # The turn could not start: the reply must still be seen.
-                self.room.add_message(
-                    {"role": "assistant", "content": reply_notice(message)}
-                )
+        shown = self._deliver_turn(reply_turn_text(message))
+        if shown is None and not self._stop.is_set():
+            # The turn could not start: the reply must still be seen.
+            self.room.add_message(
+                {"role": "assistant", "content": reply_notice(message)}
+            )
 
-    def _deliver_turn(self, text: str) -> bool:
-        """Start ``text`` as a turn and wait for it; False when it never ran."""
+    def _deliver_turn(self, text: str) -> list[Any] | None:
+        """Run ``text`` as a turn; the room's messages at its end, or None
+        when it never ran."""
         connection = self.connection
         make_turn = getattr(connection, "make_turn", None)
         if connection is None or not callable(make_turn):
-            return False
+            return None
         project_path = str(getattr(self.room, "base_dir", "") or "")
         session_id = str(getattr(self.room, "session_id", "") or "")
         for _attempt in range(_REQUEST_DELIVERY_ATTEMPTS):
             if self._stop.is_set() or not self._wait_for_room_idle():
-                return False
+                return None
             # Revalidate at the moment of delivery, not when the message
             # arrived: make_turn re-resolves the OIDC session and room
             # access and raises when the binding is no longer valid, so a
@@ -350,17 +366,17 @@ class WebLocalMessagingAdapter:
                     project_path=project_path, session_id=session_id
                 )
             except Exception:
-                return False
+                return None
             before = self._delivered_turn_count(text)
-            self._start_request_turn(
+            shown = self._start_request_turn(
                 text,
                 project_path=project_path,
                 turn_context=turn_context,
                 identity_context=getattr(connection, "identity", None),
             )
             if self._delivered_turn_count(text) > before:
-                return True
-        return False
+                return shown
+        return None
 
     def _start_request_turn(
         self,
@@ -369,8 +385,11 @@ class WebLocalMessagingAdapter:
         project_path: str,
         turn_context: Any,
         identity_context: Any,
-    ) -> None:
+    ) -> list[Any]:
         """Start one worker turn for a delivered request and wait for it.
+
+        Returns the room's messages as the worker returned, before a turn
+        started by someone else can add its own.
 
         Mirrors the routes_ws user-message path: a fresh thread running
         run_agent_worker under call_with_trusted_ingress. A local peer
@@ -386,6 +405,8 @@ class WebLocalMessagingAdapter:
         )
         from .agent_worker import run_agent_worker
 
+        shown: list[Any] = []
+
         def _target() -> None:
             try:
                 call_with_trusted_ingress(
@@ -399,6 +420,7 @@ class WebLocalMessagingAdapter:
                 )
             except Exception:
                 pass
+            shown.extend(getattr(self.room, "messages", None) or [])
 
         thread = threading.Thread(
             target=_target,
@@ -407,6 +429,7 @@ class WebLocalMessagingAdapter:
         )
         thread.start()
         thread.join()
+        return shown
 
 
 def start_web_local_messaging(

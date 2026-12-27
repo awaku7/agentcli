@@ -289,6 +289,73 @@ def test_web_request_turn_is_answered(monkeypatch, tmp_path, answer, expected):
     assert sent == [expected]
 
 
+@pytest.mark.parametrize(
+    ("added", "expected"),
+    [
+        # A UserPromptSubmit hook's reason looks like an answer in the room.
+        (
+            [
+                {
+                    "role": "assistant",
+                    "content": "Not allowed.",
+                    "_uagent_turn_blocked": True,
+                }
+            ],
+            ("rejected", ""),
+        ),
+        # Another turn started before the answer was read.
+        (
+            [
+                {"role": "assistant", "content": "It passes."},
+                {
+                    "role": "user",
+                    "content": "private question",
+                    "_uagent_turn_start": True,
+                },
+                {"role": "assistant", "content": "private answer"},
+            ],
+            ("completed", "It passes."),
+        ),
+        (
+            [
+                {
+                    "role": "user",
+                    "content": "private question",
+                    "_uagent_turn_start": True,
+                },
+                {"role": "assistant", "content": "private answer"},
+            ],
+            ("failed", ""),
+        ),
+        # The round loop's own user message does not end the turn.
+        (
+            [
+                {"role": "assistant", "content": "Let me draw."},
+                {"role": "tool", "content": "raw"},
+                {"role": "user", "content": "Check the picture."},
+                {"role": "assistant", "content": "It is ready."},
+            ],
+            ("completed", "It is ready."),
+        ),
+        # The turn stopped after a tool call without a final answer.
+        (
+            [
+                {"role": "assistant", "content": "Let me look."},
+                {"role": "tool", "content": "raw"},
+            ],
+            ("failed", ""),
+        ),
+    ],
+)
+def test_web_turn_result_is_limited_to_the_request(added, expected):
+    messages = [
+        {"role": "assistant", "content": "earlier"},
+        {"role": "user", "content": "request"},
+        *added,
+    ]
+    assert WebLocalMessagingAdapter._turn_result("request", messages) == expected
+
+
 def test_web_request_that_cannot_start_is_answered(monkeypatch, tmp_path):
     room = _FakeRoom(str(tmp_path))
     adapter, sent = _reply_adapter(monkeypatch, room, "unused")
