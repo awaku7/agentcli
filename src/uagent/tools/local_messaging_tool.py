@@ -4,6 +4,7 @@ import json
 from typing import Any
 
 from ..runtime.local_messaging import (
+    MESSAGE_KIND_REPLY,
     MESSAGE_KIND_REQUEST,
     MESSAGE_KIND_STATUS,
     MESSAGE_KIND_STATUS_REQUEST,
@@ -75,6 +76,15 @@ TOOL_SPEC: dict[str, Any] = {
             default=(
                 "For work-status sharing, action='list' also publishes this endpoint's "
                 "current workdir and optional purpose as metadata; no human_ask is used."
+            ),
+        )
+        + " "
+        + _(
+            "tool.reply_description",
+            default=(
+                "The answer to a mode='request' message arrives by itself as a new "
+                "turn, also when the peer fails or exits. Do not poll for it; "
+                "finish the current turn."
             ),
         ),
         "x_search_terms": _(
@@ -264,6 +274,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                         recipient,
                         request_text,
                         message_kind=MESSAGE_KIND_REQUEST,
+                        reply_expected=True,
                     )
                     return _json_ok(
                         status="request_sent",
@@ -329,7 +340,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                     )
                     if message_kind == MESSAGE_KIND_REQUEST:
                         continue
-                    if message_kind != MESSAGE_KIND_STATUS:
+                    if message_kind not in (MESSAGE_KIND_STATUS, MESSAGE_KIND_REPLY):
                         current_status = getattr(runtime, "current_status", None)
                         status_text = (
                             str(current_status() or "")
@@ -346,16 +357,18 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                     if not store.decide_message(endpoint_id, message_id, accepted=True):
                         continue
                     sender = str(message.get("sender_endpoint_id") or "")
-                    items.append(
-                        {
-                            "message_id": message_id,
-                            "sender_endpoint_id": sender,
-                            "created_at": float(message.get("created_at") or 0),
-                            "status": external_message_text(
-                                sender, str(message.get("body") or "")
-                            ),
-                        }
-                    )
+                    item = {
+                        "message_id": message_id,
+                        "sender_endpoint_id": sender,
+                        "created_at": float(message.get("created_at") or 0),
+                        "status": external_message_text(
+                            sender, str(message.get("body") or "")
+                        ),
+                    }
+                    if message_kind == MESSAGE_KIND_REPLY:
+                        item["in_reply_to"] = str(message.get("in_reply_to") or "")
+                        item["outcome"] = str(message.get("outcome") or "")
+                    items.append(item)
                 return _json_ok(messages=items)
             return _json_error(
                 "INVALID_ACTION",

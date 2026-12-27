@@ -253,6 +253,75 @@ def test_web_request_delivery_runs_worker_turn(monkeypatch, tmp_path):
     assert _failure_notices(room) == []
 
 
+def _reply_adapter(monkeypatch, room, answer: str | None):
+    """An adapter whose worker answers a turn; returns the replies it sends."""
+    adapter = WebLocalMessagingAdapter(
+        room, "alice", "project-a", connection=_FakeConnection()
+    )
+    sent: list = []
+    adapter.runtime = SimpleNamespace(
+        reply_to_request=lambda message, *, text, outcome: sent.append((outcome, text))
+    )
+
+    def _worker(room, user_input, *_args, **_kwargs):
+        room.add_message({"role": "user", "content": user_input})
+        if answer is not None:
+            room.add_message({"role": "assistant", "content": answer})
+
+    monkeypatch.setattr("uagent.web_impl.agent_worker.run_agent_worker", _worker)
+    return adapter, sent
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ("It passes.", ("completed", "It passes.")),
+        ("[FATAL] Web worker error.\nTraceback /secret/path", ("failed", "")),
+        ("[INTERRUPT] Stopped by user.", ("interrupted", "")),
+        (None, ("failed", "")),
+    ],
+)
+def test_web_request_turn_is_answered(monkeypatch, tmp_path, answer, expected):
+    room = _FakeRoom(str(tmp_path))
+    room.add_message({"role": "assistant", "content": "earlier private answer"})
+    adapter, sent = _reply_adapter(monkeypatch, room, answer)
+    adapter._handle_event(_REQUEST_EVENT)
+    assert sent == [expected]
+
+
+def test_web_request_that_cannot_start_is_answered(monkeypatch, tmp_path):
+    room = _FakeRoom(str(tmp_path))
+    adapter, sent = _reply_adapter(monkeypatch, room, "unused")
+    adapter.connection.make_turn_error = PermissionError("expired")
+    adapter._handle_event(_REQUEST_EVENT)
+    assert sent == [("rejected", "")]
+    assert len(_failure_notices(room)) == 1
+
+
+@pytest.mark.parametrize("can_start", [True, False])
+def test_web_reply_runs_a_turn_or_is_shown(monkeypatch, tmp_path, can_start):
+    room = _FakeRoom(str(tmp_path))
+    adapter, sent = _reply_adapter(monkeypatch, room, "Thanks.")
+    if not can_start:
+        adapter.connection.make_turn_error = PermissionError("expired")
+    adapter._handle_event(
+        {
+            "kind": "local_reply_received",
+            "message": {
+                "sender_endpoint_id": "cli:worker",
+                "body": "It passes.",
+                "outcome": "completed",
+            },
+        }
+    )
+    assert "It passes." in room.messages[0]["content"]
+    assert [item["role"] for item in room.messages] == (
+        ["user", "assistant"] if can_start else ["assistant"]
+    )
+    # The answer to a reply is never sent back.
+    assert sent == []
+
+
 def test_web_request_delivery_waits_for_busy_room(monkeypatch, tmp_path):
     room = _FakeRoom(str(tmp_path))
     connection = _FakeConnection()

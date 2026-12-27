@@ -6605,6 +6605,14 @@ msgstr "[LOCAL] Cerere de la %(sender)s: %(text)s"
 msgid "[LOCAL] The work request from %(sender)s could not be delivered."
 msgstr "[LOCAL] Solicitarea de lucru de la %(sender)s nu a putut fi livrată."
 
+#: src/uagent/runtime/local_messaging.py (request reply)
+msgid "[LOCAL] Reply from %(sender)s: %(text)s"
+msgstr "[LOCAL] Răspuns de la %(sender)s: %(text)s"
+
+#: src/uagent/runtime/local_messaging.py (request reply)
+msgid "[LOCAL] %(sender)s did not finish the request (%(outcome)s)."
+msgstr "[LOCAL] %(sender)s nu a finalizat solicitarea (%(outcome)s)."
+
 #: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
 msgid "success"
 msgstr "reușit"

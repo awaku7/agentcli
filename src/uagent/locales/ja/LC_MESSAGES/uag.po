@@ -6893,6 +6893,14 @@ msgstr "[LOCAL] %(sender)s からの依頼: %(text)s"
 msgid "[LOCAL] The work request from %(sender)s could not be delivered."
 msgstr "[LOCAL] %(sender)s からの作業依頼を届けられませんでした。"
 
+#: src/uagent/runtime/local_messaging.py (request reply)
+msgid "[LOCAL] Reply from %(sender)s: %(text)s"
+msgstr "[LOCAL] %(sender)s からの返信: %(text)s"
+
+#: src/uagent/runtime/local_messaging.py (request reply)
+msgid "[LOCAL] %(sender)s did not finish the request (%(outcome)s)."
+msgstr "[LOCAL] %(sender)s は依頼を完了しませんでした（%(outcome)s）。"
+
 #: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
 msgid "success"
 msgstr "成功"

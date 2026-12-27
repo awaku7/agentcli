@@ -4,16 +4,24 @@ from __future__ import annotations
 
 import atexit
 import queue
+import sqlite3
 import threading
 from typing import Any
 from uuid import uuid4
 
 from ..i18n import _
 from ..runtime.local_messaging import (
+    OUTCOME_COMPLETED,
+    OUTCOME_FAILED,
+    OUTCOME_INTERRUPTED,
+    OUTCOME_REJECTED,
     LocalMessageRuntime,
     current_process_key,
     external_message_text,
     local_messaging_enabled,
+    reply_notice,
+    reply_turn_text,
+    request_turn_text,
     safe_message_preview,
     start_host_local_messaging,
     stop_host_local_messaging,
@@ -199,6 +207,11 @@ class WebLocalMessagingAdapter:
             if isinstance(message, dict):
                 self._deliver_request(message)
             return
+        if kind == "local_reply_received":
+            message = event.get("message")
+            if isinstance(message, dict):
+                self._deliver_reply(message)
+            return
         if kind != "local_status_received":
             return
         message = event.get("message")
@@ -224,6 +237,36 @@ class WebLocalMessagingAdapter:
         while not self._stop.is_set() and lock.locked():
             self._stop.wait(0.1)
         return not self._stop.is_set()
+
+    def _turn_result(self, text: str) -> tuple[str, str]:
+        """(outcome, answer) of the turn whose room user message is ``text``."""
+        from ..util_mode import extract_last_assistant_text
+
+        added: list[dict[str, Any]] = []
+        for item in reversed(list(getattr(self.room, "messages", None) or [])):
+            if not isinstance(item, dict):
+                continue
+            if item.get("role") == "user" and item.get("content") == text:
+                break
+            if not item.get("_uagent_ui_only"):
+                added.append(item)
+        added.reverse()
+        answer = extract_last_assistant_text(added) or ""
+        # The worker reports these in the room as assistant messages.
+        if answer.startswith("[INTERRUPT]"):
+            return OUTCOME_INTERRUPTED, ""
+        if not answer or answer.startswith(("[FATAL]", "[ERROR]")):
+            return OUTCOME_FAILED, ""
+        return OUTCOME_COMPLETED, answer
+
+    def _reply(self, message: dict[str, Any], outcome: str, text: str = "") -> None:
+        runtime = self.runtime
+        if runtime is None:
+            return
+        try:
+            runtime.reply_to_request(message, text=text, outcome=outcome)
+        except (OSError, sqlite3.Error):
+            pass
 
     def _delivered_turn_count(self, text: str) -> int:
         """Count room messages that are a delivered turn's user input.
@@ -266,24 +309,38 @@ class WebLocalMessagingAdapter:
         delivery time, a busy room is awaited instead of refused, a turn
         lost to the worker's busy race is retried a bounded number of
         times, and any final failure is posted to the room as a visible
-        [LOCAL] notice.
+        [LOCAL] notice. A sender that expects a reply gets the turn's answer
+        or the failure.
         """
-        sender = str(message.get("sender_endpoint_id") or "peer")
+        text = request_turn_text(message)
+        if self._deliver_turn(text):
+            self._reply(message, *self._turn_result(text))
+        elif not self._stop.is_set():
+            self._post_delivery_failure(
+                str(message.get("sender_endpoint_id") or "peer")
+            )
+            self._reply(message, OUTCOME_REJECTED)
+
+    def _deliver_reply(self, message: dict[str, Any]) -> None:
+        """Run the reply to this room's own request as a new turn."""
+        if not self._deliver_turn(reply_turn_text(message)):
+            if not self._stop.is_set():
+                # The turn could not start: the reply must still be seen.
+                self.room.add_message(
+                    {"role": "assistant", "content": reply_notice(message)}
+                )
+
+    def _deliver_turn(self, text: str) -> bool:
+        """Start ``text`` as a turn and wait for it; False when it never ran."""
         connection = self.connection
         make_turn = getattr(connection, "make_turn", None)
         if connection is None or not callable(make_turn):
-            self._post_delivery_failure(sender)
-            return
-        text = external_message_text(
-            sender, str(message.get("body") or ""), reply_hint=True
-        )
+            return False
         project_path = str(getattr(self.room, "base_dir", "") or "")
         session_id = str(getattr(self.room, "session_id", "") or "")
         for _attempt in range(_REQUEST_DELIVERY_ATTEMPTS):
-            if self._stop.is_set():
-                return
-            if not self._wait_for_room_idle():
-                return
+            if self._stop.is_set() or not self._wait_for_room_idle():
+                return False
             # Revalidate at the moment of delivery, not when the message
             # arrived: make_turn re-resolves the OIDC session and room
             # access and raises when the binding is no longer valid, so a
@@ -293,8 +350,7 @@ class WebLocalMessagingAdapter:
                     project_path=project_path, session_id=session_id
                 )
             except Exception:
-                self._post_delivery_failure(sender)
-                return
+                return False
             before = self._delivered_turn_count(text)
             self._start_request_turn(
                 text,
@@ -303,9 +359,8 @@ class WebLocalMessagingAdapter:
                 identity_context=getattr(connection, "identity", None),
             )
             if self._delivered_turn_count(text) > before:
-                return
-        if not self._stop.is_set():
-            self._post_delivery_failure(sender)
+                return True
+        return False
 
     def _start_request_turn(
         self,

@@ -133,7 +133,10 @@ Web 対応時は `principal_id` / `room_id` 等の認証・配送スコープを
 | `sender_endpoint_id` | 送信元 endpoint |
 | `recipient_endpoint_id` | 配送先 endpoint |
 | `body` | UTF-8 テキスト。信頼されない入力として扱う |
-| `message_kind` | `status_request` / `request` / `status`（返信） |
+| `message_kind` | `status_request` / `request` / `status`（状況の返信） / `reply`（`request` への答え） |
+| `reply_expected` | 自動返信を求める `request` は1。旧版が書いた行は0 |
+| `in_reply_to` | `reply` が答える `request` の `message_id` |
+| `outcome` | `request` と `reply` に記録する結果。`completed` / `failed` / `interrupted` / `rejected` / `peer_gone` / `expired` |
 | `created_at` / `expires_at` | 作成時刻と有効期限 |
 | `status` | `pending` / `claimed` / `accepted` / `rejected` / `expired` / `failed`（`rejected` は確認フロー廃止後は使われない） |
 | `claim_owner` / `claim_until` | 重複確認・処理を避ける短期 claim |
@@ -148,6 +151,8 @@ Web 対応時は `principal_id` / `room_id` 等の認証・配送スコープを
 1. 参加中 endpoint の各ホストはバックグラウンド poller を起動し、`endpoints` の heartbeat と自分宛て inbox を確認する。heartbeat では、明示 purpose があればそれを、無ければホストの status provider の自動 status を公開する。
 1. `status_request` を受信した場合、endpoint が公開している作業状況（明示 purpose、無ければ自動 status）だけを `status` メッセージとして送信元へ返し、受理済みにする。本文は会話・LLM・UIイベントへ渡さない。
 1. `request` を受信した場合、配送を受け付けたホスト（CLI/GUI/Web）では受理済みにし、`local_request_received` イベントでホストへ渡す。CLI/GUI ホストは送信元を示す `[LOCAL]` 行を表示し、本文を `external_message_text` で未信頼データとして囲んで次の turn の入力にする。イベントループは直列なので、実行中の turn には割り込まず後ろに並ぶ。Web では room アダプタが、囲んだ本文を Web ワーカー経由で本物の新しい turn として実行する。turn の文脈は配送時点（到着時点ではない）で room に束縛された connection の `make_turn` から作り直し、OIDC セッションと room 権限を再検証する（無効なら turn を実行せず、room へ `[LOCAL]` の配送失敗通知を表示する）。room が処理中なら拒否せず空きを待ち、ワーカーの空き競合で落ちた turn は回数を区切って再試行し、それでも始められない場合は同じ失敗通知を表示する。配送できないランタイム（イベントキューが無い、ホスト未対応）では `status_request` と同じ自動返信に落とし、黙って捨てない。
+1. `reply_expected` の `request` は、turn が終わると最後の回答を `reply` として1回だけ自動で返す。失敗・中断・フックによる拒否・受信側の終了・期限切れも、固定文の `reply` で知らせる。
+1. `reply` を受信した場合、CLI/GUI/Web は表示したうえで、元の依頼を添え、未信頼データとして囲んだ新しい turn として実行する。`reply` への自動返信は無く、往復は1回で終わる。A2A は `inbox` で取得する。
 1. `status` を受信した場合、`local_status_received` イベントとして UI に表示する。user turn や Tool 呼び出しにはせず、受信側のエージェント処理を開始しない。
 1. `purpose` も自動 status も無い場合は、その旨（未公開）を返す。会話本文からタスク概要を推測して公開しない。
 1. A2A は引き続き明示的な inbox Tool 呼び出しでのみ受信する。`status` 返信だけを task へ返し、`status_request` には自動返信し、`request` は決定せずメールボックスに残す（claim の期限が切れれば再び見える）。

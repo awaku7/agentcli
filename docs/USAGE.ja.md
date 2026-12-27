@@ -80,7 +80,7 @@ ______________________________________________________________________
 
 ## ローカルUAGメッセージ（自然文で利用）
 
-対話CLI/GUIと、認証済みWebのprivate roomは起動時に自動参加します。同じOSユーザー・同じ `UAGENT_STATE_DIR` のUAGに対して、たとえば「ほかに起動中のUAGはある？」「現在の作業状況をピアと共有して」と自然文で依頼してください。`local_messaging(action=list, purpose="...")` は、現在のworkdirと短い作業目的をendpointの状態情報として登録し、同じscopeのpeer一覧とともに返します。`local_messaging(action=send)` は選択したpeerへの状況照会です。受信側は問い合わせ本文を会話に取り込まず、明示的に公開した作業目的だけを送信元に返します。状況返信はUI通知として表示し、LLM turnとして処理しません。目的は会話全体から自動収集せず、短い要約を `purpose` に渡してください（最大500文字）。省略時は `UAGENT_WORK_PURPOSE` の値または空欄です。
+対話CLI/GUIと、認証済みWebのprivate roomは起動時に自動参加します。同じOSユーザー・同じ `UAGENT_STATE_DIR` のUAGに対して、たとえば「ほかに起動中のUAGはある？」「現在の作業状況をピアと共有して」と自然文で依頼してください。`local_messaging(action=list, purpose="...")` は、現在のworkdirと短い作業目的をendpointの状態情報として登録し、同じscopeのpeer一覧とともに返します。`local_messaging(action=send)` は選択したpeerへの状況照会です。受信側は問い合わせ本文を会話に取り込まず、明示的に公開した作業目的だけを送信元に返します。状況返信はUI通知として表示し、LLM turnとして処理しません。作業を頼むときは「○○で動いているUAGに△△を頼んで」のように依頼します（`mode="request"`）。相手はそれを新しいturnとして実行し、最後の回答が自動で戻って、こちらの新しいturnになります。相手が失敗・中断・終了した場合も通知されます。目的は会話全体から自動収集せず、短い要約を `purpose` に渡してください（最大500文字）。省略時は `UAGENT_WORK_PURPOSE` の値または空欄です。
 
 参加を止めるには `UAGENT_LOCAL_MESSAGING=off` を設定してプロセスを再起動します。Webはprincipal・private room・project単位で分離され、公開roomは参加しません。A2Aはさらに管理者が `UAGENT_LOCAL_MESSAGING_A2A=on` を設定した場合だけ参加します。A2Aの受信は自動ではなく、認証済みタスクが `local_messaging(action=inbox)` を明示的に呼び出した場合に限ります。
 
