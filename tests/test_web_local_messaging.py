@@ -473,3 +473,96 @@ def test_web_peer_status_is_displayed_without_starting_agent_turn(
     finally:
         runtime.stop()
         store.unregister_endpoint("web:sender")
+
+
+async def _async_noop(*_args, **_kwargs):
+    return None
+
+
+def test_websocket_connect_starts_local_messaging_for_precreated_private_room(
+    monkeypatch,
+):
+    """Local messaging must start even when the room already exists.
+
+    create_my_private_room() creates the room via get_room() before the
+    first WebSocket connect, so get_or_create_room reports
+    room_created=False on connect. Gating the local-messaging start on
+    room_created would leave API-created private rooms without it.
+    """
+    import asyncio
+    import json
+
+    from fastapi import WebSocketDisconnect
+
+    from uagent.runtime import local_messaging as runtime_local_messaging
+    from uagent.runtime.identity_context import IdentityContext
+    from uagent.web_impl import local_messaging as web_local_messaging
+    from uagent.web_impl import routes_ws
+    from uagent.web_impl.rooms import WebRoom
+
+    room = WebRoom("api-created-room")
+    room.connect = _async_noop
+    room.disconnect = lambda _socket: None
+    monkeypatch.setattr(
+        routes_ws.web_manager,
+        "get_or_create_room",
+        lambda _room_id: (room, False),
+    )
+    monkeypatch.setattr(routes_ws, "validate_websocket_origin", lambda _ws: None)
+    monkeypatch.setattr(
+        routes_ws, "trusted_ingress_carrier_for_request", lambda _ws: object()
+    )
+    monkeypatch.setattr(
+        routes_ws, "_bootstrap_room_on_connect", lambda _room, **_kwargs: None
+    )
+    monkeypatch.setattr(routes_ws.core, "session_store", None, raising=False)
+    monkeypatch.setattr(
+        runtime_local_messaging, "local_messaging_enabled", lambda: True
+    )
+    started = []
+    monkeypatch.setattr(
+        web_local_messaging,
+        "start_web_local_messaging",
+        lambda started_room, _connection: started.append(started_room),
+    )
+
+    identity = IdentityContext("alice", True, "oidc")
+
+    class Connection:
+        session_id = "session-a"
+        private_session = True
+        project_id = "project-a"
+
+        def __init__(self):
+            self.identity = identity
+
+        def validate_authentication_configuration(self):
+            return None
+
+        def validate_room_access(self, *, touch_activity=True):
+            return None
+
+        def make_turn(self, **_kwargs):
+            return None
+
+    monkeypatch.setattr(
+        routes_ws, "resolve_web_connection", lambda _ws, _room_id: Connection()
+    )
+
+    class Socket:
+        query_params = {"room": "api-created-room", "lang": "en"}
+
+        def __init__(self):
+            self.sent = False
+
+        async def receive_text(self):
+            if self.sent:
+                raise WebSocketDisconnect(code=1000)
+            self.sent = True
+            return json.dumps({"type": "ping"})
+
+        async def close(self, code=1000):
+            return None
+
+    asyncio.run(routes_ws.websocket_endpoint(Socket()))
+    assert started == [room]
