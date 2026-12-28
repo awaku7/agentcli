@@ -366,33 +366,24 @@ def _maybe_offer_envsec_sync(
         return False
 
 
-def exit_if_policy_file_missing() -> None:
-    """Stop startup when ``UAGENT_POLICY_FILE`` names a file that is absent."""
+def _warn_if_policy_file_missing() -> None:
+    """Report an absent ``UAGENT_POLICY_FILE``; tools stay refused meanwhile."""
     configured = (os.environ.get("UAGENT_POLICY_FILE") or "").strip()
     if not configured or Path(configured).expanduser().exists():
         return
-    sys.__stderr__.write(
-        _(
-            "[FATAL] The policy file set in UAGENT_POLICY_FILE does not exist: "
-            "%(path)s",
-            path=configured,
-        )
-        + "\n"
+    print(
+        "[WARN] "
         + _(
-            "Restore the file, or create it with the content {} to run without "
-            "rules. Unset UAGENT_POLICY_FILE to use the default location."
-        )
-        + "\n"
+            "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. "
+            "Tool calls are refused until it is restored. To run without rules, "
+            "create it with the content {}.",
+            path=configured,
+        ),
+        file=sys.stderr,
     )
-    try:
-        sys.__stderr__.flush()
-    except Exception:
-        pass
-    sys.exit(2)
 
 
 def validate_or_exit_startup_env(*, context: str) -> None:
-    exit_if_policy_file_missing()
     provider, missing, warnings = validate_startup_env()
     if missing:
         msg = format_missing_env_message(
@@ -407,6 +398,7 @@ def validate_or_exit_startup_env(*, context: str) -> None:
     if warnings:
         for w in warnings:
             print(f"[WARN] {w}", file=sys.stderr)
+    _warn_if_policy_file_missing()
 
     try:
         from .runtime_init import get_startup_uagent_env_snapshot

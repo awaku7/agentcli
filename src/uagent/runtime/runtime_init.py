@@ -14,7 +14,6 @@ from .runtime_banner import build_startup_banner
 from .runtime_env import (
     describe_error,
     note_envsec_readable,
-    exit_if_policy_file_missing,
     validate_or_exit_startup_env,
     warn_envsec_unreadable,
 )
@@ -204,7 +203,6 @@ __all__ = [
     "apply_workdir",
     "decide_workdir",
     "build_startup_banner",
-    "exit_if_policy_file_missing",
     "validate_or_exit_startup_env",
     "append_long_memory_system_messages",
     "capture_startup_uagent_env_snapshot",

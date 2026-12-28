@@ -288,3 +288,7 @@ def test_run_tool_is_denied_after_policy_file_vanishes(
     assert "unified policy error" in tools.run_tool("get_env", {"name": "X"})
     assert calls == []
     assert not path.exists()
+
+    # Restoring the file is enough; no restart is needed.
+    path.write_text("{}\n", encoding="utf-8")
+    assert tools.run_tool("get_env", {"name": "X"}) == "ran"

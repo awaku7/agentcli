@@ -968,7 +968,7 @@ Key modules:
 - Startup initialization: `src/uagent/runtime/runtime_init.py` (compatibility re-export)
   - `src/uagent/runtime/runtime_workdir.py`: `decide_workdir()` / `apply_workdir()`
   - `src/uagent/runtime/runtime_banner.py`: `build_startup_banner()`
-  - `src/uagent/runtime/runtime_env.py`: `validate_or_exit_startup_env(context=...)`; it first stops startup (exit 2) when `UAGENT_POLICY_FILE` names a missing file
+  - `src/uagent/runtime/runtime_env.py`: `validate_or_exit_startup_env(context=...)`
   - `src/uagent/runtime/runtime_memory.py`: `append_long_memory_system_messages()`
 
 Implementation notes:

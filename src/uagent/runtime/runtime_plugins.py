@@ -70,9 +70,23 @@ def load_plugins_at_startup(
         plugin_path = manifest.get("_path", "")
 
         # Check enterprise policy before activation or component exposure.
-        from ..tools.enterprise_policy import get_enterprise_policy
+        try:
+            from ..tools.enterprise_policy import get_enterprise_policy
 
-        enterprise_policy = get_enterprise_policy()
+            enterprise_policy = get_enterprise_policy()
+        except Exception as exc:  # noqa: BLE001 - startup must continue
+            # The rules are unknown, so no plugin may be activated.
+            loaded.append(
+                {
+                    "name": name,
+                    "version": manifest.get("version", "0.0.0"),
+                    "path": plugin_path,
+                    "enabled": False,
+                    "policy_denied": f"policy unavailable: {type(exc).__name__}",
+                    "components": {},
+                }
+            )
+            continue
         plugin_decision = enterprise_policy.decide_plugin(str(name))
         if plugin_decision.denied:
             loaded.append(

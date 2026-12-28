@@ -20,7 +20,7 @@ Set `UAGENT_POLICY_FILE` to a JSON or YAML policy file:
 UAGENT_POLICY_FILE=/path/to/uagent-policy.yaml
 ```
 
-The file is loaded at startup. A file set in `UAGENT_POLICY_FILE` must exist: uag stops at startup with an error if it does not, and never creates it. To run without rules, create the file with the content `{}`. Use an absolute path, because a relative one is resolved from the current directory.
+The file is loaded at startup. A file set in `UAGENT_POLICY_FILE` must exist, and uag never creates it. If it is missing, uag still starts and shows a warning, but tool calls are refused and plugins are not activated. Tool calls work again as soon as the file is restored; restart uag to activate the plugins. To run without rules, create the file with the content `{}`. Use an absolute path, because a relative one is resolved from the current directory.
 
 Without `UAGENT_POLICY_FILE`, uag uses `enterprise-policy.yaml` in its state directory (`~/.uag` by default) and creates it as `{}`, which means allow-all, if it does not exist. When the file changes, uag reloads it automatically before the next policy evaluation.
 
