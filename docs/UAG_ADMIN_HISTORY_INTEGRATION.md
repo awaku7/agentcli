@@ -50,6 +50,31 @@ invalid bearer 401, unauthorized project/admin 403, and database failure 503.
 No UAG Admin screen or permission-writing API is added in this phase.
 
 
+## Enterprise policy (read only, opt in)
+
+Set `UAGENT_MANAGEMENT_POLICY_READ_TOKEN` to an independent random secret of 32 to 4096 printable ASCII characters without spaces. The API is off while it is unset. The token cannot be the same as a manifest, read, or write token, and it grants nothing else. The manifest then advertises `policy.read`.
+
+```http
+GET /api/admin/integration/v1/policy
+Authorization: Bearer <separate-policy-read-token>
+```
+
+The response describes the policy file as it is now, with the settings of the Web process. CLI, GUI, and A2A processes can use another `UAGENT_POLICY_FILE`, `UAGENT_POLICY_LEVEL`, or `UAGENT_ROLE`.
+
+| Field | Meaning |
+| --- | --- |
+| `state` | `ok`, `missing`, or `invalid`. All three return 200. |
+| `source` | `environment` when `UAGENT_POLICY_FILE` is set, otherwise `default` |
+| `permission_level`, `role` | `UAGENT_POLICY_LEVEL` and `UAGENT_ROLE`, or `null` |
+| `rules` | Every section, or `null` unless `state` is `ok`. `mcp_servers` keeps the file order, because the first match wins. |
+| `warnings` | Problems, and settings that load but have no effect, as `code` with optional `section`, `key`, and `line` |
+| `api_version`, `instance_id`, `observed_at`, `entrypoint` | Version, instance, UTC time of the read, and always `web` |
+
+The file path, the text of a syntax error, and the user information, query, and fragment of URL rules are never returned. The rules still show what is allowed, so treat the token and responses as administrator data. Reading never creates or changes the policy file. No API changes the policy.
+
+Unconfigured reads return 404, a weak or shared token 503, and a missing or wrong bearer 401.
+
+
 ## Multiple independent project read scopes (opt in)
 
 Legacy `UAGENT_MANAGEMENT_READ_TOKEN`, `UAGENT_MANAGEMENT_READ_PRINCIPAL`
