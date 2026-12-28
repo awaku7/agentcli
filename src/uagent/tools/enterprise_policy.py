@@ -79,28 +79,7 @@ class EnterprisePolicy:
     @classmethod
     def from_file(cls, path: str | Path) -> "EnterprisePolicy":
         source = Path(path).expanduser()
-        text = source.read_text(encoding="utf-8")
-        try:
-            raw = json.loads(text)
-        except json.JSONDecodeError:
-            try:
-                import yaml  # type: ignore
-            except ImportError as exc:
-                raise ValueError(
-                    _(
-                        "err.yaml_dependency",
-                        default="YAML policy requires PyYAML; use JSON instead",
-                    )
-                ) from exc
-            raw = yaml.safe_load(text) or {}
-        if not isinstance(raw, Mapping):
-            raise ValueError(
-                _(
-                    "err.policy_object_required",
-                    default="enterprise policy must be an object",
-                )
-            )
-        return cls.from_mapping(raw)
+        return cls.from_mapping(parse_policy_text(source.read_text(encoding="utf-8")))
 
     @classmethod
     def from_environment(cls) -> "EnterprisePolicy":
@@ -110,13 +89,7 @@ class EnterprisePolicy:
         A path set in ``UAGENT_POLICY_FILE`` must exist: creating it here
         would also turn the rules off for other processes that share it.
         """
-        path = (os.environ.get("UAGENT_POLICY_FILE") or "").strip()
-        explicit = bool(path)
-        if not explicit:
-            from ..utils.paths import get_state_dir
-
-            path = str(get_state_dir() / "enterprise-policy.yaml")
-        target = Path(path).expanduser()
+        target, explicit = configured_policy_path()
         source_key = os.path.abspath(target)
         if not target.exists():
             if explicit:
@@ -291,6 +264,41 @@ class EnterprisePolicy:
         return action == "absconfirm"
 
 
+def parse_policy_text(text: str) -> Mapping[str, Any]:
+    """Parse a JSON or YAML policy document without interpreting its rules."""
+    try:
+        raw = json.loads(text)
+    except json.JSONDecodeError:
+        try:
+            import yaml  # type: ignore
+        except ImportError as exc:
+            raise ValueError(
+                _(
+                    "err.yaml_dependency",
+                    default="YAML policy requires PyYAML; use JSON instead",
+                )
+            ) from exc
+        raw = yaml.safe_load(text) or {}
+    if not isinstance(raw, Mapping):
+        raise ValueError(
+            _(
+                "err.policy_object_required",
+                default="enterprise policy must be an object",
+            )
+        )
+    return raw
+
+
+def configured_policy_path() -> tuple[Path, bool]:
+    """Return the policy path and whether ``UAGENT_POLICY_FILE`` set it."""
+    path = (os.environ.get("UAGENT_POLICY_FILE") or "").strip()
+    if path:
+        return Path(path).expanduser(), True
+    from ..utils.paths import get_state_dir
+
+    return get_state_dir() / "enterprise-policy.yaml", False
+
+
 def _load_and_track(path: str | Path) -> EnterprisePolicy:
     """Load a policy file and remember whether it currently holds any rule."""
     policy = EnterprisePolicy.from_file(path)
@@ -414,31 +422,35 @@ def _normalize_action(value: Any) -> str:
     return action
 
 
-_DEFAULT_POLICY = EnterprisePolicy.from_environment()
-_POLICY_PATH = (os.environ.get("UAGENT_POLICY_FILE") or "").strip()
-if not _POLICY_PATH:
-    try:
-        from ..utils.paths import get_state_dir
-
-        _POLICY_PATH = str(get_state_dir() / "enterprise-policy.yaml")
-    except Exception:
-        _POLICY_PATH = ""
+# Loaded on first use: importing this module neither creates nor reads a file.
+_DEFAULT_POLICY: EnterprisePolicy | None = None
+_POLICY_PATH = ""
 _POLICY_MTIME: float | None = None
-if _POLICY_PATH:
+
+
+def _policy_mtime() -> float | None:
+    if not _POLICY_PATH:
+        return None
     try:
-        _POLICY_MTIME = Path(_POLICY_PATH).stat().st_mtime
+        return Path(_POLICY_PATH).stat().st_mtime
     except OSError:
-        pass
+        return None
 
 
 def get_enterprise_policy() -> EnterprisePolicy:
-    global _DEFAULT_POLICY, _POLICY_MTIME
-    if _POLICY_PATH:
+    global _DEFAULT_POLICY, _POLICY_MTIME, _POLICY_PATH
+    if _DEFAULT_POLICY is None:
+        _POLICY_PATH = str(configured_policy_path()[0])
+        # Taken before loading, so an edit during the load is read next time.
+        mtime = _policy_mtime()
+        _DEFAULT_POLICY = EnterprisePolicy.from_environment()
+        _POLICY_MTIME = mtime
+        return _DEFAULT_POLICY
+    mtime = _policy_mtime()
+    if mtime is not None and mtime != _POLICY_MTIME:
         try:
-            mtime = Path(_POLICY_PATH).stat().st_mtime
-            if _POLICY_MTIME != mtime:
-                _DEFAULT_POLICY = _load_and_track(_POLICY_PATH)
-                _POLICY_MTIME = mtime
+            _DEFAULT_POLICY = _load_and_track(_POLICY_PATH)
+            _POLICY_MTIME = mtime
         except OSError:
             pass
     return _DEFAULT_POLICY
@@ -452,6 +464,8 @@ def set_enterprise_policy(policy: EnterprisePolicy) -> None:
 __all__ = [
     "EnterprisePolicy",
     "PolicyDecision",
+    "configured_policy_path",
     "get_enterprise_policy",
+    "parse_policy_text",
     "set_enterprise_policy",
 ]

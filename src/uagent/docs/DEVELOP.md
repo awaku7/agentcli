@@ -970,6 +970,7 @@ Key modules:
   - `src/uagent/runtime/runtime_banner.py`: `build_startup_banner()`
   - `src/uagent/runtime/runtime_env.py`: `validate_or_exit_startup_env(context=...)`
   - `src/uagent/runtime/runtime_memory.py`: `append_long_memory_system_messages()`
+- Policy description: `src/uagent/runtime/policy_view.py` `build_policy_view()` describes the configured enterprise policy for administration tools. It never creates, changes, or activates a policy file, reports a missing or broken file as `state`, hides secrets in URL rules, and lists settings that have no effect.
 
 Implementation notes:
 

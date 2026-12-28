@@ -292,3 +292,31 @@ def test_run_tool_is_denied_after_policy_file_vanishes(
     # Restoring the file is enough; no restart is needed.
     path.write_text("{}\n", encoding="utf-8")
     assert tools.run_tool("get_env", {"name": "X"}) == "ran"
+
+
+def test_cached_policy_loads_on_first_use_and_follows_edits(
+    tmp_path, monkeypatch
+) -> None:
+    import os
+
+    from uagent.tools import enterprise_policy
+
+    path = tmp_path / "policy.yaml"
+    # "~" must resolve for reloading too, not only for the first load.
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setenv("UAGENT_POLICY_FILE", "~/policy.yaml")
+    monkeypatch.setattr(enterprise_policy, "_DEFAULT_POLICY", None)
+    monkeypatch.setattr(enterprise_policy, "_POLICY_PATH", "")
+    monkeypatch.setattr(enterprise_policy, "_POLICY_MTIME", None)
+    get_policy = enterprise_policy.get_enterprise_policy
+
+    with pytest.raises(ValueError, match="UAGENT_POLICY_FILE"):
+        get_policy()
+    path.write_text("{}\n", encoding="utf-8")
+    os.utime(path, (1_000, 1_000))
+    assert not get_policy().decide("shell").denied
+
+    path.write_text(_DENY_SHELL, encoding="utf-8")
+    os.utime(path, (2_000, 2_000))
+    assert get_policy().decide("shell").denied

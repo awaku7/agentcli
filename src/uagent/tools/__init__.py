@@ -778,6 +778,16 @@ def _load_plugins() -> None:
         _TOOL_DESCRIBERS.clear()
         _MANIFEST_VIEWS.clear()
 
+    # Read the policy now rather than at the first tool call: a file that
+    # disappears in between must not be replaced by an empty one. A policy
+    # that cannot be read refuses each call later, so it is not an error here.
+    try:
+        from .enterprise_policy import get_enterprise_policy
+
+        get_enterprise_policy()
+    except Exception:
+        pass
+
     # 1. Load internal tools
     pkg_dir = os.path.dirname(__file__)
     manifest = _open_manifest_session(pkg_dir)

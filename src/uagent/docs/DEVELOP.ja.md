@@ -389,6 +389,7 @@ ______________________________________________________________________
   - `src/uagent/runtime/runtime_banner.py`: `build_startup_banner()`
   - `src/uagent/runtime/runtime_env.py`: `validate_or_exit_startup_env(context=...)`
   - `src/uagent/runtime/runtime_memory.py`: `append_long_memory_system_messages()`
+- ポリシーの閲覧: `src/uagent/runtime/policy_view.py` の `build_policy_view()` は、設定中の企業向けポリシーを管理ツール向けに返します。ファイルの作成、変更、適用は行いません。ファイルがない場合や壊れている場合は `state` で示し、URLルールの秘密を伏せ、効果のない設定を警告として返します。
 
 実装の補足:
 
