@@ -1583,7 +1583,7 @@ off by default and can be enabled with `UAGENT_SUMMARY_ON_EXIT=1`.
 
 `runtime/session_store_keywords.py` labels each session without an LLM. A
 background thread (`kick_keyword_refresh`, at attach and after messages, at most
-once a minute) counts the words of new user and assistant messages per session in
+once a minute; a later message waits for the next run) counts the words of new user and assistant messages per session in
 `session_keywords`, then picks up to four words that are frequent in the session
 and rare in the others, by BM25's term weight. That weight also removes function
 words, so no language needs a stop-word list; with fewer than five sessions there

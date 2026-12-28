@@ -230,7 +230,13 @@ def _candidates(
     # Only the sessions on offer set the standard, not the active one (which
     # contains the topic) or one from another period.
     best = max((scores.get(c.session_id, 0.0) for c in candidates), default=0.0)
-    relevant = [c for c in candidates if scores.get(c.session_id, 0.0) >= best / 2]
+    # A match without a score is in a tool's input or output, which the ranking
+    # does not read: it stays.
+    relevant = [
+        c
+        for c in candidates
+        if c.session_id not in scores or scores[c.session_id] >= best / 2
+    ]
     if request.when == "latest":
         # The newest session on this topic, not one that mentions a word.
         return sorted(

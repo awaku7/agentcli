@@ -21,7 +21,9 @@ _B = 0.75
 _KEYWORDS = 4
 # Below this many sessions, "rare in the others" says nothing.
 _MIN_SESSIONS = 5
-_MAX_BAG_TERMS = 400
+# Kept per session: this many of the heaviest words, and as many of the latest,
+# so that a new topic can gather weight in a long session.
+_KEPT_TERMS = 400
 # A user's word tells the topic better than one of a long answer.
 _ROLE_WEIGHT = {"user": 2, "assistant": 1}
 _MIN_WEIGHT = 2
@@ -33,6 +35,15 @@ _REFRESH_BUDGET_SECONDS = 60.0
 
 def _saturated(tf: float, length: float, average: float) -> float:
     return tf * (_K1 + 1) / (tf + _K1 * (1 - _B + _B * length / (average or 1.0)))
+
+
+def _trimmed(bag: Counter[str]) -> dict[str, int]:
+    """``bag`` (least recently used word first) without its minor old words."""
+    if len(bag) <= 2 * _KEPT_TERMS:
+        return dict(bag)
+    kept = {term for term, _weight in bag.most_common(_KEPT_TERMS)}
+    kept.update(list(bag)[-_KEPT_TERMS:])
+    return {term: weight for term, weight in bag.items() if term in kept}
 
 
 def select_keywords(bags: dict[str, dict[str, int]]) -> dict[str, list[str]]:
@@ -110,8 +121,10 @@ class _SessionKeywordsMixin:
                 WHERE COALESCE(s.entry_point, '') <> 'sub-agent'
                 ORDER BY newest DESC
                 """).fetchall()
+            corpus = self._execute("SELECT COUNT(*) FROM session_keywords").fetchone()
         read = 0
-        changed = False
+        # A deleted session changes how rare the words of the others are.
+        changed = corpus[0] != self._keywords_corpus
         for row in sessions:
             if read >= max_messages:
                 break
@@ -179,7 +192,8 @@ class _SessionKeywordsMixin:
             else:
                 words.update(filter(text_terms.is_topic_noun, extracted))
             for word in words:
-                bag[word] += _ROLE_WEIGHT[str(message["role"])]
+                # Added again at the end: the order is the order of last use.
+                bag[word] = bag.pop(word, 0) + _ROLE_WEIGHT[str(message["role"])]
         with self._db_lock:
             # The session may have been deleted meanwhile.
             self._execute(
@@ -193,9 +207,7 @@ class _SessionKeywordsMixin:
                 (
                     after,
                     count,
-                    json.dumps(
-                        dict(bag.most_common(_MAX_BAG_TERMS)), ensure_ascii=False
-                    ),
+                    json.dumps(_trimmed(bag), ensure_ascii=False),
                     missing,
                     session_id,
                 ),
@@ -207,6 +219,7 @@ class _SessionKeywordsMixin:
             rows = self._execute(
                 "SELECT session_id, bag_json, keywords FROM session_keywords"
             ).fetchall()
+        self._keywords_corpus = len(rows)
         old = {str(row["session_id"]): str(row["keywords"]) for row in rows}
         selected = select_keywords(
             {str(row["session_id"]): json.loads(row["bag_json"]) for row in rows}
@@ -230,16 +243,25 @@ class _SessionKeywordsMixin:
         if not text_terms.terms_enabled():
             return
         with self._keywords_lock:
-            now = time.monotonic()
-            if self._keywords_active or (
-                self._keywords_finished is not None
-                and now - self._keywords_finished < _REFRESH_INTERVAL_SECONDS
-            ):
+            self._keywords_pending = True
+            if self._keywords_active:
+                # Working, or waiting for the interval to pass: the thread
+                # sees the request before it ends.
                 return
             self._keywords_active = True
         threading.Thread(
-            target=self._run_keyword_refresh, daemon=True, name="uag-session-keywords"
+            target=self._keyword_worker, daemon=True, name="uag-session-keywords"
         ).start()
+
+    def _keyword_worker(self) -> None:
+        while True:
+            with self._keywords_lock:
+                if not self._keywords_pending:
+                    self._keywords_active = False
+                    return
+                self._keywords_pending = False
+            self._run_keyword_refresh()
+            time.sleep(_REFRESH_INTERVAL_SECONDS)
 
     def _run_keyword_refresh(self) -> None:
         deadline = time.monotonic() + _REFRESH_BUDGET_SECONDS
@@ -264,10 +286,6 @@ class _SessionKeywordsMixin:
         except Exception:
             # Labels are optional; the store may also be closing.
             pass
-        finally:
-            with self._keywords_lock:
-                self._keywords_active = False
-                self._keywords_finished = time.monotonic()
 
     @_db_locked
     def rank_sessions(

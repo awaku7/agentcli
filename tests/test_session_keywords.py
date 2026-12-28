@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import queue
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -108,6 +109,55 @@ def test_work_is_bounded_and_continues_with_the_next_pass(store) -> None:
         passes.append(read)
     assert max(passes) == 3 and sum(passes) == 10
     assert _keywords(store)[session] == "sqlite"
+
+
+def test_labels_follow_a_deleted_session(store) -> None:
+    session = _session(store, "Look at sqlite")
+    others = [_session(store, f"Look at {word}") for word in "abc bcd cde def".split()]
+    store.refresh_session_keywords()
+    assert _keywords(store)[session] == "sqlite"
+    store.delete_session(others[0])
+    store.refresh_session_keywords()
+    # Four sessions are too few to tell what is characteristic.
+    assert _keywords(store)[session] == ""
+
+
+def test_a_new_topic_gathers_weight_in_a_long_session(store) -> None:
+    words = " ".join(f"w{chr(97 + i // 26)}{chr(97 + i % 26)}x" for i in range(676))
+    session = _session(store, *[words] * 5)
+    _others(store)
+    store.refresh_session_keywords()
+    for _index in range(10):
+        store.append_message(session, "user", "scheduler")
+        store.append_message(session, "assistant", "ok")
+        store.refresh_session_keywords()
+    assert "scheduler" in _keywords(store)[session]
+
+
+def test_message_during_the_interval_is_not_left_out(store, monkeypatch) -> None:
+    from uagent.runtime import session_store_keywords as module
+
+    # conftest turns the thread off for all other tests.
+    monkeypatch.setattr(
+        SessionStore,
+        "kick_keyword_refresh",
+        module._SessionKeywordsMixin.kick_keyword_refresh,
+    )
+    monkeypatch.setattr(module, "_REFRESH_INTERVAL_SECONDS", 0.3)
+    session = _session(store, "Look at sqlite")
+    _others(store)
+    store.kick_keyword_refresh()
+    deadline = time.monotonic() + 5
+    while not _keywords(store)[session] and time.monotonic() < deadline:
+        time.sleep(0.02)
+    store.append_message(session, "user", "Look at latency")
+    store.kick_keyword_refresh()
+    while "latency" not in _keywords(store)[session] and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert "latency" in _keywords(store)[session]
+    while store._keywords_active and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert not store._keywords_active
 
 
 def test_sub_agents_and_deleted_sessions_leave_no_keywords(store) -> None:
@@ -270,6 +320,18 @@ def test_resume_latest_takes_the_newest_session_on_the_topic(
     _others(store)
     result = _resume(monkeypatch, store, active, when="latest", topic="exit slow")
     assert result["session_id"] == about
+
+
+def test_resume_latest_keeps_a_match_in_a_tool_result(store, monkeypatch) -> None:
+    _session(store, "The slow exit")
+    for table in ("messages", "sessions"):
+        store._execute(f"UPDATE {table} SET created_at='2020-01-01 00:00:00'")
+    store._execute("UPDATE sessions SET last_used_at=created_at")
+    newer = _session(store, "Look at the log")
+    store.append_message(newer, "tool", "slow exit")
+    active = _session(store, "Hello")
+    result = _resume(monkeypatch, store, active, when="latest", topic="slow exit")
+    assert result["session_id"] == newer
 
 
 def test_resume_judges_relevance_within_the_period(store, monkeypatch) -> None:

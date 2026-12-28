@@ -141,7 +141,8 @@ class SessionStore(
         self._terms_last_finished = 0.0
         self._keywords_lock = threading.Lock()
         self._keywords_active = False
-        self._keywords_finished: float | None = None
+        self._keywords_pending = False
+        self._keywords_corpus: int | None = None
         wait_ms = max(int(busy_timeout_ms), 0)
         try:
             # Multiple CLI/Web/A2A processes may share one store. WAL lets
