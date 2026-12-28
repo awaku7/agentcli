@@ -11,7 +11,11 @@ from .credential_store import (
     TokenStoreCredentialAdapter,
     resolve_credential_secret,
 )
-from .provider_credentials import get_provider_api_key, get_provider_credential
+from .provider_credentials import (
+    CredentialDeniedError,
+    get_provider_api_key,
+    get_provider_credential,
+)
 from .oauth_common import (
     OAuthMetadataTrustError,
     normalize_issuer,
@@ -29,6 +33,7 @@ __all__ = [
     "PersistentCredentialStore",
     "TokenStoreCredentialAdapter",
     "resolve_credential_secret",
+    "CredentialDeniedError",
     "get_provider_api_key",
     "get_provider_credential",
     "OAuthMetadataTrustError",

@@ -9,7 +9,10 @@ from ..lazy_import import lazy_module
 requests = lazy_module("requests")
 
 from .._pip_auto import install_with_status as _auto_install
-from ..auth.provider_credentials import get_provider_api_key
+from ..auth.provider_credentials import (
+    get_provider_api_key,
+    require_env_key_allowed,
+)
 from ..env_utils import env_get
 from ..llmcapa_util import check_audio_output_support
 from .arg_util import get_float, get_str
@@ -169,6 +172,7 @@ def _env_first(keys: list[str], *, required: bool = False, default: str = "") ->
     for key in keys:
         value = (env_get(key) or "").strip()
         if value:
+            require_env_key_allowed(key)
             return value
         if key.startswith("UAGENT_") and key.endswith("_API_KEY"):
             provider = key[len("UAGENT_") : -len("_API_KEY")].lower()

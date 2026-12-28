@@ -897,9 +897,10 @@ def _get_vllm_model_limits(
             path = "/v1"
         models_url = urlunsplit((parts.scheme, parts.netloc, path + "/models", "", ""))
         headers = {}
-        api_key = (
-            env_get("UAGENT_VLLM_API_KEY") or env_get("VLLM_API_KEY") or ""
-        ).strip()
+        from .auth.provider_credentials import get_provider_api_key
+
+        # A refused key raises here and ends the best-effort lookup.
+        api_key = get_provider_api_key("vllm", env_getter=env_get) or ""
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
         request = Request(models_url, headers=headers)
@@ -941,7 +942,9 @@ def _get_muse_inference_context(model_id: str | None) -> int | None:
         return None
     try:
         headers = {}
-        api_key = (env_get("UAGENT_MUSE_INFERENCE_API_KEY") or "").strip()
+        from .auth.provider_credentials import get_provider_api_key
+
+        api_key = get_provider_api_key("muse_inference", env_getter=env_get) or ""
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
         url = muse_inference_base_url().rstrip("/") + "/models"

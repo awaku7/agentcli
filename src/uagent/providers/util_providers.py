@@ -3,11 +3,12 @@ from __future__ import annotations
 import time
 import atexit
 import os
+import sys
 from typing import Any, Callable, Iterator
 
 from ..i18n import _
 from ..env_utils import env_get
-from ..auth.provider_credentials import get_provider_api_key
+from ..auth.provider_credentials import CredentialDeniedError, get_provider_api_key
 from ..auth.credential_store import get_default_credential_store
 from ..runtime.startup_timing import measure_detail
 from .provider_caps import ALL_PROVIDERS, canonical_provider_name
@@ -1012,7 +1013,59 @@ def _make_anthropic_bedrock_client(*, region: str, core: Any = None) -> Any:
     return _construct_anthropic_client(AnthropicBedrock, **kwargs)
 
 
+class _RefusedCredentialClient:
+    """Stand-in client while the enterprise policy refuses the provider key.
+
+    Startup can finish without a usable key. Every use builds the real
+    client again, so it raises ``CredentialDeniedError`` until the policy
+    allows the key and works from then on without a restart.
+    """
+
+    def __init__(self, core: Any, provider: str, model_override: str | None) -> None:
+        self._refused_core = core
+        self._refused_provider = provider
+        self._refused_model_override = model_override
+        self._refused_client: Any = None
+
+    def __getattr__(self, name: str) -> Any:
+        if name.startswith("__") or name.startswith("_refused_"):
+            raise AttributeError(name)
+        if self._refused_client is None:
+            provider, client, _model = _build_client(
+                self._refused_core, self._refused_model_override
+            )
+            if provider != self._refused_provider:
+                # The configuration moved on; this client must not start
+                # talking to a different provider.
+                raise CredentialDeniedError(
+                    _(
+                        "The enterprise policy denies the credential %(name)s.",
+                        name=f"provider/{self._refused_provider}",
+                    )
+                )
+            self._refused_client = client
+        return getattr(self._refused_client, name)
+
+
 def make_client(core: Any, model_override: str | None = None) -> tuple[str, Any, str]:
+    """Build the provider client; see ``_build_client``.
+
+    A key refused by the enterprise policy does not fail here: the
+    returned client refuses each use instead, so startup continues.
+    """
+    try:
+        return _build_client(core, model_override)
+    except CredentialDeniedError as exc:
+        print(f"[WARN] {exc}", file=sys.stderr)
+        provider = detect_provider()
+        return (
+            provider,
+            _RefusedCredentialClient(core, provider, model_override),
+            model_override or get_model_name(),
+        )
+
+
+def _build_client(core: Any, model_override: str | None = None) -> tuple[str, Any, str]:
     """利用する LLM プロバイダに応じてクライアントを生成する。
 
     ``model_override`` names the model this client will actually be

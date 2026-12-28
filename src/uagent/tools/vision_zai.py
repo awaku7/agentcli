@@ -19,6 +19,7 @@ import json
 import mimetypes
 from pathlib import Path
 
+from ..auth.provider_credentials import require_env_key_allowed
 from ..env_utils import env_get
 from .i18n_helper import make_tool_translator
 from ..runtime.tool_execution_result import ToolExecutionText
@@ -58,6 +59,7 @@ def _env_first(keys: list[str], *, default: str = "") -> str:
     for k in keys:
         v = (env_get(k) or "").strip()
         if v:
+            require_env_key_allowed(k)
             return v
     return default
 

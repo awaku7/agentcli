@@ -20,7 +20,7 @@ import time
 from typing import Any
 from urllib.parse import quote, urlparse, urlunparse
 
-from .auth.provider_credentials import get_provider_api_key
+from .auth.provider_credentials import CredentialDeniedError, get_provider_api_key
 from .i18n import _, detect_lang
 from .realtime_audio import EchoProcessor
 
@@ -410,9 +410,13 @@ async def _run_gemini_session(websockets: Any, sd: Any, key: str) -> None:
 def run() -> int:
     """Run the realtime microphone/speaker loop."""
     provider = _provider()
-    key = _api_key()
-    if provider == "bedrock":
-        key = ""  # Bedrock uses the AWS credential chain, not an API key.
+    key = ""  # Bedrock uses the AWS credential chain, not an API key.
+    if provider != "bedrock":
+        try:
+            key = _api_key()
+        except CredentialDeniedError as exc:
+            print(f"[ERROR] {exc}", file=sys.stderr)
+            return 2
     if not key and provider != "bedrock":
         if provider == "azure":
             env_names = "UAGENT_AZURE_API_KEY or AZURE_OPENAI_API_KEY"

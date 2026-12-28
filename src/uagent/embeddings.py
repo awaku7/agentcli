@@ -16,7 +16,7 @@ from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .auth.provider_credentials import get_provider_api_key
+from .auth.provider_credentials import CredentialDeniedError, get_provider_api_key
 from .env_utils import env_get
 from .lazy_import import lazy_module
 
@@ -97,7 +97,14 @@ def _embedding_env(provider: str, suffix: str, *, default: str = "") -> str:
 
 
 def resolve_embedding_config(provider: str | None = None) -> dict[str, Any]:
-    """The request settings of ``provider``; empty when incomplete."""
+    """The request settings of ``provider``; empty when incomplete or refused."""
+    try:
+        return _resolve_embedding_config(provider)
+    except CredentialDeniedError:
+        return {}
+
+
+def _resolve_embedding_config(provider: str | None) -> dict[str, Any]:
     provider = embedding_provider() if provider is None else provider
     if provider not in ALLOWED_PROVIDERS:
         return {}

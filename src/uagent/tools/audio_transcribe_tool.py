@@ -7,7 +7,10 @@ from ..lazy_import import lazy_module
 
 requests = lazy_module("requests")
 
-from ..auth.provider_credentials import get_provider_api_key
+from ..auth.provider_credentials import (
+    get_provider_api_key,
+    require_env_key_allowed,
+)
 from ..env_utils import env_get
 from ..llmcapa_util import check_audio_input_support
 from .arg_util import get_bool, get_list, get_path, get_str
@@ -173,6 +176,7 @@ def _env_first(keys: list[str], *, required: bool = False, default: str = "") ->
     for key in keys:
         value = (env_get(key) or "").strip()
         if value:
+            require_env_key_allowed(key)
             return value
         if key.startswith("UAGENT_") and key.endswith("_API_KEY"):
             provider = key[len("UAGENT_") : -len("_API_KEY")].lower()
@@ -692,13 +696,22 @@ def _run(
         try:
             if provider == "vertexai":
                 # Try with Gemini API Key if VertexAI API Key fails or for better compatibility with Audio
-                api_key = env_get("UAGENT_GEMINI_API_KEY") or env_get(
-                    "UAGENT_VERTEXAI_API_KEY"
+                key_name = (
+                    "UAGENT_GEMINI_API_KEY"
+                    if env_get("UAGENT_GEMINI_API_KEY")
+                    else "UAGENT_VERTEXAI_API_KEY"
                 )
+                api_key = env_get(key_name)
+                if api_key:
+                    # Without a key the SDK uses the cloud login.
+                    require_env_key_allowed(key_name)
                 # When using Gemini API Key, we should NOT set vertexai=True
                 use_vertex = env_get("UAGENT_GEMINI_API_KEY") is None
                 client = genai.Client(vertexai=use_vertex, api_key=api_key)
             else:
+                # Raises for a refused key, including the generic variables
+                # the SDK would otherwise read itself.
+                get_provider_api_key("gemini")
                 api_key = env_get("UAGENT_GEMINI_API_KEY")
                 client = genai.Client(api_key=api_key)
         except Exception as e:

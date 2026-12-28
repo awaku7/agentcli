@@ -79,6 +79,12 @@ roles:
         action: deny
 ```
 
+### Provider API keys
+
+`provider/<name>` refuses the API key of an LLM provider, from the credential store or an environment variable. uag still starts and shows a warning; each LLM call is refused until the policy allows the key, and no restart is needed after that. Embeddings and translation that would use the key are turned off. A provider that works without a key, such as a local server or a cloud login, is not affected.
+
+If several names share one environment variable, such as `grok` and `xai`, denying one refuses that variable for all of them. A client that already exists keeps its key, so restart uag after adding a denial. Keys set for one feature only, such as `UAGENT_TRANSLATE_API_KEY` or `UAGENT_DECISION_API_KEY`, are not covered by the provider name.
+
 Supported actions are:
 
 - `allow`: permit the operation
