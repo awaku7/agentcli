@@ -58,8 +58,11 @@ class UnifiedPolicy:
     @property
     def revision(self) -> str:
         """Opaque digest used to invalidate approvals after policy changes."""
+        enterprise = asdict(self.enterprise)
+        # The first matching MCP server rule wins, so its order is significant.
+        enterprise["mcp_servers"] = list(self.enterprise.mcp_servers.items())
         payload = {
-            "enterprise": asdict(self.enterprise),
+            "enterprise": enterprise,
             "permission": None if self.permission is None else int(self.permission),
             "role": os.environ.get("UAGENT_ROLE", ""),
         }
