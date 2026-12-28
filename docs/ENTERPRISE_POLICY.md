@@ -22,6 +22,8 @@ UAGENT_POLICY_FILE=/path/to/uagent-policy.yaml
 
 The file is loaded at startup. If it does not exist, uag creates an empty `{}` policy file, which means allow-all and preserves the existing behavior. When the file changes, uag reloads it automatically before the next policy evaluation.
 
+If the file cannot be read or contains an error, tool calls and the credentials checked against this policy are refused until it is fixed.
+
 ## Example
 
 ```yaml

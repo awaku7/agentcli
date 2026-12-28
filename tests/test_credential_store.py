@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from dataclasses import FrozenInstanceError
 
 import pytest
@@ -9,6 +10,7 @@ from uagent.auth import (
     CredentialKind,
     CredentialStore,
     InMemoryCredentialStore,
+    resolve_credential_secret,
 )
 
 
@@ -440,3 +442,40 @@ def test_os_store_list_names_concurrent_sets() -> None:
     assert first.list_names() == ["a", "b"]
     assert first.get("a") is not None
     assert first.get("b") is not None
+
+
+@pytest.mark.parametrize(
+    "broken",
+    ["tools: [\n", "credentials: {a2a/default: {action: blocked}}\n"],
+    ids=["invalid-yaml", "unknown-action"],
+)
+def test_unreadable_policy_denies_credentials(tmp_path, monkeypatch, broken) -> None:
+    from uagent.tools import enterprise_policy
+
+    path = tmp_path / "policy.yaml"
+    path.write_text("{}\n", encoding="utf-8")
+    monkeypatch.setattr(enterprise_policy, "_POLICY_PATH", str(path))
+    monkeypatch.setattr(enterprise_policy, "_POLICY_MTIME", None)
+    monkeypatch.setattr(
+        enterprise_policy, "_DEFAULT_POLICY", enterprise_policy.EnterprisePolicy()
+    )
+
+    def resolve() -> str | None:
+        return resolve_credential_secret(
+            "a2a/default",
+            kind=CredentialKind.A2A,
+            store=InMemoryCredentialStore(),
+            environ={"UAGENT_A2A_TOKEN": "from-env"},
+            env_names=("UAGENT_A2A_TOKEN",),
+        )
+
+    def replace(text: str, mtime: int) -> None:
+        path.write_text(text, encoding="utf-8")
+        os.utime(path, (mtime, mtime))
+
+    assert resolve() == "from-env"
+    replace(broken, 1_000)
+    assert resolve() is None
+    # Restoring the file is enough; no restart is needed.
+    replace("{}\n", 2_000)
+    assert resolve() == "from-env"
