@@ -6672,3 +6672,18 @@ msgstr "[INFO] Ventar på svar frå nøkkelringen til operativsystemet..."
 msgid ""
 "- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
 msgstr "- Når ein førespurnad inneheld to eller fleire filendringar som kvar krev reelt arbeid og ikkje byggjer på kvarandre, gjer dei samstundes med parallel_edits i staden for éi etter éi. Legg merke til dette sjølv; brukaren kjem ikkje til å be om det. Gjer små redigeringar og endringar som heng saman, sjølv.\n"
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "Bedriftspolicyen avslår legitimasjonen %(name)s."
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "Legitimasjonen %(name)s blir avslått fordi bedriftspolicyen ikkje kan lesast."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "Policyfila som er oppgjeven i UAGENT_POLICY_FILE, finst ikkje: %(path)s. Verktøykall og API-nøklane til leverandørane blir avslått til ho er gjenoppretta. Opprett ho med innhaldet {} for å køyre utan reglar."

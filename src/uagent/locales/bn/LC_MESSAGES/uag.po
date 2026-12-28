@@ -6945,3 +6945,18 @@ msgstr "[INFO] OS কীরিং-এর সাড়ার অপেক্ষ�
 msgid ""
 "- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
 msgstr "- অনুরোধে যদি ফাইলের দুই বা তার বেশি পরিবর্তন থাকে যার প্রতিটিতে সত্যিকারের কাজ লাগে এবং একটি অন্যটির ওপর নির্ভর করে না, তবে একটির পর একটি না করে parallel_edits দিয়ে একসঙ্গে করো। এটি নিজেই লক্ষ করো; ব্যবহারকারী বলবে না। ছোট সম্পাদনা ও পরস্পরনির্ভর পরিবর্তন নিজে করো।\n"
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "এন্টারপ্রাইজ নীতি %(name)s ক্রেডেনশিয়াল প্রত্যাখ্যান করে।"
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "এন্টারপ্রাইজ নীতি পড়া যাচ্ছে না বলে %(name)s ক্রেডেনশিয়াল প্রত্যাখ্যান করা হয়েছে।"
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "UAGENT_POLICY_FILE-এ নির্ধারিত নীতি ফাইলটি নেই: %(path)s। এটি পুনরুদ্ধার না করা পর্যন্ত টুল কল ও প্রদানকারীর API কী প্রত্যাখ্যান করা হবে। নিয়ম ছাড়া চালাতে {} বিষয়বস্তু দিয়ে ফাইলটি তৈরি করুন।"

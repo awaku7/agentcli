@@ -7042,3 +7042,18 @@ msgstr "[INFO] Warten auf Antwort des Betriebssystem-Schlüsselbunds..."
 msgid ""
 "- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
 msgstr "- Enthält eine Anfrage zwei oder mehr Dateiänderungen, die jeweils echte Arbeit bedeuten und nicht aufeinander aufbauen, führe sie mit parallel_edits gleichzeitig aus statt nacheinander. Erkenne das selbst; der Benutzer wird nicht darum bitten. Kleine Bearbeitungen und voneinander abhängige Änderungen machst du selbst.\n"
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "Die Unternehmensrichtlinie verweigert die Anmeldeinformation %(name)s."
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "Die Anmeldeinformation %(name)s wird verweigert, weil die Unternehmensrichtlinie nicht gelesen werden kann."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "Die in UAGENT_POLICY_FILE angegebene Richtliniendatei existiert nicht: %(path)s. Tool-Aufrufe und API-Schlüssel der Anbieter werden verweigert, bis sie wiederhergestellt ist. Um ohne Regeln zu arbeiten, erstellen Sie sie mit dem Inhalt {}."

@@ -6986,3 +6986,18 @@ msgstr "[INFO] İşletim sistemi anahtarlığının yanıtı bekleniyor..."
 msgid ""
 "- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
 msgstr "- Bir istekte her biri gerçek emek isteyen ve birbirine dayanmayan iki veya daha fazla dosya değişikliği varsa bunları sırayla değil, parallel_edits ile aynı anda yap. Bunu kendin fark et; kullanıcı istemeyecektir. Küçük düzenlemeleri ve birbirine bağlı değişiklikleri kendin yap.\n"
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "Kurumsal ilke %(name)s kimlik bilgisini reddediyor."
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "Kurumsal ilke okunamadığı için %(name)s kimlik bilgisi reddedildi."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "UAGENT_POLICY_FILE içinde belirtilen ilke dosyası yok: %(path)s. Dosya geri yüklenene kadar araç çağrıları ve sağlayıcı API anahtarları reddedilir. Kuralsız çalışmak için dosyayı {} içeriğiyle oluşturun."

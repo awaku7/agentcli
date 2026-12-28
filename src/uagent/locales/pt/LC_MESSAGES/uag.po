@@ -6994,3 +6994,18 @@ msgstr "[INFO] A aguardar resposta do porta-chaves do sistema operativo..."
 msgid ""
 "- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
 msgstr "- Quando um pedido tiver duas ou mais alterações em ficheiros que exijam trabalho real e não dependam umas das outras, faça-as ao mesmo tempo com parallel_edits em vez de uma a seguir à outra. Repare nisso por si; o utilizador não o vai pedir. Faça você mesmo as pequenas edições e as alterações que dependem umas das outras.\n"
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "A política empresarial nega a credencial %(name)s."
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "A credencial %(name)s foi recusada porque não é possível ler a política empresarial."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "O ficheiro de política definido em UAGENT_POLICY_FILE não existe: %(path)s. As chamadas de ferramentas e as chaves de API dos fornecedores são recusadas até que seja restaurado. Para trabalhar sem regras, crie-o com o conteúdo {}."

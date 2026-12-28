@@ -6915,3 +6915,18 @@ msgstr "[INFO] OS कीरिंगच्या उत्तराची प्
 msgid ""
 "- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
 msgstr "- विनंतीत फाइलमधील दोन किंवा अधिक बदल असतील, प्रत्येकाला खरे काम लागत असेल आणि ते एकमेकांवर अवलंबून नसतील, तर ते एकामागून एक न करता parallel_edits ने एकाच वेळी करा. हे स्वतः ओळखा; वापरकर्ता ते सांगणार नाही. लहान संपादने आणि एकमेकांवर अवलंबून असलेले बदल स्वतः करा.\n"
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "एंटरप्राइझ धोरण %(name)s क्रेडेन्शियल नाकारते."
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "एंटरप्राइझ धोरण वाचता येत नसल्यामुळे %(name)s क्रेडेन्शियल नाकारले आहे."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "UAGENT_POLICY_FILE मध्ये सेट केलेली धोरण फाइल अस्तित्वात नाही: %(path)s. ती पुनर्संचयित होईपर्यंत टूल कॉल आणि प्रदात्यांच्या API की नाकारल्या जातील. नियमांशिवाय चालवण्यासाठी, ती {} या मजकुरासह तयार करा."

@@ -6911,3 +6911,18 @@ msgstr "[INFO] กำลังรอการตอบกลับจากค�
 msgid ""
 "- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
 msgstr "- เมื่อคำขอมีการแก้ไขไฟล์ตั้งแต่สองรายการขึ้นไปที่แต่ละรายการต้องลงแรงจริงและไม่ได้ต่อยอดจากกัน ให้ทำพร้อมกันด้วย parallel_edits แทนการทำทีละรายการ ให้สังเกตเอง ผู้ใช้จะไม่ขอ ส่วนการแก้ไขเล็กน้อยและการแก้ไขที่ขึ้นต่อกันให้ทำด้วยตัวเอง\n"
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "นโยบายองค์กรปฏิเสธข้อมูลรับรอง %(name)s"
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "ข้อมูลรับรอง %(name)s ถูกปฏิเสธเนื่องจากอ่านนโยบายองค์กรไม่ได้"
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "ไม่มีไฟล์นโยบายที่ตั้งไว้ใน UAGENT_POLICY_FILE: %(path)s การเรียกใช้เครื่องมือและคีย์ API ของผู้ให้บริการจะถูกปฏิเสธจนกว่าจะกู้คืนไฟล์ หากต้องการทำงานโดยไม่มีกฎ ให้สร้างไฟล์ที่มีเนื้อหา {}"

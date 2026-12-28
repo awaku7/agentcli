@@ -7292,3 +7292,18 @@ msgstr "元の .env.sec を読めませんでした。%(path)s として残し�
 #: src/uagent/runtime/runtime_init.py
 msgid "[INFO] Waiting for the OS keyring to answer..."
 msgstr "[INFO] OS の鍵保管の応答を待っています..."
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "企業向けポリシーにより、資格情報 %(name)s の使用が拒否されています。"
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "企業向けポリシーを読めないため、資格情報 %(name)s の使用を拒否しました。"
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "UAGENT_POLICY_FILE に指定したポリシーファイルがありません: %(path)s。元に戻すまで、ツールの実行とプロバイダーのAPIキーの使用を拒否します。ルールなしで使うには、内容が {} のファイルを作ってください。"

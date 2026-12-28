@@ -6758,3 +6758,18 @@ msgstr "[INFO] OS 키링의 응답을 기다리는 중..."
 msgid ""
 "- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
 msgstr "- 요청에 각각 상당한 작업이 필요하고 서로를 전제로 하지 않는 파일 변경이 두 개 이상 있으면 하나씩 하지 말고 parallel_edits로 동시에 하세요. 이는 스스로 알아차리세요. 사용자가 요청하지 않습니다. 작은 편집과 서로 관련된 변경은 직접 하세요.\n"
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "기업 정책이 자격 증명 %(name)s의 사용을 거부합니다."
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "기업 정책을 읽을 수 없어 자격 증명 %(name)s의 사용을 거부했습니다."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "UAGENT_POLICY_FILE에 지정한 정책 파일이 없습니다: %(path)s. 파일을 복원할 때까지 도구 호출과 공급자 API 키 사용을 거부합니다. 규칙 없이 실행하려면 내용이 {}인 파일을 만드세요."

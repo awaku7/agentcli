@@ -6740,3 +6740,18 @@ msgstr "[INFO] 正在等待操作系统密钥环响应..."
 msgid ""
 "- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
 msgstr "- 当请求中包含两项或更多各自需要实际工作量、且互不依赖的文件更改时，请用 parallel_edits 同时进行，而不是逐项进行。请自己注意到这一点；用户不会主动要求。小修改和相互依赖的更改请自己完成。\n"
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "企业策略拒绝使用凭据 %(name)s。"
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "无法读取企业策略，因此已拒绝使用凭据 %(name)s。"
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "UAGENT_POLICY_FILE 中设置的策略文件不存在：%(path)s。在恢复该文件之前，将拒绝工具调用和提供商 API 密钥。若要在没有规则的情况下运行，请创建内容为 {} 的文件。"

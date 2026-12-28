@@ -1,0 +1,261 @@
+{
+  "ja": {
+    "err.policy_file_missing": "UAGENT_POLICY_FILE に指定したポリシーファイルがありません。ファイルを元に戻すか、ルールなしで使う場合は内容が {} のファイルを作ってください",
+    "err.policy_file_vanished": "ルールの使用中に企業向けポリシーファイルが消えました。ファイルを元に戻すか、ルールなしで始める場合は uag を再起動してください",
+    "err.yaml_dependency": "YAMLのポリシーには PyYAML が必要です。代わりにJSONを使ってください",
+    "err.policy_object_required": "企業向けポリシーはオブジェクト形式で書いてください",
+    "err.unsupported_policy_action": "対応していないポリシーの動作です: {action}"
+  },
+  "es": {
+    "err.policy_file_missing": "el archivo de política indicado en UAGENT_POLICY_FILE no existe; restáurelo o créelo con {} para trabajar sin reglas",
+    "err.policy_file_vanished": "el archivo de política empresarial desapareció mientras sus reglas estaban en uso; restáurelo o reinicie uag para empezar sin reglas",
+    "err.yaml_dependency": "la política en YAML requiere PyYAML; use JSON en su lugar",
+    "err.policy_object_required": "la política empresarial debe ser un objeto",
+    "err.unsupported_policy_action": "acción de política no admitida: {action}"
+  },
+  "fr": {
+    "err.policy_file_missing": "le fichier de politique défini dans UAGENT_POLICY_FILE n'existe pas ; restaurez-le, ou créez-le avec {} pour travailler sans règles",
+    "err.policy_file_vanished": "le fichier de politique d'entreprise a disparu alors que ses règles étaient utilisées ; restaurez-le, ou redémarrez uag pour démarrer sans règles",
+    "err.yaml_dependency": "une politique en YAML nécessite PyYAML ; utilisez plutôt JSON",
+    "err.policy_object_required": "la politique d'entreprise doit être un objet",
+    "err.unsupported_policy_action": "action de politique non prise en charge : {action}"
+  },
+  "ko": {
+    "err.policy_file_missing": "UAGENT_POLICY_FILE에 지정한 정책 파일이 없습니다. 파일을 복원하거나, 규칙 없이 실행하려면 내용이 {}인 파일을 만드세요",
+    "err.policy_file_vanished": "규칙을 사용하는 동안 기업 정책 파일이 사라졌습니다. 파일을 복원하거나, 규칙 없이 시작하려면 uag를 다시 시작하세요",
+    "err.yaml_dependency": "YAML 정책에는 PyYAML이 필요합니다. 대신 JSON을 사용하세요",
+    "err.policy_object_required": "기업 정책은 객체여야 합니다",
+    "err.unsupported_policy_action": "지원하지 않는 정책 동작입니다: {action}"
+  },
+  "de": {
+    "err.policy_file_missing": "die in UAGENT_POLICY_FILE angegebene Richtliniendatei existiert nicht; stellen Sie sie wieder her oder erstellen Sie sie mit {}, um ohne Regeln zu arbeiten",
+    "err.policy_file_vanished": "die Datei mit der Unternehmensrichtlinie ist verschwunden, während ihre Regeln verwendet wurden; stellen Sie sie wieder her oder starten Sie uag neu, um ohne Regeln zu beginnen",
+    "err.yaml_dependency": "eine Richtlinie in YAML benötigt PyYAML; verwenden Sie stattdessen JSON",
+    "err.policy_object_required": "die Unternehmensrichtlinie muss ein Objekt sein",
+    "err.unsupported_policy_action": "nicht unterstützte Richtlinienaktion: {action}"
+  },
+  "it": {
+    "err.policy_file_missing": "il file di policy impostato in UAGENT_POLICY_FILE non esiste; ripristinalo oppure crealo con {} per lavorare senza regole",
+    "err.policy_file_vanished": "il file della policy aziendale è scomparso mentre le sue regole erano in uso; ripristinalo oppure riavvia uag per iniziare senza regole",
+    "err.yaml_dependency": "una policy in YAML richiede PyYAML; usa invece JSON",
+    "err.policy_object_required": "la policy aziendale deve essere un oggetto",
+    "err.unsupported_policy_action": "azione di policy non supportata: {action}"
+  },
+  "ru": {
+    "err.policy_file_missing": "файл политики, указанный в UAGENT_POLICY_FILE, не существует; восстановите его или создайте с содержимым {}, чтобы работать без правил",
+    "err.policy_file_vanished": "файл корпоративной политики исчез, пока его правила использовались; восстановите его или перезапустите uag, чтобы начать без правил",
+    "err.yaml_dependency": "для политики в формате YAML требуется PyYAML; используйте вместо него JSON",
+    "err.policy_object_required": "корпоративная политика должна быть объектом",
+    "err.unsupported_policy_action": "неподдерживаемое действие политики: {action}"
+  },
+  "pt_BR": {
+    "err.policy_file_missing": "o arquivo de política definido em UAGENT_POLICY_FILE não existe; restaure-o ou crie-o com {} para trabalhar sem regras",
+    "err.policy_file_vanished": "o arquivo da política corporativa desapareceu enquanto suas regras estavam em uso; restaure-o ou reinicie o uag para começar sem regras",
+    "err.yaml_dependency": "a política em YAML requer PyYAML; use JSON",
+    "err.policy_object_required": "a política corporativa deve ser um objeto",
+    "err.unsupported_policy_action": "ação de política não compatível: {action}"
+  },
+  "pt": {
+    "err.policy_file_missing": "o ficheiro de política definido em UAGENT_POLICY_FILE não existe; restaure-o ou crie-o com {} para trabalhar sem regras",
+    "err.policy_file_vanished": "o ficheiro da política empresarial desapareceu enquanto as suas regras estavam a ser usadas; restaure-o ou reinicie o uag para começar sem regras",
+    "err.yaml_dependency": "a política em YAML requer PyYAML; utilize JSON",
+    "err.policy_object_required": "a política empresarial tem de ser um objeto",
+    "err.unsupported_policy_action": "ação de política não suportada: {action}"
+  },
+  "id": {
+    "err.policy_file_missing": "file kebijakan yang diatur di UAGENT_POLICY_FILE tidak ada; pulihkan, atau buat dengan isi {} untuk bekerja tanpa aturan",
+    "err.policy_file_vanished": "file kebijakan perusahaan hilang saat aturannya sedang digunakan; pulihkan, atau mulai ulang uag untuk memulai tanpa aturan",
+    "err.yaml_dependency": "kebijakan YAML memerlukan PyYAML; gunakan JSON sebagai gantinya",
+    "err.policy_object_required": "kebijakan perusahaan harus berupa objek",
+    "err.unsupported_policy_action": "tindakan kebijakan tidak didukung: {action}"
+  },
+  "vi": {
+    "err.policy_file_missing": "tệp chính sách được đặt trong UAGENT_POLICY_FILE không tồn tại; hãy khôi phục tệp, hoặc tạo tệp với nội dung {} để chạy không có quy tắc",
+    "err.policy_file_vanished": "tệp chính sách doanh nghiệp đã biến mất khi các quy tắc đang được sử dụng; hãy khôi phục tệp, hoặc khởi động lại uag để bắt đầu không có quy tắc",
+    "err.yaml_dependency": "chính sách YAML cần PyYAML; hãy dùng JSON thay thế",
+    "err.policy_object_required": "chính sách doanh nghiệp phải là một đối tượng",
+    "err.unsupported_policy_action": "hành động chính sách không được hỗ trợ: {action}"
+  },
+  "pl": {
+    "err.policy_file_missing": "plik zasad ustawiony w UAGENT_POLICY_FILE nie istnieje; przywróć go lub utwórz z zawartością {}, aby pracować bez reguł",
+    "err.policy_file_vanished": "plik zasad firmowych zniknął, gdy jego reguły były używane; przywróć go lub uruchom ponownie uag, aby zacząć bez reguł",
+    "err.yaml_dependency": "zasady w formacie YAML wymagają PyYAML; użyj zamiast tego JSON",
+    "err.policy_object_required": "zasady firmowe muszą być obiektem",
+    "err.unsupported_policy_action": "nieobsługiwana akcja zasad: {action}"
+  },
+  "hi": {
+    "err.policy_file_missing": "UAGENT_POLICY_FILE में सेट की गई नीति फ़ाइल मौजूद नहीं है; इसे बहाल करें, या बिना नियमों के चलाने के लिए इसे {} के साथ बनाएँ",
+    "err.policy_file_vanished": "नियमों के उपयोग के दौरान एंटरप्राइज़ नीति फ़ाइल गायब हो गई; इसे बहाल करें, या बिना नियमों के शुरू करने के लिए uag को पुनः आरंभ करें",
+    "err.yaml_dependency": "YAML नीति के लिए PyYAML आवश्यक है; इसके बजाय JSON का उपयोग करें",
+    "err.policy_object_required": "एंटरप्राइज़ नीति एक ऑब्जेक्ट होनी चाहिए",
+    "err.unsupported_policy_action": "असमर्थित नीति क्रिया: {action}"
+  },
+  "ar": {
+    "err.policy_file_missing": "ملف السياسة المحدد في UAGENT_POLICY_FILE غير موجود؛ استعده، أو أنشئه بالمحتوى {} للعمل بدون قواعد",
+    "err.policy_file_vanished": "اختفى ملف سياسة المؤسسة أثناء استخدام قواعده؛ استعده، أو أعد تشغيل uag للبدء بدون قواعد",
+    "err.yaml_dependency": "تتطلب سياسة YAML وجود PyYAML؛ استخدم JSON بدلاً من ذلك",
+    "err.policy_object_required": "يجب أن تكون سياسة المؤسسة كائنًا",
+    "err.unsupported_policy_action": "إجراء سياسة غير مدعوم: {action}"
+  },
+  "sv": {
+    "err.policy_file_missing": "policyfilen som anges i UAGENT_POLICY_FILE finns inte; återställ den, eller skapa den med {} för att köra utan regler",
+    "err.policy_file_vanished": "företagspolicyns fil försvann medan dess regler användes; återställ den, eller starta om uag för att börja utan regler",
+    "err.yaml_dependency": "en policy i YAML kräver PyYAML; använd JSON i stället",
+    "err.policy_object_required": "företagspolicyn måste vara ett objekt",
+    "err.unsupported_policy_action": "policyåtgärden stöds inte: {action}"
+  },
+  "sw": {
+    "err.policy_file_missing": "faili ya sera iliyowekwa katika UAGENT_POLICY_FILE haipo; irejeshe, au iunde ikiwa na {} ili kufanya kazi bila kanuni",
+    "err.policy_file_vanished": "faili ya sera ya shirika ilitoweka wakati kanuni zake zikitumika; irejeshe, au anzisha upya uag ili kuanza bila kanuni",
+    "err.yaml_dependency": "sera ya YAML inahitaji PyYAML; tumia JSON badala yake",
+    "err.policy_object_required": "sera ya shirika lazima iwe kitu (object)",
+    "err.unsupported_policy_action": "kitendo cha sera hakitumiki: {action}"
+  },
+  "nb": {
+    "err.policy_file_missing": "policyfilen som er angitt i UAGENT_POLICY_FILE, finnes ikke; gjenopprett den, eller opprett den med {} for å kjøre uten regler",
+    "err.policy_file_vanished": "bedriftspolicyens fil forsvant mens reglene var i bruk; gjenopprett den, eller start uag på nytt for å begynne uten regler",
+    "err.yaml_dependency": "en policy i YAML krever PyYAML; bruk JSON i stedet",
+    "err.policy_object_required": "bedriftspolicyen må være et objekt",
+    "err.unsupported_policy_action": "policyhandlingen støttes ikke: {action}"
+  },
+  "nl": {
+    "err.policy_file_missing": "het beleidsbestand dat in UAGENT_POLICY_FILE is ingesteld, bestaat niet; herstel het, of maak het aan met {} om zonder regels te werken",
+    "err.policy_file_vanished": "het bestand met het bedrijfsbeleid is verdwenen terwijl de regels in gebruik waren; herstel het, of start uag opnieuw om zonder regels te beginnen",
+    "err.yaml_dependency": "beleid in YAML vereist PyYAML; gebruik in plaats daarvan JSON",
+    "err.policy_object_required": "het bedrijfsbeleid moet een object zijn",
+    "err.unsupported_policy_action": "niet-ondersteunde beleidsactie: {action}"
+  },
+  "fi": {
+    "err.policy_file_missing": "muuttujassa UAGENT_POLICY_FILE määritettyä käytäntötiedostoa ei ole; palauta se tai luo se sisällöllä {}, jos haluat toimia ilman sääntöjä",
+    "err.policy_file_vanished": "yrityskäytännön tiedosto katosi, kun sen säännöt olivat käytössä; palauta se tai käynnistä uag uudelleen aloittaaksesi ilman sääntöjä",
+    "err.yaml_dependency": "YAML-käytäntö vaatii PyYAML-kirjaston; käytä sen sijaan JSONia",
+    "err.policy_object_required": "yrityskäytännön on oltava objekti",
+    "err.unsupported_policy_action": "käytännön toimintoa ei tueta: {action}"
+  },
+  "cs": {
+    "err.policy_file_missing": "soubor zásad nastavený v UAGENT_POLICY_FILE neexistuje; obnovte ho, nebo ho vytvořte s obsahem {}, chcete-li pracovat bez pravidel",
+    "err.policy_file_vanished": "soubor podnikových zásad zmizel, zatímco se jeho pravidla používala; obnovte ho, nebo restartujte uag, chcete-li začít bez pravidel",
+    "err.yaml_dependency": "zásady ve formátu YAML vyžadují PyYAML; použijte místo toho JSON",
+    "err.policy_object_required": "podnikové zásady musí být objekt",
+    "err.unsupported_policy_action": "nepodporovaná akce zásad: {action}"
+  },
+  "uk": {
+    "err.policy_file_missing": "файл політики, указаний у UAGENT_POLICY_FILE, не існує; відновіть його або створіть із вмістом {}, щоб працювати без правил",
+    "err.policy_file_vanished": "файл корпоративної політики зник, поки його правила використовувалися; відновіть його або перезапустіть uag, щоб почати без правил",
+    "err.yaml_dependency": "для політики у форматі YAML потрібен PyYAML; використовуйте натомість JSON",
+    "err.policy_object_required": "корпоративна політика має бути об'єктом",
+    "err.unsupported_policy_action": "непідтримувана дія політики: {action}"
+  },
+  "tr": {
+    "err.policy_file_missing": "UAGENT_POLICY_FILE içinde belirtilen ilke dosyası yok; dosyayı geri yükleyin veya kuralsız çalışmak için {} içeriğiyle oluşturun",
+    "err.policy_file_vanished": "kurumsal ilke dosyası, kuralları kullanılırken kayboldu; dosyayı geri yükleyin veya kuralsız başlamak için uag'ı yeniden başlatın",
+    "err.yaml_dependency": "YAML ilkesi için PyYAML gerekir; bunun yerine JSON kullanın",
+    "err.policy_object_required": "kurumsal ilke bir nesne olmalıdır",
+    "err.unsupported_policy_action": "desteklenmeyen ilke eylemi: {action}"
+  },
+  "th": {
+    "err.policy_file_missing": "ไม่มีไฟล์นโยบายที่ตั้งไว้ใน UAGENT_POLICY_FILE ให้กู้คืนไฟล์ หรือสร้างไฟล์ที่มีเนื้อหา {} เพื่อทำงานโดยไม่มีกฎ",
+    "err.policy_file_vanished": "ไฟล์นโยบายองค์กรหายไปขณะที่กำลังใช้กฎอยู่ ให้กู้คืนไฟล์ หรือเริ่ม uag ใหม่เพื่อเริ่มต้นโดยไม่มีกฎ",
+    "err.yaml_dependency": "นโยบายแบบ YAML ต้องใช้ PyYAML ให้ใช้ JSON แทน",
+    "err.policy_object_required": "นโยบายองค์กรต้องเป็นออบเจ็กต์",
+    "err.unsupported_policy_action": "ไม่รองรับการดำเนินการของนโยบาย: {action}"
+  },
+  "zh_CN": {
+    "err.policy_file_missing": "UAGENT_POLICY_FILE 中设置的策略文件不存在；请恢复该文件，或创建内容为 {} 的文件以在没有规则的情况下运行",
+    "err.policy_file_vanished": "企业策略文件在其规则使用期间消失；请恢复该文件，或重新启动 uag 以在没有规则的情况下开始",
+    "err.yaml_dependency": "YAML 策略需要 PyYAML；请改用 JSON",
+    "err.policy_object_required": "企业策略必须是对象",
+    "err.unsupported_policy_action": "不支持的策略操作：{action}"
+  },
+  "zh_TW": {
+    "err.policy_file_missing": "UAGENT_POLICY_FILE 中設定的原則檔案不存在；請還原該檔案，或建立內容為 {} 的檔案以在沒有規則的情況下執行",
+    "err.policy_file_vanished": "企業原則檔案在其規則使用期間消失；請還原該檔案，或重新啟動 uag 以在沒有規則的情況下開始",
+    "err.yaml_dependency": "YAML 原則需要 PyYAML；請改用 JSON",
+    "err.policy_object_required": "企業原則必須是物件",
+    "err.unsupported_policy_action": "不支援的原則動作：{action}"
+  },
+  "bn": {
+    "err.policy_file_missing": "UAGENT_POLICY_FILE-এ নির্ধারিত নীতি ফাইলটি নেই; এটি পুনরুদ্ধার করুন, অথবা নিয়ম ছাড়া চালাতে {} দিয়ে তৈরি করুন",
+    "err.policy_file_vanished": "নিয়মগুলি ব্যবহারের সময় এন্টারপ্রাইজ নীতি ফাইলটি অদৃশ্য হয়ে গেছে; এটি পুনরুদ্ধার করুন, অথবা নিয়ম ছাড়া শুরু করতে uag পুনরায় চালু করুন",
+    "err.yaml_dependency": "YAML নীতির জন্য PyYAML প্রয়োজন; পরিবর্তে JSON ব্যবহার করুন",
+    "err.policy_object_required": "এন্টারপ্রাইজ নীতি অবশ্যই একটি অবজেক্ট হতে হবে",
+    "err.unsupported_policy_action": "অসমর্থিত নীতি ক্রিয়া: {action}"
+  },
+  "fa": {
+    "err.policy_file_missing": "پرونده سیاست تعیین‌شده در UAGENT_POLICY_FILE وجود ندارد؛ آن را بازیابی کنید، یا برای اجرا بدون قواعد آن را با محتوای {} بسازید",
+    "err.policy_file_vanished": "پرونده سیاست سازمانی هنگام استفاده از قواعد آن ناپدید شد؛ آن را بازیابی کنید، یا برای شروع بدون قواعد uag را دوباره راه‌اندازی کنید",
+    "err.yaml_dependency": "سیاست YAML به PyYAML نیاز دارد؛ به جای آن از JSON استفاده کنید",
+    "err.policy_object_required": "سیاست سازمانی باید یک شیء باشد",
+    "err.unsupported_policy_action": "عمل سیاست پشتیبانی نمی‌شود: {action}"
+  },
+  "mn": {
+    "err.policy_file_missing": "UAGENT_POLICY_FILE-д заасан бодлогын файл алга; файлыг сэргээх эсвэл дүрэмгүйгээр ажиллуулахын тулд {} агуулгатай үүсгэнэ үү",
+    "err.policy_file_vanished": "дүрмүүдийг ашиглаж байх үед байгууллагын бодлогын файл алга болсон; файлыг сэргээх эсвэл дүрэмгүйгээр эхлэхийн тулд uag-г дахин эхлүүлнэ үү",
+    "err.yaml_dependency": "YAML бодлогод PyYAML шаардлагатай; оронд нь JSON ашиглана уу",
+    "err.policy_object_required": "байгууллагын бодлого нь объект байх ёстой",
+    "err.unsupported_policy_action": "дэмжигдээгүй бодлогын үйлдэл: {action}"
+  },
+  "mr": {
+    "err.policy_file_missing": "UAGENT_POLICY_FILE मध्ये सेट केलेली धोरण फाइल अस्तित्वात नाही; ती पुनर्संचयित करा, किंवा नियमांशिवाय चालवण्यासाठी ती {} सह तयार करा",
+    "err.policy_file_vanished": "नियम वापरात असताना एंटरप्राइझ धोरण फाइल नाहीशी झाली; ती पुनर्संचयित करा, किंवा नियमांशिवाय सुरू करण्यासाठी uag रीस्टार्ट करा",
+    "err.yaml_dependency": "YAML धोरणासाठी PyYAML आवश्यक आहे; त्याऐवजी JSON वापरा",
+    "err.policy_object_required": "एंटरप्राइझ धोरण ऑब्जेक्ट असणे आवश्यक आहे",
+    "err.unsupported_policy_action": "असमर्थित धोरण क्रिया: {action}"
+  },
+  "el": {
+    "err.policy_file_missing": "το αρχείο πολιτικής που ορίζεται στο UAGENT_POLICY_FILE δεν υπάρχει· αποκαταστήστε το ή δημιουργήστε το με {} για εκτέλεση χωρίς κανόνες",
+    "err.policy_file_vanished": "το αρχείο εταιρικής πολιτικής εξαφανίστηκε ενώ οι κανόνες του ήταν σε χρήση· αποκαταστήστε το ή επανεκκινήστε το uag για να ξεκινήσετε χωρίς κανόνες",
+    "err.yaml_dependency": "η πολιτική YAML απαιτεί το PyYAML· χρησιμοποιήστε JSON",
+    "err.policy_object_required": "η εταιρική πολιτική πρέπει να είναι αντικείμενο",
+    "err.unsupported_policy_action": "μη υποστηριζόμενη ενέργεια πολιτικής: {action}"
+  },
+  "he": {
+    "err.policy_file_missing": "קובץ המדיניות שהוגדר ב-UAGENT_POLICY_FILE אינו קיים; שחזרו אותו, או צרו אותו עם {} כדי לעבוד ללא כללים",
+    "err.policy_file_vanished": "קובץ המדיניות הארגונית נעלם בזמן שהכללים שלו היו בשימוש; שחזרו אותו, או הפעילו מחדש את uag כדי להתחיל ללא כללים",
+    "err.yaml_dependency": "מדיניות YAML דורשת PyYAML; השתמשו ב-JSON במקום זאת",
+    "err.policy_object_required": "המדיניות הארגונית חייבת להיות אובייקט",
+    "err.unsupported_policy_action": "פעולת מדיניות לא נתמכת: {action}"
+  },
+  "hu": {
+    "err.policy_file_missing": "a UAGENT_POLICY_FILE változóban megadott házirendfájl nem létezik; állítsa vissza, vagy hozza létre {} tartalommal, ha szabályok nélkül szeretne dolgozni",
+    "err.policy_file_vanished": "a vállalati házirend fájlja eltűnt, miközben a szabályai használatban voltak; állítsa vissza, vagy indítsa újra a uag programot, ha szabályok nélkül szeretne kezdeni",
+    "err.yaml_dependency": "a YAML-házirendhez PyYAML szükséges; használjon helyette JSON-t",
+    "err.policy_object_required": "a vállalati házirendnek objektumnak kell lennie",
+    "err.unsupported_policy_action": "nem támogatott házirendművelet: {action}"
+  },
+  "ro": {
+    "err.policy_file_missing": "fișierul de politică setat în UAGENT_POLICY_FILE nu există; restaurați-l sau creați-l cu {} pentru a lucra fără reguli",
+    "err.policy_file_vanished": "fișierul cu politica organizației a dispărut în timp ce regulile lui erau folosite; restaurați-l sau reporniți uag pentru a începe fără reguli",
+    "err.yaml_dependency": "politica YAML necesită PyYAML; folosiți în schimb JSON",
+    "err.policy_object_required": "politica organizației trebuie să fie un obiect",
+    "err.unsupported_policy_action": "acțiune de politică neacceptată: {action}"
+  },
+  "fil": {
+    "err.policy_file_missing": "wala ang file ng patakaran na itinakda sa UAGENT_POLICY_FILE; ibalik ito, o gawin ito na may {} para tumakbo nang walang panuntunan",
+    "err.policy_file_vanished": "nawala ang file ng patakaran ng organisasyon habang ginagamit ang mga panuntunan nito; ibalik ito, o i-restart ang uag para magsimula nang walang panuntunan",
+    "err.yaml_dependency": "kailangan ng PyYAML ang patakarang YAML; gumamit na lang ng JSON",
+    "err.policy_object_required": "dapat ay object ang patakaran ng organisasyon",
+    "err.unsupported_policy_action": "hindi suportadong aksyon ng patakaran: {action}"
+  },
+  "ms": {
+    "err.policy_file_missing": "fail dasar yang ditetapkan dalam UAGENT_POLICY_FILE tidak wujud; pulihkannya, atau ciptanya dengan {} untuk berjalan tanpa peraturan",
+    "err.policy_file_vanished": "fail dasar perusahaan hilang semasa peraturannya sedang digunakan; pulihkannya, atau mulakan semula uag untuk bermula tanpa peraturan",
+    "err.yaml_dependency": "dasar YAML memerlukan PyYAML; gunakan JSON sebagai ganti",
+    "err.policy_object_required": "dasar perusahaan mestilah objek",
+    "err.unsupported_policy_action": "tindakan dasar tidak disokong: {action}"
+  },
+  "da": {
+    "err.policy_file_missing": "politikfilen, der er angivet i UAGENT_POLICY_FILE, findes ikke; gendan den, eller opret den med {} for at køre uden regler",
+    "err.policy_file_vanished": "virksomhedspolitikkens fil forsvandt, mens dens regler var i brug; gendan den, eller genstart uag for at begynde uden regler",
+    "err.yaml_dependency": "en politik i YAML kræver PyYAML; brug JSON i stedet",
+    "err.policy_object_required": "virksomhedspolitikken skal være et objekt",
+    "err.unsupported_policy_action": "politikhandlingen understøttes ikke: {action}"
+  },
+  "nn": {
+    "err.policy_file_missing": "policyfila som er oppgjeven i UAGENT_POLICY_FILE, finst ikkje; gjenopprett ho, eller opprett ho med {} for å køyre utan reglar",
+    "err.policy_file_vanished": "fila til bedriftspolicyen forsvann medan reglane var i bruk; gjenopprett ho, eller start uag på nytt for å byrje utan reglar",
+    "err.yaml_dependency": "ein policy i YAML krev PyYAML; bruk JSON i staden",
+    "err.policy_object_required": "bedriftspolicyen må vere eit objekt",
+    "err.unsupported_policy_action": "policyhandlinga er ikkje støtta: {action}"
+  }
+}

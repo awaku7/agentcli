@@ -6795,3 +6795,18 @@ msgstr "[INFO] Đang chờ phản hồi từ kho khóa của hệ điều hành.
 msgid ""
 "- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
 msgstr "- Khi một yêu cầu có từ hai thay đổi tệp trở lên, mỗi thay đổi cần công sức thật sự và không dựa vào nhau, hãy thực hiện chúng cùng lúc bằng parallel_edits thay vì lần lượt. Hãy tự nhận ra điều này; người dùng sẽ không yêu cầu. Hãy tự làm các chỉnh sửa nhỏ và các thay đổi phụ thuộc nhau.\n"
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "Chính sách doanh nghiệp từ chối thông tin xác thực %(name)s."
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "Thông tin xác thực %(name)s bị từ chối vì không thể đọc chính sách doanh nghiệp."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "Tệp chính sách được đặt trong UAGENT_POLICY_FILE không tồn tại: %(path)s. Các lệnh gọi công cụ và khóa API của nhà cung cấp sẽ bị từ chối cho đến khi tệp được khôi phục. Để chạy không có quy tắc, hãy tạo tệp với nội dung {}."
