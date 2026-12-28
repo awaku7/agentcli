@@ -1,6 +1,7 @@
 # tools/analyze_image_tool.py
 from __future__ import annotations
 
+from ..auth.provider_credentials import require_env_key_allowed
 from ..env_utils import env_get
 from ..providers.provider_caps import canonical_provider_name
 from typing import Any
@@ -137,6 +138,7 @@ def _env_first(keys: list[str], *, required: bool, default: str = "") -> str:
     for k in keys:
         v = (env_get(k) or "").strip()
         if v:
+            require_env_key_allowed(k)
             return v
     if required:
         raise RuntimeError(f"Missing required env var(s): {keys}")

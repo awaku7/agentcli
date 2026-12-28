@@ -1,9 +1,24 @@
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Callable, Mapping
 
+from ..i18n import _
+from ..runtime.logging_setup import log_event
 from .credential_store import Credential, CredentialKind, CredentialStore
+
+_PROVIDER_KEY_ENV_RE = re.compile(r"UAGENT_([A-Z0-9_]+)_API_KEY")
+
+
+class CredentialDeniedError(RuntimeError):
+    """A configured provider credential is refused by the enterprise policy.
+
+    Raised instead of returning no key: provider SDKs read their own
+    environment variables when no key is passed, which would bypass the
+    refusal.
+    """
+
 
 _PROVIDER_ENV_NAMES: dict[str, tuple[str, ...]] = {
     "openai": ("UAGENT_OPENAI_API_KEY", "OPENAI_API_KEY"),
@@ -45,6 +60,64 @@ _PROVIDER_ENV_NAMES: dict[str, tuple[str, ...]] = {
 }
 
 
+def _refusal_reason(name: str, env_name: str | None = None) -> str | None:
+    """Return why the policy refuses a found credential, or ``None``.
+
+    One environment variable can serve several provider names (for
+    example ``grok`` and ``xai``), so a denial of any of them applies.
+    """
+    names = {name}
+    if env_name is not None:
+        names.update(
+            f"provider/{provider}"
+            for provider, env_names in _PROVIDER_ENV_NAMES.items()
+            if env_name in env_names
+        )
+    try:
+        from ..tools.enterprise_policy import get_enterprise_policy
+
+        policy = get_enterprise_policy()
+        denied = any(policy.decide_credential(item).denied for item in names)
+    except Exception:
+        # The rules are unknown, so a configured denial must be assumed.
+        return "policy_unavailable"
+    return "denied" if denied else None
+
+
+def _require_allowed(name: str, env_name: str | None = None) -> None:
+    reason = _refusal_reason(name, env_name)
+    if reason is None:
+        return
+    log_event("credential.refused", credential_name=name, reason=reason)
+    if reason == "denied":
+        message = _("The enterprise policy denies the credential %(name)s.", name=name)
+    else:
+        message = _(
+            "The credential %(name)s is refused because the enterprise policy "
+            "cannot be read.",
+            name=name,
+        )
+    raise CredentialDeniedError(message)
+
+
+def require_env_key_allowed(env_name: str) -> None:
+    """Refuse a provider key that a caller read from ``env_name`` itself.
+
+    Names that do not hold a provider API key pass unchecked, so generic
+    environment lookups can call this for every name.
+    """
+    match = _PROVIDER_KEY_ENV_RE.fullmatch(env_name)
+    owners = [
+        provider
+        for provider, env_names in _PROVIDER_ENV_NAMES.items()
+        if env_name in env_names
+    ]
+    if match is not None:
+        _require_allowed(f"provider/{match.group(1).lower()}", env_name)
+    elif owners:
+        _require_allowed(f"provider/{owners[0]}", env_name)
+
+
 def get_provider_credential(
     provider: str,
     *,
@@ -52,7 +125,11 @@ def get_provider_credential(
     environ: Mapping[str, str] | None = None,
     env_getter: Callable[[str], str | None] | None = None,
 ) -> Credential | None:
-    """Resolve a provider API key from CredentialStore, then environment."""
+    """Resolve a provider API key from CredentialStore, then environment.
+
+    Raises ``CredentialDeniedError`` when a key exists but the enterprise
+    policy refuses it.
+    """
     normalized = str(provider or "").strip().lower()
     if not normalized:
         return None
@@ -68,6 +145,7 @@ def get_provider_credential(
             and credential.kind is CredentialKind.API_KEY
             and credential.secret
         ):
+            _require_allowed(name)
             return credential
 
     env = environ if environ is not None else os.environ
@@ -88,6 +166,7 @@ def get_provider_credential(
         else:
             value = str(env.get(env_name, "") or "").strip()
         if value:
+            _require_allowed(name, env_name)
             return Credential(
                 name=name,
                 kind=CredentialKind.API_KEY,
@@ -124,6 +203,8 @@ def get_provider_credential_source(
             and credential.kind is CredentialKind.API_KEY
             and credential.secret
         ):
+            if _refusal_reason(name) is not None:
+                return "none"
             return "credential_store"
 
     env = environ if environ is not None else os.environ
@@ -133,6 +214,8 @@ def get_provider_credential_source(
     )
     for env_name in names:
         if str(env.get(env_name, "") or "").strip():
+            if _refusal_reason(name, env_name) is not None:
+                return "none"
             return (
                 "explicit_environment"
                 if env_name.startswith("UAGENT_")

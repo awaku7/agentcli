@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
 
+from ..auth.provider_credentials import require_env_key_allowed
 from ..env_utils import env_get
 from ..image_defaults import default_image_model
 from ..image_output import (
@@ -239,6 +240,7 @@ def _env_first(keys: list[str], *, required: bool = False, default: str = "") ->
     for k in keys:
         v = (env_get(k) or "").strip()
         if v:
+            require_env_key_allowed(k)
             return v
     if required:
         raise RuntimeError(
@@ -578,7 +580,7 @@ def _run_meta_img2img(
             )
         )
 
-    api_key = env_get("UAGENT_META_API_KEY") or env_get("META_API_KEY")
+    api_key = _env_first(["UAGENT_META_API_KEY", "META_API_KEY"])
     if not api_key:
         raise RuntimeError("Missing UAGENT_META_API_KEY (or META_API_KEY)")
     base_url = (env_get("UAGENT_META_BASE_URL") or "https://api.meta.ai/v1").rstrip("/")

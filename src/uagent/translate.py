@@ -35,7 +35,11 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from .auth.provider_credentials import get_provider_api_key
+from .auth.provider_credentials import (
+    CredentialDeniedError,
+    get_provider_api_key,
+    require_env_key_allowed,
+)
 from .env_utils import env_get
 from .i18n import _
 
@@ -77,6 +81,7 @@ def _env_first(*names: str) -> str:
     for name in names:
         v = (env_get(name) or "").strip()
         if v:
+            require_env_key_allowed(name)
             return v
     return ""
 
@@ -92,6 +97,14 @@ class TranslateConfig:
 
 
 def load_translate_config() -> Optional[TranslateConfig]:
+    """The translation settings; None when unset or its key is refused."""
+    try:
+        return _load_translate_config()
+    except CredentialDeniedError:
+        return None
+
+
+def _load_translate_config() -> Optional[TranslateConfig]:
     provider = (env_get("UAGENT_TRANSLATE_PROVIDER") or "").strip().lower()
     if not provider:
         return None
