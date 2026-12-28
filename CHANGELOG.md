@@ -1,3 +1,19 @@
+## [0.8.43] - 2026-12-28
+
+### Added
+
+- Label sessions with characteristic keywords instead of waiting for an LLM-generated summary at exit. Collect terms in the background across languages and rank topic matches for session resume with BM25.
+- Automatically return final answers to local peer work requests, and report when a peer fails, is interrupted, or exits.
+
+### Changed
+
+- Extract terms from long messages in the background, keep session keywords current, and finish queued indexing without requiring another message. Match tool names exactly when resuming sessions.
+
+### Fixed
+
+- Read Web request answers only from their own turn, report prompt-hook rejections and stopped or failed rounds accurately, and use the latest turn for duplicate requests.
+- Enforce room file boundaries for attachments and start local messaging in rooms created through the API.
+
 ## [0.8.42] - 2026-12-27
 
 ### Added
