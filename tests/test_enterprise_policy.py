@@ -3,6 +3,12 @@ import pytest
 from uagent.tools.enterprise_policy import EnterprisePolicy
 
 
+def _use_default_policy_path(tmp_path, monkeypatch):
+    monkeypatch.delenv("UAGENT_POLICY_FILE", raising=False)
+    monkeypatch.setenv("UAGENT_STATE_DIR", str(tmp_path))
+    return tmp_path / "enterprise-policy.yaml"
+
+
 def test_tool_policy_actions_and_network_default_deny() -> None:
     policy = EnterprisePolicy.from_mapping(
         {
@@ -113,11 +119,10 @@ def test_role_overrides_tool_policy(monkeypatch) -> None:
     assert not policy.decide("shell", {"role": "admin"}).denied
 
 
-def test_missing_policy_file_is_created_as_allow_all(tmp_path, monkeypatch) -> None:
-    from uagent.tools.enterprise_policy import EnterprisePolicy
-
-    path = tmp_path / "missing-policy.yaml"
-    monkeypatch.setenv("UAGENT_POLICY_FILE", str(path))
+def test_missing_default_policy_file_is_created_as_allow_all(
+    tmp_path, monkeypatch
+) -> None:
+    path = _use_default_policy_path(tmp_path, monkeypatch)
     policy = EnterprisePolicy.from_environment()
     assert path.exists()
     assert not policy.decide("any_tool").denied
@@ -211,9 +216,8 @@ _DENY_SHELL = '{"tools": {"shell": "deny"}}\n'
 
 
 def test_vanished_policy_file_with_rules_is_not_replaced(tmp_path, monkeypatch) -> None:
-    path = tmp_path / "policy.yaml"
+    path = _use_default_policy_path(tmp_path, monkeypatch)
     path.write_text(_DENY_SHELL, encoding="utf-8")
-    monkeypatch.setenv("UAGENT_POLICY_FILE", str(path))
     assert EnterprisePolicy.from_environment().decide("shell").denied
 
     path.unlink()
@@ -227,9 +231,8 @@ def test_vanished_policy_file_with_rules_is_not_replaced(tmp_path, monkeypatch) 
 
 
 def test_vanished_policy_file_without_rules_is_recreated(tmp_path, monkeypatch) -> None:
-    path = tmp_path / "policy.yaml"
+    path = _use_default_policy_path(tmp_path, monkeypatch)
     path.write_text(_DENY_SHELL, encoding="utf-8")
-    monkeypatch.setenv("UAGENT_POLICY_FILE", str(path))
     EnterprisePolicy.from_environment()
     # The operator removes every rule on purpose before the file goes away.
     path.write_text("{}\n", encoding="utf-8")
@@ -241,21 +244,38 @@ def test_vanished_policy_file_without_rules_is_recreated(tmp_path, monkeypatch) 
 
 
 def test_policy_file_appearing_during_creation_is_kept(tmp_path, monkeypatch) -> None:
-    path = tmp_path / "policy.yaml"
+    path = _use_default_policy_path(tmp_path, monkeypatch)
     path.write_text(_DENY_SHELL, encoding="utf-8")
-    monkeypatch.setenv("UAGENT_POLICY_FILE", str(path))
     # Another process writes the file after this one saw it missing.
     monkeypatch.setattr(type(path), "exists", lambda _self: False)
     assert EnterprisePolicy.from_environment().decide("shell").denied
     assert path.read_text(encoding="utf-8") == _DENY_SHELL
 
 
-def test_run_tool_is_denied_after_policy_file_vanishes(tmp_path, monkeypatch) -> None:
+def test_explicit_policy_file_must_exist(tmp_path, monkeypatch) -> None:
+    path = tmp_path / "sub" / "policy.yaml"
+    monkeypatch.setenv("UAGENT_POLICY_FILE", str(path))
+
+    # No earlier load in this process: a fresh process must not create it.
+    with pytest.raises(ValueError, match="UAGENT_POLICY_FILE"):
+        EnterprisePolicy.from_environment()
+    assert not path.parent.exists()
+
+    path.parent.mkdir()
+    path.write_text("{}\n", encoding="utf-8")
+    assert not EnterprisePolicy.from_environment().decide("shell").denied
+
+
+@pytest.mark.parametrize("explicit", [True, False])
+def test_run_tool_is_denied_after_policy_file_vanishes(
+    tmp_path, monkeypatch, explicit
+) -> None:
     from uagent import tools
 
-    path = tmp_path / "policy.yaml"
+    path = _use_default_policy_path(tmp_path, monkeypatch)
     path.write_text('{"tools": {"get_env": "deny"}}\n', encoding="utf-8")
-    monkeypatch.setenv("UAGENT_POLICY_FILE", str(path))
+    if explicit:
+        monkeypatch.setenv("UAGENT_POLICY_FILE", str(path))
     calls: list[dict] = []
     monkeypatch.setattr(tools, "_ensure_loaded", lambda: None)
     monkeypatch.setattr(tools, "_emit_tool_trace", lambda *_args: None)
@@ -268,3 +288,7 @@ def test_run_tool_is_denied_after_policy_file_vanishes(tmp_path, monkeypatch) ->
     assert "unified policy error" in tools.run_tool("get_env", {"name": "X"})
     assert calls == []
     assert not path.exists()
+
+    # Restoring the file is enough; no restart is needed.
+    path.write_text("{}\n", encoding="utf-8")
+    assert tools.run_tool("get_env", {"name": "X"}) == "ran"

@@ -104,15 +104,32 @@ class EnterprisePolicy:
 
     @classmethod
     def from_environment(cls) -> "EnterprisePolicy":
-        """Load the configured policy, creating an allow-all default if absent."""
+        """Load the configured policy.
+
+        Only the default location gets an allow-all file when none exists.
+        A path set in ``UAGENT_POLICY_FILE`` must exist: creating it here
+        would also turn the rules off for other processes that share it.
+        """
         path = (os.environ.get("UAGENT_POLICY_FILE") or "").strip()
-        if not path:
+        explicit = bool(path)
+        if not explicit:
             from ..utils.paths import get_state_dir
 
             path = str(get_state_dir() / "enterprise-policy.yaml")
         target = Path(path).expanduser()
         source_key = os.path.abspath(target)
         if not target.exists():
+            if explicit:
+                raise ValueError(
+                    _(
+                        "err.policy_file_missing",
+                        default=(
+                            "the policy file set in UAGENT_POLICY_FILE does not "
+                            "exist; restore it, or create it with {} to run "
+                            "without rules"
+                        ),
+                    )
+                )
             if source_key in _PATHS_WITH_RULES:
                 # Recreating the default here would turn every rule off.
                 raise ValueError(

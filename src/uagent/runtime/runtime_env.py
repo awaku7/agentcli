@@ -366,6 +366,23 @@ def _maybe_offer_envsec_sync(
         return False
 
 
+def _warn_if_policy_file_missing() -> None:
+    """Report an absent ``UAGENT_POLICY_FILE``; tools stay refused meanwhile."""
+    configured = (os.environ.get("UAGENT_POLICY_FILE") or "").strip()
+    if not configured or Path(configured).expanduser().exists():
+        return
+    print(
+        "[WARN] "
+        + _(
+            "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. "
+            "Tool calls are refused until it is restored. To run without rules, "
+            "create it with the content {}.",
+            path=configured,
+        ),
+        file=sys.stderr,
+    )
+
+
 def validate_or_exit_startup_env(*, context: str) -> None:
     provider, missing, warnings = validate_startup_env()
     if missing:
@@ -381,6 +398,7 @@ def validate_or_exit_startup_env(*, context: str) -> None:
     if warnings:
         for w in warnings:
             print(f"[WARN] {w}", file=sys.stderr)
+    _warn_if_policy_file_missing()
 
     try:
         from .runtime_init import get_startup_uagent_env_snapshot

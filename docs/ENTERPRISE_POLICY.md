@@ -20,9 +20,11 @@ Set `UAGENT_POLICY_FILE` to a JSON or YAML policy file:
 UAGENT_POLICY_FILE=/path/to/uagent-policy.yaml
 ```
 
-The file is loaded at startup. If it does not exist, uag creates an empty `{}` policy file, which means allow-all and preserves the existing behavior. When the file changes, uag reloads it automatically before the next policy evaluation.
+The file is loaded at startup. A file set in `UAGENT_POLICY_FILE` must exist, and uag never creates it. If it is missing, uag still starts and shows a warning, but tool calls are refused and plugins are not activated. Tool calls work again as soon as the file is restored; restart uag to activate the plugins. To run without rules, create the file with the content `{}`. Use an absolute path, because a relative one is resolved from the current directory.
 
-If a file that contained rules disappears while uag is running, uag does not recreate it. Tool calls are refused until the file is restored, so a deleted file cannot silently turn every rule off. To remove all rules on purpose, set the file content to `{}`. This protection lasts for the running process: starting uag without the file creates an empty policy as described above, and other running uag processes that use the same path then read that empty policy.
+Without `UAGENT_POLICY_FILE`, uag uses `enterprise-policy.yaml` in its state directory (`~/.uag` by default) and creates it as `{}`, which means allow-all, if it does not exist. When the file changes, uag reloads it automatically before the next policy evaluation.
+
+If a file that contained rules disappears while uag is running, uag does not recreate it. Tool calls are refused until the file is restored, so a deleted file cannot silently turn every rule off. To remove all rules on purpose, set the file content to `{}`. At the default location this protection lasts for the running process: another uag started while the file is missing creates an empty policy, and running processes then read it. Set `UAGENT_POLICY_FILE` where the rules must hold.
 
 ## Example
 
