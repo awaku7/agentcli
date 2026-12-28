@@ -40,6 +40,7 @@ def _clear_persisted_session_derivatives(store: Any) -> None:
     def clear() -> None:
         execute("DELETE FROM response_states")
         execute("DELETE FROM session_summaries")
+        execute("DELETE FROM session_keywords")
 
     try:
         lock = getattr(store, "_db_lock", None)

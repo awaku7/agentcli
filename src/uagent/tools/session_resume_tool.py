@@ -210,11 +210,34 @@ def _candidates(
     matching_ids = _matching_ids(
         service, request.topic, project=project, limit=max(1, len(sessions))
     )
-    return list_session_resume_candidates(
+    scores: dict[str, float] = {}
+    rank = getattr(store, "rank_sessions", None)
+    if matching_ids is not None and callable(rank):
+        try:
+            scores = rank(request.topic, project=project)
+        except Exception:
+            scores = {}
+    candidates = list_session_resume_candidates(
         (row for row in sessions if row.get("entry_point") != "sub-agent"),
         request,
-        matching_session_ids=matching_ids,
+        matching_session_ids=(
+            None if matching_ids is None else matching_ids | set(scores)
+        ),
+        relevance=scores,
     )
+    if not scores:
+        return candidates
+    # Only the sessions on offer set the standard, not the active one (which
+    # contains the topic) or one from another period.
+    best = max((scores.get(c.session_id, 0.0) for c in candidates), default=0.0)
+    relevant = [c for c in candidates if scores.get(c.session_id, 0.0) >= best / 2]
+    if request.when == "latest":
+        # The newest session on this topic, not one that mentions a word.
+        return sorted(
+            relevant, key=lambda c: (c.last_activity_at, c.session_id), reverse=True
+        )
+    kept = {c.session_id for c in relevant} | (matching_ids or set())
+    return [c for c in candidates if c.session_id in kept]
 
 
 def _clip(value: str, limit: int = 180) -> str:
@@ -230,6 +253,7 @@ def _candidate_payload(candidate: SessionResumeCandidate, index: int) -> dict[st
         "last_activity_at": candidate.last_activity_at,
         "project": candidate.project,
         "summary": _clip(candidate.summary),
+        "keywords": candidate.keywords,
         "first_message": _clip(candidate.first_message),
         "last_message": _clip(candidate.last_message),
     }

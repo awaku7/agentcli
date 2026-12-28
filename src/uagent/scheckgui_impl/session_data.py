@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..runtime.message_text import content_text
+from ..runtime.session_store_keywords import session_title
 from ..tools.pdf_export_html import format_time
 
 LIST_LIMIT = 200
@@ -41,13 +42,13 @@ def list_session_items(
             row
             for row in rows
             if row["session_id"] in found
-            or needle
-            in f"{row.get('summary') or ''} {row.get('first_message') or ''}".casefold()
+            or needle in f"{row.get('summary') or ''} {row.get('keywords') or ''} "
+            f"{row.get('first_message') or ''}".casefold()
         ][:LIST_LIMIT]
     return [
         SessionItem(
             session_id=row["session_id"],
-            title=_one_line(row.get("summary") or row["first_message"]),
+            title=session_title(row, limit=TITLE_CHARS),
             meta=" · ".join(
                 part
                 for part in (

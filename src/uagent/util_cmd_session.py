@@ -23,6 +23,7 @@ from .i18n import _
 from .tools import long_memory as personal_long_memory
 from .tools.context import get_callbacks
 from .runtime.session_command_service import SessionCommandService
+from .runtime.session_store_keywords import session_title
 from .runtime.session_restore import apply_persisted_state, bind_session
 from .util_common import CommandResult
 from .util_message import (
@@ -177,6 +178,8 @@ def _print_session_list_row(
         header += f"{message_count} messages | {row.get('project') or '-'}"
     print(header)
     print(f"{indent}    summary: {_session_preview(row.get('summary'))}")
+    if row.get("keywords"):
+        print(f"{indent}    keywords: {_session_preview(row['keywords'])}")
     print(f"{indent}    first: {_session_preview(row.get('first_message'))}")
     print(f"{indent}    last:  {_session_preview(row.get('last_message'))}")
     if hit is not None:
@@ -203,8 +206,7 @@ def _print_session_compact_row(
     """
     message_count = row.get("message_count")
     count = f"{message_count} messages" if message_count is not None else "-"
-    description = row.get("summary") or row.get("first_message")
-    description = _session_preview(description, limit=80)
+    description = session_title(row) or "-"
     project = row.get("project") or "-"
     print(
         f"{indent}[{index}] {_format_session_timestamp(row.get('created_at'))} | "

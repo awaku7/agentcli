@@ -111,6 +111,7 @@ def attach_opt_in_session_store(
         except SessionStoreError as exc:
             degrade_session_persistence(exc)
             return
+        store.kick_keyword_refresh()
         if role == "assistant":
             for call in message.get("tool_calls") or []:
                 if isinstance(call, dict):
@@ -372,6 +373,7 @@ def attach_opt_in_session_store(
     except Exception:
         pass
     atexit.register(detach_opt_in_session_store, core)
+    store.kick_keyword_refresh()
     core.session_id = session.session_id
     try:
         from .memory_consolidation import run_startup_consolidation

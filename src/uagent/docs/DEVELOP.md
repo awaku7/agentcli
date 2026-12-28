@@ -1576,8 +1576,28 @@ the rolling, token-budgeted history compressor with no recent-message tail and
 asks the model to retain the user's goal, success criteria, status, decisions,
 constraints, and pending work. Automatic in-conversation compression uses the
 same compressor but preserves the recent tail. Very long sessions can require
-multiple sequential model requests; CLI exit summarization runs by default and
-can be disabled with `UAGENT_SUMMARY_ON_EXIT=0`.
+multiple sequential model requests; CLI exit summarization is
+off by default and can be enabled with `UAGENT_SUMMARY_ON_EXIT=1`.
+
+### Session keywords and topic relevance
+
+`runtime/session_store_keywords.py` labels each session without an LLM. A
+background thread (`kick_keyword_refresh`, at attach and after messages, at most
+once a minute) counts the words of new user and assistant messages per session in
+`session_keywords`, then picks up to four words that are frequent in the session
+and rare in the others, by BM25's term weight. That weight also removes function
+words, so no language needs a stop-word list; with fewer than five sessions there
+are no keywords. A rewritten history is counted again from the start. Listings
+use `session_title()`: the stored summary, else the first message and keywords.
+
+`text_terms.py` finds the words. Japanese, Chinese, Korean and Thai need Janome,
+jieba, Kiwi or PyThaiNLP; the background thread installs one only when a stored
+conversation uses that language and `UAGENT_AUTO_INSTALL` is `allow`. Japanese and
+Korean verbs stay searchable but do not become keywords. Until it is installed,
+only the Latin words of such a text count. All other languages are split at
+spaces. `session_resume` orders topic matches by `rank_sessions()` (BM25 over
+messages); with `when=latest` it takes the newest clearly relevant session.
+Run `tests/test_session_keywords.py` when changing this path.
 
 Set `UAGENT_SESSION_SUMMARY_DEBUG=1` before launching the CLI to write
 `[session-summary-debug]` diagnostic records to stderr while `:sessions summarize`

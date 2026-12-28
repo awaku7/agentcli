@@ -27,6 +27,11 @@ def isolate_uagent_state(monkeypatch, tmp_path):
     # ~/.uag/skills, ... skills; keep initial messages independent of them.
     # Catalog tests turn it back on.
     monkeypatch.setenv("UAGENT_SKILLS_CATALOG", "0")
+    # Attaching a store starts a background thread that may install a language
+    # analyzer. Its tests call the work directly.
+    from uagent.runtime.session_store import SessionStore
+
+    monkeypatch.setattr(SessionStore, "kick_keyword_refresh", lambda self: None)
 
 
 def iter_tool_module_paths() -> Iterable[Path]:
