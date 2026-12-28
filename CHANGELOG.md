@@ -2,7 +2,7 @@
 
 ### Added
 
-- Add a read-only API that lets UAG Admin show the enterprise policy of a UAG Web process, with warnings about settings that have no effect. It is off until you set `UAGENT_MANAGEMENT_POLICY_READ_TOKEN`. See `docs/UAG_ADMIN_HISTORY_INTEGRATION.md`.
+- Add a read-only API that lets UAG Admin show the enterprise policy of a UAG Web process, with warnings about settings that have no effect. It is off until you run `uag admin export --policy` and import the file in UAG Admin, or set `UAGENT_MANAGEMENT_POLICY_READ_TOKEN`. Update UAG Admin first, because older versions reject the file. See `docs/UAG_ADMIN_HISTORY_INTEGRATION.md`.
 
 ### Changed
 

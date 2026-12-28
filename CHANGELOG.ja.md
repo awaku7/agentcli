@@ -2,7 +2,7 @@
 
 ### 追加
 
-- UAG Adminで、UAG Webプロセスの企業向けポリシーを表示するための、読み取り専用APIを追加しました。効いていない設定についての警告も返します。`UAGENT_MANAGEMENT_POLICY_READ_TOKEN` を設定するまでは無効です。詳しくは `docs/UAG_ADMIN_HISTORY_INTEGRATION.md` を見てください。
+- UAG Adminで、UAG Webプロセスの企業向けポリシーを表示するための、読み取り専用APIを追加しました。効いていない設定についての警告も返します。既定では無効です。`uag admin export --policy` で出力したファイルをUAG Adminに取り込むか、`UAGENT_MANAGEMENT_POLICY_READ_TOKEN` を設定すると有効になります。古いUAG Adminはこのファイルを取り込めないので、先にUAG Adminを更新してください。詳しくは `docs/UAG_ADMIN_HISTORY_INTEGRATION.md` を見てください。
 
 ### 変更
 
