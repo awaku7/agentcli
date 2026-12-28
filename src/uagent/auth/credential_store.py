@@ -589,10 +589,16 @@ def resolve_credential_secret(
         from ..tools.enterprise_policy import get_enterprise_policy
 
         decision = get_enterprise_policy().decide_credential(name)
-        if decision.denied:
-            return None
-    except Exception:
-        pass
+    except Exception as exc:
+        # The rules are unknown, so a configured denial must be assumed.
+        log_event(
+            "credential.policy_unavailable",
+            credential_name=name,
+            error=type(exc).__name__,
+        )
+        return None
+    if decision.denied:
+        return None
     active_store = store or get_default_credential_store()
     if active_store is not None:
         credential = active_store.get(name)

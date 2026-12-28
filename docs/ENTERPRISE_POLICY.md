@@ -26,6 +26,8 @@ Without `UAGENT_POLICY_FILE`, uag uses `enterprise-policy.yaml` in its state dir
 
 If a file that contained rules disappears while uag is running, uag does not recreate it. Tool calls are refused until the file is restored, so a deleted file cannot silently turn every rule off. To remove all rules on purpose, set the file content to `{}`. At the default location this protection lasts for the running process: another uag started while the file is missing creates an empty policy, and running processes then read it. Set `UAGENT_POLICY_FILE` where the rules must hold.
 
+If the file cannot be read or contains an error, tool calls and the credentials checked against this policy are refused until it is fixed.
+
 ## Example
 
 ```yaml
