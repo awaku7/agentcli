@@ -1,6 +1,6 @@
 """Export a reusable, explicitly opted-in UAG-to-Admin pairing file.
 
-Do not use this file as a public configuration export: it contains two bearer secrets.
+Do not use this file as a public configuration export: it contains bearer secrets.
 The private runtime copy is kept under the UAG user-state directory.
 """
 
@@ -37,6 +37,8 @@ _KEYS = frozenset(
         "otlp_bearer",
     }
 )
+_OPTIONAL_BEARERS = frozenset({"supervisor_bearer", "policy_bearer"})
+_POLICY_TOKEN_ENV = "UAGENT_MANAGEMENT_POLICY_READ_TOKEN"
 
 
 def _url(raw: str) -> str:
@@ -203,34 +205,15 @@ def _read_private(path: Path) -> dict | None:
     data = json.loads(path.read_text(encoding="utf-8"))
     if (
         type(data) is not dict
-        or set(data) not in (_KEYS, _KEYS | {"supervisor_bearer"})
-        or data.get("format") != "uag-admin-pairing"
-        or type(data.get("version")) is not int
+        or not _KEYS <= set(data) <= _KEYS | _OPTIONAL_BEARERS
+        or data["format"] != "uag-admin-pairing"
+        or type(data["version"]) is not int
         or data["version"] != 1
-        or any(
-            type(data.get(k)) is not str
-            for k in (
-                "instance_id",
-                "instance_name",
-                "uag_base_url",
-                "admin_base_url",
-                "manifest_bearer",
-                "otlp_bearer",
-            )
-        )
-        or not _TOKEN_RE.fullmatch(data["manifest_bearer"])
-        or not _TOKEN_RE.fullmatch(data["otlp_bearer"])
-        or data["manifest_bearer"] == data["otlp_bearer"]
-        or (
-            "supervisor_bearer" in data
-            and (
-                type(data["supervisor_bearer"]) is not str
-                or not _TOKEN_RE.fullmatch(data["supervisor_bearer"])
-                or data["supervisor_bearer"]
-                in (data["manifest_bearer"], data["otlp_bearer"])
-            )
-        )
+        or any(type(data[k]) is not str for k in set(data) - {"version"})
     ):
+        raise ValueError("invalid saved UAG pairing credentials")
+    bearers = [value for key, value in data.items() if key.endswith("_bearer")]
+    if len(set(bearers)) != len(bearers) or not all(map(_TOKEN_RE.fullmatch, bearers)):
         raise ValueError("invalid saved UAG pairing credentials")
     return data
 
@@ -280,6 +263,12 @@ def get_manifest_pairing_token() -> str | None:
     return data["manifest_bearer"] if data is not None else None
 
 
+def get_policy_pairing_token() -> str | None:
+    """Read the policy token, present only after ``uag admin export --policy``."""
+    data = load_pairing()
+    return data.get("policy_bearer") if data is not None else None
+
+
 def get_otlp_pairing() -> tuple[str, str] | None:
     data = load_pairing()
     if data is None:
@@ -301,8 +290,12 @@ def export_pairing(
     output: Path,
     rotate: bool = False,
     supervisor_url: str | None = None,
+    policy: bool | None = None,
 ) -> Path:
-    """Write a secret-bearing transfer file and preserve runtime credentials."""
+    """Write a secret-bearing transfer file and preserve runtime credentials.
+
+    ``policy`` turns policy reading on or off; ``None`` keeps the saved choice.
+    """
     uag_url = _url(uag_url)
     admin_url = _url(admin_url)
     folder = _private_folder()
@@ -384,6 +377,27 @@ def export_pairing(
             raise ValueError("Supervisor bearer must be independent")
         record["supervisor_bearer"] = supervisor_token
 
+    had_policy = old is not None and "policy_bearer" in old
+    if policy or (policy is None and had_policy):
+        # The environment wins at runtime, so Admin must receive that value.
+        fixed = os.environ.get(_POLICY_TOKEN_ENV, "").strip()
+        if fixed and rotate:
+            raise ValueError("cannot rotate policy token while environment fixes it")
+        if fixed and not _TOKEN_RE.fullmatch(fixed):
+            raise ValueError("existing policy read token cannot be exported")
+        policy_token = fixed or (
+            old["policy_bearer"]
+            if had_policy and not rotate
+            else secrets.token_urlsafe(48)
+        )
+        if policy_token in (
+            manifest_token,
+            otlp_token,
+            record.get("supervisor_bearer"),
+        ):
+            raise ValueError("policy bearer must be independent")
+        record["policy_bearer"] = policy_token
+
     payload = _encode(record)
     transfer = {
         key: value for key, value in record.items() if key != "supervisor_bearer"
@@ -447,6 +461,12 @@ def main(arguments: list[str] | None = None) -> int:
         default=None,
         help="optional remote Supervisor HTTPS URL for automatic Admin registration",
     )
+    cmd.add_argument(
+        "--policy",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="let UAG Admin read the enterprise policy (kept for later exports)",
+    )
     cmd.add_argument("--workdir", help="UAG workdir containing .env/.env.sec")
     cmd.add_argument(
         "--rotate",
@@ -486,6 +506,7 @@ def main(arguments: list[str] | None = None) -> int:
             output=Path(args.output),
             rotate=args.rotate,
             supervisor_url=args.supervisor_url,
+            policy=args.policy,
         )
     except (OSError, ValueError, PermissionError, json.JSONDecodeError) as exc:
         print(f"Pairing export failed: {type(exc).__name__}", file=sys.stderr)

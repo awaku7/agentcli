@@ -18,6 +18,7 @@ def configured(tmp_path, monkeypatch):
     path = tmp_path / "policy.yaml"
     path.write_text("tools: {shell: deny}\n", encoding="utf-8")
     monkeypatch.setenv("UAGENT_POLICY_FILE", str(path))
+    monkeypatch.setenv("UAGENT_STATE_DIR", str(tmp_path / "state"))
     monkeypatch.setenv("UAGENT_INSTANCE_ID", INSTANCE_ID)
     monkeypatch.setenv("UAGENT_MANAGEMENT_POLICY_READ_TOKEN", TOKEN)
     monkeypatch.delenv("UAGENT_POLICY_LEVEL", raising=False)
@@ -99,3 +100,24 @@ def test_unexpected_failure_hides_details(monkeypatch) -> None:
     monkeypatch.setattr(policy_read_api, "build_policy_view", fail)
     status, body = policy_read_response(f"Bearer {TOKEN}", TOKEN)
     assert status == 503 and body == {"error": "policy unavailable"}
+
+
+def test_paired_token_is_used_until_the_environment_sets_one(
+    monkeypatch, tmp_path
+) -> None:
+    from uagent import admin_pairing
+
+    monkeypatch.delenv("UAGENT_MANAGEMENT_POLICY_READ_TOKEN")
+    output = tmp_path / "link.json"
+    admin_pairing.export_pairing(
+        uag_url="http://127.0.0.1:8000",
+        admin_url="http://127.0.0.1:8088",
+        output=output,
+        policy=True,
+    )
+    paired = json.loads(output.read_text())["policy_bearer"]
+    assert policy_read_token(["another-token"]) == paired
+    with pytest.raises(ValueError):
+        policy_read_token([paired])
+    monkeypatch.setenv("UAGENT_MANAGEMENT_POLICY_READ_TOKEN", TOKEN)
+    assert policy_read_token([]) == TOKEN

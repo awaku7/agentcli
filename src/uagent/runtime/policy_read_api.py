@@ -24,10 +24,15 @@ _MAX_TOKEN_LENGTH = 4096
 def policy_read_token(other_tokens: Iterable[str]) -> str | None:
     """Return the configured token, or ``None`` when the API is off.
 
+    The environment wins over the token of ``uag admin export --policy``.
     Raises ``ValueError`` for a weak token or one that also grants another
     management permission.
     """
     token = (os.environ.get(_TOKEN_ENV) or "").strip()
+    if not token:
+        from ..admin_pairing import get_policy_pairing_token
+
+        token = get_policy_pairing_token() or ""
     if not token:
         return None
     if not _MIN_TOKEN_LENGTH <= len(token) <= _MAX_TOKEN_LENGTH or any(

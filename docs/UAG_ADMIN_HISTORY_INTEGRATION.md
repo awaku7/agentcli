@@ -52,7 +52,9 @@ No UAG Admin screen or permission-writing API is added in this phase.
 
 ## Enterprise policy (read only, opt in)
 
-Set `UAGENT_MANAGEMENT_POLICY_READ_TOKEN` to an independent random secret of 32 to 4096 printable ASCII characters without spaces. The API is off while it is unset. The token cannot be the same as a manifest, read, or write token, and it grants nothing else. The manifest then advertises `policy.read`.
+Run `uag admin export --policy` and import the file in UAG Admin. This creates the token and enables the API, and a running UAG Web that is already paired needs no restart. Later exports keep the choice; `--no-policy` turns the API off again unless the variable below is set. UAG Admin needs a version that accepts the policy token; older versions reject the file.
+
+To manage the token yourself, set `UAGENT_MANAGEMENT_POLICY_READ_TOKEN` instead, which wins over the exported token. Use an independent random secret of 32 to 4096 printable ASCII characters without spaces. The API is off while neither exists. The token cannot be the same as a manifest, read, or write token, and it grants nothing else. The manifest then advertises `policy.read`.
 
 ```http
 GET /api/admin/integration/v1/policy

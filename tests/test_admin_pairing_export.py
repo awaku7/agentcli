@@ -16,6 +16,7 @@ def _set_state(monkeypatch, tmp_path):
     for name in (
         "UAGENT_INSTANCE_ID",
         "UAGENT_MANAGEMENT_API_TOKEN",
+        "UAGENT_MANAGEMENT_POLICY_READ_TOKEN",
         "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
         "OTEL_EXPORTER_OTLP_TRACES_HEADERS",
     ):
@@ -396,3 +397,86 @@ def test_failed_transfer_does_not_rotate_supervisor_token(monkeypatch, tmp_path)
         admin_pairing.get_supervisor_read_token()
         == json.loads(first.read_text(encoding="utf-8"))["supervisor"]["read_bearer"]
     )
+
+
+def _export(tmp_path, name, **kwargs):
+    output = tmp_path / name
+    admin_pairing.export_pairing(
+        uag_url="https://uag.example.net",
+        admin_url="https://admin.example.net",
+        output=output,
+        **kwargs,
+    )
+    return json.loads(output.read_text(encoding="utf-8"))
+
+
+def test_policy_token_is_exported_only_on_request(monkeypatch, tmp_path):
+    _set_state(monkeypatch, tmp_path)
+    before = _export(tmp_path, "before.json")
+    # Admin versions without policy support reject unknown fields.
+    assert "policy_bearer" not in before
+    assert admin_pairing.get_policy_pairing_token() is None
+
+    enabled = _export(tmp_path, "enabled.json", policy=True)
+    token = enabled.pop("policy_bearer")
+    assert enabled == before
+    assert token not in (before["manifest_bearer"], before["otlp_bearer"])
+    assert admin_pairing.get_policy_pairing_token() == token
+
+    assert _export(tmp_path, "kept.json")["policy_bearer"] == token
+    rotated = _export(tmp_path, "rotated.json", rotate=True)["policy_bearer"]
+    assert rotated != token
+    assert admin_pairing.get_policy_pairing_token() == rotated
+
+    assert "policy_bearer" not in _export(tmp_path, "off.json", policy=False)
+    assert admin_pairing.get_policy_pairing_token() is None
+
+
+def test_policy_token_from_the_environment_is_exported(monkeypatch, tmp_path):
+    _set_state(monkeypatch, tmp_path)
+    name = "UAGENT_MANAGEMENT_POLICY_READ_TOKEN"
+    monkeypatch.setenv(name, "E" * 40)
+    assert "policy_bearer" not in _export(tmp_path, "off.json")
+    assert _export(tmp_path, "on.json", policy=True)["policy_bearer"] == "E" * 40
+    monkeypatch.setenv(name, "F" * 40)
+    assert _export(tmp_path, "changed.json")["policy_bearer"] == "F" * 40
+    with pytest.raises(ValueError, match="rotate policy"):
+        _export(tmp_path, "rotate.json", rotate=True)
+    for invalid in ("short", "!" * 40, admin_pairing.get_manifest_pairing_token()):
+        monkeypatch.setenv(name, invalid)
+        with pytest.raises(ValueError):
+            _export(tmp_path, "invalid.json")
+    assert not (tmp_path / "invalid.json").exists()
+
+
+@pytest.mark.parametrize("value", [None, "short", "same"])
+def test_saved_policy_token_is_validated(monkeypatch, tmp_path, value):
+    state = _set_state(monkeypatch, tmp_path)
+    _export(tmp_path, "link.json", policy=True)
+    stored = state / "admin_pairing_credentials.json"
+    data = json.loads(stored.read_text(encoding="utf-8"))
+    data["policy_bearer"] = data["otlp_bearer"] if value == "same" else value
+    # Rewriting in place keeps the private permissions.
+    stored.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError, match="invalid saved"):
+        admin_pairing.load_pairing()
+
+
+@pytest.mark.parametrize(
+    "option, expected", [([], None), (["--policy"], True), (["--no-policy"], False)]
+)
+def test_policy_option_reaches_the_export(monkeypatch, tmp_path, option, expected):
+    _set_state(monkeypatch, tmp_path)
+    seen = {}
+
+    def fake_export(**kwargs):
+        seen.update(kwargs)
+        return tmp_path / "out.json"
+
+    monkeypatch.setattr(admin_pairing, "export_pairing", fake_export)
+    original_dir = os.getcwd()
+    try:
+        assert admin_pairing.main(["export", "--workdir", str(tmp_path), *option]) == 0
+    finally:
+        os.chdir(original_dir)
+    assert seen["policy"] is expected

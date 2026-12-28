@@ -674,8 +674,6 @@ def _policy_token() -> str | None:
 
     from .routes_integration_write import _write_scopes
 
-    if not str(env_get("UAGENT_MANAGEMENT_POLICY_READ_TOKEN", "") or "").strip():
-        return None
     others = [scope.token for scope in _read_scopes()]
     others.extend(scope.token for scope in _write_scopes())
     others.append(str(env_get("UAGENT_MANAGEMENT_API_TOKEN", "") or "").strip())
