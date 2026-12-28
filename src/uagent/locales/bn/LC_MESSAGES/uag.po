@@ -6960,3 +6960,37 @@ msgstr "এন্টারপ্রাইজ নীতি পড়া যাচ
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "UAGENT_POLICY_FILE-এ নির্ধারিত নীতি ফাইলটি নেই: %(path)s। এটি পুনরুদ্ধার না করা পর্যন্ত টুল কল ও প্রদানকারীর API কী প্রত্যাখ্যান করা হবে। নিয়ম ছাড়া চালাতে {} বিষয়বস্তু দিয়ে ফাইলটি তৈরি করুন।"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "পেয়ারিং রপ্তানি ব্যর্থ হয়েছে: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "ব্যক্তিগত পেয়ারিং ফাইল তৈরি হয়েছে: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "এতে গোপন তথ্য আছে। নিরাপদে স্থানান্তর করুন এবং Admin-এ আমদানির পরে মুছে ফেলুন।"
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "UAG Admin-এর জন্য পেয়ারিং ফাইল রপ্তানি করুন"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "Admin-এ স্বয়ংক্রিয় নিবন্ধনের জন্য দূরবর্তী Supervisor-এর ঐচ্ছিক HTTPS URL"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "UAG Admin-কে এন্টারপ্রাইজ নীতি পড়তে দিন (পরবর্তী রপ্তানিতেও বজায় থাকে)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr ".env/.env.sec থাকা UAG কাজের ডিরেক্টরি"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "বিদ্যমান পেয়ারিং ক্রেডেনশিয়াল স্পষ্টভাবে প্রতিস্থাপন করুন"

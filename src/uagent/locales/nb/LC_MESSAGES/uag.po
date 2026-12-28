@@ -6951,3 +6951,37 @@ msgstr "Legitimasjonen %(name)s avslås fordi bedriftspolicyen ikke kan leses."
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "Policyfilen som er angitt i UAGENT_POLICY_FILE, finnes ikke: %(path)s. Verktøykall og leverandørenes API-nøkler avslås til den er gjenopprettet. Opprett den med innholdet {} for å kjøre uten regler."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "Eksport av sammenkoblingen mislyktes: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "Privat sammenkoblingsfil opprettet: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "Den inneholder hemmeligheter. Overfør den sikkert, og slett den etter importen i Admin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "eksporter sammenkoblingsfil for UAG Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "valgfri HTTPS-URL til en ekstern Supervisor for automatisk registrering i Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "la UAG Admin lese bedriftspolicyen (beholdes for senere eksporter)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "UAG-arbeidsmappe som inneholder .env/.env.sec"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "erstatt eksisterende legitimasjon for sammenkoblingen uttrykkelig"

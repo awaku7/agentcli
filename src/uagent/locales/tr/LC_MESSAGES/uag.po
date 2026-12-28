@@ -7001,3 +7001,37 @@ msgstr "Kurumsal ilke okunamadığı için %(name)s kimlik bilgisi reddedildi."
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "UAGENT_POLICY_FILE içinde belirtilen ilke dosyası yok: %(path)s. Dosya geri yüklenene kadar araç çağrıları ve sağlayıcı API anahtarları reddedilir. Kuralsız çalışmak için dosyayı {} içeriğiyle oluşturun."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "Eşleştirme dışa aktarılamadı: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "Özel eşleştirme dosyası oluşturuldu: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "Gizli bilgiler içerir. Güvenli biçimde aktarın ve Admin'e içe aktardıktan sonra silin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "UAG Admin için eşleştirme dosyasını dışa aktar"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "Admin'e otomatik kayıt için isteğe bağlı uzak Supervisor HTTPS URL'si"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "UAG Admin'in kurumsal ilkeyi okumasına izin ver (sonraki dışa aktarmalarda korunur)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr ".env/.env.sec içeren UAG çalışma dizini"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "mevcut eşleştirme kimlik bilgilerini açıkça değiştir"

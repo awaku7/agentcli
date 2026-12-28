@@ -6926,3 +6926,37 @@ msgstr "ข้อมูลรับรอง %(name)s ถูกปฏิเส�
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "ไม่มีไฟล์นโยบายที่ตั้งไว้ใน UAGENT_POLICY_FILE: %(path)s การเรียกใช้เครื่องมือและคีย์ API ของผู้ให้บริการจะถูกปฏิเสธจนกว่าจะกู้คืนไฟล์ หากต้องการทำงานโดยไม่มีกฎ ให้สร้างไฟล์ที่มีเนื้อหา {}"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "ส่งออกไฟล์จับคู่ไม่สำเร็จ: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "สร้างไฟล์จับคู่ส่วนตัวแล้ว: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "ไฟล์นี้มีข้อมูลลับ โปรดถ่ายโอนอย่างปลอดภัยและลบหลังจากนำเข้าใน Admin แล้ว"
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "ส่งออกไฟล์จับคู่สำหรับ UAG Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "URL แบบ HTTPS ของ Supervisor ระยะไกลสำหรับการลงทะเบียนใน Admin โดยอัตโนมัติ (ไม่บังคับ)"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "อนุญาตให้ UAG Admin อ่านนโยบายองค์กร (คงไว้สำหรับการส่งออกครั้งต่อไป)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "ไดเรกทอรีทำงานของ UAG ที่มี .env/.env.sec"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "แทนที่ข้อมูลรับรองการจับคู่ที่มีอยู่อย่างชัดเจน"

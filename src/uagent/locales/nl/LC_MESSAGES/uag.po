@@ -7010,3 +7010,37 @@ msgstr "De referentie %(name)s wordt geweigerd omdat het bedrijfsbeleid niet kan
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "Het beleidsbestand dat in UAGENT_POLICY_FILE is ingesteld, bestaat niet: %(path)s. Toolaanroepen en API-sleutels van providers worden geweigerd totdat het is hersteld. Maak het aan met de inhoud {} om zonder regels te werken."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "Exporteren van de koppeling is mislukt: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "Privé-koppelingsbestand gemaakt: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "Het bevat geheimen. Draag het veilig over en verwijder het na het importeren in Admin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "koppelingsbestand voor UAG Admin exporteren"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "optionele HTTPS-URL van een externe Supervisor voor automatische registratie in Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "UAG Admin het bedrijfsbeleid laten lezen (blijft gelden voor latere exports)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "UAG-werkmap die .env/.env.sec bevat"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "bestaande koppelingsreferenties expliciet vervangen"

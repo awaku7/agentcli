@@ -7076,3 +7076,37 @@ msgstr "Το διαπιστευτήριο %(name)s απορρίπτεται, ε�
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "Το αρχείο πολιτικής που ορίζεται στο UAGENT_POLICY_FILE δεν υπάρχει: %(path)s. Οι κλήσεις εργαλείων και τα κλειδιά API των παρόχων απορρίπτονται μέχρι να αποκατασταθεί. Για εκτέλεση χωρίς κανόνες, δημιουργήστε το με περιεχόμενο {}."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "Η εξαγωγή της σύζευξης απέτυχε: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "Δημιουργήθηκε ιδιωτικό αρχείο σύζευξης: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "Περιέχει μυστικά. Μεταφέρετέ το με ασφάλεια και διαγράψτε το μετά την εισαγωγή στο Admin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "εξαγωγή αρχείου σύζευξης για το UAG Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "προαιρετικό HTTPS URL απομακρυσμένου Supervisor για αυτόματη εγγραφή στο Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "να επιτρέπεται στο UAG Admin η ανάγνωση της εταιρικής πολιτικής (διατηρείται για επόμενες εξαγωγές)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "κατάλογος εργασίας του UAG που περιέχει τα .env/.env.sec"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "ρητή αντικατάσταση των υπαρχόντων διαπιστευτηρίων σύζευξης"

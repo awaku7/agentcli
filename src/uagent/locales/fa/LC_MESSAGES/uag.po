@@ -6915,3 +6915,37 @@ msgstr "اعتبارنامه %(name)s رد شد، زیرا سیاست سازما
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "پرونده سیاست تعیین‌شده در UAGENT_POLICY_FILE وجود ندارد: %(path)s. تا زمان بازیابی آن، فراخوانی ابزارها و کلیدهای API ارائه‌دهندگان رد می‌شوند. برای اجرا بدون قواعد، آن را با محتوای {} بسازید."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "برون‌بری جفت‌سازی ناموفق بود: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "پرونده خصوصی جفت‌سازی ساخته شد: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "این پرونده حاوی اطلاعات محرمانه است. آن را امن منتقل کنید و پس از درون‌برد به Admin حذف کنید."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "برون‌بری پرونده جفت‌سازی برای UAG Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "نشانی HTTPS اختیاری Supervisor راه دور برای ثبت خودکار در Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "اجازه به UAG Admin برای خواندن سیاست سازمانی (برای برون‌بری‌های بعدی حفظ می‌شود)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "پوشه کاری UAG که شامل .env/.env.sec است"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "جایگزینی صریح اعتبارنامه‌های جفت‌سازی موجود"

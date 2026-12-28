@@ -7039,3 +7039,37 @@ msgstr "Acreditarea %(name)s este refuzată deoarece politica organizației nu p
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "Fișierul de politică setat în UAGENT_POLICY_FILE nu există: %(path)s. Apelurile de instrumente și cheile API ale furnizorilor sunt refuzate până la restaurarea lui. Pentru a lucra fără reguli, creați-l cu conținutul {}."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "Exportul asocierii a eșuat: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "Fișierul privat de asociere a fost creat: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "Conține secrete. Transferați-l în siguranță și ștergeți-l după importul în Admin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "exportă fișierul de asociere pentru UAG Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "URL HTTPS opțional al unui Supervisor la distanță pentru înregistrarea automată în Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "permite UAG Admin să citească politica organizației (se păstrează la exporturile ulterioare)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "directorul de lucru UAG care conține .env/.env.sec"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "înlocuiește explicit acreditările de asociere existente"

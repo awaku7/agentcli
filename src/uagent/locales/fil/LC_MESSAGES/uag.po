@@ -6763,3 +6763,37 @@ msgstr "Tinanggihan ang kredensyal na %(name)s dahil hindi mabasa ang patakaran 
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "Wala ang file ng patakaran na itinakda sa UAGENT_POLICY_FILE: %(path)s. Tatanggihan ang mga tawag sa tool at ang mga API key ng provider hanggang maibalik ito. Para tumakbo nang walang panuntunan, gawin ito na may nilalamang {}."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "Nabigo ang pag-export ng pagpapares: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "Nagawa ang pribadong file ng pagpapares: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "May mga lihim ito. Ilipat ito nang ligtas at burahin pagkatapos i-import sa Admin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "i-export ang file ng pagpapares para sa UAG Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "opsyonal na HTTPS URL ng malayuang Supervisor para sa awtomatikong pagpaparehistro sa Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "payagan ang UAG Admin na basahin ang patakaran ng organisasyon (mananatili sa mga susunod na pag-export)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "workdir ng UAG na naglalaman ng .env/.env.sec"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "tahasang palitan ang mga kasalukuyang kredensyal ng pagpapares"

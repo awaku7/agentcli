@@ -1,4 +1,4 @@
-"""Every shipped language translates the messages about a refused policy."""
+"""Every shipped language translates the policy and pairing messages."""
 
 from __future__ import annotations
 
@@ -24,10 +24,22 @@ HOST_MESSAGES = (
     "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. "
     "Tool calls and provider API keys are refused until it is restored. "
     "To run without rules, create it with the content {}.",
+    "Pairing export failed: %(error)s",
+    "Private pairing file created: %(path)s",
+    "It contains secrets. Transfer securely and delete after Admin import.",
+    "export UAG Admin pairing file",
+    "optional remote Supervisor HTTPS URL for automatic Admin registration",
+    "let UAG Admin read the enterprise policy (kept for later exports)",
+    "UAG workdir containing .env/.env.sec",
+    "explicitly replace existing pairing credentials",
 )
 SOURCES = "".join(
     re.sub(r'"\s+"', "", (ROOT / name).read_text(encoding="utf-8"))
-    for name in ("auth/provider_credentials.py", "runtime/runtime_env.py")
+    for name in (
+        "admin_pairing.py",
+        "auth/provider_credentials.py",
+        "runtime/runtime_env.py",
+    )
 )
 
 
@@ -38,9 +50,10 @@ def test_host_messages_are_translated(locale) -> None:
         assert message in SOURCES
         translated = catalog.gettext(message)
         assert translated != message
-        values = {"name": "provider/openai", "path": "/p.yaml"}
+        values = {"name": "provider/openai", "path": "/p.yaml", "error": "ValueError"}
         shown = translated % values
-        assert any(value in shown for value in values.values())
+        for key, value in values.items():
+            assert (value in shown) == (f"%({key})s" in message)
         assert ("{}" in shown) == ("{}" in message)
 
 

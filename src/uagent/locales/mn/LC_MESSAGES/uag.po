@@ -7016,3 +7016,37 @@ msgstr "Байгууллагын бодлогыг унших боломжгүй 
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "UAGENT_POLICY_FILE-д заасан бодлогын файл алга: %(path)s. Файлыг сэргээх хүртэл хэрэгслийн дуудлага болон үйлчилгээ үзүүлэгчийн API түлхүүрээс татгалзана. Дүрэмгүйгээр ажиллуулахын тулд {} агуулгатай файл үүсгэнэ үү."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "Холболтын файлыг экспортолж чадсангүй: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "Хувийн холболтын файл үүсгэлээ: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "Энэ файл нууц мэдээлэл агуулна. Аюулгүй дамжуулж, Admin-д импортолсны дараа устгана уу."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "UAG Admin-д зориулсан холболтын файлыг экспортлох"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "Admin-д автоматаар бүртгэх алсын Supervisor-ийн HTTPS URL (заавал биш)"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "UAG Admin-д байгууллагын бодлогыг уншихыг зөвшөөрөх (дараагийн экспортод хадгалагдана)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr ".env/.env.sec агуулсан UAG-ийн ажлын хавтас"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "одоо байгаа холболтын нэвтрэх мэдээллийг тодорхой солих"

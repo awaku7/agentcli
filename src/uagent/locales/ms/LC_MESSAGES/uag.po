@@ -6694,3 +6694,37 @@ msgstr "Kelayakan %(name)s ditolak kerana dasar perusahaan tidak dapat dibaca."
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "Fail dasar yang ditetapkan dalam UAGENT_POLICY_FILE tidak wujud: %(path)s. Panggilan alat dan kunci API penyedia ditolak sehingga fail itu dipulihkan. Untuk berjalan tanpa peraturan, cipta fail itu dengan kandungan {}."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "Eksport gandingan gagal: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "Fail gandingan peribadi dicipta: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "Fail ini mengandungi rahsia. Pindahkan dengan selamat dan padamkannya selepas diimport ke Admin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "eksport fail gandingan untuk UAG Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "URL HTTPS Supervisor jauh (pilihan) untuk pendaftaran automatik di Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "benarkan UAG Admin membaca dasar perusahaan (dikekalkan untuk eksport seterusnya)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "direktori kerja UAG yang mengandungi .env/.env.sec"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "gantikan kelayakan gandingan sedia ada secara jelas"

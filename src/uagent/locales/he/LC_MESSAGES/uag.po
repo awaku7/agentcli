@@ -6867,3 +6867,37 @@ msgstr "פרטי הגישה %(name)s נדחו כי לא ניתן לקרוא את
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "קובץ המדיניות שהוגדר ב-UAGENT_POLICY_FILE אינו קיים: %(path)s. קריאות לכלים ומפתחות API של ספקים יידחו עד שהקובץ ישוחזר. כדי לעבוד ללא כללים, צרו אותו עם התוכן {}."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "ייצוא הצימוד נכשל: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "נוצר קובץ צימוד פרטי: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "הקובץ מכיל סודות. העבירו אותו בצורה מאובטחת ומחקו אותו לאחר הייבוא ל-Admin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "ייצוא קובץ צימוד עבור UAG Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "כתובת HTTPS אופציונלית של Supervisor מרוחק לרישום אוטומטי ב-Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "לאפשר ל-UAG Admin לקרוא את המדיניות הארגונית (נשמר לייצואים הבאים)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "תיקיית העבודה של UAG שמכילה את .env/.env.sec"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "החלפה מפורשת של פרטי הגישה הקיימים לצימוד"

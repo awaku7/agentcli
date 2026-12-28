@@ -7061,3 +7061,37 @@ msgstr "Se rechaza la credencial %(name)s porque no se puede leer la política e
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "El archivo de política indicado en UAGENT_POLICY_FILE no existe: %(path)s. Las llamadas a herramientas y las claves API de los proveedores se rechazan hasta que se restaure. Para trabajar sin reglas, créelo con el contenido {}."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "Error al exportar la vinculación: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "Archivo privado de vinculación creado: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "Contiene secretos. Transfiéralo de forma segura y elimínelo después de importarlo en Admin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "exporta el archivo de vinculación para UAG Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "URL HTTPS opcional del Supervisor remoto para el registro automático en Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "permite que UAG Admin lea la política empresarial (se mantiene en exportaciones posteriores)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "directorio de trabajo de UAG que contiene .env/.env.sec"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "reemplaza explícitamente las credenciales de vinculación existentes"

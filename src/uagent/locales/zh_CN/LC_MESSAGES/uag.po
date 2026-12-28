@@ -6755,3 +6755,37 @@ msgstr "无法读取企业策略，因此已拒绝使用凭据 %(name)s。"
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "UAGENT_POLICY_FILE 中设置的策略文件不存在：%(path)s。在恢复该文件之前，将拒绝工具调用和提供商 API 密钥。若要在没有规则的情况下运行，请创建内容为 {} 的文件。"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "导出配对文件失败：%(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "已创建私密配对文件：%(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "该文件包含机密信息。请安全传输，并在导入 Admin 后将其删除。"
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "导出用于 UAG Admin 的配对文件"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "用于在 Admin 中自动注册的远程 Supervisor HTTPS URL（可选）"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "允许 UAG Admin 读取企业策略（以后导出时继续保留）"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "包含 .env/.env.sec 的 UAG 工作目录"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "明确替换现有的配对凭据"

@@ -6914,3 +6914,37 @@ msgstr "رُفضت بيانات الاعتماد %(name)s لأنه لا يمكن
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "ملف السياسة المحدد في UAGENT_POLICY_FILE غير موجود: %(path)s. تُرفض استدعاءات الأدوات ومفاتيح API الخاصة بالمزوّدين حتى تتم استعادته. للعمل بدون قواعد، أنشئه بالمحتوى {}."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "فشل تصدير الاقتران: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "تم إنشاء ملف اقتران خاص: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "يحتوي على أسرار. انقله بأمان واحذفه بعد استيراده إلى Admin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "تصدير ملف الاقتران الخاص بـ UAG Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "عنوان HTTPS اختياري لـ Supervisor البعيد للتسجيل التلقائي في Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "السماح لـ UAG Admin بقراءة سياسة المؤسسة (يُحتفظ به لعمليات التصدير اللاحقة)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "دليل عمل UAG الذي يحتوي على .env/.env.sec"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "استبدال بيانات اعتماد الاقتران الحالية صراحةً"

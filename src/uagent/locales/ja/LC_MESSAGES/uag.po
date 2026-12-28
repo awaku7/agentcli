@@ -7307,3 +7307,37 @@ msgstr "企業向けポリシーを読めないため、資格情報 %(name)s �
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "UAGENT_POLICY_FILE に指定したポリシーファイルがありません: %(path)s。元に戻すまで、ツールの実行とプロバイダーのAPIキーの使用を拒否します。ルールなしで使うには、内容が {} のファイルを作ってください。"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "連携ファイルの出力に失敗しました: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "連携ファイルを作成しました: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "このファイルには秘密情報が含まれます。安全な方法で渡し、Adminに取り込んだら削除してください。"
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "UAG Admin用の連携ファイルを出力する"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "Adminへの自動登録に使う、リモートSupervisorのHTTPS URL(任意)"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "UAG Adminに企業向けポリシーの読み取りを許可する(次回以降の出力にも引き継がれます)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr ".env/.env.sec があるUAGの作業フォルダー"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "既存の連携用の資格情報を新しいものに置き換える"

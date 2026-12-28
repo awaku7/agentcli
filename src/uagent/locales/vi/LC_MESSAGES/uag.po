@@ -6810,3 +6810,37 @@ msgstr "Thông tin xác thực %(name)s bị từ chối vì không thể đọc
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "Tệp chính sách được đặt trong UAGENT_POLICY_FILE không tồn tại: %(path)s. Các lệnh gọi công cụ và khóa API của nhà cung cấp sẽ bị từ chối cho đến khi tệp được khôi phục. Để chạy không có quy tắc, hãy tạo tệp với nội dung {}."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "Không xuất được tệp ghép nối: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "Đã tạo tệp ghép nối riêng tư: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "Tệp chứa thông tin bí mật. Hãy chuyển tệp một cách an toàn và xóa sau khi nhập vào Admin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "xuất tệp ghép nối cho UAG Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "URL HTTPS của Supervisor từ xa để tự động đăng ký trong Admin (tùy chọn)"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "cho phép UAG Admin đọc chính sách doanh nghiệp (được giữ cho các lần xuất sau)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "thư mục làm việc của UAG có chứa .env/.env.sec"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "thay thế rõ ràng thông tin xác thực ghép nối hiện có"

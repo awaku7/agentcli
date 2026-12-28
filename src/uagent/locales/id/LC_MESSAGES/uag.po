@@ -6831,3 +6831,37 @@ msgstr "Kredensial %(name)s ditolak karena kebijakan perusahaan tidak dapat diba
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "File kebijakan yang diatur di UAGENT_POLICY_FILE tidak ada: %(path)s. Pemanggilan alat dan kunci API penyedia ditolak sampai file itu dipulihkan. Untuk bekerja tanpa aturan, buat file itu dengan isi {}."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "Gagal mengekspor penyandingan: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "File penyandingan privat dibuat: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "File ini berisi rahasia. Pindahkan dengan aman dan hapus setelah diimpor ke Admin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "ekspor file penyandingan untuk UAG Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "URL HTTPS Supervisor jarak jauh (opsional) untuk pendaftaran otomatis di Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "izinkan UAG Admin membaca kebijakan perusahaan (tetap berlaku untuk ekspor berikutnya)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "direktori kerja UAG yang berisi .env/.env.sec"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "ganti kredensial penyandingan yang ada secara eksplisit"

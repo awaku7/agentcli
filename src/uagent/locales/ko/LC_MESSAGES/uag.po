@@ -6773,3 +6773,37 @@ msgstr "기업 정책을 읽을 수 없어 자격 증명 %(name)s의 사용을 �
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "UAGENT_POLICY_FILE에 지정한 정책 파일이 없습니다: %(path)s. 파일을 복원할 때까지 도구 호출과 공급자 API 키 사용을 거부합니다. 규칙 없이 실행하려면 내용이 {}인 파일을 만드세요."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "연동 파일을 내보내지 못했습니다: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "비공개 연동 파일을 만들었습니다: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "이 파일에는 비밀 정보가 들어 있습니다. 안전하게 전달하고 Admin에 가져온 뒤 삭제하세요."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "UAG Admin용 연동 파일 내보내기"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "Admin 자동 등록에 사용할 원격 Supervisor의 HTTPS URL(선택 사항)"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "UAG Admin이 기업 정책을 읽도록 허용(이후 내보내기에도 유지됨)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr ".env/.env.sec가 있는 UAG 작업 디렉터리"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "기존 연동 자격 증명을 명시적으로 교체"

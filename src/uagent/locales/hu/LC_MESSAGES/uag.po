@@ -7033,3 +7033,37 @@ msgstr "A(z) %(name)s hitelesítő adat el van utasítva, mert a vállalati ház
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "A UAGENT_POLICY_FILE változóban megadott házirendfájl nem létezik: %(path)s. Az eszközhívások és a szolgáltatói API-kulcsok a visszaállításáig el vannak utasítva. Ha szabályok nélkül szeretne dolgozni, hozza létre {} tartalommal."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "A párosítás exportálása nem sikerült: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "Privát párosítási fájl létrehozva: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "Titkos adatokat tartalmaz. Biztonságosan továbbítsa, és az Adminba való importálás után törölje."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "párosítási fájl exportálása a UAG Admin számára"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "a távoli Supervisor nem kötelező HTTPS URL-címe az automatikus Admin-regisztrációhoz"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "a UAG Admin olvashatja a vállalati házirendet (a későbbi exportálásoknál is megmarad)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "a UAG munkakönyvtára, amely a .env/.env.sec fájlt tartalmazza"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "a meglévő párosítási hitelesítő adatok kifejezett lecserélése"

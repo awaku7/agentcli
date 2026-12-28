@@ -6959,3 +6959,37 @@ msgstr "क्रेडेंशियल %(name)s अस्वीकार क�
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "UAGENT_POLICY_FILE में सेट की गई नीति फ़ाइल मौजूद नहीं है: %(path)s। इसे बहाल किए जाने तक टूल कॉल और प्रदाता की API कुंजियाँ अस्वीकार की जाएँगी। बिना नियमों के चलाने के लिए, इसे {} सामग्री के साथ बनाएँ।"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "पेयरिंग निर्यात विफल हुआ: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "निजी पेयरिंग फ़ाइल बनाई गई: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "इसमें गोपनीय जानकारी है। इसे सुरक्षित रूप से भेजें और Admin में आयात करने के बाद हटा दें।"
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "UAG Admin के लिए पेयरिंग फ़ाइल निर्यात करें"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "Admin में स्वचालित पंजीकरण के लिए दूरस्थ Supervisor का वैकल्पिक HTTPS URL"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "UAG Admin को एंटरप्राइज़ नीति पढ़ने दें (बाद के निर्यातों में भी बना रहता है)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "UAG की कार्य डायरेक्टरी जिसमें .env/.env.sec है"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "मौजूदा पेयरिंग क्रेडेंशियल स्पष्ट रूप से बदलें"

@@ -7003,3 +7003,37 @@ msgstr "Tunnistetieto %(name)s hylätään, koska yrityskäytäntöä ei voi luk
 #, python-format
 msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
 msgstr "Muuttujassa UAGENT_POLICY_FILE määritettyä käytäntötiedostoa ei ole: %(path)s. Työkalukutsut ja palveluntarjoajien API-avaimet hylätään, kunnes tiedosto on palautettu. Jos haluat toimia ilman sääntöjä, luo se sisällöllä {}."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "Laiteparin vienti epäonnistui: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "Yksityinen laiteparitiedosto luotu: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "Se sisältää salaisuuksia. Siirrä se turvallisesti ja poista se, kun se on tuotu Adminiin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "vie laiteparitiedosto UAG Adminia varten"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "valinnainen etä-Supervisorin HTTPS-URL automaattista Admin-rekisteröintiä varten"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "salli UAG Adminin lukea yrityskäytäntö (säilyy myöhemmissä vienneissä)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "UAG:n työhakemisto, jossa .env/.env.sec on"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "korvaa nykyiset laiteparin tunnistetiedot nimenomaisesti"

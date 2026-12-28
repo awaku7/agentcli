@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 from .env_utils import env_get
+from .i18n import _
 from .runtime.instance_identity import get_instance_id, get_instance_name
 from .utils.paths import get_state_dir
 
@@ -452,26 +453,26 @@ def export_pairing(
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="uag admin")
     sub = parser.add_subparsers(dest="action", required=True)
-    cmd = sub.add_parser("export", help="export UAG Admin pairing file")
+    cmd = sub.add_parser("export", help=_("export UAG Admin pairing file"))
     cmd.add_argument("--uag-url", default="http://127.0.0.1:8000")
     cmd.add_argument("--admin-url", default="http://127.0.0.1:8088")
     cmd.add_argument("--output", default="uag-admin-link.json")
     cmd.add_argument(
         "--supervisor-url",
         default=None,
-        help="optional remote Supervisor HTTPS URL for automatic Admin registration",
+        help=_("optional remote Supervisor HTTPS URL for automatic Admin registration"),
     )
     cmd.add_argument(
         "--policy",
         action=argparse.BooleanOptionalAction,
         default=None,
-        help="let UAG Admin read the enterprise policy (kept for later exports)",
+        help=_("let UAG Admin read the enterprise policy (kept for later exports)"),
     )
-    cmd.add_argument("--workdir", help="UAG workdir containing .env/.env.sec")
+    cmd.add_argument("--workdir", help=_("UAG workdir containing .env/.env.sec"))
     cmd.add_argument(
         "--rotate",
         action="store_true",
-        help="explicitly replace existing pairing credentials",
+        help=_("explicitly replace existing pairing credentials"),
     )
     args = parser.parse_args(arguments)
     try:
@@ -509,10 +510,13 @@ def main(arguments: list[str] | None = None) -> int:
             policy=args.policy,
         )
     except (OSError, ValueError, PermissionError, json.JSONDecodeError) as exc:
-        print(f"Pairing export failed: {type(exc).__name__}", file=sys.stderr)
+        print(
+            _("Pairing export failed: %(error)s", error=type(exc).__name__),
+            file=sys.stderr,
+        )
         return 1
-    print(f"Private pairing file created: {path}")
-    print("It contains secrets. Transfer securely and delete after Admin import.")
+    print(_("Private pairing file created: %(path)s", path=path))
+    print(_("It contains secrets. Transfer securely and delete after Admin import."))
     return 0
 
 
