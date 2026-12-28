@@ -38,6 +38,7 @@ UAGENT_SESSION_STORE_PATH=
 UAGENT_MEMORY_BACKEND=sqlite
 # 未設定時: ユーザー状態ディレクトリのmemory.sqlite3
 UAGENT_MEMORY_DB=
+# 指定する場合、ファイルが必要。未設定時: ユーザー状態ディレクトリに作成
 UAGENT_POLICY_FILE=~/.uag/enterprise-policy.yaml
 UAGENT_POLICY_LEVEL=read_only
 # CLI終了時のLLMセッション要約。1で有効（デフォルト: 0）。有効にすると終了が要約を待つ。

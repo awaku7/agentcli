@@ -387,7 +387,7 @@ ______________________________________________________________________
 - 起動時の初期化: `src/uagent/runtime/runtime_init.py`（互換のための再エクスポート）
   - `src/uagent/runtime/runtime_workdir.py`: `decide_workdir()` / `apply_workdir()`
   - `src/uagent/runtime/runtime_banner.py`: `build_startup_banner()`
-  - `src/uagent/runtime/runtime_env.py`: `validate_or_exit_startup_env(context=...)`
+  - `src/uagent/runtime/runtime_env.py`: `validate_or_exit_startup_env(context=...)`（最初に `UAGENT_POLICY_FILE` のファイルの有無を確認し、なければ終了コード2で中止）
   - `src/uagent/runtime/runtime_memory.py`: `append_long_memory_system_messages()`
 
 実装の補足:

@@ -328,6 +328,7 @@ def run_cli_startup(
         decide_workdir,
         reload_dotenv_custom,
         validate_or_exit_startup_env,
+        exit_if_policy_file_missing,
     )
 
     # readme_util removed (README.md/QUICKSTART.md no longer bundled as package-data)
@@ -422,6 +423,9 @@ def run_cli_startup(
 
             checkpoint("session_store_ready")
 
+            # Checked outside the block below: the setup wizard it opens
+            # cannot supply a missing policy file.
+            exit_if_policy_file_missing()
             try:
                 _timing_started = time.perf_counter()
                 validate_or_exit_startup_env(context="cli")
