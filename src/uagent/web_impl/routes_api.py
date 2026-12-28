@@ -28,6 +28,7 @@ from ..runtime.memory_access import (
     ScopedMemoryStore,
 )
 from ..runtime.message_text import content_text
+from ..runtime.session_store_keywords import session_title
 from ..runtime.memory_store import MemoryStoreConflictError, open_memory_store
 from ..runtime.session_store import SessionStoreError, project_id_from_path
 from ..runtime.project_access import ProjectAccessPolicy, ProjectMemoryService
@@ -1511,7 +1512,13 @@ async def get_logs(request: Request, page: int = 1, per_page: int = 15, q: str =
                 if search_term
                 in " ".join(
                     str(row.get(key) or "")
-                    for key in ("summary", "first_message", "project", "session_id")
+                    for key in (
+                        "summary",
+                        "keywords",
+                        "first_message",
+                        "project",
+                        "session_id",
+                    )
                 ).casefold()
             ]
         total = len(rows)
@@ -1528,7 +1535,8 @@ async def get_logs(request: Request, page: int = 1, per_page: int = 15, q: str =
                     "room_id": row.get("room_id") or "",
                     "project": row.get("project"),
                     "entry_point": row.get("entry_point"),
-                    "summary": row.get("summary") or "",
+                    "summary": row.get("summary")
+                    or (session_title(row) if row.get("keywords") else ""),
                     "first_message": row.get("first_message") or "",
                     "last_message": row.get("last_message") or "",
                     "size": 0,

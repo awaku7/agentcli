@@ -53,6 +53,7 @@ from .session_store_server_compaction import (
     _ServerCompactionMixin,
 )
 from .session_store_index import _SearchIndexMixin
+from .session_store_keywords import _SessionKeywordsMixin
 
 _SQLITE_LOCK_RETRIES = 3
 _SQLITE_LOCK_RETRY_DELAY = 0.25
@@ -118,6 +119,7 @@ class SessionStore(
     _CompactionRecordMixin,
     _ServerCompactionMixin,
     _SearchIndexMixin,
+    _SessionKeywordsMixin,
 ):
     """Small repository for durable session data.
 
@@ -137,6 +139,10 @@ class SessionStore(
         self._terms_lock = threading.Lock()
         self._terms_thread_active = False
         self._terms_last_finished = 0.0
+        self._keywords_lock = threading.Lock()
+        self._keywords_active = False
+        self._keywords_pending = False
+        self._keywords_corpus: int | None = None
         wait_ms = max(int(busy_timeout_ms), 0)
         try:
             # Multiple CLI/Web/A2A processes may share one store. WAL lets
@@ -250,6 +256,15 @@ class SessionStore(
                 );
                 CREATE VIRTUAL TABLE IF NOT EXISTS message_search USING fts5(
                     content, session_id UNINDEXED, message_id UNINDEXED
+                );
+                CREATE TABLE IF NOT EXISTS session_keywords (
+                    session_id TEXT PRIMARY KEY
+                        REFERENCES sessions(session_id) ON DELETE CASCADE,
+                    last_message_id INTEGER NOT NULL,
+                    message_count INTEGER NOT NULL,
+                    bag_json TEXT NOT NULL,
+                    missing_script TEXT NOT NULL DEFAULT '',
+                    keywords TEXT NOT NULL DEFAULT ''
                 );
                 CREATE TABLE IF NOT EXISTS message_terms (
                     message_id INTEGER PRIMARY KEY
@@ -1534,7 +1549,8 @@ class SessionStore(
             "(SELECT COUNT(*) FROM messages m WHERE m.session_id = s.session_id) AS message_count, "
             "(SELECT content FROM messages m WHERE m.session_id = s.session_id AND m.role = 'user' ORDER BY message_id ASC LIMIT 1) AS first_message, "
             "(SELECT content FROM messages m WHERE m.session_id = s.session_id AND m.role = 'user' ORDER BY message_id DESC LIMIT 1) AS last_message, "
-            "(SELECT summary FROM session_summaries ss WHERE ss.session_id = s.session_id) AS summary "
+            "(SELECT summary FROM session_summaries ss WHERE ss.session_id = s.session_id) AS summary, "
+            "(SELECT keywords FROM session_keywords sk WHERE sk.session_id = s.session_id) AS keywords "
             "FROM sessions s"
             + where
             + " ORDER BY COALESCE(s.last_used_at, s.created_at) DESC, s.rowid DESC"

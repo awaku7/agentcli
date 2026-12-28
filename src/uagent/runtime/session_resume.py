@@ -31,6 +31,7 @@ class SessionResumeCandidate:
     last_message: str = ""
     summary: str = ""
     last_activity_at: str = ""
+    keywords: str = ""
 
 
 def _parse_created_at(value: Any) -> datetime | None:
@@ -128,8 +129,12 @@ def list_session_resume_candidates(
     *,
     now: datetime | None = None,
     matching_session_ids: set[str] | None = None,
+    relevance: dict[str, float] | None = None,
 ) -> list[SessionResumeCandidate]:
-    """Return matching sessions newest-first without resolving ambiguity."""
+    """Return matching sessions without resolving ambiguity.
+
+    Newest first, or most relevant first when ``relevance`` scores are given.
+    """
 
     local_now = now or datetime.now().astimezone()
     if local_now.tzinfo is None:
@@ -164,11 +169,20 @@ def list_session_resume_candidates(
                     first_message=str(row.get("first_message") or ""),
                     last_message=str(row.get("last_message") or ""),
                     summary=str(row.get("summary") or ""),
+                    keywords=str(row.get("keywords") or ""),
                 ),
             )
         )
 
-    candidates.sort(key=lambda item: (item[0], item[1].session_id), reverse=True)
+    scores = relevance or {}
+    candidates.sort(
+        key=lambda item: (
+            scores.get(item[1].session_id, 0.0),
+            item[0],
+            item[1].session_id,
+        ),
+        reverse=True,
+    )
     return [candidate for _, candidate in candidates]
 
 

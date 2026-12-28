@@ -38,8 +38,11 @@ UAGENT_MEMORY_BACKEND=sqlite
 UAGENT_MEMORY_DB=
 UAGENT_POLICY_FILE=~/.uag/enterprise-policy.yaml
 UAGENT_POLICY_LEVEL=read_only
-# Set to 0 to opt out of the LLM session summary during CLI shutdown (default: 1).
-UAGENT_SUMMARY_ON_EXIT=1
+# Set to 1 to write an LLM session summary when the CLI exits (default: 0).
+# The exit waits for it. Session lists show keywords without it.
+UAGENT_SUMMARY_ON_EXIT=0
+# Set to 0 to turn off the word index behind keywords and inflected-form search.
+UAGENT_SESSION_TERMS=1
 # Set to 1 to enable the separate profile extraction during that summary.
 UAGENT_PROFILE_ON_EXIT=0
 ```

@@ -77,6 +77,18 @@ def test_append_indexes_terms_and_search_matches_base_form(
     assert [row["session_id"] for row in sessions] == [session.session_id]
 
 
+def test_long_message_is_indexed_in_the_background(
+    store: SessionStore, fake_terms: _FakeTerms
+) -> None:
+    session = store.create_session(project="demo", entry_point="cli")
+    message_id = store.append_message(
+        session.session_id, "tool", "合言葉はバナナに決めた" + "。" * 600
+    )
+    assert _terms_by_message(store) == {}
+    store._run_keyword_refresh()
+    assert _terms_by_message(store)[message_id] == "決める 合言葉 バナナ"
+
+
 def test_unavailable_analyzer_defers_until_backfill(
     store: SessionStore, fake_terms: _FakeTerms
 ) -> None:

@@ -11,10 +11,10 @@ a message is written and match them when a query arrives.
 
 Two rules keep the write path safe:
 
-- Analyzers are used only when already importable here. This module
-  never installs packages (the tool catalog's lazy installer is what
-  brings Janome and friends in); indexing defers to a later backfill
-  when an analyzer is missing.
+- Extraction uses an analyzer only when it is already importable, and
+  indexing defers to a later backfill when one is missing. Only the
+  background keyword refresh installs one (``install_analyzer``), and
+  only for a language the stored conversations use.
 - Extraction never raises. A failure simply yields no terms.
 
 Opt out with ``UAGENT_SESSION_TERMS=0``.
@@ -26,11 +26,13 @@ import re
 import threading
 import time
 from typing import Any, Callable
+import unicodedata
 
 from ..env_utils import env_get
 
 _MAX_INDEX_CHARS = 8000
 _MAX_QUERY_CHARS = 1000
+_MAX_INLINE_CHARS = 500
 _MAX_TERMS = 200
 _MAX_QUERY_TERMS = 12
 
@@ -172,6 +174,98 @@ def _kiwi_terms(tokenizer: Any, text: str) -> list[str]:
     return out
 
 
+# Letters with the combining marks that ``\w`` leaves out (Hebrew, Arabic,
+# Indic scripts) and the joiners Persian and Indic words contain.
+_MARKS = (
+    "\u0300-\u036f\u0591-\u05c7\u0610-\u061a\u064b-\u065f\u0670\u0900-\u0dff"
+    "\u200c\u200d"
+)
+_SPACED_WORD_RE = re.compile(rf"[^\W\d_](?:[\w{_MARKS}]|[.'’+-](?=\w))*[+#]*")
+_LATIN_WORD_RE = re.compile(r"[A-Za-z](?:\w|[.'’+-](?=\w))*[+#]*", re.ASCII)
+_CODE_OR_LINK_RE = re.compile(r"```.*?(?:```|\Z)|\w+://\S+|\S*[/\\]\S*", re.DOTALL)
+
+
+def is_keyword(term: str) -> bool:
+    """Whether a word can describe a topic (not a number or a single sign)."""
+    letters = sum(unicodedata.category(char)[0] in "LM" for char in term)
+    if any(ord(char) >= 0x2E80 for char in term):
+        return letters >= 2
+    return letters >= 3 and len(term) <= 40
+
+
+# The word index stores nouns and verbs without saying which is which. A verb's
+# base form ends in a u-row kana in Japanese and in 다 in Korean; a word all in
+# hiragana (こと, ため) is a verb or a function noun.
+_VERB_OR_KANA_RE = re.compile(
+    r"[\u3040-\u309fー]+|.*[うくぐすつぬぶむる]|.*[\uac00-\ud7a3]다"
+)
+
+
+def is_topic_noun(term: str) -> bool:
+    """Whether an indexed term names a topic: a keyword that is not a verb.
+
+    Verbs are recognized in Japanese and Korean only.
+    """
+    return is_keyword(term) and _VERB_OR_KANA_RE.fullmatch(term) is None
+
+
+def spaced_words(text: str) -> list[str]:
+    """Words of the languages that separate them with spaces, lowercased.
+
+    In a text that needs an analyzer, only its Latin words (names, commands).
+    Code blocks, links and paths are left out.
+    """
+    text = _CODE_OR_LINK_RE.sub(" ", str(text or "")[:_MAX_INDEX_CHARS])
+    pattern = _SPACED_WORD_RE if detect_script(text) is None else _LATIN_WORD_RE
+    return list(
+        dict.fromkeys(filter(is_keyword, (w.lower() for w in pattern.findall(text))))
+    )
+
+
+def topic_words(topic: str) -> list[str]:
+    """Words to rank sessions by; the topic itself when none can be told apart."""
+    words = [*query_terms(topic), *spaced_words(topic)] or [topic.strip().lower()]
+    return [word for word in dict.fromkeys(words) if word][:_MAX_QUERY_TERMS]
+
+
+def analyzer_ready(script: str) -> bool:
+    return _load_tokenizer(script) is not None
+
+
+_install_tried: set[str] = set()
+
+
+def install_analyzer(script: str) -> bool:
+    """Install a language's analyzer once per process; True when usable.
+
+    For background threads: installs under ``UAGENT_AUTO_INSTALL=allow`` (the
+    default) and never asks, so ``prompt`` leaves it to the tool catalog.
+    """
+    if analyzer_ready(script):
+        return True
+    with _lock:
+        if script in _install_tried:
+            return False
+        _install_tried.add(script)
+    from .._pip_auto import _install_policy
+
+    if _install_policy() != "allow":
+        return False
+    from ..tools import _catalog
+
+    installers = {
+        "ja": _catalog._ensure_janome,
+        "zh": _catalog._ensure_jieba,
+        "ko": _catalog._ensure_kiwi,
+        "th": _catalog._ensure_thai_nlp,
+    }
+    if script not in installers or not installers[script]():
+        return False
+    with _lock:
+        _unavailable.pop(script, None)
+    return analyzer_ready(script)
+
+
 _EXTRACTORS: dict[str, Callable[[Any, str], list[str]]] = {
     "ja": _janome_terms,
     "zh": _jieba_terms,
@@ -198,6 +292,14 @@ def _extract(script: str, text: str) -> list[str] | None:
             if len(terms) >= _MAX_TERMS:
                 break
     return terms
+
+
+def is_slow_to_index(text: str) -> bool:
+    """Whether to extract a text's terms in the background, not when stored."""
+    return (
+        len(text or "") > _MAX_INLINE_CHARS
+        and detect_script(text[:_MAX_INDEX_CHARS]) is not None
+    )
 
 
 def index_terms(text: str) -> list[str] | None:
