@@ -22,6 +22,8 @@ UAGENT_POLICY_FILE=/path/to/uagent-policy.yaml
 
 The file is loaded at startup. If it does not exist, uag creates an empty `{}` policy file, which means allow-all and preserves the existing behavior. When the file changes, uag reloads it automatically before the next policy evaluation.
 
+If a file that contained rules disappears while uag is running, uag does not recreate it. Tool calls are refused until the file is restored, so a deleted file cannot silently turn every rule off. To remove all rules on purpose, set the file content to `{}`. This protection lasts for the running process: starting uag without the file creates an empty policy as described above, and other running uag processes that use the same path then read that empty policy.
+
 ## Example
 
 ```yaml

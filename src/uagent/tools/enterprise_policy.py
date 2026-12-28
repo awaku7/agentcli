@@ -13,6 +13,9 @@ from .i18n_helper import make_tool_translator
 
 _ = make_tool_translator(__file__)
 
+# Policy files whose last load in this process contained at least one rule.
+_PATHS_WITH_RULES: set[str] = set()
+
 
 @dataclass(frozen=True)
 class PolicyDecision:
@@ -108,16 +111,31 @@ class EnterprisePolicy:
 
             path = str(get_state_dir() / "enterprise-policy.yaml")
         target = Path(path).expanduser()
+        source_key = os.path.abspath(target)
         if not target.exists():
+            if source_key in _PATHS_WITH_RULES:
+                # Recreating the default here would turn every rule off.
+                raise ValueError(
+                    _(
+                        "err.policy_file_vanished",
+                        default=(
+                            "the enterprise policy file disappeared while its rules "
+                            "were in use; restore it, or restart uag to start "
+                            "without rules"
+                        ),
+                    )
+                )
             target.parent.mkdir(parents=True, exist_ok=True)
-            # JSON is valid YAML and keeps the generated default dependency-free.
-            target.write_text(
-                "{}\n",
-                encoding="utf-8",
-                newline="\n",
-            )
-            return cls()
-        return cls.from_file(target)
+            try:
+                # JSON is valid YAML and keeps the generated default dependency-free.
+                # Exclusive creation never overwrites a file that just appeared.
+                with target.open("x", encoding="utf-8", newline="\n") as stream:
+                    stream.write("{}\n")
+            except FileExistsError:
+                pass
+            else:
+                return cls()
+        return _load_and_track(target)
 
     def decide_credential(self, name: str) -> PolicyDecision:
         action = _normalize_action(self.credentials.get(name, "allow"))
@@ -256,6 +274,17 @@ class EnterprisePolicy:
         return action == "absconfirm"
 
 
+def _load_and_track(path: str | Path) -> EnterprisePolicy:
+    """Load a policy file and remember whether it currently holds any rule."""
+    policy = EnterprisePolicy.from_file(path)
+    source_key = os.path.abspath(Path(path).expanduser())
+    if policy == EnterprisePolicy():
+        _PATHS_WITH_RULES.discard(source_key)
+    else:
+        _PATHS_WITH_RULES.add(source_key)
+    return policy
+
+
 def _split_endpoint(value: str) -> SplitResult | None:
     raw = str(value or "").strip()
     if not raw or any(char.isspace() for char in raw):
@@ -391,7 +420,7 @@ def get_enterprise_policy() -> EnterprisePolicy:
         try:
             mtime = Path(_POLICY_PATH).stat().st_mtime
             if _POLICY_MTIME != mtime:
-                _DEFAULT_POLICY = EnterprisePolicy.from_file(_POLICY_PATH)
+                _DEFAULT_POLICY = _load_and_track(_POLICY_PATH)
                 _POLICY_MTIME = mtime
         except OSError:
             pass
