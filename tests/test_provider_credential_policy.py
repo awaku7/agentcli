@@ -162,3 +162,55 @@ def test_tools_reading_the_variable_directly_are_refused(
     with pytest.raises(CredentialDeniedError):
         module._env_first(["UAGENT_OPENAI_API_KEY"], **options)
     assert module._env_first(["UAGENT_PROVIDER"], **options) == "openai"
+
+
+@pytest.fixture
+def transcribe(tmp_path, monkeypatch):
+    """Run a transcription up to the Google client; return its key or error."""
+    from uagent.tools import audio_transcribe_tool as tool
+
+    class ClientBuilt(Exception):
+        pass
+
+    def build(**kwargs):
+        raise ClientBuilt(repr(kwargs))
+
+    genai = SimpleNamespace(Client=build, types=SimpleNamespace())
+    monkeypatch.setitem(sys.modules, "google", SimpleNamespace(genai=genai))
+    monkeypatch.setitem(sys.modules, "google.genai", genai)
+    for name in (
+        "UAGENT_GEMINI_API_KEY",
+        "UAGENT_VERTEXAI_API_KEY",
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "a.wav").write_bytes(b"RIFF")
+
+    def run(provider: str) -> str:
+        monkeypatch.setenv("UAGENT_AUDIO_TRANSCRIBE_PROVIDER", provider)
+        return tool.run_tool({"path": "a.wav"})
+
+    return run
+
+
+def test_vertexai_transcription_without_a_key_keeps_cloud_login(
+    monkeypatch, set_policy, transcribe
+) -> None:
+    set_policy("provider/vertexai")
+    result = transcribe("vertexai")
+    assert "'vertexai': True" in result and "'api_key': None" in result
+
+    monkeypatch.setenv("UAGENT_VERTEXAI_API_KEY", "key")
+    assert "denies the credential" in transcribe("vertexai")
+
+
+def test_gemini_transcription_does_not_leave_a_refused_key_to_the_sdk(
+    monkeypatch, set_policy, transcribe
+) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "key")
+    assert "'api_key': None" in transcribe("gemini")
+
+    set_policy("provider/gemini")
+    assert "denies the credential" in transcribe("gemini")
