@@ -84,6 +84,12 @@ async def get_integration_manifest():
     except (OSError, RuntimeError, ValueError):
         pass
 
+    try:
+        if await asyncio.to_thread(_policy_token):
+            capabilities.append("policy.read")
+    except (OSError, RuntimeError, ValueError):
+        pass
+
     return {
         "api_version": INTEGRATION_API_VERSION,
         "instance": {
@@ -658,6 +664,46 @@ async def get_integration_project_members(
         "members": members,
         "next_cursor": next_cursor,
     }
+
+
+def _policy_token() -> str | None:
+    """The policy read token, refused if it doubles as another credential."""
+    from ..runtime.policy_read_api import policy_read_token
+
+    from ..admin_pairing import get_manifest_pairing_token
+
+    from .routes_integration_write import _write_scopes
+
+    if not str(env_get("UAGENT_MANAGEMENT_POLICY_READ_TOKEN", "") or "").strip():
+        return None
+    others = [scope.token for scope in _read_scopes()]
+    others.extend(scope.token for scope in _write_scopes())
+    others.append(str(env_get("UAGENT_MANAGEMENT_API_TOKEN", "") or "").strip())
+    others.append(get_manifest_pairing_token() or "")
+    return policy_read_token(others)
+
+
+def _policy_response(authorization: str | None) -> tuple[int, dict[str, Any]]:
+    try:
+        token = _policy_token()
+    except (OSError, RuntimeError, ValueError):
+        return 503, {"error": "read API misconfigured"}
+    if token is None:
+        return 404, {"error": "not supported"}
+    from ..runtime.policy_read_api import policy_read_response
+
+    return policy_read_response(authorization, token)
+
+
+@app.get("/api/admin/integration/v1/policy", include_in_schema=False)
+async def get_integration_policy(request: Request):
+    """Describe the enterprise policy of this process; never change it."""
+    status, content = await asyncio.to_thread(
+        _policy_response, request.headers.get("authorization")
+    )
+    return JSONResponse(
+        status_code=status, content=content, headers={"Cache-Control": "no-store"}
+    )
 
 
 # Load signed management write routes after the shared read-only helpers.
