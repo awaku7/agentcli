@@ -26,7 +26,7 @@ responses_tool_specs = None  # build_responses_request calls get_tool_specs()
 ```
 
 - All tool specifications are sent to the server and server-side `tool_search` narrows them.
-- Management tools (`tool_catalog`, `tool_load`, and `unload_tool`) are included.
+- Management tools (`tool_catalog`, `tool_load`, and `unload_tool`) are omitted; server-side `tool_search` discovers the available tool specs.
 - Auto-unload is skipped when `_is_gpt54_tool_search_target()` is true.
 - For eligible OpenAI/Azure Responses requests, UAG explicitly opts in with
   `context_management: [{"type": "compaction", "compact_threshold": ...}]`,
@@ -127,6 +127,7 @@ without the API setting, OpenRouter continues to use its existing Chat or
 Responses route.
 
 ### G. Responses API + DeepSeek client-executed Tool Search
+
 When llmcapa confirms `deepseek-flash`-class support on the Responses API,
 UAG sends the DeepSeek `{"type":"tool_search","execution":"client"}`
 control tool and a small eager function set. Other local function definitions
