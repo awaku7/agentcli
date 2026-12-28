@@ -35,6 +35,10 @@ def test_other_cli_local_peer_notices_have_japanese_translations() -> None:
             % {"sender": "peer", "text": "本文"},
             _("[LOCAL] The work request from %(sender)s could not be delivered.")
             % {"sender": "peer"},
+            _("[LOCAL] Reply from %(sender)s: %(text)s")
+            % {"sender": "peer", "text": "本文"},
+            _("[LOCAL] %(sender)s did not finish the request (%(outcome)s).")
+            % {"sender": "peer", "outcome": "peer_gone"},
             _("Idle"),
             _("Busy: %(label)s") % {"label": "LLM"},
             _("Waiting for user input"),
@@ -52,6 +56,8 @@ def test_other_cli_local_peer_notices_have_japanese_translations() -> None:
         "[LOCAL] 別のUAGピアがオンラインです: %(entrypoint)s (PID %(pid)s)。",
         "[LOCAL] peer からの依頼: 本文",
         "[LOCAL] peer からの作業依頼を届けられませんでした。",
+        "[LOCAL] peer からの返信: 本文",
+        "[LOCAL] peer は依頼を完了しませんでした（peer_gone）。",
         "待機中",
         "処理中: LLM",
         "ユーザーの入力待ち",

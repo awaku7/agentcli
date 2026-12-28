@@ -20,6 +20,7 @@ from uuid import uuid4
 import psutil
 
 from ..env_utils import env_get
+from ..i18n import _
 from ..utils.paths import get_state_dir
 from .process_identity import process_liveness, process_start_key
 
@@ -33,10 +34,29 @@ MESSAGE_RETENTION = 7 * 24 * 3600.0
 MESSAGE_KIND_REQUEST = "request"
 MESSAGE_KIND_STATUS = "status"
 MESSAGE_KIND_STATUS_REQUEST = "status_request"
+# The one automatic answer to a work request. Only the store creates it
+# (reply_to_request, or a recipient that went away), so it is not a sendable kind.
+MESSAGE_KIND_REPLY = "reply"
 MESSAGE_KINDS = {MESSAGE_KIND_REQUEST, MESSAGE_KIND_STATUS, MESSAGE_KIND_STATUS_REQUEST}
 MAX_MESSAGE_CHARS = 4000
+MAX_REPLY_CHARS = 20_000
 MAX_WORKDIR_CHARS = 2048
 MAX_PURPOSE_CHARS = 500
+OUTCOME_COMPLETED = "completed"
+OUTCOME_FAILED = "failed"
+OUTCOME_INTERRUPTED = "interrupted"
+OUTCOME_REJECTED = "rejected"
+OUTCOME_PEER_GONE = "peer_gone"
+OUTCOME_EXPIRED = "expired"
+# Sent as the reply body when there is no answer text.
+_OUTCOME_TEXT = {
+    OUTCOME_COMPLETED: "The peer finished the request without a text answer.",
+    OUTCOME_FAILED: "The peer could not finish the request because of an error.",
+    OUTCOME_INTERRUPTED: "The request was interrupted on the peer.",
+    OUTCOME_REJECTED: "The peer did not run the request.",
+    OUTCOME_PEER_GONE: "The peer stopped before finishing the request.",
+    OUTCOME_EXPIRED: "The request expired before the peer took it.",
+}
 _ACTIVE_ENDPOINTS: set[str] = set()
 _ACTIVE_ENDPOINTS_LOCK = threading.Lock()
 
@@ -217,7 +237,10 @@ class LocalMessageStore:
                     status TEXT NOT NULL,
                     claim_owner TEXT,
                     claim_until REAL,
-                    decided_at REAL
+                    decided_at REAL,
+                    reply_expected INTEGER NOT NULL DEFAULT 0,
+                    in_reply_to TEXT NOT NULL DEFAULT '',
+                    outcome TEXT NOT NULL DEFAULT ''
                 );
                 CREATE INDEX IF NOT EXISTS messages_inbox_idx
                     ON messages(recipient_endpoint_id, status, created_at);
@@ -254,6 +277,16 @@ class LocalMessageStore:
                     "ALTER TABLE messages ADD COLUMN message_kind TEXT NOT NULL "
                     "DEFAULT 'request'"
                 )
+            # A row written by an older version expects no automatic reply.
+            for column, definition in (
+                ("reply_expected", "INTEGER NOT NULL DEFAULT 0"),
+                ("in_reply_to", "TEXT NOT NULL DEFAULT ''"),
+                ("outcome", "TEXT NOT NULL DEFAULT ''"),
+            ):
+                if column not in message_columns:
+                    connection.execute(
+                        f"ALTER TABLE messages ADD COLUMN {column} {definition}"
+                    )
         if os.name != "nt":
             try:
                 self.path.chmod(0o600)
@@ -374,33 +407,149 @@ class LocalMessageStore:
             )
             return cursor.rowcount == 1
 
+    def _insert_reply(
+        self,
+        connection: sqlite3.Connection,
+        request: sqlite3.Row,
+        outcome: str,
+        text: str,
+        now: float,
+    ) -> bool:
+        """Record a request's outcome and queue its reply (inside a transaction).
+
+        False when the sender's endpoint is gone: the outcome is still kept.
+        """
+        connection.execute(
+            "UPDATE messages SET outcome=? WHERE message_id=?",
+            (outcome, str(request["message_id"])),
+        )
+        sender = str(request["sender_endpoint_id"])
+        if (
+            connection.execute(
+                "SELECT 1 FROM endpoints WHERE endpoint_id=?", (sender,)
+            ).fetchone()
+            is None
+        ):
+            return False
+        body = str(text or "").strip() or _OUTCOME_TEXT[outcome]
+        if len(body) > MAX_REPLY_CHARS:
+            marker = "\n[truncated]"
+            body = body[: MAX_REPLY_CHARS - len(marker)] + marker
+        connection.execute(
+            "INSERT INTO messages(message_id, sender_endpoint_id, "
+            "recipient_endpoint_id, body, message_kind, created_at, expires_at, "
+            "status, in_reply_to, outcome) "
+            "VALUES(?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)",
+            (
+                str(uuid4()),
+                str(request["recipient_endpoint_id"]),
+                sender,
+                body,
+                MESSAGE_KIND_REPLY,
+                now,
+                now + MESSAGE_TTL,
+                str(request["message_id"]),
+                outcome,
+            ),
+        )
+        return True
+
+    def _expire_messages(
+        self,
+        connection: sqlite3.Connection,
+        condition: str,
+        params: tuple[Any, ...],
+        now: float,
+        *,
+        outcome: str,
+        include_accepted: bool = False,
+    ) -> None:
+        """Expire undecided messages and tell the senders of open requests."""
+        statuses = "'pending', 'claimed'" + (", 'accepted'" if include_accepted else "")
+        for request in connection.execute(
+            "SELECT message_id, sender_endpoint_id, recipient_endpoint_id "
+            f"FROM messages WHERE {condition} AND status IN ({statuses}) "
+            "AND reply_expected=1 AND outcome=''",
+            params,
+        ).fetchall():
+            self._insert_reply(connection, request, outcome, "", now)
+        connection.execute(
+            "UPDATE messages SET status='expired', decided_at=? "
+            f"WHERE {condition} AND status IN ('pending', 'claimed')",
+            (now, *params),
+        )
+
+    def _drop_endpoint(
+        self,
+        connection: sqlite3.Connection,
+        endpoint_id: str,
+        now: float,
+        *,
+        stopped: bool,
+    ) -> None:
+        """Remove an endpoint; with ``stopped``, its running requests ended too."""
+        self._expire_messages(
+            connection,
+            "recipient_endpoint_id=?",
+            (endpoint_id,),
+            now,
+            outcome=OUTCOME_PEER_GONE,
+            include_accepted=stopped,
+        )
+        connection.execute("DELETE FROM endpoints WHERE endpoint_id=?", (endpoint_id,))
+
+    def _drop_stale_endpoints(self, connection: sqlite3.Connection, now: float) -> None:
+        for row in connection.execute(
+            "SELECT endpoint_id, pid, create_time, start_key FROM endpoints "
+            "WHERE heartbeat_at < ?",
+            (now - ENDPOINT_TTL,),
+        ).fetchall():
+            # A process that only missed heartbeats (a machine waking from
+            # sleep) registers again and can still answer what it accepted.
+            alive = _process_is_alive(
+                int(row["pid"]), float(row["create_time"]), row["start_key"]
+            )
+            self._drop_endpoint(
+                connection, str(row["endpoint_id"]), now, stopped=not alive
+            )
+
+    def reply_to_request(
+        self, endpoint_id: str, message_id: str, *, text: str, outcome: str
+    ) -> bool:
+        """Answer an accepted request once; True when a reply was queued."""
+        if outcome not in _OUTCOME_TEXT:
+            raise ValueError(f"unsupported request outcome: {outcome}")
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            # peer_gone may have been a guess, so a real answer still counts.
+            request = connection.execute(
+                "SELECT message_id, sender_endpoint_id, recipient_endpoint_id "
+                "FROM messages WHERE message_id=? AND recipient_endpoint_id=? "
+                "AND message_kind=? AND reply_expected=1 AND outcome IN ('', ?)",
+                (message_id, endpoint_id, MESSAGE_KIND_REQUEST, OUTCOME_PEER_GONE),
+            ).fetchone()
+            queued = request is not None and self._insert_reply(
+                connection, request, outcome, text, time.time()
+            )
+            connection.commit()
+        return queued
+
     def cleanup(self, *, now: float | None = None) -> None:
         current = time.time() if now is None else float(now)
         with self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
-            connection.execute(
-                "UPDATE messages SET status='expired', decided_at=? "
-                "WHERE status IN ('pending', 'claimed') AND expires_at <= ?",
-                (current, current),
+            self._expire_messages(
+                connection,
+                "expires_at <= ?",
+                (current,),
+                current,
+                outcome=OUTCOME_EXPIRED,
             )
             connection.execute(
                 "DELETE FROM messages WHERE expires_at <= ?",
                 (current - MESSAGE_RETENTION,),
             )
-            stale_endpoints = connection.execute(
-                "SELECT endpoint_id FROM endpoints WHERE heartbeat_at < ?",
-                (current - ENDPOINT_TTL,),
-            ).fetchall()
-            for row in stale_endpoints:
-                connection.execute(
-                    "UPDATE messages SET status='expired', decided_at=? "
-                    "WHERE recipient_endpoint_id=? AND status IN ('pending', 'claimed')",
-                    (current, str(row["endpoint_id"])),
-                )
-            connection.execute(
-                "DELETE FROM endpoints WHERE heartbeat_at < ?",
-                (current - ENDPOINT_TTL,),
-            )
+            self._drop_stale_endpoints(connection, current)
             connection.commit()
 
     def active_endpoint(self, endpoint_id: str) -> dict[str, Any] | None:
@@ -425,14 +574,7 @@ class LocalMessageStore:
         now = time.time()
         with self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
-            connection.execute(
-                "UPDATE messages SET status='expired', decided_at=? "
-                "WHERE recipient_endpoint_id=? AND status IN ('pending', 'claimed')",
-                (now, endpoint_id),
-            )
-            connection.execute(
-                "DELETE FROM endpoints WHERE endpoint_id=?", (endpoint_id,)
-            )
+            self._drop_endpoint(connection, endpoint_id, now, stopped=True)
             connection.commit()
 
     def list_peers(
@@ -458,21 +600,7 @@ class LocalMessageStore:
             params.append(str(project_id))
         with self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
-            expired_rows = connection.execute(
-                "SELECT endpoint_id FROM endpoints WHERE heartbeat_at < ?",
-                (current - ENDPOINT_TTL,),
-            ).fetchall()
-            for expired_row in expired_rows:
-                expired_endpoint_id = str(expired_row["endpoint_id"])
-                connection.execute(
-                    "UPDATE messages SET status='expired', decided_at=? "
-                    "WHERE recipient_endpoint_id=? AND status IN ('pending', 'claimed')",
-                    (current, expired_endpoint_id),
-                )
-                connection.execute(
-                    "DELETE FROM endpoints WHERE endpoint_id=?",
-                    (expired_endpoint_id,),
-                )
+            self._drop_stale_endpoints(connection, current)
             rows = connection.execute(
                 "SELECT endpoint_id, process_key, entrypoint, pid, create_time, "
                 "principal_id, room_id, project_id, workdir, purpose, "
@@ -498,14 +626,7 @@ class LocalMessageStore:
             with self._connect() as connection:
                 connection.execute("BEGIN IMMEDIATE")
                 for endpoint_id in stale:
-                    connection.execute(
-                        "UPDATE messages SET status='expired', decided_at=? "
-                        "WHERE recipient_endpoint_id=? AND status IN ('pending', 'claimed')",
-                        (current, endpoint_id),
-                    )
-                    connection.execute(
-                        "DELETE FROM endpoints WHERE endpoint_id=?", (endpoint_id,)
-                    )
+                    self._drop_endpoint(connection, endpoint_id, current, stopped=True)
                 connection.commit()
         return peers
 
@@ -517,6 +638,7 @@ class LocalMessageStore:
         *,
         message_kind: str = MESSAGE_KIND_REQUEST,
         ttl: float = MESSAGE_TTL,
+        reply_expected: bool = False,
     ) -> str:
         if not isinstance(body, str) or not body.strip():
             raise ValueError("message body must not be empty")
@@ -597,8 +719,8 @@ class LocalMessageStore:
                 )
             connection.execute(
                 "INSERT INTO messages(message_id, sender_endpoint_id, recipient_endpoint_id, "
-                "body, message_kind, created_at, expires_at, status) "
-                "VALUES(?, ?, ?, ?, ?, ?, ?, 'pending')",
+                "body, message_kind, created_at, expires_at, status, reply_expected) "
+                "VALUES(?, ?, ?, ?, ?, ?, ?, 'pending', ?)",
                 (
                     message_id,
                     sender_endpoint_id,
@@ -607,6 +729,7 @@ class LocalMessageStore:
                     message_kind,
                     now,
                     now + max(1.0, float(ttl)),
+                    int(reply_expected and message_kind == MESSAGE_KIND_REQUEST),
                 ),
             )
             connection.commit()
@@ -624,11 +747,12 @@ class LocalMessageStore:
         excluded = sorted(exclude_message_kinds or ())
         with self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
-            connection.execute(
-                "UPDATE messages SET status='expired', decided_at=? "
-                "WHERE recipient_endpoint_id=? AND status IN ('pending', 'claimed') "
-                "AND expires_at <= ?",
-                (current, endpoint_id, current),
+            self._expire_messages(
+                connection,
+                "recipient_endpoint_id=? AND expires_at <= ?",
+                (endpoint_id, current),
+                current,
+                outcome=OUTCOME_EXPIRED,
             )
             connection.execute(
                 "UPDATE messages SET status='pending', claim_owner=NULL, claim_until=NULL "
@@ -651,7 +775,9 @@ class LocalMessageStore:
             params.append(max(1, min(32, int(limit))))
             rows = connection.execute(
                 "SELECT message_id, sender_endpoint_id, body, message_kind, "
-                "created_at, expires_at "
+                "created_at, expires_at, reply_expected, in_reply_to, outcome, "
+                "(SELECT request.body FROM messages AS request "
+                "WHERE request.message_id=messages.in_reply_to) AS request_body "
                 "FROM messages WHERE recipient_endpoint_id=? AND status='pending' "
                 "AND expires_at > ?" + exclude_clause + " ORDER BY created_at LIMIT ?",
                 params,
@@ -868,6 +994,19 @@ class LocalMessageRuntime:
         self._inflight.discard(str(message_id))
         return decided
 
+    def reply_to_request(
+        self, message: dict[str, Any], *, text: str, outcome: str
+    ) -> bool:
+        """Send a delivered request's one automatic reply, if it wants one."""
+        if not message.get("reply_expected"):
+            return False
+        return self.store.reply_to_request(
+            self.endpoint_id,
+            str(message.get("message_id") or ""),
+            text=text,
+            outcome=outcome,
+        )
+
     def _answer_status_request(self, message: dict[str, Any]) -> None:
         message_id = str(message.get("message_id") or "")
         try:
@@ -943,6 +1082,21 @@ class LocalMessageRuntime:
                                     self.event_queue.put(
                                         {
                                             "kind": "local_status_received",
+                                            "message": message,
+                                        }
+                                    )
+                        elif message_kind == MESSAGE_KIND_REPLY:
+                            # A host that runs delivered requests also runs
+                            # the answers to its own; others only show them.
+                            if self.decide_message(message_id, accepted=True):
+                                if self.event_queue is not None:
+                                    self.event_queue.put(
+                                        {
+                                            "kind": (
+                                                "local_reply_received"
+                                                if self.deliver_requests
+                                                else "local_status_received"
+                                            ),
                                             "message": message,
                                         }
                                     )
@@ -1031,6 +1185,123 @@ def stop_host_local_messaging(host: Any) -> bool:
     return True
 
 
+def outcome_for_round_reason(reason: str) -> str:
+    """The outcome for a round loop that ended early by returning, or "".
+
+    The loop reports an operator's stop and an LLM error in
+    ``core._last_round_reason``; neither raises.
+    """
+    return {"interrupted": OUTCOME_INTERRUPTED, "error": OUTCOME_FAILED}.get(
+        str(reason or ""), ""
+    )
+
+
+def _turn_answer(messages: Any, before: dict[int, Any]) -> str:
+    """The last assistant text the turn added, or "" when it added none."""
+    from ..util_mode import extract_last_assistant_text
+
+    added: list[Any] = []
+    for message in reversed(list(messages or [])):
+        if id(message) in before:
+            break
+        if isinstance(message, dict):
+            if message.get("role") == "user":
+                break
+            if message.get("_uagent_ui_only"):
+                continue
+        added.append(message)
+    added.reverse()
+    return extract_last_assistant_text(added) or ""
+
+
+class RequestTurn:
+    """A delivered request while a CLI/GUI host runs it as a turn.
+
+    The host sets ``outcome`` where the turn ends early and calls ``finish``
+    before it waits for its next event.
+    """
+
+    def __init__(self, runtime: Any, message: dict[str, Any], messages: Any) -> None:
+        self.runtime = runtime
+        self.message = message
+        self.outcome = OUTCOME_COMPLETED
+        # The messages themselves are kept so their ids stay unique.
+        self._before = {id(item): item for item in list(messages or [])}
+
+    def finish(self, messages: Any, *, round_reason: str = "") -> bool:
+        if self.outcome == OUTCOME_COMPLETED:
+            self.outcome = outcome_for_round_reason(round_reason) or self.outcome
+        text = (
+            _turn_answer(messages, self._before)
+            if self.outcome == OUTCOME_COMPLETED
+            else ""
+        )
+        # Any other round that leaves no answer did not do its work.
+        outcome = (
+            OUTCOME_FAILED
+            if self.outcome == OUTCOME_COMPLETED and not text
+            else self.outcome
+        )
+        try:
+            return bool(
+                self.runtime is not None
+                and self.runtime.reply_to_request(
+                    self.message, text=text, outcome=outcome
+                )
+            )
+        except (OSError, sqlite3.Error):
+            # Messaging is best-effort and must not stop the host.
+            return False
+
+
+def request_turn_text(message: dict[str, Any]) -> str:
+    """Turn input for a delivered request, with the guidance on answering it."""
+    auto_reply = bool(message.get("reply_expected"))
+    text = external_message_text(
+        str(message.get("sender_endpoint_id") or "peer"),
+        str(message.get("body") or ""),
+        reply_hint=not auto_reply,
+    )
+    if auto_reply:
+        text += (
+            "\nYour final answer in this turn is sent back to the sender "
+            "automatically. Do not send it with the local_messaging tool."
+        )
+    return text
+
+
+def reply_turn_text(message: dict[str, Any]) -> str:
+    """Turn input for the reply to a request this endpoint sent."""
+    request = " ".join(safe_message_preview(message.get("request_body") or "").split())
+    if len(request) > 200:
+        request = request[:200] + "..."
+    return external_message_text(
+        str(message.get("sender_endpoint_id") or "peer"),
+        str(message.get("body") or ""),
+    ) + (
+        f"\nThis is the reply to the work request you sent to that endpoint "
+        f"(message_id {message.get('in_reply_to')}, outcome: "
+        f"{message.get('outcome')}). Your request was: {request!r}. "
+        f"The exchange is finished; send a new request only if more work is "
+        f"needed."
+    )
+
+
+def reply_notice(message: dict[str, Any]) -> str:
+    """The one-line notice a host shows when a request's reply arrives."""
+    sender = safe_message_preview(str(message.get("sender_endpoint_id") or "peer"))
+    outcome = str(message.get("outcome") or "")
+    if outcome != OUTCOME_COMPLETED:
+        return _("[LOCAL] %(sender)s did not finish the request (%(outcome)s).") % {
+            "sender": sender,
+            "outcome": outcome,
+        }
+    return _("[LOCAL] Reply from %(sender)s: %(text)s") % {
+        "sender": sender,
+        "text": safe_message_preview(str(message.get("body") or ""))[:200],
+    }
+
+
 def external_message_text(sender: str, body: str, *, reply_hint: bool = False) -> str:
     """Wrap peer text so it remains visibly untrusted in the model conversation.
 
@@ -1117,17 +1388,27 @@ __all__ = [
     "LocalMessageRuntime",
     "LocalMessageStore",
     "MAX_MESSAGE_CHARS",
+    "MESSAGE_KIND_REPLY",
     "MESSAGE_KIND_REQUEST",
     "MESSAGE_KIND_STATUS",
     "MESSAGE_KIND_STATUS_REQUEST",
     "MESSAGE_TTL",
     "MESSAGE_RETENTION",
+    "OUTCOME_COMPLETED",
+    "OUTCOME_FAILED",
+    "OUTCOME_INTERRUPTED",
+    "OUTCOME_REJECTED",
+    "RequestTurn",
     "answer_status_request",
     "current_endpoint_id",
     "current_process_key",
     "external_message_text",
     "local_messaging_enabled",
     "local_endpoint_is_active",
+    "outcome_for_round_reason",
+    "reply_notice",
+    "reply_turn_text",
+    "request_turn_text",
     "safe_message_preview",
     "start_host_local_messaging",
     "stop_host_local_messaging",

@@ -20,8 +20,14 @@ from ..runtime.execution import lifecycle_execution
 from ..runtime.turn_context_runtime import call_with_resolved_turn_context
 from ..runtime.logging_setup import configure_event_logging, log_event
 from ..runtime.local_messaging import (
-    external_message_text,
+    OUTCOME_FAILED,
+    OUTCOME_INTERRUPTED,
+    OUTCOME_REJECTED,
+    RequestTurn,
     local_messaging_enabled,
+    reply_notice,
+    reply_turn_text,
+    request_turn_text,
     safe_message_preview,
     start_host_local_messaging,
     stop_host_local_messaging,
@@ -104,12 +110,7 @@ def _local_request_turn_event(message: dict[str, Any]) -> dict[str, Any]:
     handles one event at a time, a request that arrives mid-turn simply
     queues and runs after the current turn finishes.
     """
-    sender = str(message.get("sender_endpoint_id") or "peer")
-    body = str(message.get("body") or "")
-    return {
-        "kind": "user",
-        "text": external_message_text(sender, body, reply_hint=True),
-    }
+    return {"kind": "user", "text": request_turn_text(message)}
 
 
 def _stop_cli_local_messaging(core_obj: Any) -> bool:
@@ -1184,7 +1185,15 @@ def main() -> int:
 
         checkpoint("event_loop_ready")
         active_room_ctx: dict[str, Any] | None = None
+        local_request_turn: RequestTurn | None = None
         while running:
+            if local_request_turn is not None:
+                # The previous iteration ran a local peer's request; its
+                # turn has ended on every path that leads back here.
+                local_request_turn.finish(
+                    messages, round_reason=getattr(core, "_last_round_reason", "")
+                )
+                local_request_turn = None
             if active_room_ctx is not None:
                 # The previous iteration ran a room-bound device's
                 # turn; restore the operator's session BEFORE blocking
@@ -1262,6 +1271,17 @@ def main() -> int:
                 # untrusted external content, through the same user-turn
                 # path below (the exec_job_notice relabel does the same).
                 ev = _local_request_turn_event(message)
+                kind = "user"
+                local_request_turn = RequestTurn(
+                    getattr(core, "_local_messaging_runtime", None), message, messages
+                )
+
+            if kind == "local_reply_received":
+                message = (
+                    ev.get("message") if isinstance(ev.get("message"), dict) else {}
+                )
+                print(reply_notice(message))
+                ev = {"kind": "user", "text": reply_turn_text(message)}
                 kind = "user"
 
             if kind == "nostr_remote_request":
@@ -1740,6 +1760,8 @@ def main() -> int:
                             _reason = "Blocked by UserPromptSubmit hook."
                         print(_reason)
                         core.set_status(False, "")
+                        if local_request_turn is not None:
+                            local_request_turn.outcome = OUTCOME_REJECTED
                         if remote_request_event is not None:
                             _finish_nostr_remote_request(
                                 core, remote_request_event, "rejected"
@@ -1823,6 +1845,8 @@ def main() -> int:
                         print()
                         print("[INTERRUPT] " + _("Stopped by user."))
                         print(_("Returning to prompt..."))
+                        if local_request_turn is not None:
+                            local_request_turn.outcome = OUTCOME_INTERRUPTED
                         if remote_request_event is not None:
                             _interrupt_nostr_remote_request(core, remote_request_event)
                         if ev.get("src") == "bitchat":
@@ -1830,6 +1854,8 @@ def main() -> int:
                         continue
                     except Exception as exc:
                         lifecycle.fail()
+                        if local_request_turn is not None:
+                            local_request_turn.outcome = OUTCOME_FAILED
                         if remote_request_event is not None:
                             remote_execution_outcome = "failed"
                         source = "[bitchat] " if ev.get("src") == "bitchat" else ""

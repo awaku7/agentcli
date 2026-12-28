@@ -6609,6 +6609,14 @@ msgstr "[LOCAL] Żądanie od %(sender)s: %(text)s"
 msgid "[LOCAL] The work request from %(sender)s could not be delivered."
 msgstr "[LOCAL] Żądanie pracy od %(sender)s nie mogło zostać dostarczone."
 
+#: src/uagent/runtime/local_messaging.py (request reply)
+msgid "[LOCAL] Reply from %(sender)s: %(text)s"
+msgstr "[LOCAL] Odpowiedź od %(sender)s: %(text)s"
+
+#: src/uagent/runtime/local_messaging.py (request reply)
+msgid "[LOCAL] %(sender)s did not finish the request (%(outcome)s)."
+msgstr "[LOCAL] %(sender)s nie ukończył żądania (%(outcome)s)."
+
 #: src/uagent/runtime/state_labels.py, src/uagent/cli_impl (result and Job notices)
 msgid "success"
 msgstr "powodzenie"

@@ -63,6 +63,7 @@ ROOM_FIELDS = (
     "skill_reset_generation",
     "skill_activation_snapshot",
     "skill_activation_seq",
+    "last_turn_reason",
     "image_session",
     "_worker_tool_names",
     "_worker_parent_tool_names",

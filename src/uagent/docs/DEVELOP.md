@@ -241,7 +241,8 @@ CLI/GUI processes participate automatically unless
 `UAGENT_LOCAL_MESSAGING=off`; authenticated Web private rooms also get a
 room/principal/project-scoped endpoint. A2A participation additionally requires
 `UAGENT_LOCAL_MESSAGING_A2A=on`; A2A tasks explicitly retrieve status replies.
-Message kinds are `status_request`, `request`, and `status` (replies). The
+Message kinds are `status_request`, `request`, `status` (status replies), and
+`reply` (the answer to a `request`). The
 `local_messaging` tool's `send` action has a `mode`: `status` (default) sends a
 `status_request`, which the receiver auto-answers with its published status;
 `request` sends a genuine work request. The published status is the explicitly
@@ -252,10 +253,20 @@ idle; Web: room busy/idle).
 CLI/GUI hosts opt into request delivery: the runtime decides a `request`
 accepted and emits a `local_request_received` event, and the host prints a
 `[LOCAL]` line and runs the request text as the next turn's input, fenced by
-`external_message_text` as untrusted data. The delivered text also carries
-reply guidance outside the fence: answering means sending to the sender
-endpoint with mode='request', while mode='status' is auto-answered with
-published status and its text never reaches the sender. The sequential event loop queues it
+`external_message_text` as untrusted data. A request
+sent by the tool sets `reply_expected`, and the turn's last assistant text goes
+back as one `reply` message (`RequestTurn` in CLI/GUI, `_turn_result` in Web;
+at most 20,000 characters). The reply carries `in_reply_to` and an `outcome`:
+`completed`, `failed`, `interrupted`, `rejected`, `peer_gone`, or `expired`.
+Outcomes other than `completed` carry a fixed sentence, never error details.
+When a recipient unregisters or its process dies, the store itself answers its
+open requests with `peer_gone`; a live process that only missed heartbeats
+keeps the requests it accepted. The sender's host shows the reply
+(`local_reply_received`) and runs it as a new turn that names the original
+request. A reply expects no reply, so an exchange ends after one round. A
+request without `reply_expected` (an older sender) keeps the previous guidance
+outside the fence: answer by sending to the sender endpoint with
+mode='request'. The sequential event loop queues it
 behind a running turn; it never interrupts. Web private-room endpoints opt in
 too: the room adapter runs the fenced text as a real new turn through the Web
 worker, with the turn context built from the room's bound connection at
@@ -266,7 +277,7 @@ still cannot start posts a visible `[LOCAL]` failure notice to the room. When
 a runtime cannot deliver (no event queue, or the host did not opt in), a
 `request` falls back to the status auto-answer so nothing is silently dropped.
 The A2A `inbox`
-action collects `status` replies, auto-answers `status_request`, and leaves
+action collects `status` and `reply` messages, auto-answers `status_request`, and leaves
 `request` messages undecided in the mailbox instead of swallowing them.
 Endpoints publish whether they accept work requests: an endpoint that never
 polls its inbox (the A2A endpoint) publishes that it does not, and
@@ -279,7 +290,8 @@ Received status replies are displayed as UI-only notices. Use natural-language
 requests to list peers, ask for status, or send a work request; there are no
 messaging colon commands.
 Run `tests/test_local_messaging.py`, `tests/test_local_messaging_tool.py`,
-`tests/test_web_local_messaging.py`, and `tests/test_local_peer_i18n.py` when
+`tests/test_local_messaging_replies.py`, `tests/test_web_local_messaging.py`,
+and `tests/test_local_peer_i18n.py` when
 changing this path. Design:
 [`LOCAL_UAG_MESSAGING_DESIGN.ja.md`](../../../docs/design/LOCAL_UAG_MESSAGING_DESIGN.ja.md).
 

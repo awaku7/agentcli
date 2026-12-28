@@ -17,8 +17,13 @@ from ..core_impl.display import refresh_token_status, usage_display_enabled
 from ..runtime import runtime_init as _runtime_init
 from ..runtime.execution import lifecycle_execution
 from ..runtime.local_messaging import (
-    external_message_text,
+    OUTCOME_FAILED,
+    OUTCOME_REJECTED,
+    RequestTurn,
     local_messaging_enabled,
+    reply_notice,
+    reply_turn_text,
+    request_turn_text,
     safe_message_preview,
     start_host_local_messaging,
     stop_host_local_messaging,
@@ -131,6 +136,7 @@ class ScheckWorker(QtCore.QObject):
         self.messages: list[dict[str, Any]] = []
         self.image_session: Optional[dict[str, Any]] = None
         self._stop = threading.Event()
+        self._local_request_turn: RequestTurn | None = None
         self._provider = ""
         self._client = None
         self._depname = ""
@@ -493,6 +499,15 @@ class ScheckWorker(QtCore.QObject):
 
             while not self._stop.is_set():
                 try:
+                    if self._local_request_turn is not None:
+                        # The previous iteration ran a local peer's request;
+                        # its turn has ended on every path back here.
+                        _finished_turn = self._local_request_turn
+                        self._local_request_turn = None
+                        _finished_turn.finish(
+                            self.messages,
+                            round_reason=getattr(core, "_last_round_reason", ""),
+                        )
                     ev = core.event_queue.get(timeout=0.5)
                     turn_left(core)
                     kind = ev.get("kind")
@@ -575,11 +590,26 @@ class ScheckWorker(QtCore.QObject):
                         ev = {
                             "kind": "user",
                             "src": "local_messaging",
-                            "text": external_message_text(
-                                _sender,
-                                str(_message.get("body") or ""),
-                                reply_hint=True,
-                            ),
+                            "text": request_turn_text(_message),
+                        }
+                        kind = "user"
+                        self._local_request_turn = RequestTurn(
+                            getattr(core, "_local_messaging_runtime", None),
+                            _message,
+                            self.messages,
+                        )
+
+                    if kind == "local_reply_received":
+                        _message = (
+                            ev.get("message")
+                            if isinstance(ev.get("message"), dict)
+                            else {}
+                        )
+                        print(reply_notice(_message))
+                        ev = {
+                            "kind": "user",
+                            "src": "local_messaging",
+                            "text": reply_turn_text(_message),
                         }
                         kind = "user"
 
@@ -781,6 +811,8 @@ class ScheckWorker(QtCore.QObject):
                                     _reason = "Blocked by UserPromptSubmit hook."
                                 print(_reason)
                                 core.set_status(False, "")
+                                if self._local_request_turn is not None:
+                                    self._local_request_turn.outcome = OUTCOME_REJECTED
                                 continue
                             inject_hook_context(
                                 self.messages,
@@ -1015,6 +1047,8 @@ class ScheckWorker(QtCore.QObject):
                 except QueueEmpty:
                     continue
                 except Exception:
+                    if self._local_request_turn is not None:
+                        self._local_request_turn.outcome = OUTCOME_FAILED
                     try:
                         with _log_lock:
                             _log_buffer.write(_("[ERROR] Worker exception:\n"))
@@ -1025,6 +1059,13 @@ class ScheckWorker(QtCore.QObject):
                         pass
                     continue
         finally:
+            if self._local_request_turn is not None:
+                # Closing the window ended the loop right after the turn.
+                self._local_request_turn.finish(
+                    self.messages,
+                    round_reason=getattr(core, "_last_round_reason", ""),
+                )
+                self._local_request_turn = None
             try:
                 stop_host_local_messaging(core)
             except Exception as exc:

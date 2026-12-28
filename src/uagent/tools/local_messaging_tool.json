@@ -2,6 +2,7 @@
   "ja": {
     "tool.description": "参加中のローカルUAG peerと公開済みの作業状況を一覧表示するか、この endpoint の現在のタスクの短い purpose（最大500文字）を公開するか、peerへメッセージを送信します。action='send' では、mode='status'（既定）は公開済みの作業状況を照会するだけで、mode='request' はメッセージを未信頼データとして囲んだ新しい入力として peer へ届け、peer はそれを新しい turn として実行します。この endpoint が参加中である必要があります。A2Aでは明示的に状況返信を取得できます。",
     "tool.status_sharing_description": "作業状況の共有では、action='list' のときにこの endpoint の現在の workdir と任意の purpose もメタデータとして公開します。human_ask は使いません。",
+    "tool.reply_description": "mode='request' で送った依頼の答えは、peerが失敗・終了した場合も含めて、新しい turn として自動で届きます。繰り返し確認せず、現在の turn を終えてください。",
     "x_search_terms": [
       "ローカルUAG",
       "別のUAGへメッセージ",
@@ -28,6 +29,7 @@
   "es": {
     "tool.description": "Enumera los pares UAG locales participantes y su estado publicado, publica opcionalmente el propósito breve de la tarea actual de este endpoint (máx. 500 caracteres) o envía un mensaje a un par. Con action='send', mode='status' (predeterminado) solo solicita el estado publicado del par; mode='request' entrega el mensaje al par como una entrada nueva, delimitada como datos no confiables, y el par lo ejecuta como un turno nuevo. El endpoint actual debe estar participando. Las tareas A2A pueden recuperar respuestas de estado de forma explícita.",
     "tool.status_sharing_description": "Para compartir el estado del trabajo, action='list' también publica el workdir actual de este endpoint y el purpose opcional como metadatos; no se usa human_ask.",
+    "tool.reply_description": "La respuesta a un mensaje con mode='request' llega sola como un turno nuevo, también si el peer falla o se cierra. No la consultes repetidamente; termina el turno actual.",
     "x_search_terms": [
       "pares UAG locales",
       "mensajería de agentes locales",
@@ -52,6 +54,7 @@
   "ar": {
     "tool.description": "يسرد نظراء UAG المحليين المشاركين وحالتهم المنشورة، وينشر اختياريًا الغرض القصير من المهمة الحالية لنقطة النهاية هذه (بحد أقصى 500 حرف)، أو يرسل رسالة إلى نظير. مع action='send'، يطلب mode='status' (الافتراضي) فقط الحالة المنشورة للنظير؛ أما mode='request' فيسلّم الرسالة إلى النظير كإدخال جديد محاط كبيانات غير موثوقة، وينفّذها النظير كدور جديد. يجب أن تكون نقطة النهاية الحالية مشاركة. يمكن لمهام A2A استرداد ردود الحالة بشكل صريح.",
     "tool.status_sharing_description": "لمشاركة حالة العمل، يقوم action='list' أيضًا بنشر workdir الحالي لهذا endpoint و purpose الاختياري كبيانات وصفية؛ ولا يُستخدم human_ask.",
+    "tool.reply_description": "تصل الإجابة عن رسالة mode='request' من تلقاء نفسها كدور جديد، حتى عند فشل النظير أو إنهائه. لا تستعلم عنها بشكل متكرر، بل أنهِ الدور الحالي.",
     "x_search_terms": [
       "أقران UAG المحليون ",
       " مراسلة الوكيل المحلي ",
@@ -76,6 +79,7 @@
   "bn": {
     "tool.description": "অংশগ্রহণকারী স্থানীয় UAG পিয়ারদের এবং তাদের প্রকাশিত অবস্থা তালিকাভুক্ত করে, ঐচ্ছিকভাবে এই এন্ডপয়েন্টের বর্তমান কাজের সংক্ষিপ্ত উদ্দেশ্য (সর্বোচ্চ 500 অক্ষর) প্রকাশ করে, অথবা কোনো পিয়ারকে বার্তা পাঠায়। action='send' হলে, mode='status' (ডিফল্ট) শুধুমাত্র পিয়ারের প্রকাশিত অবস্থা জানতে চায়; mode='request' বার্তাটিকে অবিশ্বস্ত ডেটা হিসেবে ঘিরে নতুন ইনপুট হিসেবে পিয়ারের কাছে পৌঁছে দেয় এবং পিয়ার সেটি নতুন টার্ন হিসেবে চালায়। বর্তমান এন্ডপয়েন্টটিকে অংশগ্রহণকারী হতে হবে। A2A কাজগুলি স্পষ্টভাবে অবস্থার উত্তর পুনরুদ্ধার করতে পারে।",
     "tool.status_sharing_description": "কাজের অবস্থা শেয়ার করার জন্য, action='list' এই endpoint-এর বর্তমান workdir এবং ঐচ্ছিক purpose-ও metadata হিসেবে প্রকাশ করে; human_ask ব্যবহার করা হয় না।",
+    "tool.reply_description": "mode='request' বার্তার উত্তর নিজে থেকেই একটি নতুন turn হিসেবে আসে, peer ব্যর্থ হলে বা বন্ধ হয়ে গেলেও। বারবার খোঁজ নেবেন না; বর্তমান turn শেষ করুন।",
     "x_search_terms": [
       "স্থানীয় UAG সহকর্মী",
       "স্থানীয় এজেন্ট মেসেজিং",
@@ -100,6 +104,7 @@
   "cs": {
     "tool.description": "Zobrazí seznam účastnících se místních partnerů UAG a jejich zveřejněný stav, volitelně zveřejní krátký účel aktuálního úkolu tohoto koncového bodu (max. 500 znaků), nebo odešle zprávu partnerovi. Při action='send' režim mode='status' (výchozí) pouze žádá o zveřejněný stav partnera; mode='request' doručí zprávu partnerovi jako nový vstup ohraničený jako nedůvěryhodná data a partner ji spustí jako nové kolo. Aktuální koncový bod se musí účastnit. Úlohy A2A mohou odpovědi o stavu získat explicitně.",
     "tool.status_sharing_description": "Pro sdílení stavu práce zveřejňuje action='list' u tohoto endpoint také aktuální workdir a nepovinný purpose jako metadata; human_ask se nepoužívá.",
+    "tool.reply_description": "Odpověď na zprávu s mode='request' přijde sama jako nový tah, i když peer selže nebo se ukončí. Neptejte se na ni opakovaně; dokončete aktuální tah.",
     "x_search_terms": [
       "místní kolegové UAG",
       "zasílání zpráv místnímu agentovi",
@@ -124,6 +129,7 @@
   "da": {
     "tool.description": "Viser deltagende lokale UAG-peers og deres offentliggjorte status, offentliggør eventuelt dette endpoints korte aktuelle opgaveformål (maks. 500 tegn) eller sender en besked til en peer. Med action='send' beder mode='status' (standard) kun om peerens offentliggjorte status; mode='request' leverer beskeden til peeren som nyt input, indhegnet som ikke-betroede data, og peeren kører den som en ny tur. Det aktuelle endpoint skal deltage. A2A-opgaver kan eksplicit hente statussvar.",
     "tool.status_sharing_description": "Til deling af arbejdsstatus offentliggør action='list' også denne endpoints aktuelle workdir og valgfrie purpose som metadata; der bruges ingen human_ask.",
+    "tool.reply_description": "Svaret på en besked med mode='request' kommer af sig selv som en ny tur, også når peeren fejler eller afsluttes. Spørg ikke gentagne gange efter det; afslut den aktuelle tur.",
     "x_search_terms": [
       "lokale UAG-peers",
       "lokale agentbeskeder",
@@ -148,6 +154,7 @@
   "de": {
     "tool.description": "Listet teilnehmende lokale UAG-Peers und ihren veröffentlichten Status auf, veröffentlicht optional den kurzen aktuellen Aufgabenzweck dieses Endpunkts (max. 500 Zeichen) oder sendet eine Nachricht an einen Peer. Mit action='send' fragt mode='status' (Standard) nur den veröffentlichten Status des Peers ab; mode='request' liefert die Nachricht als neue Eingabe an den Peer, als nicht vertrauenswürdige Daten eingegrenzt, und der Peer führt sie als neuen Turn aus. Der aktuelle Endpunkt muss teilnehmen. A2A-Aufgaben können Statusantworten explizit abrufen.",
     "tool.status_sharing_description": "Zum Teilen des Arbeitsstatus veröffentlicht action='list' auch den aktuellen workdir dieses endpoint und den optionalen purpose als Metadaten; human_ask wird nicht verwendet.",
+    "tool.reply_description": "Die Antwort auf eine Nachricht mit mode='request' kommt von selbst als neuer Turn, auch wenn der Peer scheitert oder beendet wird. Nicht wiederholt abfragen, sondern den aktuellen Turn beenden.",
     "x_search_terms": [
       "lokale UAG-Peers",
       "lokale Agenten-Nachrichtenübermittlung",
@@ -172,6 +179,7 @@
   "el": {
     "tool.description": "Παραθέτει τους συμμετέχοντες τοπικούς ομότιμους UAG και τη δημοσιευμένη κατάστασή τους, δημοσιεύει προαιρετικά τον σύντομο σκοπό της τρέχουσας εργασίας αυτού του τελικού σημείου (έως 500 χαρακτήρες) ή στέλνει ένα μήνυμα σε έναν ομότιμο. Με action='send', το mode='status' (προεπιλογή) ζητά μόνο τη δημοσιευμένη κατάσταση του ομότιμου· το mode='request' παραδίδει το μήνυμα στον ομότιμο ως νέα είσοδο, περιφραγμένη ως μη αξιόπιστα δεδομένα, και ο ομότιμος το εκτελεί ως νέα στροφή. Το τρέχον τελικό σημείο πρέπει να συμμετέχει. Οι εργασίες A2A μπορούν να ανακτήσουν ρητά απαντήσεις κατάστασης.",
     "tool.status_sharing_description": "Για την κοινή χρήση της κατάστασης εργασίας, το action='list' δημοσιεύει επίσης το τρέχον workdir αυτού του endpoint και το προαιρετικό purpose ως μεταδεδομένα· δεν χρησιμοποιείται human_ask.",
+    "tool.reply_description": "Η απάντηση σε μήνυμα με mode='request' έρχεται από μόνη της ως νέος γύρος, ακόμη και όταν ο peer αποτύχει ή τερματιστεί. Μην τη ζητάτε επανειλημμένα· ολοκληρώστε τον τρέχοντα γύρο.",
     "x_search_terms": [
       "τοπικοί ομότιμοι UAG",
       "μηνύματα τοπικού πράκτορα",
@@ -196,6 +204,7 @@
   "fa": {
     "tool.description": "همتایان محلی UAG شرکت‌کننده و وضعیت منتشرشدهٔ آن‌ها را فهرست می‌کند، به‌صورت اختیاری هدف کوتاه کار فعلی این نقطهٔ پایانی را منتشر می‌کند (حداکثر ۵۰۰ نویسه)، یا پیامی به یک همتا می‌فرستد. با action='send'، حالت mode='status' (پیش‌فرض) فقط وضعیت منتشرشدهٔ همتا را می‌پرسد؛ mode='request' پیام را به‌عنوان ورودی جدید، محصورشده به‌عنوان دادهٔ غیرقابل اعتماد، به همتا تحویل می‌دهد و همتا آن را به‌عنوان نوبتی جدید اجرا می‌کند. نقطهٔ پایانی فعلی باید شرکت‌کننده باشد. وظایف A2A می‌توانند پاسخ‌های وضعیت را به‌صورت صریح بازیابی کنند.",
     "tool.status_sharing_description": "برای اشتراک‌گذاری وضعیت کار، action='list' همچنین workdir فعلی این endpoint و purpose اختیاری را به‌صورت فراداده منتشر می‌کند؛ از human_ask استفاده نمی‌شود.",
+    "tool.reply_description": "پاسخ پیام mode='request' خودبه‌خود به‌صورت یک نوبت جدید می‌رسد، حتی اگر peer شکست بخورد یا بسته شود. مکرراً آن را بررسی نکنید؛ نوبت فعلی را تمام کنید.",
     "x_search_terms": [
       "همتایان UAG محلی",
       "پیام عامل محلی",
@@ -220,6 +229,7 @@
   "fi": {
     "tool.description": "Luettelee osallistuvat paikalliset UAG-vertaiset ja niiden julkaistun tilan, julkaisee valinnaisesti tämän päätepisteen nykyisen tehtävän lyhyen tarkoituksen (enintään 500 merkkiä) tai lähettää viestin vertaiselle. Kun action='send', mode='status' (oletus) kysyy vain vertaisen julkaistua tilaa; mode='request' toimittaa viestin vertaiselle uutena syötteenä, rajattuna epäluotettavaksi dataksi, ja vertainen ajaa sen uutena vuorona. Nykyisen päätepisteen on osallistuttava. A2A-tehtävät voivat noutaa tilavastaukset nimenomaisesti.",
     "tool.status_sharing_description": "Työn tilan jakamista varten action='list' julkaisee myös tämän endpointin nykyisen workdir-hakemiston ja valinnaisen purpose-tiedon metatietoina; human_ask-toimintoa ei käytetä.",
+    "tool.reply_description": "Vastaus mode='request'-viestiin saapuu itsestään uutena vuorona, myös kun peer epäonnistuu tai sulkeutuu. Älä kysele sitä toistuvasti, vaan päätä nykyinen vuoro.",
     "x_search_terms": [
       "paikalliset UAG-vertaiset",
       "paikallisten agenttien viestit",
@@ -244,6 +254,7 @@
   "fil": {
     "tool.description": "Inililista ang mga kalahok na lokal na UAG peer at ang kanilang nai-publish na status, opsyonal na ini-publish ang maikling layunin ng kasalukuyang gawain ng endpoint na ito (max 500 character), o nagpapadala ng mensahe sa isang peer. Sa action='send', ang mode='status' (default) ay humihingi lamang ng nai-publish na status ng peer; ang mode='request' ay naghahatid ng mensahe sa peer bilang bagong input, na nakabakod bilang hindi pinagkakatiwalaang data, at pinapatakbo ito ng peer bilang bagong turn. Dapat kalahok ang kasalukuyang endpoint. Maaaring kunin ng mga A2A task ang mga status reply nang tahasan.",
     "tool.status_sharing_description": "Para sa pagbabahagi ng katayuan ng trabaho, inilalathala rin ng action='list' ang kasalukuyang workdir ng endpoint na ito at ang opsyonal na purpose bilang metadata; hindi ginagamit ang human_ask.",
+    "tool.reply_description": "Kusang dumarating bilang bagong turn ang sagot sa mensaheng mode='request', kahit pumalya o magsara ang peer. Huwag itong paulit-ulit na suriin; tapusin ang kasalukuyang turn.",
     "x_search_terms": [
       "lokal na mga kapantay ng UAG",
       "pagmemensahe ng lokal na ahente",
@@ -268,6 +279,7 @@
   "fr": {
     "tool.description": "Répertorie les pairs UAG locaux participants et leur statut publié, publie éventuellement le bref objectif de la tâche actuelle de ce point de terminaison (max. 500 caractères) ou envoie un message à un pair. Avec action='send', mode='status' (par défaut) demande uniquement le statut publié du pair ; mode='request' transmet le message au pair comme une nouvelle entrée, délimitée comme des données non fiables, et le pair l'exécute comme un nouveau tour. Le point de terminaison actuel doit participer. Les tâches A2A peuvent récupérer explicitement les réponses de statut.",
     "tool.status_sharing_description": "Pour le partage du statut de travail, action='list' publie aussi le workdir actuel de cet endpoint et le purpose facultatif comme métadonnées ; aucun human_ask n'est utilisé.",
+    "tool.reply_description": "La réponse à un message mode='request' arrive d’elle-même comme un nouveau tour, même si le pair échoue ou se ferme. Ne l’interrogez pas en boucle ; terminez le tour en cours.",
     "x_search_terms": [
       "pairs UAG locaux",
       "messagerie d'agent local",
@@ -292,6 +304,7 @@
   "he": {
     "tool.description": "מציג את עמיתי UAG המקומיים המשתתפים ואת הסטטוס המפורסם שלהם, מפרסם לחלופין את המטרה הקצרה של המשימה הנוכחית של נקודת קצה זו (עד 500 תווים), או שולח הודעה לעמית. עם action='send', המצב mode='status' (ברירת מחדל) מבקש רק את הסטטוס המפורסם של העמית; mode='request' מוסר את ההודעה לעמית כקלט חדש, מגודר כנתונים לא מהימנים, והעמית מריץ אותה כתור חדש. נקודת הקצה הנוכחית חייבת להשתתף. משימות A2A יכולות לאחזר תשובות סטטוס במפורש.",
     "tool.status_sharing_description": "לשיתוף סטטוס העבודה, action='list' מפרסם גם את ה-workdir הנוכחי של endpoint זה ואת purpose האופציונלי כמטא-נתונים; לא נעשה שימוש ב-human_ask.",
+    "tool.reply_description": "התשובה להודעה עם mode='request' מגיעה מעצמה כתור חדש, גם אם ה-peer נכשל או נסגר. אין לבדוק שוב ושוב; יש לסיים את התור הנוכחי.",
     "x_search_terms": [
       "עמיתי UAG מקומיים",
       "הודעות בין סוכנים מקומיים",
@@ -316,6 +329,7 @@
   "hi": {
     "tool.description": "भाग लेने वाले स्थानीय UAG पीयरों और उनकी प्रकाशित स्थिति को सूचीबद्ध करता है, वैकल्पिक रूप से इस एंडपॉइंट के वर्तमान कार्य का संक्षिप्त उद्देश्य (अधिकतम 500 वर्ण) प्रकाशित करता है, या किसी पीयर को संदेश भेजता है। action='send' के साथ, mode='status' (डिफ़ॉल्ट) केवल पीयर की प्रकाशित स्थिति पूछता है; mode='request' संदेश को अविश्वसनीय डेटा के रूप में घेरकर नए इनपुट के रूप में पीयर तक पहुँचाता है, और पीयर उसे नए टर्न के रूप में चलाता है। वर्तमान एंडपॉइंट को भाग लेना आवश्यक है। A2A कार्य स्थिति उत्तरों को स्पष्ट रूप से प्राप्त कर सकते हैं।",
     "tool.status_sharing_description": "कार्य-स्थिति साझा करने के लिए, action='list' इस endpoint के वर्तमान workdir और वैकल्पिक purpose को भी metadata के रूप में प्रकाशित करता है; human_ask का उपयोग नहीं किया जाता है।",
+    "tool.reply_description": "mode='request' संदेश का उत्तर अपने आप एक नए turn के रूप में आता है, peer के विफल होने या बंद होने पर भी। उसे बार-बार न जाँचें; मौजूदा turn पूरा करें।",
     "x_search_terms": [
       "स्थानीय यूएजी सहकर्मी",
       "स्थानीय एजेंट मैसेजिंग",
@@ -340,6 +354,7 @@
   "hu": {
     "tool.description": "Listázza a részt vevő helyi UAG-társakat és közzétett állapotukat, opcionálisan közzéteszi ennek a végpontnak az aktuális feladatának rövid célját (legfeljebb 500 karakter), vagy üzenetet küld egy társnak. Az action='send' esetén a mode='status' (alapértelmezett) csak a társ közzétett állapotát kéri; a mode='request' az üzenetet új bemenetként, megbízhatatlan adatként bekeretezve kézbesíti a társnak, és a társ új körként futtatja. Az aktuális végpontnak részt kell vennie. Az A2A-feladatok kifejezetten lekérhetik az állapotválaszokat.",
     "tool.status_sharing_description": "A munkaállapot megosztásához az action='list' az endpoint aktuális workdir értékét és az opcionális purpose értékét is közzéteszi metaadatként; a human_ask nem használatos.",
+    "tool.reply_description": "A mode='request' üzenetre adott válasz magától érkezik új körként, akkor is, ha a peer hibázik vagy leáll. Ne kérdezze le ismételten; fejezze be az aktuális kört.",
     "x_search_terms": [
       "helyi UAG-társak",
       "helyi ügynök üzenetküldése",
@@ -364,6 +379,7 @@
   "id": {
     "tool.description": "Mencantumkan rekan UAG lokal yang berpartisipasi dan status terbitnya, secara opsional menerbitkan tujuan singkat tugas saat ini dari endpoint ini (maks 500 karakter), atau mengirim pesan ke rekan. Dengan action='send', mode='status' (default) hanya meminta status terbit rekan; mode='request' menyampaikan pesan ke rekan sebagai input baru, dipagari sebagai data tidak tepercaya, dan rekan menjalankannya sebagai giliran baru. Endpoint saat ini harus berpartisipasi. Tugas A2A dapat mengambil balasan status secara eksplisit.",
     "tool.status_sharing_description": "Untuk berbagi status pekerjaan, action='list' juga mempublikasikan workdir endpoint ini saat ini dan purpose opsional sebagai metadata; human_ask tidak digunakan.",
+    "tool.reply_description": "Jawaban atas pesan mode='request' datang sendiri sebagai turn baru, juga saat peer gagal atau berhenti. Jangan memeriksanya berulang kali; selesaikan turn saat ini.",
     "x_search_terms": [
       "rekan UAG lokal",
       "pesan agen lokal",
@@ -388,6 +404,7 @@
   "it": {
     "tool.description": "Elenca i peer UAG locali partecipanti e il loro stato pubblicato, pubblica facoltativamente lo scopo breve dell'attività corrente di questo endpoint (max 500 caratteri) oppure invia un messaggio a un peer. Con action='send', mode='status' (predefinito) chiede solo lo stato pubblicato del peer; mode='request' consegna il messaggio al peer come nuovo input, delimitato come dati non attendibili, e il peer lo esegue come un nuovo turno. L'endpoint corrente deve partecipare. Le attività A2A possono recuperare esplicitamente le risposte di stato.",
     "tool.status_sharing_description": "Per la condivisione dello stato del lavoro, action='list' pubblica anche il workdir corrente di questo endpoint e il purpose facoltativo come metadati; non viene usato human_ask.",
+    "tool.reply_description": "La risposta a un messaggio con mode='request' arriva da sola come nuovo turno, anche se il peer fallisce o si chiude. Non interrogarla ripetutamente; termina il turno corrente.",
     "x_search_terms": [
       "peer UAG locali",
       "messaggistica agente locale",
@@ -412,6 +429,7 @@
   "ko": {
     "tool.description": "참여 중인 로컬 UAG 피어와 게시된 상태를 나열하거나, 이 엔드포인트의 현재 작업에 대한 짧은 목적(최대 500자)을 선택적으로 게시하거나, 피어에게 메시지를 보냅니다. action='send'인 경우 mode='status'(기본값)는 피어의 게시된 상태만 요청하고, mode='request'는 메시지를 신뢰할 수 없는 데이터로 감싼 새 입력으로 피어에게 전달하며 피어는 이를 새 턴으로 실행합니다. 현재 엔드포인트가 참여 중이어야 합니다. A2A 작업은 상태 응답을 명시적으로 가져올 수 있습니다.",
     "tool.status_sharing_description": "작업 상태 공유를 위해 action='list'는 이 endpoint의 현재 workdir와 선택 사항인 purpose도 메타데이터로 함께 게시하며, human_ask는 사용하지 않습니다.",
+    "tool.reply_description": "mode='request' 메시지에 대한 답은 peer가 실패하거나 종료된 경우에도 새 turn으로 자동 도착합니다. 반복해서 확인하지 말고 현재 turn을 마치세요.",
     "x_search_terms": [
       "로컬 UAG 피어",
       "로컬 에이전트 메시징",
@@ -436,6 +454,7 @@
   "mn": {
     "tool.description": "Оролцож буй орон нутгийн UAG үе тэнгийнхэн болон тэдгээрийн нийтлэгдсэн төлөвийг жагсааж, энэ төгсгөлийн цэгийн одоогийн даалгаврын богино зорилгыг (дээд тал нь 500 тэмдэгт) сонголтоор нийтэлж, эсвэл үе тэнгийнхэнд мессеж илгээнэ. action='send' үед mode='status' (өгөгдмөл) нь зөвхөн үе тэнгийн нийтлэгдсэн төлөвийг асууна; mode='request' нь мессежийг итгэлгүй өгөгдөл гэж хашаатай шинэ оролт болгон үе тэнгийнхэнд хүргэж, үе тэнгийнхэн үүнийг шинэ ээлж болгон ажиллуулна. Одоогийн төгсгөлийн цэг оролцож байх ёстой. A2A даалгаврууд төлөвийн хариултыг тодорхой татаж авч болно.",
     "tool.status_sharing_description": "Ажлын төлөв хуваалцахын тулд action='list' нь энэ endpoint-ийн одоогийн workdir болон нэмэлт purpose-ийг мета өгөгдөл болгон нийтэлдэг; human_ask ашиглагддаггүй.",
+    "tool.reply_description": "mode='request' мессежийн хариу нь peer алдаа гарсан эсвэл хаагдсан үед ч шинэ turn болж өөрөө ирнэ. Дахин дахин бүү шалга; одоогийн turn-ийг дуусга.",
     "x_search_terms": [
       "орон нутгийн UAG үе тэнгийнхэн",
       "орон нутгийн агентийн мессеж",
@@ -460,6 +479,7 @@
   "mr": {
     "tool.description": "सहभागी स्थानिक UAG पीअर्स आणि त्यांची प्रकाशित स्थिती यांची यादी देतो, पर्यायीपणे या एंडपॉइंटच्या सध्याच्या कार्याचा संक्षिप्त उद्देश (कमाल 500 वर्ण) प्रकाशित करतो, किंवा पीअरला संदेश पाठवतो. action='send' असल्यास, mode='status' (डीफॉल्ट) फक्त पीअरची प्रकाशित स्थिती विचारतो; mode='request' संदेश अविश्वसनीय डेटा म्हणून वेढलेले नवीन इनपुट म्हणून पीअरकडे पोहोचवतो आणि पीअर तो नवीन टर्न म्हणून चालवतो. सध्याचा एंडपॉइंट सहभागी असणे आवश्यक आहे. A2A कार्ये स्थिती उत्तरे स्पष्टपणे मिळवू शकतात.",
     "tool.status_sharing_description": "कार्य-स्थिती शेअर करण्यासाठी, action='list' या endpoint चा सध्याचा workdir आणि पर्यायी purpose देखील metadata म्हणून प्रकाशित करते; human_ask वापरले जात नाही.",
+    "tool.reply_description": "mode='request' संदेशाचे उत्तर आपोआप नवीन turn म्हणून येते, peer अयशस्वी झाला किंवा बंद झाला तरीही. ते वारंवार तपासू नका; सध्याचा turn पूर्ण करा.",
     "x_search_terms": [
       "स्थानिक UAG समवयस्क ",
       "स्थानिक एजंट संदेशन",
@@ -484,6 +504,7 @@
   "ms": {
     "tool.description": "Menyenaraikan rakan UAG setempat yang mengambil bahagian dan status terbit mereka, secara pilihan menerbitkan tujuan ringkas tugas semasa endpoint ini (maks 500 aksara), atau menghantar mesej kepada rakan. Dengan action='send', mode='status' (lalai) hanya meminta status terbit rakan; mode='request' menyampaikan mesej kepada rakan sebagai input baharu, dipagari sebagai data tidak dipercayai, dan rakan menjalankannya sebagai giliran baharu. Endpoint semasa mesti mengambil bahagian. Tugasan A2A boleh mendapatkan semula balasan status secara eksplisit.",
     "tool.status_sharing_description": "Untuk perkongsian status kerja, action='list' turut menerbitkan workdir semasa endpoint ini dan purpose pilihan sebagai metadata; human_ask tidak digunakan.",
+    "tool.reply_description": "Jawapan kepada mesej mode='request' tiba dengan sendirinya sebagai turn baharu, termasuk apabila peer gagal atau ditutup. Jangan semak berulang kali; tamatkan turn semasa.",
     "x_search_terms": [
       "rakan UAG tempatan",
       "pemesejan ejen tempatan",
@@ -508,6 +529,7 @@
   "nb": {
     "tool.description": "Lister deltakende lokale UAG-motparter og deres publiserte status, publiserer eventuelt dette endepunktets korte nåværende oppgaveformål (maks 500 tegn), eller sender en melding til en motpart. Med action='send' ber mode='status' (standard) bare om motpartens publiserte status; mode='request' leverer meldingen til motparten som ny inndata, inngjerdet som ikke-klarerte data, og motparten kjører den som en ny tur. Det nåværende endepunktet må delta. A2A-oppgaver kan hente statussvar eksplisitt.",
     "tool.status_sharing_description": "For deling av arbeidsstatus publiserer action='list' også denne endpointens gjeldende workdir og valgfrie purpose som metadata; ingen human_ask brukes.",
+    "tool.reply_description": "Svaret på en melding med mode='request' kommer av seg selv som en ny tur, også når peeren feiler eller avsluttes. Ikke spør gjentatte ganger etter det; avslutt den gjeldende turen.",
     "x_search_terms": [
       "lokale UAG-kolleger",
       "lokale agentmeldinger",
@@ -532,6 +554,7 @@
   "nl": {
     "tool.description": "Toont deelnemende lokale UAG-peers en hun gepubliceerde status, publiceert optioneel het korte huidige taakdoel van dit eindpunt (max. 500 tekens), of stuurt een bericht naar een peer. Met action='send' vraagt mode='status' (standaard) alleen de gepubliceerde status van de peer; mode='request' levert het bericht aan de peer als nieuwe invoer, afgeschermd als niet-vertrouwde gegevens, en de peer voert het uit als een nieuwe beurt. Het huidige eindpunt moet deelnemen. A2A-taken kunnen statusantwoorden expliciet ophalen.",
     "tool.status_sharing_description": "Voor het delen van de werkstatus publiceert action='list' ook de huidige workdir en het optionele purpose van deze endpoint als metadata; er wordt geen human_ask gebruikt.",
+    "tool.reply_description": "Het antwoord op een bericht met mode='request' komt vanzelf binnen als een nieuwe beurt, ook als de peer faalt of stopt. Vraag het niet herhaaldelijk op; rond de huidige beurt af.",
     "x_search_terms": [
       "lokale UAG-peers",
       "berichten van lokale agenten",
@@ -556,6 +579,7 @@
   "nn": {
     "tool.description": "Listar deltakande lokale UAG-motpartar og den publiserte statusen deira, publiserer eventuelt dette endepunktet sitt korte noverande oppgåveformål (maks 500 teikn), eller sender ei melding til ein motpart. Med action='send' ber mode='status' (standard) berre om den publiserte statusen til motparten; mode='request' leverer meldinga til motparten som ny inndata, inngjerda som ikkje-klarerte data, og motparten køyrer ho som ein ny tur. Det noverande endepunktet må delta. A2A-oppgåver kan hente statussvar eksplisitt.",
     "tool.status_sharing_description": "For deling av arbeidsstatus publiserer action='list' òg denne endpointen sin gjeldande workdir og valfrie purpose som metadata; ingen human_ask blir brukt.",
+    "tool.reply_description": "Svaret på ei melding med mode='request' kjem av seg sjølv som ein ny tur, også når peeren feilar eller vert avslutta. Ikkje spør gong på gong etter det; avslutt den gjeldande turen.",
     "x_search_terms": [
       "lokale UAG-peers",
       "lokal meldingsutveksling mellom agentar",
@@ -580,6 +604,7 @@
   "pl": {
     "tool.description": "Wyświetla uczestniczące lokalne węzły UAG i ich opublikowany status, opcjonalnie publikuje krótki bieżący cel zadania tego punktu końcowego (maks. 500 znaków) lub wysyła wiadomość do węzła. Przy action='send' tryb mode='status' (domyślny) pyta tylko o opublikowany status węzła; mode='request' dostarcza wiadomość do węzła jako nowe dane wejściowe, odgrodzone jako dane niezaufane, a węzeł uruchamia ją jako nową turę. Bieżący punkt końcowy musi uczestniczyć. Zadania A2A mogą jawnie pobierać odpowiedzi o statusie.",
     "tool.status_sharing_description": "Do udostępniania statusu pracy action='list' publikuje również bieżący workdir tego endpoint i opcjonalny purpose jako metadane; human_ask nie jest używany.",
+    "tool.reply_description": "Odpowiedź na wiadomość z mode='request' przychodzi sama jako nowa tura, także gdy peer zawiedzie lub się zamknie. Nie odpytuj o nią wielokrotnie; zakończ bieżącą turę.",
     "x_search_terms": [
       "lokalni równorzędni użytkownicy UAG ",
       " wysyłanie wiadomości do lokalnych agentów ",
@@ -604,6 +629,7 @@
   "pt": {
     "tool.description": "Lista os pares UAG locais participantes e o seu estado publicado, publica opcionalmente a finalidade breve da tarefa atual deste endpoint (máx. 500 caracteres) ou envia uma mensagem a um par. Com action='send', mode='status' (predefinição) apenas pede o estado publicado do par; mode='request' entrega a mensagem ao par como nova entrada, delimitada como dados não confiáveis, e o par executa-a como um novo turno. O endpoint atual tem de participar. As tarefas A2A podem obter respostas de estado explicitamente.",
     "tool.status_sharing_description": "Para a partilha do estado do trabalho, action='list' também publica o workdir atual deste endpoint e o purpose opcional como metadados; não é usado human_ask.",
+    "tool.reply_description": "A resposta a uma mensagem com mode='request' chega por si só como um novo turno, também quando o peer falha ou termina. Não a consulte repetidamente; termine o turno atual.",
     "x_search_terms": [
       "peers UAG locais",
       "mensagens de agentes locais",
@@ -628,6 +654,7 @@
   "pt_BR": {
     "tool.description": "Lista os pares UAG locais participantes e seu status publicado, publica opcionalmente a finalidade breve da tarefa atual deste endpoint (máx. 500 caracteres) ou envia uma mensagem a um par. Com action='send', mode='status' (padrão) apenas pede o status publicado do par; mode='request' entrega a mensagem ao par como nova entrada, delimitada como dados não confiáveis, e o par a executa como um novo turno. O endpoint atual precisa participar. Tarefas A2A podem recuperar respostas de status explicitamente.",
     "tool.status_sharing_description": "Para o compartilhamento do status do trabalho, action='list' também publica o workdir atual deste endpoint e o purpose opcional como metadados; nenhum human_ask é usado.",
+    "tool.reply_description": "A resposta a uma mensagem com mode='request' chega sozinha como um novo turno, mesmo quando o peer falha ou é encerrado. Não fique consultando; finalize o turno atual.",
     "x_search_terms": [
       "peers UAG locais",
       "mensagens de agentes locais",
@@ -652,6 +679,7 @@
   "ro": {
     "tool.description": "Listează partenerii UAG locali participanți și starea lor publicată, publică opțional scopul scurt al sarcinii curente a acestui punct final (max. 500 de caractere) sau trimite un mesaj unui partener. Cu action='send', mode='status' (implicit) cere doar starea publicată a partenerului; mode='request' livrează mesajul partenerului ca intrare nouă, împrejmuită ca date nesigure, iar partenerul îl rulează ca un tur nou. Punctul final curent trebuie să participe. Sarcinile A2A pot prelua explicit răspunsurile de stare.",
     "tool.status_sharing_description": "Pentru partajarea stării de lucru, action='list' publică și workdir curent al acestui endpoint și purpose opțional ca metadate; nu se folosește human_ask.",
+    "tool.reply_description": "Răspunsul la un mesaj cu mode='request' sosește singur ca o tură nouă, chiar și atunci când peer-ul eșuează sau se închide. Nu îl verifica repetat; încheie tura curentă.",
     "x_search_terms": [
       "colegii UAG locali",
       "mesaj agent local",
@@ -676,6 +704,7 @@
   "ru": {
     "tool.description": "Перечисляет участвующие локальные узлы UAG и их опубликованный статус, при необходимости публикует краткую текущую цель задачи этой конечной точки (не более 500 символов) или отправляет сообщение узлу. При action='send' режим mode='status' (по умолчанию) только запрашивает опубликованный статус узла; mode='request' доставляет сообщение узлу как новый ввод, ограждённый как недостоверные данные, и узел запускает его как новый ход. Текущая конечная точка должна участвовать. Задачи A2A могут явно получать ответы о статусе.",
     "tool.status_sharing_description": "Для обмена статусом работы action='list' также публикует текущий workdir этого endpoint и необязательный purpose в виде метаданных; human_ask не используется.",
+    "tool.reply_description": "Ответ на сообщение с mode='request' приходит сам как новый ход, даже если peer завершился с ошибкой или закрылся. Не опрашивайте его повторно; завершите текущий ход.",
     "x_search_terms": [
       "локальные узлы UAG",
       "обмен сообщениями локального агента",
@@ -700,6 +729,7 @@
   "sv": {
     "tool.description": "Listar deltagande lokala UAG-motparter och deras publicerade status, publicerar valfritt detta slutpunkts aktuella uppgifts korta syfte (max 500 tecken) eller skickar ett meddelande till en motpart. Med action='send' ber mode='status' (standard) bara om motpartens publicerade status; mode='request' levererar meddelandet till motparten som ny indata, inhägnad som opålitliga data, och motparten kör det som en ny tur. Den aktuella slutpunkten måste delta. A2A-uppgifter kan uttryckligen hämta statussvar.",
     "tool.status_sharing_description": "För delning av arbetsstatus publicerar action='list' även den här endpointens aktuella workdir och valfria purpose som metadata; ingen human_ask används.",
+    "tool.reply_description": "Svaret på ett meddelande med mode='request' kommer av sig självt som en ny tur, även när peeren misslyckas eller avslutas. Fråga inte upprepade gånger efter det; avsluta den aktuella turen.",
     "x_search_terms": [
       "lokala UAG-kamrater",
       "lokala agentmeddelanden",
@@ -724,6 +754,7 @@
   "sw": {
     "tool.description": "Huorodhesha wenza wa UAG wa karibu wanaoshiriki na hali yao iliyochapishwa, huchapisha kwa hiari madhumuni mafupi ya kazi ya sasa ya ncha hii (herufi 500 zaidi), au hutuma ujumbe kwa mwenza. Kwa action='send', mode='status' (chaguo-msingi) huomba tu hali iliyochapishwa ya mwenza; mode='request' huwasilisha ujumbe kwa mwenza kama ingizo jipya, lililozungushiwa kama data isiyoaminika, na mwenza huuendesha kama zamu mpya. Ncha ya sasa lazima ishiriki. Kazi za A2A zinaweza kupata majibu ya hali kwa uwazi.",
     "tool.status_sharing_description": "Kwa kushiriki hali ya kazi, action='list' pia huchapisha workdir ya sasa ya endpoint hii na purpose ya hiari kama metadata; human_ask haitumiki.",
+    "tool.reply_description": "Jibu la ujumbe wa mode='request' hufika lenyewe kama zamu mpya, hata peer inaposhindwa au kufungwa. Usiliulizie mara kwa mara; maliza zamu ya sasa.",
     "x_search_terms": [
       "marafiki wa karibu wa UAG",
       "wakala wa ndani ujumbe",
@@ -748,6 +779,7 @@
   "th": {
     "tool.description": "แสดงรายการเพียร์ UAG ในเครื่องที่เข้าร่วมและสถานะที่เผยแพร่ของพวกเขา เผยแพร่วัตถุประสงค์สั้น ๆ ของงานปัจจุบันของปลายทางนี้ (สูงสุด 500 อักขระ) ได้ตามต้องการ หรือส่งข้อความถึงเพียร์ ด้วย action='send' โหมด mode='status' (ค่าเริ่มต้น) จะขอเพียงสถานะที่เผยแพร่ของเพียร์ ส่วน mode='request' จะส่งข้อความถึงเพียร์เป็นอินพุตใหม่ที่ล้อมรอบในฐานะข้อมูลที่ไม่น่าเชื่อถือ และเพียร์จะเรียกใช้เป็นเทิร์นใหม่ ปลายทางปัจจุบันต้องเข้าร่วม งาน A2A สามารถดึงคำตอบสถานะได้อย่างชัดเจน",
     "tool.status_sharing_description": "สำหรับการแชร์สถานะงาน action='list' จะเผยแพร่ workdir ปัจจุบันของ endpoint นี้และ purpose ที่ไม่บังคับเป็นเมทาดาทาด้วย โดยไม่ใช้ human_ask",
+    "tool.reply_description": "คำตอบของข้อความ mode='request' จะมาถึงเองเป็น turn ใหม่ แม้เมื่อ peer ล้มเหลวหรือปิดตัวลง ไม่ต้องตรวจสอบซ้ำ ๆ ให้จบ turn ปัจจุบัน",
     "x_search_terms": [
       "เพียร์ UAG ท้องถิ่น",
       "การส่งข้อความตัวแทนท้องถิ่น",
@@ -772,6 +804,7 @@
   "tr": {
     "tool.description": "Katılan yerel UAG eşlerini ve yayımlanmış durumlarını listeler, isteğe bağlı olarak bu uç noktanın geçerli görevinin kısa amacını yayımlar (en fazla 500 karakter) veya bir eşe mesaj gönderir. action='send' ile mode='status' (varsayılan) yalnızca eşin yayımlanmış durumunu sorar; mode='request' mesajı eşe güvenilmeyen veri olarak çitle çevrili yeni bir girdi olarak iletir ve eş bunu yeni bir tur olarak çalıştırır. Geçerli uç nokta katılıyor olmalıdır. A2A görevleri durum yanıtlarını açıkça alabilir.",
     "tool.status_sharing_description": "Çalışma durumu paylaşımı için action='list', bu endpoint için geçerli workdir bilgisini ve isteğe bağlı purpose bilgisini de meta veri olarak yayımlar; human_ask kullanılmaz.",
+    "tool.reply_description": "mode='request' iletisinin yanıtı, peer başarısız olsa veya kapansa bile kendiliğinden yeni bir tur olarak gelir. Tekrar tekrar sorgulamayın; geçerli turu bitirin.",
     "x_search_terms": [
       "yerel UAG eşleri",
       "yerel temsilci mesajları",
@@ -796,6 +829,7 @@
   "uk": {
     "tool.description": "Перелічує локальні вузли UAG, що беруть участь, та їхній опублікований статус, за бажанням публікує коротку поточну мету завдання цієї кінцевої точки (не більше 500 символів) або надсилає повідомлення вузлу. За action='send' режим mode='status' (типово) лише запитує опублікований статус вузла; mode='request' доставляє повідомлення вузлу як новий ввід, огороджений як недостовірні дані, і вузол запускає його як новий хід. Поточна кінцева точка має брати участь. Завдання A2A можуть явно отримувати відповіді про статус.",
     "tool.status_sharing_description": "Для поширення статусу роботи action='list' також публікує поточний workdir цього endpoint та необов'язковий purpose як метадані; human_ask не використовується.",
+    "tool.reply_description": "Відповідь на повідомлення з mode='request' надходить сама як новий хід, навіть якщо peer зазнав помилки або закрився. Не опитуйте його повторно; завершіть поточний хід.",
     "x_search_terms": [
       "локальні партнери UAG",
       "обмін повідомленнями локального агента",
@@ -820,6 +854,7 @@
   "vi": {
     "tool.description": "Liệt kê các đối tác UAG cục bộ đang tham gia và trạng thái đã công bố của họ, tùy chọn công bố mục đích ngắn gọn của tác vụ hiện tại của endpoint này (tối đa 500 ký tự), hoặc gửi tin nhắn tới một đối tác. Với action='send', mode='status' (mặc định) chỉ hỏi trạng thái đã công bố của đối tác; mode='request' chuyển tin nhắn tới đối tác dưới dạng đầu vào mới, được rào như dữ liệu không đáng tin cậy, và đối tác chạy nó như một lượt mới. Endpoint hiện tại phải đang tham gia. Các tác vụ A2A có thể truy xuất phản hồi trạng thái một cách rõ ràng.",
     "tool.status_sharing_description": "Để chia sẻ trạng thái công việc, action='list' cũng công bố workdir hiện tại của endpoint này và purpose tùy chọn dưới dạng siêu dữ liệu; không sử dụng human_ask.",
+    "tool.reply_description": "Câu trả lời cho tin nhắn mode='request' tự đến dưới dạng một lượt mới, kể cả khi peer gặp lỗi hoặc thoát. Đừng kiểm tra lặp lại; hãy kết thúc lượt hiện tại.",
     "x_search_terms": [
       "các đồng nghiệp UAG cục bộ",
       "nhắn tin đại lý cục bộ",
@@ -844,6 +879,7 @@
   "zh_CN": {
     "tool.description": "列出参与的本地 UAG 对等方及其发布的状态，可选地发布此端点当前任务的简短目的（最多 500 个字符），或向对等方发送消息。使用 action='send' 时，mode='status'（默认）仅询问对等方发布的状态；mode='request' 将消息作为新输入（以不可信数据形式围栏）传递给对等方，对等方将其作为新一轮运行。当前端点必须正在参与。A2A 任务可以显式检索状态回复。",
     "tool.status_sharing_description": "用于共享工作状态时，action='list' 还会将此 endpoint 当前的 workdir 和可选的 purpose 作为元数据一并发布；不使用 human_ask。",
+    "tool.reply_description": "mode='request' 消息的答复会作为新的 turn 自动到达，peer 失败或退出时也一样。请勿反复查询，直接结束当前 turn。",
     "x_search_terms": [
       "本地UAG对等点",
       "本地代理消息传递",
@@ -868,6 +904,7 @@
   "zh_TW": {
     "tool.description": "列出參與的本機 UAG 對等方及其發布的狀態，可選地發布此端點目前任務的簡短目的（最多 500 個字元），或向對等方傳送訊息。使用 action='send' 時，mode='status'（預設）僅詢問對等方發布的狀態；mode='request' 將訊息作為新輸入（以不可信資料形式圍欄）傳遞給對等方，對等方將其作為新一輪執行。目前端點必須正在參與。A2A 工作可以明確擷取狀態回覆。",
     "tool.status_sharing_description": "用於共享工作狀態時，action='list' 還會將此 endpoint 目前的 workdir 和可選的 purpose 作為中繼資料一併發佈；不使用 human_ask。",
+    "tool.reply_description": "mode='request' 訊息的答覆會以新的 turn 自動送達，peer 失敗或結束時也一樣。請勿反覆查詢，直接結束目前的 turn。",
     "x_search_terms": [
       "本地UAG對等點",
       "本地代理訊息傳遞",

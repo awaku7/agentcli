@@ -649,8 +649,10 @@ def run_agent_worker(
         # Patch core.log_message during this worker run so streaming deltas can go to WebSocket.
         _orig_log_message = getattr(core, "log_message", None)
 
+        turn_start_shown = False
+
         def _patched_log_message(msg: dict[str, Any]) -> None:
-            nonlocal client_message_id
+            nonlocal client_message_id, turn_start_shown
             try:
                 from ..llm_helpers import is_abandoned_stream_output
 
@@ -730,6 +732,11 @@ def run_agent_worker(
                             # logs; it is only for replacing the browser's echo.
                             display_msg["client_message_id"] = client_message_id
                             client_message_id = ""
+                        if role == "user" and not turn_start_shown:
+                            # Later user messages of a turn are the round
+                            # loop's own (a tool's follow-up, a nudge).
+                            turn_start_shown = True
+                            display_msg["_uagent_turn_start"] = True
                         room.add_message(display_msg)
             except Exception:
                 pass
@@ -1051,6 +1058,8 @@ def run_agent_worker(
                         _reason = (_ups_block.get("reason") or "").strip()
                         if not _reason:
                             _reason = "Blocked by UserPromptSubmit hook."
+                        # Shown like an answer, but no model ran.
+                        room.last_turn_reason = "blocked"
                         room.add_message({"role": "assistant", "content": _reason})
                         return
                     inject_hook_context(
@@ -1176,6 +1185,9 @@ def run_agent_worker(
                             try_open_images_from_text_fn=tools_util.try_open_images_from_text,
                         )
                     _emit_round_outcome()
+                room.last_turn_reason = str(
+                    getattr(core, "_last_round_reason", "") or ""
+                )
             # Sync new assistant messages missed due to skip_log_when_web in _append_assistant_message.
             if not getattr(core, "_memory_projection_invalidated", False):
                 for m in room.history[_before_hist_len:]:
