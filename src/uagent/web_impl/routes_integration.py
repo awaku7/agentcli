@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+from collections.abc import Iterator
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -674,11 +675,14 @@ def _policy_token() -> str | None:
 
     from .routes_integration_write import _write_scopes
 
-    others = [scope.token for scope in _read_scopes()]
-    others.extend(scope.token for scope in _write_scopes())
-    others.append(str(env_get("UAGENT_MANAGEMENT_API_TOKEN", "") or "").strip())
-    others.append(get_manifest_pairing_token() or "")
-    return policy_read_token(others)
+    def other_tokens() -> Iterator[str]:
+        # Lazy: while the API is off, the other settings are not even read.
+        yield from (scope.token for scope in _read_scopes())
+        yield from (scope.token for scope in _write_scopes())
+        yield str(env_get("UAGENT_MANAGEMENT_API_TOKEN", "") or "").strip()
+        yield get_manifest_pairing_token() or ""
+
+    return policy_read_token(other_tokens())
 
 
 def _policy_response(authorization: str | None) -> tuple[int, dict[str, Any]]:

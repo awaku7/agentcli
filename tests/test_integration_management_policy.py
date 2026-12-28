@@ -71,6 +71,9 @@ def test_policy_api_is_off_by_default(client, monkeypatch):
     monkeypatch.delenv("UAGENT_MANAGEMENT_POLICY_READ_TOKEN")
     assert _get(client).status_code == 404
     assert not _advertised(client)
+    # Broken settings of the other APIs do not matter while this one is off.
+    monkeypatch.setenv("UAGENT_MANAGEMENT_READ_SCOPES_FILE", "/nonexistent/scopes")
+    assert _get(client).status_code == 404
 
 
 def test_pairing_file_enables_the_api_without_a_restart(client, monkeypatch, tmp_path):
