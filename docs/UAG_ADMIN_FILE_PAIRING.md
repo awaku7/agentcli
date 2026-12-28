@@ -45,7 +45,21 @@ uagw --otel
 
 出力した`uag-admin-link.json`を安全な方法でAdmin側に渡し、管理画面の**UAGインスタンス → UAG連携ファイルから登録**から取り込む。異なるホスト間の接続にはHTTPSを使う。`--uag-url`はAdminからUAGへのURL、`--admin-url`はUAGからAdminへのURL。
 
-**注意:** JSONにはマニフェスト用とOTLP用の2種類、`--supervisor-url` 指定時はSupervisor用を加えた3種類のBearer秘密が平文で含まれる。Git/Issue/会話/公開共有へ載せず、取込後は削除する。秘密情報はUAGの状態ディレクトリに保護して保持するので、次回出力やUAG再起動でもトークン/instance UUIDは維持される。明示的な`--rotate`以外では再生成しない。UAGでOTelを使うには`--otel`等の明示的opt-inが必要。本文キャプチャはOFFのまま。
+**注意:** JSONにはマニフェスト用とOTLP用の2種類、`--supervisor-url` 指定時はSupervisor用、`--policy` 指定時はポリシー読み取り用も加えたBearer秘密が平文で含まれる。Git/Issue/会話/公開共有へ載せず、取込後は削除する。秘密情報はUAGの状態ディレクトリに保護して保持するので、次回出力やUAG再起動でもトークン/instance UUIDは維持される。明示的な`--rotate`以外では再生成しない。UAGでOTelを使うには`--otel`等の明示的opt-inが必要。本文キャプチャはOFFのまま。
+
+## ポリシーもAdminで見る場合
+
+`--policy` を付けて出力し、Adminに取り込みます。トークンの作成や入力は不要です。
+
+~~~powershell
+uag admin export --policy --output uag-admin-link.json
+~~~
+
+- 企業向けポリシーの読み取りだけを許可します。Adminからの変更はできません。
+- 一度付ければ、次回以降の出力にも引き継がれます。やめるときは `--no-policy` を付けて出力します。環境変数でトークンを設定していなければ、その時点でUAG側のAPIが無効になります。
+- `UAGENT_MANAGEMENT_POLICY_READ_TOKEN` を設定している場合は、その値を出力します。
+- ポリシー用トークンに未対応のAdminは、このファイルを取り込めません。先にAdminを更新してください。
+- 取得にはUAG Webの起動が必要です。
 
 ## 受信開始と復旧
 
