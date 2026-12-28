@@ -25,9 +25,10 @@ class _SearchIndexMixin:
 
         Indexing must never break message appends: any failure is
         swallowed, and a message whose analyzer is not available yet
-        is left without a row so the backfill can retry it later.
+        is left without a row so the backfill can retry it later. So is a
+        long text that needs one: the conversation must not wait for it.
         """
-        if not text_terms.terms_enabled():
+        if not text_terms.terms_enabled() or text_terms.is_slow_to_index(content):
             return
         try:
             terms = text_terms.index_terms(content)

@@ -280,6 +280,9 @@ class _SessionKeywordsMixin:
                         "WHERE missing_script <> ''"
                     ).fetchall()
                 ]
+            if not missing:
+                # Long messages were stored without their search terms.
+                self.backfill_message_terms()
             # Only for languages the conversations really use.
             if any([text_terms.install_analyzer(script) for script in missing]):
                 catch_up()

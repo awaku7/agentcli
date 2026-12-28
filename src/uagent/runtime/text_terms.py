@@ -32,6 +32,7 @@ from ..env_utils import env_get
 
 _MAX_INDEX_CHARS = 8000
 _MAX_QUERY_CHARS = 1000
+_MAX_INLINE_CHARS = 500
 _MAX_TERMS = 200
 _MAX_QUERY_TERMS = 12
 
@@ -291,6 +292,14 @@ def _extract(script: str, text: str) -> list[str] | None:
             if len(terms) >= _MAX_TERMS:
                 break
     return terms
+
+
+def is_slow_to_index(text: str) -> bool:
+    """Whether to extract a text's terms in the background, not when stored."""
+    return (
+        len(text or "") > _MAX_INLINE_CHARS
+        and detect_script(text[:_MAX_INDEX_CHARS]) is not None
+    )
 
 
 def index_terms(text: str) -> list[str] | None:
