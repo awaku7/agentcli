@@ -160,6 +160,18 @@ def test_message_during_the_interval_is_not_left_out(store, monkeypatch) -> None
     assert not store._keywords_active
 
 
+def test_a_backlog_beyond_the_time_budget_stays_scheduled(store, monkeypatch) -> None:
+    from uagent.runtime import session_store_keywords as module
+
+    _others(store)
+    monkeypatch.setattr(module, "_REFRESH_BUDGET_SECONDS", 0)
+    store._run_keyword_refresh()
+    assert store._keywords_pending
+    store._keywords_pending = False
+    store._run_keyword_refresh()
+    assert not store._keywords_pending
+
+
 def test_sub_agents_and_deleted_sessions_leave_no_keywords(store) -> None:
     child = _session(store, "Look at sqlite", entry_point="sub-agent")
     session = _session(store, "Look at timers")

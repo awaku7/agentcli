@@ -267,7 +267,11 @@ class _SessionKeywordsMixin:
         deadline = time.monotonic() + _REFRESH_BUDGET_SECONDS
 
         def catch_up() -> None:
-            while self.refresh_session_keywords() and time.monotonic() < deadline:
+            while self.refresh_session_keywords():
+                if time.monotonic() >= deadline:
+                    # Continue after the interval, without a new message.
+                    self._keywords_pending = True
+                    return
                 time.sleep(0.05)
 
         try:
@@ -282,7 +286,8 @@ class _SessionKeywordsMixin:
                 ]
             if not missing:
                 # Long messages were stored without their search terms.
-                self.backfill_message_terms()
+                if self.backfill_message_terms(limit=200) >= 200:
+                    self._keywords_pending = True
             # Only for languages the conversations really use.
             if any([text_terms.install_analyzer(script) for script in missing]):
                 catch_up()
