@@ -218,4 +218,9 @@ def test_the_declared_requirement_is_installed(monkeypatch) -> None:
     )
 
     assert llmcapa_util.ensure_llmcapa_version()
-    assert calls == [("llmcapa", {"version_spec": ">=0.6.29", "confirm_install": None})]
+    assert calls == [
+        (
+            "llmcapa",
+            {"version_spec": ">=0.6.29", "confirm_install": None, "background": True},
+        )
+    ]
