@@ -320,6 +320,15 @@ export function onMessage(type, handler) {
   return () => { delete messageHandlers[type]; };
 }
 
+// The server has the uploaded file and reads it from there. Sending its bytes
+// back would only fill the message, which has a size limit: a few photos were
+// enough to close the connection and lose the message.
+function withoutUploadedBytes(attachment) {
+  if (!attachment?.data_url || !(attachment.saved_path || attachment.path)) return attachment;
+  const { data_url: _bytes, ...rest } = attachment;
+  return rest;
+}
+
 export function sendUserInput(text, attachments) {
   const ws = _state.ws;
   if (!ws || ws.readyState !== WebSocket.OPEN) return false;
@@ -330,7 +339,7 @@ export function sendUserInput(text, attachments) {
     ws.send(JSON.stringify({
       type: 'user_input',
       text,
-      attachments: safeAttachments,
+      attachments: safeAttachments.map(withoutUploadedBytes),
       client_message_id: clientMessageId,
     }));
   } catch (_) {
