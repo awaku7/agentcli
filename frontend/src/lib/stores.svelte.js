@@ -560,6 +560,30 @@ export async function fetchLogs(page = 1, perPage = 15, search = '') {
   } catch (_) { return { ok: false, error: String(_) }; }
 }
 
+// Open a session of the history list in the way its kind needs.
+export async function openStoredSession(session) {
+  const openRoom = (roomId) => {
+    window.location.href = `/room/${encodeURIComponent(roomId)}`;
+    return { ok: true };
+  };
+  if (session.room_id) return openRoom(session.room_id);
+  if (!_state.privateSession) {
+    return sendCommand(`:load "${session.path}"`) ? { ok: true } : { ok: false };
+  }
+  // A private room is bound to one session, so a session made outside the Web
+  // is continued as a copy in a room of its own.
+  try {
+    const resp = await fetch('/api/me/private-room', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source_session_id: session.path }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.room_id) return { ok: false, error: data.error };
+    return openRoom(data.room_id);
+  } catch (err) { return { ok: false, error: String(err) }; }
+}
+
 export async function fetchProfile() {
   try {
     const resp = await fetch(usesPrincipalMemoryApi() ? '/api/me/profile' : '/api/profile');
@@ -579,7 +603,9 @@ export async function clearProfile() {
 
 export async function profileFromLogs() {
   try {
-    if (usesPrincipalMemoryApi()) {
+    // A private room of the local user shares the local profile; only
+    // authenticated users are refused, as on the server.
+    if (_state.authnKind !== 'local') {
       return { ok: false, error: 'Profile rebuilding from session history is disabled for authenticated users.' };
     }
     const resp = await fetch('/api/profile/fromlog', { method: 'POST' });

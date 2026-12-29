@@ -1,13 +1,30 @@
 <script>
+  import { untrack } from 'svelte';
   import { t } from '../../lib/i18n.svelte.js';
-  import { getModes, getStatus, sendSetModes, sendCommand, sendDisplayReasoningToggle, fetchToolsEnabled, setToolsEnabled, fetchSettingsCatalog, setSetting, fetchMemories, addMemory, updateMemory, deleteMemory, fetchLogs, fetchProfile, clearProfile, profileFromLogs, updateProfile } from '../../lib/stores.svelte.js';
+  import { getModes, getStatus, sendSetModes, sendCommand, sendDisplayReasoningToggle, fetchToolsEnabled, setToolsEnabled, fetchSettingsCatalog, setSetting, fetchMemories, addMemory, updateMemory, deleteMemory, fetchLogs, openStoredSession, fetchProfile, clearProfile, profileFromLogs, updateProfile } from '../../lib/stores.svelte.js';
 
   let { onClose, initialTab = 'settings' } = $props();
   let tab = $state('settings');
 
+  // Every way into a tab goes through here, so a tab opened from the sidebar
+  // loads its data exactly like one opened from the tab bar.
+  function openTab(name) {
+    tab = name;
+    if (name === 'logs') loadLogs();
+    else if (name === 'mem') loadMemories();
+    else if (name === 'profile') loadProfile();
+  }
+
   $effect(() => {
-    if (initialTab) tab = initialTab;
+    const requested = initialTab;
+    // The loaders read their own state (such as the log page); tracking it
+    // would reopen the initial tab whenever that state changes.
+    if (requested) untrack(() => openTab(requested));
   });
+
+  function failure(result) {
+    return result?.ok ? '' : String(result?.error || t('error'));
+  }
 
   // --- Settings tab ---
   let modes = $derived(getModes());
@@ -167,11 +184,19 @@
   // --- Auto tab ---
   let autoGoal = $state('');
   let autoMaxRounds = $state(10);
+  let autoError = $state('');
 
   function doAuto() {
     if (!autoGoal.trim()) return;
-    sendCommand(`:auto ${autoGoal.trim()} --max-rounds ${autoMaxRounds}`);
+    if (!sendCommand(`:auto ${autoGoal.trim()} --max-rounds ${autoMaxRounds}`)) {
+      // Not connected: keep the goal so it can be sent again.
+      autoError = t('error');
+      return;
+    }
+    autoError = '';
     autoGoal = '';
+    // Progress and refusals are written to the chat behind this panel.
+    onClose?.();
   }
 
   // --- Logs tab ---
@@ -198,8 +223,12 @@
     loadLogs(page);
   }
 
-  function doLoadLog(path) {
-    sendCommand(`:load "${path}"`);
+  async function doLoadLog(log) {
+    const result = await openStoredSession(log);
+    if (!result.ok) {
+      logsData = { error: failure(result) };
+      return;
+    }
     onClose?.();
   }
 
@@ -223,11 +252,13 @@
   let editingIdx = $state(-1);
   let editText = $state('');
   let newMemText = $state('');
+  let memError = $state('');
 
   async function loadMemories() {
     memLoading = true;
     try {
       const r = await fetchMemories();
+      memError = failure(r);
       if (r.ok) memories = r.memories || [];
     } catch (e) {
       memories = [];
@@ -248,19 +279,22 @@
 
   async function saveEdit(idx) {
     if (!editText.trim()) return;
-    await updateMemory(idx, editText.trim());
+    memError = failure(await updateMemory(idx, editText.trim()));
+    if (memError) return;
     cancelEdit();
     loadMemories();
   }
 
   async function doDelete(idx) {
-    await deleteMemory(idx);
+    memError = failure(await deleteMemory(idx));
+    if (memError) return;
     loadMemories();
   }
 
   async function doAddMemory() {
     if (!newMemText.trim()) return;
-    await addMemory(newMemText.trim());
+    memError = failure(await addMemory(newMemText.trim()));
+    if (memError) return;
     newMemText = '';
     loadMemories();
   }
@@ -274,12 +308,14 @@
   let profileEditEnv = $state('');
   let profileEditPrefs = $state('');
   let profileEditCons = $state('');
+  let profileError = $state('');
 
   async function loadProfile() {
     profileLoading = true;
     profileData = null;
     try {
       const r = await fetchProfile();
+      profileError = failure(r);
       profileData = r.ok ? r.profile : null;
     } catch (e) {
       profileData = null;
@@ -319,22 +355,24 @@
     const prefs = profileEditPrefs.split(_NL2).map(l => l.trim()).filter(Boolean);
     const cons = profileEditCons.split(_NL2).map(l => l.trim()).filter(Boolean);
     const r = await updateProfile({ environment: env, preferences: prefs, constraints: cons });
-    if (r.ok) profileData = r.profile;
+    profileError = failure(r);
+    if (profileError) return;
+    profileData = r.profile;
     profileEditing = false;
   }
 
   async function doClearProfile() {
     profileClearing = true;
-    await clearProfile();
+    profileError = failure(await clearProfile());
     profileClearing = false;
-    loadProfile();
+    if (!profileError) loadProfile();
   }
 
   async function doProfileFromLogs() {
     profileBuilding = true;
-    await profileFromLogs();
+    profileError = failure(await profileFromLogs());
     profileBuilding = false;
-    loadProfile();
+    if (!profileError) loadProfile();
   }
 </script>
 
@@ -358,13 +396,13 @@
       <button onclick={() => tab = 'auto'} class="px-5 py-3 text-sm font-bold transition cursor-pointer whitespace-nowrap"
         style="background:{tab === 'auto' ? 'var(--accent-subtle)' : 'transparent'};color:{tab === 'auto' ? 'var(--accent)' : 'var(--text-secondary)'};border-bottom:{tab === 'auto' ? '2px solid var(--accent)' : '2px solid transparent'};"
       >🤖 {t('tabAuto')}</button>
-      <button onclick={() => { tab = 'logs'; loadLogs(); }} class="px-5 py-3 text-sm font-bold transition cursor-pointer whitespace-nowrap"
+      <button onclick={() => openTab('logs')} class="px-5 py-3 text-sm font-bold transition cursor-pointer whitespace-nowrap"
         style="background:{tab === 'logs' ? 'var(--accent-subtle)' : 'transparent'};color:{tab === 'logs' ? 'var(--accent)' : 'var(--text-secondary)'};border-bottom:{tab === 'logs' ? '2px solid var(--accent)' : '2px solid transparent'};"
       >📋 {t('tabLogs')}</button>
-      <button onclick={() => { tab = 'mem'; loadMemories(); }} class="px-5 py-3 text-sm font-bold transition cursor-pointer whitespace-nowrap"
+      <button onclick={() => openTab('mem')} class="px-5 py-3 text-sm font-bold transition cursor-pointer whitespace-nowrap"
         style="background:{tab === 'mem' ? 'var(--accent-subtle)' : 'transparent'};color:{tab === 'mem' ? 'var(--accent)' : 'var(--text-secondary)'};border-bottom:{tab === 'mem' ? '2px solid var(--accent)' : '2px solid transparent'};"
       >🧠 {t('tabMemory')}</button>
-      <button onclick={() => { tab = 'profile'; loadProfile(); }} class="px-5 py-3 text-sm font-bold transition cursor-pointer whitespace-nowrap"
+      <button onclick={() => openTab('profile')} class="px-5 py-3 text-sm font-bold transition cursor-pointer whitespace-nowrap"
         style="background:{tab === 'profile' ? 'var(--accent-subtle)' : 'transparent'};color:{tab === 'profile' ? 'var(--accent)' : 'var(--text-secondary)'};border-bottom:{tab === 'profile' ? '2px solid var(--accent)' : '2px solid transparent'};"
       >📊 {t('tabProfile')}</button>
     </div>
@@ -509,6 +547,9 @@
           <input type="range" bind:value={autoMaxRounds} min="1" max="30" class="flex-1 accent-blue-500" />
           <span class="text-sm font-mono font-bold min-w-[2em]" style="color:var(--accent);">{autoMaxRounds}</span>
         </div>
+        {#if autoError}
+          <div role="alert" class="text-sm font-medium mb-2" style="color:#ef4444;">{t('error')}: {autoError}</div>
+        {/if}
         <button onclick={doAuto} disabled={!autoGoal.trim()}
           class="w-full py-3 rounded-xl font-bold text-white shadow-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-40"
           style="background:linear-gradient(135deg, var(--accent), #8b5cf6);"
@@ -530,13 +571,13 @@
         {:else if logsData?.logs?.length}
           <div class="space-y-1.5">
             {#each logsData.logs as log}
-              <button onclick={() => doLoadLog(log.path)}
+              <button onclick={() => doLoadLog(log)}
                 class="w-full text-left px-3 py-2.5 rounded-xl text-xs transition hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
                 style="background:var(--bg-surface-alt);color:var(--text-primary);border:1px solid var(--border-color);"
               >
                 <div class="font-medium truncate">{log.name}</div>
-                {#if log.summary}
-                  <div class="truncate mt-0.5" style="color:var(--text-secondary);">{log.summary}</div>
+                {#if log.summary || log.first_message}
+                  <div class="truncate mt-0.5" style="color:var(--text-secondary);">{log.summary || log.first_message}</div>
                 {/if}
                 <div class="flex gap-3 mt-0.5" style="color:var(--text-tertiary);">
                   <span>{formatSize(log.size)}</span>
@@ -589,6 +630,9 @@
             style="background:linear-gradient(135deg, var(--accent), #8b5cf6);"
           >{t('add')}</button>
         </div>
+        {#if memError}
+          <div role="alert" class="text-sm font-medium mb-2" style="color:#ef4444;">{t('error')}: {memError}</div>
+        {/if}
         {#if memLoading}
           <div class="text-xs py-8 text-center" style="color:var(--text-tertiary);">{t('loading')}</div>
         {:else if memories.length}
@@ -655,6 +699,9 @@
             {/if}
           </div>
         </div>
+        {#if profileError}
+          <div role="alert" class="text-sm font-medium mb-2" style="color:#ef4444;">{t('error')}: {profileError}</div>
+        {/if}
         {#if profileLoading}
           <div class="text-xs py-8 text-center" style="color:var(--text-tertiary);">{t('loading')}</div>
         {:else if profileEditing}
