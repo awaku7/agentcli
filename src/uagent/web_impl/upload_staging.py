@@ -71,6 +71,16 @@ def remember_upload_dir(room: Any, folder: str | os.PathLike[str]) -> None:
     folders.add(os.path.abspath(folder))
 
 
+def _room_upload_dirs(room: Any) -> set[str]:
+    return {str(room_upload_dir(room)), *getattr(room, "_upload_dirs", ())}
+
+
+def is_own_upload(path: str | os.PathLike[str], room: Any) -> bool:
+    """Whether ``path`` is a file that was uploaded to the Room."""
+    item = {"saved_path": str(path)}
+    return any(_host_upload(item, Path(d)) for d in _room_upload_dirs(room))
+
+
 def own_uploads(attachments: Any, room: Any) -> list[dict[str, Any]]:
     """Return the attachments of a browser message that are the Room's uploads.
 
@@ -79,7 +89,7 @@ def own_uploads(attachments: Any, room: Any) -> list[dict[str, Any]]:
     """
     if not isinstance(attachments, list):
         return []
-    folders = {str(room_upload_dir(room)), *getattr(room, "_upload_dirs", ())}
+    folders = _room_upload_dirs(room)
     accepted: list[dict[str, Any]] = []
     for item in attachments:
         host = None
