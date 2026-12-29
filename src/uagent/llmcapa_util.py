@@ -93,6 +93,7 @@ def ensure_llmcapa_version(confirm_install=None) -> bool:
                 "llmcapa",
                 version_spec=spec,
                 confirm_install=confirm_install,
+                background=True,
             )
         )
     except Exception:

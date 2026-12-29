@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import threading
+import time
 from functools import lru_cache
 
 _ALLOWED_PACKAGES = {
@@ -174,6 +175,73 @@ def _install_lock(package_name: str) -> threading.Lock:
     key = package_name.split("[", 1)[0].strip().lower().replace("_", "-")
     with _INSTALL_LOCKS_GUARD:
         return _INSTALL_LOCKS.setdefault(key, threading.Lock())
+
+
+# A failed background install is not repeated at every start: the next attempt
+# waits an hour, and twice as long after each further failure, up to a day.
+_RETRY_FIRST_SECONDS = 60 * 60
+_RETRY_LAST_SECONDS = 24 * 60 * 60
+
+
+def _failures_path() -> str:
+    from .utils.paths import get_cache_dir
+
+    return os.path.join(str(get_cache_dir()), "failed_installs.json")
+
+
+def _read_failures() -> dict[str, dict[str, float]]:
+    try:
+        with open(_failures_path(), encoding="utf-8") as stream:
+            data = json.load(stream)
+    except Exception:
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {key: value for key, value in data.items() if isinstance(value, dict)}
+
+
+def _failure_key(requirement: str) -> str:
+    # Another environment or another required version is a new attempt.
+    return f"{sys.prefix}|{requirement}"
+
+
+def _failed_recently(requirement: str) -> bool:
+    entry = _read_failures().get(_failure_key(requirement))
+    if not entry:
+        return False
+    try:
+        count = max(1, int(entry["count"]))
+        elapsed = time.time() - float(entry["time"])
+    except Exception:
+        return False
+    wait = min(_RETRY_LAST_SECONDS, _RETRY_FIRST_SECONDS * 2 ** min(count - 1, 10))
+    # A negative age means that the clock was set back: try again.
+    return 0 <= elapsed < wait
+
+
+def _remember_result(requirement: str, installed: bool) -> None:
+    """Record a background install; problems with the record are ignored."""
+    try:
+        failures = _read_failures()
+        key = _failure_key(requirement)
+        previous = failures.pop(key, None)
+        if installed:
+            if previous is None:
+                return
+        else:
+            try:
+                count = int((previous or {}).get("count", 0))
+            except Exception:
+                count = 0
+            failures[key] = {"count": count + 1, "time": time.time()}
+        path = _failures_path()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        temporary = f"{path}.{os.getpid()}.tmp"
+        with open(temporary, "w", encoding="utf-8") as stream:
+            json.dump(failures, stream)
+        os.replace(temporary, path)
+    except Exception:
+        return
 
 
 def _install_policy() -> str:
@@ -527,6 +595,7 @@ def install_with_status(
     verify_submodule: str | None = None,
     version_spec: str | None = None,
     confirm_install=None,
+    background: bool = False,
 ) -> bool:
     """Auto-install a package with progress messages.
 
@@ -550,6 +619,9 @@ def install_with_status(
                       the "prompt" policy; called with the display label and
                       returns whether to install. Entry points whose console
                       streams cannot prompt (e.g. the GUI) supply their own.
+        background: The caller works without the package (a check at startup),
+                      so an install that failed recently is not tried again yet.
+                      Leave it out when the user needs the package now.
 
     Returns:
         True if all imports succeed after the attempt, False otherwise.
@@ -668,6 +740,10 @@ def install_with_status(
     with _install_lock(package_name):
         if _verify():
             return _ensure_pytest_companion()
+        requirement = f"{package_name}{install_spec or ''}"
+        if background and _failed_recently(requirement):
+            _status(_("Failed to install %(label)s.") % {"label": label})
+            return False
         if not _may_install(
             package_name, display_name=label, confirm_install=confirm_install
         ):
@@ -677,6 +753,8 @@ def install_with_status(
         _status(_("Installing %(label)s...") % {"label": label})
         ok, output = _run_pip()
         if _verify():
+            if background:
+                _remember_result(requirement, True)
             return _installed()
         if _needs_restart(ok):
             return False
@@ -685,10 +763,14 @@ def install_with_status(
         _status(_("Retrying with --force-reinstall..."))
         ok, output = _run_pip("--force-reinstall")
         if _verify():
+            if background:
+                _remember_result(requirement, True)
             return _installed()
         if _needs_restart(ok):
             return False
 
+        if background:
+            _remember_result(requirement, False)
         _status(_("Failed to install %(label)s.") % {"label": label})
         tail = _output_tail(output)
         if tail:

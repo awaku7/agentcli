@@ -24,17 +24,6 @@ import os
 from pathlib import Path
 from typing import Any
 
-from .._pip_auto import install_with_status as _install_pil
-
-if _install_pil("Pillow", "PIL"):
-    from PIL import Image, ImageFilter, ImageOps, ImageEnhance
-
-    PIL_AVAILABLE = True
-else:
-    Image = ImageFilter = ImageOps = ImageEnhance = None  # type: ignore[assignment]
-    PIL_AVAILABLE = False
-    LOAD_DISABLED_REASON = "[preprocess_image] Pillow is not available"
-
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -43,6 +32,32 @@ _ = make_tool_translator(__file__)
 BUSY_LABEL = True
 
 STATUS_LABEL = "tool:preprocess_image"
+
+# Filled by _load_pillow() on first use: loading the tool list must not
+# install a package.
+Image: Any = None
+ImageFilter: Any = None
+ImageOps: Any = None
+ImageEnhance: Any = None
+
+
+def _load_pillow() -> bool:
+    global Image, ImageFilter, ImageOps, ImageEnhance
+    if Image is not None:
+        return True
+    from .._pip_auto import install_with_status
+
+    if not install_with_status("Pillow", "PIL"):
+        return False
+    from PIL import Image as image_module
+    from PIL import ImageEnhance as enhance_module
+    from PIL import ImageFilter as filter_module
+    from PIL import ImageOps as ops_module
+
+    ImageFilter, ImageOps, ImageEnhance = filter_module, ops_module, enhance_module
+    # Set last: other threads take it as the sign that all four are ready.
+    Image = image_module
+    return True
 
 
 TOOL_SPEC: dict[str, Any] = {
@@ -213,16 +228,16 @@ def _parse_resize(v: Any, src_size: tuple[int, int]) -> tuple[int, int] | None:
     )
 
 
-def _apply_deskew(img: Image.Image) -> Image.Image:
+def _apply_deskew(img: Any) -> Any:
     return img
 
 
-def _apply_binarize(img: Image.Image) -> Image.Image:
+def _apply_binarize(img: Any) -> Any:
     gray = ImageOps.grayscale(img)
     return gray.point(lambda p: 255 if p > 160 else 0)
 
 
-def _apply_mode(img: Image.Image, mode: str) -> tuple[Image.Image, list[str]]:
+def _apply_mode(img: Any, mode: str) -> tuple[Any, list[str]]:
     ops: list[str] = []
     m = (mode or "ocr").strip().lower()
 
@@ -302,6 +317,13 @@ def run_tool(args: dict[str, Any]) -> str:
     file_prefix = (
         str(args.get("prefix") or "preprocess_image").strip() or "preprocess_image"
     )
+
+    if not _load_pillow():
+        return make_std_response(
+            False,
+            "[preprocess_image] Pillow is not available",
+            status="failed",
+        )
 
     img = Image.open(p)
     ops: list[str] = []

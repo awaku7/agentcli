@@ -11,8 +11,8 @@ specs a module produces at import time:
 - every ``.py``/``.json`` file under ``tools/`` (relative path, mtime, size),
 - the tool-translation locale,
 - the Python version and platform,
-- the ``UAGENT_*`` environment variables (except a few per-process values)
-  and ``PATH`` (some tools look executables up at import time).
+- the ``UAGENT_*`` environment variables read while the modules are imported
+  (``_affects_specs``) and ``PATH`` (some tools look executables up then).
 
 Any mismatch means a full rebuild, which costs the same as the old eager load.
 A mismatch that was not strictly necessary only costs time; it never produces
@@ -54,16 +54,39 @@ KNOWN_ABSENT_ATTRS = frozenset(
     }
 )
 
-# Environment variables that differ per process without affecting tool specs.
-# Leaving one out of this list only causes cache misses, never wrong specs.
-_VOLATILE_ENV = frozenset(
+# The UAGENT_* variables read while the tool modules are imported. Everything
+# else is read when a tool runs, so changing it keeps the cache. A module that
+# starts to read another variable at import time must add it here;
+# test_every_setting_read_while_loading_is_in_the_fingerprint reports it.
+_IMPORT_TIME_ENV = frozenset(
     {
-        "UAGENT_A2A_HOST",
-        "UAGENT_A2A_PORT",
-        "UAGENT_SESSION_SECRET",
-        "UAGENT_SESSION_STORE_PATH",
+        "UAGENT_BITCHAT_DEBUG",
+        "UAGENT_CMD_ENCODING",
+        "UAGENT_EMBEDDING_PROVIDER",
+        "UAGENT_ENABLE_SEMANTIC_SEARCH",
+        "UAGENT_EXEC_PROGRESS",
+        "UAGENT_EXEC_SLICE_MS",
+        "UAGENT_GUI_MODE",
+        "UAGENT_LANG",
+        "UAGENT_LOG_DIR",
+        "UAGENT_LOG_FILE",
+        "UAGENT_LOG_TOPICS",
+        "UAGENT_PARALLEL_WORKERS",
+        "UAGENT_PROVIDER",
+        "UAGENT_RESPONSES",
+        "UAGENT_SEMANTIC_SEARCH_MODE",
+        "UAGENT_STATE_DIR",
+        "UAGENT_STDIO_UTF8",
+        "UAGENT_SUB_AGENT_ROLES_DIR",
     }
 )
+
+
+def _affects_specs(name: str) -> bool:
+    # The model variable depends on the provider: UAGENT_<PROVIDER>_DEPNAME.
+    return name in _IMPORT_TIME_ENV or (
+        name.startswith("UAGENT_") and name.endswith("DEPNAME")
+    )
 
 
 def manifest_enabled() -> bool:
@@ -97,9 +120,7 @@ def _tree_signature(pkg_dir: str) -> list[tuple[str, int, int]]:
 def compute_fingerprint(pkg_dir: str, locale: str) -> str:
     """Return a digest of everything that can change import-time tool specs."""
     env_items = sorted(
-        (key, value)
-        for key, value in os.environ.items()
-        if key.startswith("UAGENT_") and key not in _VOLATILE_ENV
+        (key, value) for key, value in os.environ.items() if _affects_specs(key)
     )
     payload = {
         "format": MANIFEST_FORMAT,
