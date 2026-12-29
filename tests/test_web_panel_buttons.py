@@ -226,7 +226,7 @@ def test_the_default_browser_guest_sees_and_opens_cli_sessions(
     assert _listed(client) == {source}
 
 
-@pytest.mark.parametrize("change", ["remote", "sandbox", "tunnel"])
+@pytest.mark.parametrize("change", ["remote", "sandbox", "name", "proxy", "origins"])
 def test_a_browser_guest_elsewhere_gets_no_cli_sessions(
     local_web, tmp_path, monkeypatch, change
 ) -> None:
@@ -237,7 +237,15 @@ def test_a_browser_guest_elsewhere_gets_no_cli_sessions(
         monkeypatch.setattr(manager, "execution_profile", "remote")
     elif change == "sandbox":
         monkeypatch.setattr(manager, "sandbox_enabled", True)
-    client = _client("uag.example" if change == "tunnel" else "127.0.0.1")
+    elif change == "origins":
+        # A proxy may hide itself, but a page on another origin only works
+        # when the operator allows that origin.
+        monkeypatch.setenv(
+            "UAGENT_WEB_ALLOWED_ORIGINS", "http://127.0.0.1:8000,https://uag.example"
+        )
+    client = _client("uag.example" if change == "name" else "127.0.0.1")
+    if change == "proxy":
+        client.headers["X-Forwarded-For"] = "203.0.113.5"
 
     assert _listed(client) == set()
     response = client.post("/api/me/private-room", json={"source_session_id": source})

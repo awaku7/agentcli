@@ -456,15 +456,30 @@ def _personal_store(
         raise
 
 
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+_PROXY_HEADERS = (
+    "forwarded",
+    "via",
+    "x-forwarded-for",
+    "x-forwarded-host",
+    "x-forwarded-proto",
+    "x-real-ip",
+)
+
+
 def _may_open_host_sessions(request: Request, identity) -> bool:
     """Whether this Web may show the sessions of the CLI and the GUI.
 
     Follows ``:load``: only a trusted local Web with the sandbox off. Such a
     Web runs tools as the host user for every browser, so the default
     per-browser guest identity keeps browsers apart but guards nothing here.
-    A guest must also use a loopback address: a tunnel, a proxy or a foreign
-    name that resolves to this machine is not the local user.
+    A guest must also be on this machine as far as the server can tell: no
+    other origin is allowed to use this Web, no proxy announces itself, and the
+    page was opened through a loopback address.
     """
+    from urllib.parse import urlsplit
+
+    from ..runtime.web_origin_policy import configured_websocket_origins
     from .command_policy import web_command_denial
 
     if web_command_denial(
@@ -475,11 +490,15 @@ def _may_open_host_sessions(request: Request, identity) -> bool:
         return False
     if identity.authn_kind == "local":
         return True
-    return identity.authn_kind == "browser" and request.url.hostname in {
-        "127.0.0.1",
-        "localhost",
-        "::1",
-    }
+    if identity.authn_kind != "browser" or any(
+        name in request.headers for name in _PROXY_HEADERS
+    ):
+        return False
+    try:
+        hosts = {urlsplit(origin).hostname for origin in configured_websocket_origins()}
+    except IdentityConfigurationError:
+        return False
+    return hosts | {request.url.hostname} <= _LOOPBACK_HOSTS
 
 
 def _is_host_session(row: dict) -> bool:
