@@ -21,7 +21,7 @@ def _read(rel: str) -> str:
 
 def _tool_branch(source: str) -> str:
     start = source.index("{:else if role === 'tool'}")
-    end = source.index("{#if msg.attachments", start)
+    end = source.index("{@render attachments()}", start)
     return source[start:end]
 
 

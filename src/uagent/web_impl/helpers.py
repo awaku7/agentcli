@@ -8,6 +8,7 @@ import mimetypes
 import re
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from ..utils.input_history import append_input_history, load_input_history
 
@@ -128,6 +129,50 @@ def _enrich_attachment_entry(
     for key in _ATTACHMENT_PATH_KEYS:
         item.pop(key, None)
     return item
+
+
+_UPLOAD_DIR_NAME = ".uagent_web_uploads"
+# How agent_worker names the files of a message, for the model: a "[label] name"
+# and a "[label] path" line for each, after the text. The labels are translated.
+# The readable text of a stored message has a "[Image]" for each picture after it.
+_UPLOAD_PAIR = r"\[[^\]\n]+\] [^\n]*\n\[[^\]\n]+\] [^\n]*"
+_UPLOAD_LINES_RE = re.compile(
+    rf"(?:\A|\n\n)({_UPLOAD_PAIR}(?:\n{_UPLOAD_PAIR})*)(?:\s*\[[^\]\n]+\])*\s*\Z"
+)
+
+
+def _split_uploads(
+    text: str, base_dir: str | None = None
+) -> tuple[str, list[dict[str, Any]]]:
+    """Split a user's message into what was typed and the files sent with it.
+
+    The files get the address of ``/local-file``, which checks the reader's
+    access to the Room, instead of their bytes: a conversation with many
+    pictures must stay quick to open. A file that is gone keeps its name only.
+    Text that does not name uploads of a Room is returned unchanged.
+    """
+    match = _UPLOAD_LINES_RE.search(text)
+    if match is None:
+        return text, []
+    lines = match[1].splitlines()
+    uploads: list[dict[str, Any]] = []
+    for name_line, path_line in zip(lines[::2], lines[1::2]):
+        name = name_line.split("] ", 1)[1]
+        parts = re.split(r"[\\/]", path_line.split("] ", 1)[1])
+        if len(parts) < 3 or parts[-3] != _UPLOAD_DIR_NAME or ".." in parts[-2:]:
+            return text, []
+        room_id, file_name = parts[-2:]
+        mime = mimetypes.guess_type(file_name)[0] or "application/octet-stream"
+        item: dict[str, Any] = {
+            "name": name,
+            "mime": mime,
+            "type": "image" if mime.startswith("image/") else "file",
+        }
+        relative = f"{_UPLOAD_DIR_NAME}/{room_id}/{file_name}"
+        if base_dir and (Path(base_dir) / relative).is_file():
+            item["url"] = f"/local-file?path={quote(relative)}&room_id={quote(room_id)}"
+        uploads.append(item)
+    return text[: match.start()], uploads
 
 
 def _enrich_message_attachments(
