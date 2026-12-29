@@ -1,5 +1,6 @@
 <script>
   import { t } from '../../lib/i18n.svelte.js';
+  import { getRoomId } from '../../lib/stores.svelte.js';
   import { isImageAttachment, isAudioAttachment, basename } from '../../lib/utils.js';
 
   let { pendingAttachments = [], onClear, onRemove, onUpload } = $props();
@@ -13,6 +14,11 @@
   }
   function handleFilePick(e) {
     if (e.target?.files?.length) { onUpload(e.target.files); e.target.value = ''; }
+  }
+
+  function uploadUrl(att) {
+    const path = encodeURIComponent(att.saved_path || att.path);
+    return `/local-file?path=${path}&room_id=${encodeURIComponent(getRoomId())}`;
   }
 </script>
 
@@ -44,9 +50,9 @@
             style="background:rgba(0,0,0,0.5);color:white;"
           >×</button>
           {#if img}
-            <img src={att.data_url || att.url || `/local-file?path=${encodeURIComponent(att.saved_path || att.path)}`} alt={att.name || 'image'} class="max-w-[200px] max-h-[140px]" />
+            <img src={att.data_url || att.url || uploadUrl(att)} alt={att.name || 'image'} class="max-w-[200px] max-h-[140px]" />
           {:else if audio}
-            <audio controls preload="none" class="w-[200px]" src={`/local-file?path=${encodeURIComponent(att.saved_path || att.path)}`}></audio>
+            <audio controls preload="none" class="w-[200px]" src={uploadUrl(att)}></audio>
           {:else}
             <div class="p-2 text-xs" style="color:var(--text-secondary);">{att.name || basename(att.saved_path || att.path || '') || 'file'}</div>
           {/if}

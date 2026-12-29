@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 import os
+from pathlib import Path
 import re
 import shutil
 from typing import Any
@@ -20,7 +21,7 @@ from ..i18n import _
 from .. import util_tools as tools_util
 from .app import STATIC_DIR, app
 from .rooms import web_manager
-from .upload_staging import remember_upload_dir
+from .upload_staging import is_own_upload, remember_upload_dir
 
 
 def _authorize_room_request(request: Request, room_id: str) -> None:
@@ -144,26 +145,41 @@ async def upload_files(
 
 @app.get("/local-file")
 async def get_local_file(request: Request, path: str, room_id: str = ""):
+    """Return a file for display: an upload of the Room or, for the local user
+    of a trusted Web, any file of the workdir.
+
+    Elsewhere the workdir belongs to the server: it can hold settings and the
+    uploads of other people's Rooms.
+    """
+    raw_room_id = re.sub(r"[^A-Za-z0-9._-]+", "_", str(room_id or "").strip())
+    _authorize_room_request(request, raw_room_id)
+    raw = str(path or "").strip()
+    if not raw:
+        raise HTTPException(status_code=400, detail=_("missing path"))
+    room = web_manager.get_room(raw_room_id) if raw_room_id else None
     try:
-        raw_room_id = re.sub(r"[^A-Za-z0-9._-]+", "_", str(room_id or "").strip())
-        _authorize_room_request(request, raw_room_id)
-        if raw_room_id:
-            room_obj = web_manager.get_room(raw_room_id)
-            base_dir = os.path.abspath(room_obj.base_dir)
-        else:
-            base_dir = os.path.abspath(os.getcwd())
-        raw = str(path or "").strip()
-        if not raw:
-            raise ValueError(_("missing path"))
-        full = os.path.abspath(raw)
-        if not os.path.isabs(raw):
-            full = os.path.abspath(os.path.join(base_dir, raw))
-        full_norm = os.path.normpath(full)
-        base_norm = os.path.normpath(base_dir)
-        if not (full_norm == base_norm or full_norm.startswith(base_norm + os.sep)):
-            raise ValueError(_("path outside workdir"))
-        if not os.path.isfile(full_norm):
-            raise FileNotFoundError(full_norm)
-        return FileResponse(full_norm)
-    except Exception:
-        raise
+        base_dir = Path(room.base_dir if room is not None else os.getcwd()).resolve()
+        requested = base_dir / raw  # an absolute path replaces the base
+        allowed = room is not None and is_own_upload(requested, room)
+        # Resolve symlinks before checking the workdir boundary.
+        full = requested.resolve()
+        if (
+            not allowed
+            and getattr(web_manager, "execution_profile", "remote") == "local_trusted"
+        ):
+            allowed = full.is_relative_to(base_dir)
+        if not allowed:
+            raise HTTPException(status_code=403, detail=_("path outside workdir"))
+        found = full.is_file()
+    except (OSError, ValueError, RuntimeError):  # no file can have this path
+        found = False
+    if not found:
+        raise HTTPException(status_code=404, detail=_("File not found"))
+    # An uploaded page or drawing must not run scripts as part of this site.
+    return FileResponse(
+        full,
+        headers={
+            "Content-Security-Policy": "sandbox",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
