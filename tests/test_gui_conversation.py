@@ -259,17 +259,26 @@ def test_high_contrast_mermaid_overrides_hard_coded_node_colors() -> None:
         '<html:span style="color:#333333 !important">Label</html:span>'
         "</html:div></foreignObject></g>"
         '<g class="edgePath"><path style="fill:none;stroke:#cccccc !important"/></g>'
+        '<defs><marker id="arrow"><path class="arrowheadPath" '
+        'style="fill:#cccccc;stroke:#aaaaaa"/></marker></defs>'
         "</svg>"
     )
     result = _high_contrast_svg(source, "#000000", "#ffff00")
     root = ET.fromstring(result)
     rect = root.find(".//{http://www.w3.org/2000/svg}rect")
     path = root.find(".//{http://www.w3.org/2000/svg}path")
+    arrowhead = root.find(
+        ".//{http://www.w3.org/2000/svg}marker/{http://www.w3.org/2000/svg}path"
+    )
     span = root.find(".//{http://www.w3.org/1999/xhtml}span")
 
     assert rect is not None and "fill:#000000 !important" in rect.get("style", "")
     assert "stroke:#ffff00 !important" in rect.get("style", "")
     assert path is not None and "stroke:#ffff00 !important" in path.get("style", "")
+    assert path is not None and "fill:none !important" in path.get("style", "")
+    assert arrowhead is not None and "fill:#ffff00 !important" in arrowhead.get(
+        "style", ""
+    )
     assert span is not None and "color:#ffff00 !important" in span.get("style", "")
 
 

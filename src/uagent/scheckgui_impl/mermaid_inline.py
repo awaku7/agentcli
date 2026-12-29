@@ -90,7 +90,7 @@ _XLINK_NS = "http://www.w3.org/1999/xlink"
 _VIEWBOX = re.compile(
     r'\bviewBox\s*=\s*["\']\s*(-?[\d.]+)[ ,]+(-?[\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)'
 )
-_HC_SHAPES = {"circle", "ellipse", "path", "polygon", "polyline", "rect"}
+_HC_SHAPES = {"circle", "ellipse", "line", "path", "polygon", "polyline", "rect"}
 _HAS_JAPANESE = re.compile(r"[ぁ-ゖァ-ヺ々〆〄]")
 
 
@@ -141,10 +141,18 @@ def _high_contrast_svg(svg: str, background: str, foreground: str) -> str:
     ET.register_namespace("html", _XHTML_NS)
     root = ET.fromstring(svg)
 
-    def recolor(element: ET.Element, in_node: bool = False, in_html: bool = False):
+    def recolor(
+        element: ET.Element,
+        in_node: bool = False,
+        in_html: bool = False,
+        in_edge: bool = False,
+        in_marker: bool = False,
+    ):
         tag = element.tag.rsplit("}", 1)[-1]
         classes = set(element.attrib.get("class", "").split())
         in_node = in_node or (tag == "g" and "node" in classes)
+        in_edge = in_edge or bool(classes & {"edgePath", "edgePaths", "flowchart-link"})
+        in_marker = in_marker or tag == "marker" or "arrowheadPath" in classes
         in_html = (
             in_html
             or tag == "foreignObject"
@@ -156,7 +164,14 @@ def _high_contrast_svg(svg: str, background: str, foreground: str) -> str:
         color = None
         css_background = None
         if tag in _HC_SHAPES:
-            fill = background if in_node or tag == "rect" else foreground
+            if in_node or tag == "rect":
+                fill = background
+            elif in_marker or tag in {"circle", "ellipse", "polygon"}:
+                fill = foreground
+            elif tag in {"line", "polyline"} or (tag == "path" and in_edge):
+                fill = "none"
+            else:
+                fill = foreground
             stroke = foreground
         if tag in {"text", "tspan"} or in_html:
             fill = foreground
@@ -183,7 +198,7 @@ def _high_contrast_svg(svg: str, background: str, foreground: str) -> str:
                 ),
             )
         for child in element:
-            recolor(child, in_node, in_html)
+            recolor(child, in_node, in_html, in_edge, in_marker)
 
     recolor(root)
     return ET.tostring(root, encoding="unicode")
