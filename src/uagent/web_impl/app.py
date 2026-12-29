@@ -86,7 +86,22 @@ mimetypes.add_type("text/javascript", ".mjs")
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+class RevalidatedStaticFiles(StaticFiles):
+    """Static files that a browser checks for changes before each use.
+
+    The names stay the same between versions. Without this header a browser
+    guesses how long a file is fresh and runs an old UI against a new server.
+    An unchanged file is still answered with 304.
+    """
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
+app.mount("/static", RevalidatedStaticFiles(directory=STATIC_DIR), name="static")
 
 
 _request_memory_stores: ContextVar[list[Any] | None] = ContextVar(

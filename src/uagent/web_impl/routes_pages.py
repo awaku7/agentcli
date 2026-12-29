@@ -43,11 +43,31 @@ def _authorize_room_request(request: Request, room_id: str) -> None:
         ) from exc
 
 
+def _index_page(index_path: str) -> HTMLResponse:
+    """Return the page with the version of the UI bundle in its address.
+
+    Copies cached before the files were served with ``no-cache`` have no
+    expiry of their own; a new address makes sure that they are not used.
+    """
+
+    def versioned(match: re.Match[str]) -> str:
+        try:
+            info = os.stat(os.path.join(STATIC_DIR, "assets", match[1]))
+        except OSError:
+            return match[0]
+        return f"/static/assets/{match[1]}?v={info.st_mtime_ns:x}-{info.st_size:x}"
+
+    with open(index_path, encoding="utf-8") as stream:
+        page = stream.read()
+    page = re.sub(r"/static/assets/(index\.(?:js|css))(?=\")", versioned, page)
+    return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/")
 async def get_root():
     index_path = os.path.join(STATIC_DIR, "index.html")
     if os.path.exists(index_path):
-        return FileResponse(index_path)
+        return _index_page(index_path)
     # Fallback: create room and redirect (legacy template)
     room_id = uuid4().hex
     return RedirectResponse(url=f"/room/{room_id}")
@@ -59,7 +79,7 @@ async def get_room(room_id: str):
     web_manager.get_room(room_id)
     index_path = os.path.join(STATIC_DIR, "index.html")
     if os.path.exists(index_path):
-        return FileResponse(index_path)
+        return _index_page(index_path)
     return HTMLResponse("Room created. SPA not built.", status_code=200)
 
 
