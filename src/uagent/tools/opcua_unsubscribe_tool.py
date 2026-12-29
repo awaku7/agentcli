@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from typing import Any
 
+from . import opcua_subscribe_tool as _subscribe
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -11,13 +13,45 @@ _ = make_tool_translator(__file__)
 BUSY_LABEL = True
 STATUS_LABEL = "tool:opcua_unsubscribe"
 
-_SUBSCRIPTIONS: dict[str, dict[str, Any]] = {}
+
+async def _close(info: dict[str, Any]) -> str:
+    """End a subscription on its own loop; return why that failed, or ""."""
+    try:
+        await asyncio.wait_for(
+            info["sub_obj"].delete(), _subscribe.STEP_TIMEOUT_SECONDS
+        )
+    except Exception:
+        # Disconnecting also ends a subscription that could not be deleted.
+        pass
+    try:
+        await _subscribe.disconnect(info["client"])
+    except Exception as exc:
+        return str(exc) or type(exc).__name__
+    return ""
 
 
-def set_subscriptions_ref(ref: dict[str, dict[str, Any]]) -> None:
-    """Set reference to subscriptions dict from subscribe tool."""
-    global _SUBSCRIPTIONS
-    _SUBSCRIPTIONS = ref
+def _unsubscribe(sub_id: str) -> dict[str, Any]:
+    with _subscribe._SUBS_LOCK:
+        info = _subscribe._SUBSCRIPTIONS.pop(sub_id, None)
+    if info is None:
+        return {"ok": False, "error": f"subscription_id '{sub_id}' not found"}
+    # Whatever the server does, no further change reaches the user.
+    info["handler"].active = False
+    loop = info["loop"]
+    if not loop.is_running():
+        # The connection lived on that loop and ended with it.
+        return {"ok": True, "subscription_id": sub_id}
+    future = asyncio.run_coroutine_threadsafe(_close(info), loop)
+    try:
+        # Both steps have their own limit; never cancel them halfway.
+        problem = future.result(timeout=2 * _subscribe.STEP_TIMEOUT_SECONDS + 2)
+    except Exception as exc:
+        problem = str(exc) or type(exc).__name__
+    result: dict[str, Any] = {"ok": True, "subscription_id": sub_id}
+    if problem:
+        # Notifications have stopped, but the server may not know yet.
+        result["warning"] = f"the server was not informed: {problem}"
+    return result
 
 
 TOOL_SPEC: dict[str, Any] = {
@@ -117,8 +151,8 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     action = str(args.get("action") or "unsubscribe").strip().lower()
 
     if action == "list":
-        with __import__("threading").Lock():
-            subs = list(_SUBSCRIPTIONS.values())
+        with _subscribe._SUBS_LOCK:
+            subs = list(_subscribe._SUBSCRIPTIONS.values())
         result = {
             "ok": True,
             "count": len(subs),
@@ -143,55 +177,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         )
         return make_std_response(False, err, status="invalid_args")
 
-    async def _unsubscribe():
-        from ..tools.opcua_subscribe_tool import _SUBSCRIPTIONS as subs
-        import threading
-
-        with threading.Lock():
-            info = subs.pop(sub_id, None)
-        if info is None:
-            raise ValueError(f"subscription_id '{sub_id}' not found")
-        try:
-            await info["sub_obj"].delete()
-        except Exception:
-            pass
-        try:
-            await info["client"].disconnect()
-        except Exception:
-            pass
-        return sub_id
-
-    loop = None
-    import threading
-
-    for t in threading.enumerate():
-        if t.name == "opcua-sub":
-            try:
-                import asyncio
-
-                loop = asyncio.get_event_loop()
-            except Exception:
-                pass
-            break
-
-    if loop and loop.is_running():
-        future = asyncio.run_coroutine_threadsafe(_unsubscribe(), loop)
-        try:
-            cancelled_id = future.result(timeout=10)
-            result = {"ok": True, "subscription_id": cancelled_id}
-        except Exception as exc:
-            result = {"ok": False, "error": str(exc)}
-    else:
-        # Try direct import
-        try:
-            import asyncio
-
-            asyncio.run(_unsubscribe())
-            result = {"ok": True, "subscription_id": sub_id}
-        except Exception as exc:
-            result = {"ok": False, "error": str(exc)}
-
-    return json.dumps(result, ensure_ascii=False)
+    return json.dumps(_unsubscribe(sub_id), ensure_ascii=False)
 
 
 def run_tool(args: dict[str, Any]) -> str:
