@@ -2,10 +2,24 @@
 
 ### Added
 
+- List CLI and GUI sessions in the history of a local Web, and open them. The session continues as a copy, so the original stays when the Web room expires. Only a Web that is bound to `127.0.0.1` with the sandbox off does this, and not behind a proxy.
 - Show the files attached to a user's own messages in Web.
+
+### Changed
+
+- No longer create the default policy file. Without it, uag runs without rules, as with the file `{}` that earlier versions created; those files keep working. If a file with rules disappears while uag is running, tool calls are still refused.
+- Apply `provider/<name>: deny` also to API keys that are set for a single feature, such as image generation or embeddings.
+- Wait before trying a failed `llmcapa` update again: an hour at first, up to a day. It was tried at every start, which made starts slow without a network.
+- Keep the cached tool list when you change a setting that does not affect it.
+- Install `python-dateutil`, `msoffcrypto-tool` and Pillow when a tool first needs them, instead of when the tool list is loaded.
 
 ### Fixed
 
+- Cancel OPC UA subscriptions on the server when you unsubscribe, and list the active ones. The list was always empty.
+- Load the logs, memory and profile when you open them from the Web sidebar. They looked empty until you clicked the tab again.
+- Show why a change to memory or the profile failed in Web, and keep the typed text.
+- Show the times of Web sessions in local time. The session log showed "Invalid Date".
+- Fix `excel_ops` and `recalc_excel` failing right after `msoffcrypto-tool` was installed.
 - Restrict Web attachments to files uploaded by their own room, and show only that room's files outside local use.
 - Recognize files on messages loaded from the store and ignore attachment paths that cannot identify a real file.
 - Keep uploaded images out of the chat socket payload.
