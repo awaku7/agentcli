@@ -13,20 +13,21 @@ _ = make_tool_translator(__file__)
 BUSY_LABEL = True
 STATUS_LABEL = "tool:opcua_unsubscribe"
 
-_TIMEOUT_SECONDS = 10
-
 
 async def _close(info: dict[str, Any]) -> str:
     """End a subscription on its own loop; return why that failed, or ""."""
-    problem = ""
-    for step in (info["sub_obj"].delete, info["client"].disconnect):
-        try:
-            await step()
-            # Disconnecting also ends a subscription that could not be deleted.
-            problem = ""
-        except Exception as exc:
-            problem = str(exc) or type(exc).__name__
-    return problem
+    try:
+        await asyncio.wait_for(
+            info["sub_obj"].delete(), _subscribe.STEP_TIMEOUT_SECONDS
+        )
+    except Exception:
+        # Disconnecting also ends a subscription that could not be deleted.
+        pass
+    try:
+        await _subscribe.disconnect(info["client"])
+    except Exception as exc:
+        return str(exc) or type(exc).__name__
+    return ""
 
 
 def _unsubscribe(sub_id: str) -> dict[str, Any]:
@@ -42,9 +43,9 @@ def _unsubscribe(sub_id: str) -> dict[str, Any]:
         return {"ok": True, "subscription_id": sub_id}
     future = asyncio.run_coroutine_threadsafe(_close(info), loop)
     try:
-        problem = future.result(timeout=_TIMEOUT_SECONDS)
+        # Both steps have their own limit; never cancel them halfway.
+        problem = future.result(timeout=2 * _subscribe.STEP_TIMEOUT_SECONDS + 2)
     except Exception as exc:
-        future.cancel()
         problem = str(exc) or type(exc).__name__
     result: dict[str, Any] = {"ok": True, "subscription_id": sub_id}
     if problem:

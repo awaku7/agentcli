@@ -15,14 +15,16 @@ from uagent.tools import opcua_subscribe_tool, opcua_unsubscribe_tool
 @pytest.fixture
 def server(monkeypatch):
     """A stand-in for asyncua whose objects only work on their own loop."""
-    state = SimpleNamespace(log=[], handlers=[], connect_delay=0, broken=())
+    state = SimpleNamespace(log=[], handlers=[], connect_delay=0, broken=(), silent=())
 
     class Bound:
         def __init__(self) -> None:
             self.loop = asyncio.get_running_loop()
 
-        def call(self, name: str) -> None:
+        async def call(self, name: str) -> None:
             assert asyncio.get_running_loop() is self.loop
+            if name in state.silent:
+                await asyncio.sleep(60)
             if name in state.broken:
                 raise ConnectionError(f"{name} failed")
             state.log.append(name)
@@ -32,7 +34,7 @@ def server(monkeypatch):
             return 1
 
         async def delete(self):
-            self.call("delete")
+            await self.call("delete")
 
     class Client(Bound):
         def __init__(self, _url, timeout):
@@ -49,7 +51,10 @@ def server(monkeypatch):
             return Subscription()
 
         async def disconnect(self):
-            self.call("disconnect")
+            await self.call("disconnect")
+
+        def disconnect_socket(self):
+            state.log.append("socket closed")
 
     monkeypatch.setitem(sys.modules, "asyncua", SimpleNamespace(Client=Client))
     monkeypatch.setattr(opcua_subscribe_tool, "_SUBSCRIPTIONS", {})
@@ -104,6 +109,24 @@ def test_notifications_stop_when_the_server_does_not_answer(
     assert result["ok"] and ("warning" in result["d"]) == warned
     server.handlers[0].datachange_notification(None, 2, None)
     assert len(added) == 1 and _listed() == []
+
+
+@pytest.mark.parametrize(
+    "silent, log",
+    [
+        (("delete",), ["disconnect"]),
+        (("delete", "disconnect"), ["socket closed"]),
+    ],
+)
+def test_silent_server_does_not_keep_the_connection_open(
+    server, monkeypatch, silent, log
+) -> None:
+    monkeypatch.setattr(opcua_subscribe_tool, "STEP_TIMEOUT_SECONDS", 0.05)
+    sub_id = _subscribe()["d"]["subscription_id"]
+    server.silent = silent
+    result = _unsubscribe(subscription_id=sub_id)
+    assert result["ok"] and ("warning" in result["d"]) == (len(silent) == 2)
+    assert server.log == log
 
 
 def test_subscription_that_timed_out_does_not_become_active(

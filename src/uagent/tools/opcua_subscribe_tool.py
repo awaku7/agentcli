@@ -22,6 +22,22 @@ _THREAD: threading.Thread | None = None
 _STOP = threading.Event()
 
 
+# Limit of each closing step, so a silent server cannot hold up the next one.
+STEP_TIMEOUT_SECONDS = 5
+
+
+async def disconnect(client: Any) -> None:
+    """Disconnect; close the socket when the server does not take part."""
+    try:
+        await asyncio.wait_for(client.disconnect(), STEP_TIMEOUT_SECONDS)
+    except Exception:
+        try:
+            client.disconnect_socket()
+        except Exception:
+            pass
+        raise
+
+
 def _ensure_loop():
     global _LOOP, _THREAD
     with _SUBS_LOCK:
@@ -201,7 +217,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         except BaseException:
             # Also when cancelled below: no connection may stay behind.
             try:
-                await c.disconnect()
+                await disconnect(c)
             except Exception:
                 pass
             raise
