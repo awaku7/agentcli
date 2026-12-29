@@ -517,7 +517,8 @@ def test_export_failure_names_the_reason_and_the_remedy(monkeypatch, tmp_path, c
     assert "add --rotate" in failure("--uag-url", "https://other.example.net")
     assert "Choose another one" in failure("--output", str(stored))
     missing = tmp_path / "missing" / "link.json"
-    assert str(missing) in failure("--output", str(missing))
+    shown = failure("--output", str(missing))
+    assert "could not be read or written" in shown and "link.json" in shown
 
     monkeypatch.setenv("UAGENT_MANAGEMENT_API_TOKEN", "x" * 40)
     assert "UAGENT_MANAGEMENT_API_TOKEN" in failure()

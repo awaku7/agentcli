@@ -170,7 +170,9 @@ def _secure_create_windows(path: Path, payload: bytes) -> None:
     except pywintypes.error as exc:
         if getattr(exc, "winerror", exc.args[0]) in (80, 183):
             raise FileExistsError("pairing output already exists") from exc
-        raise OSError("could not create a private Windows pairing file") from exc
+        # Keep the cause, such as a missing folder, for the message to the user.
+        code, _function, reason = exc.args
+        raise OSError(None, reason, str(path), code) from exc
     try:
         # Query using the already-open handle: a second path-based open
         # would conflict with CreateFile's exclusive sharing mode.
