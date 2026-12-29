@@ -241,6 +241,8 @@ def _is_similar_phrase(a: str, b: str) -> bool:
 
 
 def _compact_profile_text(value: Any) -> str:
+    if value is None:
+        return ""
     return " ".join(str(value).split()).strip()
 
 
@@ -455,7 +457,8 @@ def _normalize_profile_snapshot(
             if value is None:
                 continue
             text = _compact_profile_text(value)
-            if text:
+            # Earlier versions stored a missing value as the text "None".
+            if text and text != "None":
                 env_clean[str(key)] = text[:PROFILE_MAX_TEXT_CHARS]
         normalized["environment"] = env_clean
 

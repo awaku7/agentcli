@@ -58,13 +58,13 @@ def test_both_session_lists_open_a_session_the_same_way() -> None:
     assert "await openStoredSession(session)" in sidebar
 
 
-def test_local_private_rooms_may_rebuild_the_profile() -> None:
+def test_the_server_decides_who_may_rebuild_the_profile() -> None:
     source = _read("frontend/src/lib/stores.svelte.js")
     body = source.split("export async function profileFromLogs()", 1)[1]
     body = body.split("export async function", 1)[0]
 
-    assert "_state.authnKind !== 'local'" in body
-    assert "usesPrincipalMemoryApi()" not in body
+    assert "/api/profile/fromlog" in body
+    assert "authnKind" not in body
 
 
 def test_shipped_bundle_contains_the_fix() -> None:
@@ -304,3 +304,80 @@ def test_unsuitable_sessions_are_refused(local_web, tmp_path) -> None:
     assert _open(5).status_code == 400
     assert _open(in_room).status_code == 400
     assert len(local_web.list_sessions()) == count
+
+
+def _profiling_llm(monkeypatch) -> list[str]:
+    """Stand in for the LLM; return the prompts that it gets."""
+    prompts: list[str] = []
+    profile_manager = routes_api._profile_mod
+
+    def answer(**kwargs) -> str:
+        prompts.append(kwargs["user_prompt"])
+        return json.dumps(
+            {"environment": {"os": "Windows"}, "preferences": [], "constraints": []}
+        )
+
+    monkeypatch.setattr(profile_manager, "_llm_simple_text", answer)
+    monkeypatch.setattr(
+        profile_manager, "_deduplicate_profile_with_llm", lambda profile, **_: profile
+    )
+    monkeypatch.setattr(
+        routes_api.providers,
+        "make_client",
+        lambda core, *args, **kwargs: ("openai", object(), "model"),
+    )
+    return prompts
+
+
+def test_a_local_browser_guest_rebuilds_its_own_profile(
+    local_web, tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setenv("UAGENT_LOG_DIR", str(tmp_path / "logs"))
+    prompts = _profiling_llm(monkeypatch)
+    _cli_session(local_web, tmp_path)
+    for letter in "ab":
+        session = local_web.create_session(project="web", entry_point="web")
+        local_web.bind_identity_context(
+            session.session_id, principal_id="browser:" + letter * 64, room_id=letter
+        )
+        local_web.append_message(
+            session.session_id,
+            "user",
+            f"said by {letter}",
+            payload={
+                "role": "user",
+                "content": f"said by {letter}",
+                "actor_id": "browser:" + letter * 64,
+            },
+        )
+    guest = _guest(monkeypatch, "a")
+    client = _client()
+
+    response = client.post("/api/profile/fromlog")
+
+    assert response.status_code == 200, response.json()
+    assert response.json()["profile"]["environment"]["os"] == "Windows"
+    sent = "\n".join(prompts)
+    assert "question" in sent and "said by a" in sent
+    assert "said by b" not in sent
+    load = routes_api._profile_mod.load_profile
+    assert load(guest.principal_id)["environment"]["os"] == "Windows"
+    # The profile of the CLI is another file.
+    assert load()["environment"] == {}
+    shown = client.get("/api/me/profile").json()["profile"]
+    assert shown["environment"]["os"] == "Windows"
+
+
+def test_a_remote_browser_guest_may_not_rebuild(
+    local_web, tmp_path, monkeypatch
+) -> None:
+    prompts = _profiling_llm(monkeypatch)
+    _cli_session(local_web, tmp_path)
+    _guest(monkeypatch, "a")
+    monkeypatch.setattr(routes_api.web_manager, "execution_profile", "remote")
+
+    response = _client().post("/api/profile/fromlog")
+
+    assert response.status_code == 403
+    assert "local Web" in response.json()["error"]
+    assert prompts == []
