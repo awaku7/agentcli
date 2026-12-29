@@ -1,3 +1,14 @@
+// Seconds since the epoch, or the session store's UTC text
+// ("2026-12-29 07:42:20"), which has no zone and is not local time.
+export function parseTimestamp(ts) {
+  if (!ts) return null;
+  let value = ts;
+  if (typeof ts === 'number') value = ts * 1000;
+  else if (/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(\.\d+)?$/.test(ts)) value = `${ts.replace(' ', 'T')}Z`;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 export function escapeHtml(text) {
   const div = document.createElement('div');
   div.textContent = text;

@@ -7,6 +7,9 @@ was nothing even when there was.
 
 from __future__ import annotations
 
+import json
+import shutil
+import subprocess
 import threading
 import time
 from pathlib import Path
@@ -184,6 +187,83 @@ def test_an_expired_room_never_takes_the_cli_session_with_it(
 
     assert opened["room_id"] in removed
     assert _texts(local_web, source) == ["question", "answer"]
+
+
+def _guest(monkeypatch, letter: str) -> IdentityContext:
+    guest = IdentityContext("browser:" + letter * 64, True, "browser")
+    monkeypatch.setattr(routes_api, "_request_identity", lambda request: guest)
+    return guest
+
+
+def _client(host: str = "127.0.0.1") -> TestClient:
+    # The default identity mode requires the Origin that a browser sends.
+    return TestClient(
+        app, base_url=f"http://{host}", headers={"Origin": "http://127.0.0.1:8000"}
+    )
+
+
+def _listed(client) -> set[str]:
+    return {row["path"] for row in client.get("/api/logs").json()["logs"]}
+
+
+def test_the_default_browser_guest_sees_and_opens_cli_sessions(
+    local_web, tmp_path, monkeypatch
+) -> None:
+    source = _cli_session(local_web, tmp_path)
+    local_web.create_session(project="work", entry_point="cli")  # nothing said
+    _guest(monkeypatch, "a")
+    client = _client()
+
+    assert _listed(client) == {source}
+    response = client.post("/api/me/private-room", json={"source_session_id": source})
+    assert response.status_code == 200, response.json()
+    copy = response.json()["session_id"]
+    assert _texts(local_web, copy) == ["question", "answer"]
+    assert _listed(client) == {source, copy}
+
+    # Another browser still does not see this browser's conversation.
+    _guest(monkeypatch, "b")
+    assert _listed(client) == {source}
+
+
+@pytest.mark.parametrize("change", ["remote", "sandbox", "tunnel"])
+def test_a_browser_guest_elsewhere_gets_no_cli_sessions(
+    local_web, tmp_path, monkeypatch, change
+) -> None:
+    source = _cli_session(local_web, tmp_path)
+    _guest(monkeypatch, "a")
+    manager = routes_api.web_manager
+    if change == "remote":
+        monkeypatch.setattr(manager, "execution_profile", "remote")
+    elif change == "sandbox":
+        monkeypatch.setattr(manager, "sandbox_enabled", True)
+    client = _client("uag.example" if change == "tunnel" else "127.0.0.1")
+
+    assert _listed(client) == set()
+    response = client.post("/api/me/private-room", json={"source_session_id": source})
+    assert response.status_code == 403
+
+
+def test_store_times_are_shown_as_utc() -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js unavailable")
+    script = (
+        f"import {{ parseTimestamp as p }} from {(ROOT / 'frontend/src/lib/utils.js').as_uri()!r};"
+        "console.log(JSON.stringify([p('2026-12-29 07:42:20'), p(1), p(''), p('x')]));"
+    )
+    done = subprocess.run(
+        [node, "--input-type=module", "-e", script],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert json.loads(done.stdout) == [
+        "2026-12-29T07:42:20.000Z",
+        "1970-01-01T00:00:01.000Z",
+        None,
+        None,
+    ]
 
 
 @pytest.mark.parametrize("change", ["remote", "sandbox", "oidc"])

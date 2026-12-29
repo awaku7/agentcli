@@ -1,6 +1,7 @@
 <script>
   import { untrack } from 'svelte';
   import { t } from '../../lib/i18n.svelte.js';
+  import { parseTimestamp } from '../../lib/utils.js';
   import { getModes, getStatus, sendSetModes, sendCommand, sendDisplayReasoningToggle, fetchToolsEnabled, setToolsEnabled, fetchSettingsCatalog, setSetting, fetchMemories, addMemory, updateMemory, deleteMemory, fetchLogs, openStoredSession, fetchProfile, clearProfile, profileFromLogs, updateProfile } from '../../lib/stores.svelte.js';
 
   let { onClose, initialTab = 'settings' } = $props();
@@ -241,9 +242,7 @@
   }
 
   function formatTime(ts) {
-    if (!ts) return '';
-    const d = new Date(ts * 1000);
-    return d.toLocaleString();
+    return parseTimestamp(ts)?.toLocaleString() ?? '';
   }
 
   // --- Memory tab ---
@@ -580,7 +579,7 @@
                   <div class="truncate mt-0.5" style="color:var(--text-secondary);">{log.summary || log.first_message}</div>
                 {/if}
                 <div class="flex gap-3 mt-0.5" style="color:var(--text-tertiary);">
-                  <span>{formatSize(log.size)}</span>
+                  {#if log.size}<span>{formatSize(log.size)}</span>{/if}
                   <span>{log.mtime ? formatTime(log.mtime) : ''}</span>
                   {#if log.has_responses_state}
                     <span title={log.latest_response_id || ''}>[R] {log.response_count ?? 0} · {(log.latest_response_id || '').slice(0, 18)}</span>
@@ -595,7 +594,7 @@
               style="background:var(--bg-surface-alt);color:var(--text-secondary);border:1px solid var(--border-color);"
             >{t('prevPage')}</button>
             <span class="text-xs font-mono" style="color:var(--text-tertiary);">
-              {logsData.page} / {logsData.total_pages} ({logsData.total} {t('filesCount', '').replace('{page}', logsData.page).replace('{total}', logsData.total_pages).replace('{all}', logsData.total)})
+              {t('filesCount').replace('{page}', logsData.page).replace('{total}', logsData.total_pages).replace('{all}', logsData.total)}
             </span>
             <button onclick={() => goLogPage(logsPage + 1)} disabled={logsPage >= logsData.total_pages}
               class="px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer disabled:opacity-30"

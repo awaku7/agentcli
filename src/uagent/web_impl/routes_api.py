@@ -456,24 +456,55 @@ def _personal_store(
         raise
 
 
-def _stored_session_to_open(store, session_id, identity) -> tuple[dict, list[dict]]:
-    """Return a stored session that the local user may continue in a Room.
+def _may_open_host_sessions(request: Request, identity) -> bool:
+    """Whether this Web may show the sessions of the CLI and the GUI.
 
-    Follows ``:load``: only a trusted local Web with the sandbox off reads
-    sessions that were made outside of a Room.
+    Follows ``:load``: only a trusted local Web with the sandbox off. Such a
+    Web runs tools as the host user for every browser, so the default
+    per-browser guest identity keeps browsers apart but guards nothing here.
+    A guest must also use a loopback address: a tunnel, a proxy or a foreign
+    name that resolves to this machine is not the local user.
     """
     from .command_policy import web_command_denial
-    from .routes_portability import require_session_owner
 
-    if identity.authn_kind != "local" or web_command_denial(
+    if web_command_denial(
         ":load",
         execution_profile=getattr(web_manager, "execution_profile", "remote"),
         sandbox_enabled=bool(getattr(web_manager, "sandbox_enabled", False)),
     ):
+        return False
+    if identity.authn_kind == "local":
+        return True
+    return identity.authn_kind == "browser" and request.url.hostname in {
+        "127.0.0.1",
+        "localhost",
+        "::1",
+    }
+
+
+def _is_host_session(row: dict) -> bool:
+    """A session of the CLI or the GUI, owned by no Web identity."""
+    return row.get("entry_point") in {"cli", "gui"} and not (
+        row.get("principal_id") or row.get("room_id")
+    )
+
+
+def _stored_session_to_open(
+    store, session_id, identity, request: Request
+) -> tuple[dict, list[dict]]:
+    """Return a stored session that the local user may continue in a Room."""
+    from .routes_portability import require_session_owner
+
+    if not _may_open_host_sessions(request, identity):
         raise MemoryAccessError("stored sessions can be opened only in local Web")
     if not isinstance(session_id, str) or store is None:
         raise ValueError("invalid stored session")
-    row = require_session_owner(store, session_id, identity)
+    try:
+        row = store.get_session(session_id)
+    except SessionStoreError:
+        raise MemoryAccessError("session access denied") from None
+    if not _is_host_session(row):
+        row = require_session_owner(store, session_id, identity)
     if row.get("room_id"):
         raise ValueError("session already belongs to a room")
     messages = store.list_messages(session_id)
@@ -514,7 +545,7 @@ async def create_my_private_room(request: Request):
             if portable_payload is not None:
                 raise ValueError("only one session can be opened")
             source_row, source_messages = _stored_session_to_open(
-                session_store, body["source_session_id"], identity
+                session_store, body["source_session_id"], identity, request
             )
         requested_project = str(body.get("project_id", "") or "").strip()
         browser_project = _browser_guest_project_id(identity)
@@ -1542,9 +1573,14 @@ async def get_logs(request: Request, page: int = 1, per_page: int = 15, q: str =
     if sqlite_sessions:
         store = core.session_store
         current_id = getattr(core, "session_id", None)
+        host_sessions = identity.authn_kind != "local" and _may_open_host_sessions(
+            request, identity
+        )
         rows = store.list_sessions(
             principal_id=(
-                None if identity.authn_kind == "local" else identity.principal_id
+                None
+                if identity.authn_kind == "local" or host_sessions
+                else identity.principal_id
             )
         )
         rows = [r for r in rows if r["session_id"] != current_id]
@@ -1552,7 +1588,17 @@ async def get_logs(request: Request, page: int = 1, per_page: int = 15, q: str =
             # Authenticated sidebar entries reopen their original authorized
             # Room. Detached/imported sessions without a Room binding are not
             # candidates for the legacy :load command in authenticated Web.
-            rows = [r for r in rows if str(r.get("room_id") or "").strip()]
+            # A trusted local Web also offers the sessions of the CLI and the
+            # GUI, which open as a copy.
+            rows = [
+                r
+                for r in rows
+                if (
+                    r.get("principal_id") == identity.principal_id
+                    and str(r.get("room_id") or "").strip()
+                )
+                or (host_sessions and _is_host_session(r) and r.get("first_message"))
+            ]
         if search_term:
             rows = [
                 row
