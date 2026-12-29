@@ -1,4 +1,4 @@
-## [0.8.44] - 2026-12-28
+## [0.8.44] - 2026-12-29
 
 ### Added
 
@@ -8,6 +8,8 @@
 
 - No longer create the file named by `UAGENT_POLICY_FILE`. If it is missing, uag starts with a warning but refuses tool calls and provider API keys, and leaves plugins off. To run without rules, create the file with the content `{}`. The default file is still created.
 - Apply `credentials` rules such as `provider/openai: deny` to provider API keys. They were documented but had no effect. If you already deny a provider that you use, its LLM calls are now refused. Restart uag after adding a rule, because a running session keeps its key.
+- Show why `uag admin export` failed and what to do about it, instead of only the exception type.
+- Translate the messages and option help of `uag admin export`, and the messages about a missing, unreadable, or denying enterprise policy, into the 37 supported languages besides English.
 
 ### Fixed
 
@@ -15,6 +17,7 @@
 - Refuse credentials, including provider API keys, while the policy file cannot be read. A broken file turned the rules for A2A credentials off.
 - Refuse a waiting tool call when the order of `mcp_servers` rules changes before you approve it, as for other policy changes.
 - Notice changes to a policy file whose path in `UAGENT_POLICY_FILE` starts with `~`. Rules for credentials, MCP servers, and plugins kept their old state until a restart.
+- End `uag admin export` with a clear message when `.env.sec` cannot be decrypted. Some causes ended in a traceback.
 
 ## [0.8.43] - 2026-12-28
 
