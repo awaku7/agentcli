@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import json
 import threading
-import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import uuid4
@@ -151,7 +150,9 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
         err = _("err.node_id_required", default="node_id is required.")
         return make_std_response(False, err, status="invalid_args")
 
-    sub_id = f"opcua_{hash(url)}_{hash(node_id_text)}_{int(time.time())}"
+    # Unique even for the same node within one second: a reused ID would hide
+    # the older subscription, which could then no longer be cancelled.
+    sub_id = f"opcua_{uuid4().hex[:12]}"
 
     async def _subscribe():
         from asyncua import Client
@@ -178,6 +179,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                 "label": label or node_id_text,
                 "on_change_prompt": on_change_prompt,
                 "client": c,
+                "loop": asyncio.get_running_loop(),
                 "sub_obj": sub_obj,
                 "handle": handle,
                 "handler": sub_handler,
@@ -196,16 +198,23 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                     "status": "active",
                 },
             }
-        except Exception:
-            await c.disconnect()
+        except BaseException:
+            # Also when cancelled below: no connection may stay behind.
+            try:
+                await c.disconnect()
+            except Exception:
+                pass
             raise
 
     loop = _ensure_loop()
     future = asyncio.run_coroutine_threadsafe(_subscribe(), loop)
     try:
-        result = future.result(timeout=15)
+        # Longer than the connection timeout, which reports the better error.
+        result = future.result(timeout=timeout + 5)
     except Exception as exc:
-        payload = {"ok": False, "error": str(exc)}
+        # Otherwise it could still become active after this failure.
+        future.cancel()
+        payload = {"ok": False, "error": str(exc) or type(exc).__name__}
         return json.dumps(payload, ensure_ascii=False)
     return json.dumps(result, ensure_ascii=False)
 
@@ -217,8 +226,11 @@ class _SubHandler:
         self.sub_id = sub_id
         self.label = label
         self.on_change_prompt = on_change_prompt
+        self.active = True
 
     def datachange_notification(self, node, val, data):
+        if not self.active:
+            return
         from ..scheduler import (
             SchedulerStore,
             ScheduleItem,
