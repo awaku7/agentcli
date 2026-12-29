@@ -456,6 +456,32 @@ def _personal_store(
         raise
 
 
+def _stored_session_to_open(store, session_id, identity) -> tuple[dict, list[dict]]:
+    """Return a stored session that the local user may continue in a Room.
+
+    Follows ``:load``: only a trusted local Web with the sandbox off reads
+    sessions that were made outside of a Room.
+    """
+    from .command_policy import web_command_denial
+    from .routes_portability import require_session_owner
+
+    if identity.authn_kind != "local" or web_command_denial(
+        ":load",
+        execution_profile=getattr(web_manager, "execution_profile", "remote"),
+        sandbox_enabled=bool(getattr(web_manager, "sandbox_enabled", False)),
+    ):
+        raise MemoryAccessError("stored sessions can be opened only in local Web")
+    if not isinstance(session_id, str) or store is None:
+        raise ValueError("invalid stored session")
+    row = require_session_owner(store, session_id, identity)
+    if row.get("room_id"):
+        raise ValueError("session already belongs to a room")
+    messages = store.list_messages(session_id)
+    if not messages:
+        raise ValueError("session has no messages")
+    return row, messages
+
+
 @app.post("/api/me/private-room")
 async def create_my_private_room(request: Request):
     """Issue an opaque, owner-only room for private Web Memory/Profile turns."""
@@ -482,6 +508,14 @@ async def create_my_private_room(request: Request):
             if session_store.get_portable_metadata(portable_id) is None:
                 raise ValueError("session was not imported from a portable package")
             portable_payload = snapshot(session_store, portable_id)
+        source_row = None
+        source_messages: list[dict] = []
+        if body.get("source_session_id") is not None:
+            if portable_payload is not None:
+                raise ValueError("only one session can be opened")
+            source_row, source_messages = _stored_session_to_open(
+                session_store, body["source_session_id"], identity
+            )
         requested_project = str(body.get("project_id", "") or "").strip()
         browser_project = _browser_guest_project_id(identity)
         configured_project = str(env_get("UAGENT_MEMORY_PROJECT", "") or "").strip()
@@ -515,6 +549,9 @@ async def create_my_private_room(request: Request):
                 if startup_workdir and os.path.isdir(startup_workdir)
                 else os.getcwd()
             )
+        source_path = str((source_row or {}).get("project_path") or "")
+        if source_path and os.path.isdir(source_path):
+            room_base_dir = source_path
         if identity.authn_kind == "local":
             project_id = bound_project or project_id_from_path(room_base_dir)
         elif bound_project:
@@ -550,6 +587,10 @@ async def create_my_private_room(request: Request):
                     project_path=room.base_dir,
                 )
             session_id = session.session_id
+            if source_messages:
+                # Continue in a copy. An idle private Room is deleted together
+                # with its session, which must never be the user's CLI history.
+                session_store.replace_messages(session_id, source_messages)
             session_store.bind_identity_context(
                 session_id,
                 principal_id=identity.principal_id,

@@ -4,7 +4,7 @@
 // biome-ignore-all lint/correctness/noUnusedVariables: template expressions use these declarations.
 import { onMount } from "svelte";
 import { t } from "../../lib/i18n.svelte.js";
-import { fetchLogs, getRoomId } from "../../lib/stores.svelte.js";
+import { fetchLogs, getRoomId, openStoredSession } from "../../lib/stores.svelte.js";
 
 let { onClose, onOpenPanel } = $props();
 let roomId = $derived(getRoomId());
@@ -49,17 +49,12 @@ function scheduleSearch() {
 	searchTimer = setTimeout(loadSessions, 250);
 }
 
-function openSession(session) {
+async function openSession(session) {
 	if (!session?.path) return;
-	if (session.room_id) {
-		// Reopen the original authorized Web Room. Do not send :load with a
-		// session ID: authenticated rooms intentionally block cross-room loads.
-		window.location.href = `/room/${encodeURIComponent(session.room_id)}`;
-	} else {
-		// Legacy local JSONL sessions have no durable Room binding.
-		window.dispatchEvent(
-			new CustomEvent("uag-load-session", { detail: { path: session.path } }),
-		);
+	const result = await openStoredSession(session);
+	if (!result.ok) {
+		error = result.error || t("error");
+		return;
 	}
 	onClose?.();
 }

@@ -26,9 +26,10 @@ def test_sidebar_titles_and_metadata_avoid_internal_identifiers() -> None:
     assert "プロジェクト未設定" not in bundle
     assert "要約なし" not in bundle
 
-    # Navigating a bound room stays distinct from loading a local legacy log.
-    assert "encodeURIComponent(session.room_id)" in source
-    assert 'new CustomEvent("uag-load-session"' in source
+    # How a session opens depends on its kind; the store decides.
+    assert "openStoredSession(session)" in source
+    store = _read("frontend/src/lib/stores.svelte.js")
+    assert "if (session.room_id) return openRoom(session.room_id);" in store
 
 
 def test_sidebar_styles_match_shipped_css() -> None:

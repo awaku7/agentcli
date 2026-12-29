@@ -1,7 +1,7 @@
 <script>
   import { untrack } from 'svelte';
   import { t } from '../../lib/i18n.svelte.js';
-  import { getModes, getStatus, sendSetModes, sendCommand, sendDisplayReasoningToggle, fetchToolsEnabled, setToolsEnabled, fetchSettingsCatalog, setSetting, fetchMemories, addMemory, updateMemory, deleteMemory, fetchLogs, fetchProfile, clearProfile, profileFromLogs, updateProfile } from '../../lib/stores.svelte.js';
+  import { getModes, getStatus, sendSetModes, sendCommand, sendDisplayReasoningToggle, fetchToolsEnabled, setToolsEnabled, fetchSettingsCatalog, setSetting, fetchMemories, addMemory, updateMemory, deleteMemory, fetchLogs, openStoredSession, fetchProfile, clearProfile, profileFromLogs, updateProfile } from '../../lib/stores.svelte.js';
 
   let { onClose, initialTab = 'settings' } = $props();
   let tab = $state('settings');
@@ -223,13 +223,10 @@
     loadLogs(page);
   }
 
-  function doLoadLog(log) {
-    if (log.room_id) {
-      // Reopen the original Room, as the sidebar does: private rooms refuse
-      // :load on purpose.
-      window.location.href = `/room/${encodeURIComponent(log.room_id)}`;
-    } else if (!sendCommand(`:load "${log.path}"`)) {
-      logsData = { error: t('error') };
+  async function doLoadLog(log) {
+    const result = await openStoredSession(log);
+    if (!result.ok) {
+      logsData = { error: failure(result) };
       return;
     }
     onClose?.();

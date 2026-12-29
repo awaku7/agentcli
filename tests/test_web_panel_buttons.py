@@ -8,13 +8,17 @@ was nothing even when there was.
 from __future__ import annotations
 
 import threading
+import time
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from uagent.runtime.identity_context import IdentityContext
+from uagent.runtime.session_store import SessionStore
 from uagent.web_impl import routes_api
 from uagent.web_impl.app import app
+from uagent.web_impl.history import _restore_private_room_session
 
 ROOT = Path(__file__).resolve().parents[1]
 PANEL = "frontend/src/lib/components/UnifiedPanel.svelte"
@@ -45,10 +49,10 @@ def test_every_way_into_a_tab_loads_it() -> None:
         assert f"onclick={{() => openTab('{name}')}}" in source
 
 
-def test_a_session_with_a_room_is_reopened_in_that_room() -> None:
-    source = _read(PANEL)
-
-    assert "window.location.href = `/room/${encodeURIComponent(log.room_id)}`" in source
+def test_both_session_lists_open_a_session_the_same_way() -> None:
+    assert "await openStoredSession(log)" in _read(PANEL)
+    sidebar = _read("frontend/src/lib/components/Sidebar.svelte")
+    assert "await openStoredSession(session)" in sidebar
 
 
 def test_local_private_rooms_may_rebuild_the_profile() -> None:
@@ -63,8 +67,8 @@ def test_local_private_rooms_may_rebuild_the_profile() -> None:
 def test_shipped_bundle_contains_the_fix() -> None:
     bundle = _read("src/uagent/static/assets/index.js")
 
-    # Only the sidebar encoded a room ID for navigation next to the socket.
-    assert bundle.count("location.href=`/room/${encodeURIComponent(") == 2
+    assert "source_session_id" in bundle
+    assert "uag-load-session" not in bundle
 
 
 def test_profile_rebuild_runs_off_the_event_loop(monkeypatch) -> None:
@@ -110,3 +114,105 @@ def test_profile_rebuild_still_refuses_authenticated_users(monkeypatch) -> None:
     response = TestClient(app).post("/api/profile/fromlog")
 
     assert response.status_code == 403
+
+
+@pytest.fixture
+def local_web(tmp_path, monkeypatch):
+    _as(monkeypatch, "local", True, "local")
+    monkeypatch.setenv("UAGENT_MEMORY_BACKEND", "sqlite")
+    monkeypatch.setenv("UAGENT_MEMORY_DB", str(tmp_path / "memory.sqlite3"))
+    monkeypatch.setenv("UAGENT_MEMORY_PROJECT", "")
+    monkeypatch.setenv("UAGENT_WEB_ROOM_IDLE_TTL_SECONDS", "60")
+    manager = routes_api.web_manager
+    monkeypatch.setattr(manager, "execution_profile", "local_trusted", raising=False)
+    monkeypatch.setattr(manager, "sandbox_enabled", False, raising=False)
+    with SessionStore(tmp_path / "sessions.sqlite3") as store:
+        monkeypatch.setattr(routes_api.core, "session_store", store, raising=False)
+        yield store
+    for room_id in [key for key, room in manager.rooms.items() if room.private_session]:
+        manager.rooms.pop(room_id, None)
+
+
+def _cli_session(store, tmp_path) -> str:
+    folder = tmp_path / "work"
+    folder.mkdir(exist_ok=True)
+    session = store.create_session(
+        project="work", project_path=folder, entry_point="cli"
+    )
+    store.append_message(session.session_id, "user", "question")
+    store.append_message(session.session_id, "assistant", "answer")
+    return session.session_id
+
+
+def _open(session_id):
+    return TestClient(app).post(
+        "/api/me/private-room", json={"source_session_id": session_id}
+    )
+
+
+def _texts(store, session_id) -> list[str]:
+    return [m["content"] for m in store.list_messages(session_id)]
+
+
+def test_a_cli_session_opens_as_a_copy_in_its_own_room(local_web, tmp_path) -> None:
+    source = _cli_session(local_web, tmp_path)
+    before = local_web.get_session(source)
+    response = _open(source)
+
+    assert response.status_code == 200, response.json()
+    opened = response.json()
+    assert opened["session_id"] != source
+    copy = local_web.get_session(opened["session_id"])
+    assert copy["entry_point"] == "web"
+    assert copy["room_id"] == opened["room_id"]
+    assert local_web.get_session(source) == before
+
+    room = routes_api.web_manager.get_room(opened["room_id"])
+    assert Path(room.base_dir) == tmp_path / "work"
+    assert _restore_private_room_session(room, store=local_web, principal_id="local")
+    said = [m["content"] for m in room.history if m["role"] != "system"]
+    assert said == ["question", "answer"]
+
+
+def test_an_expired_room_never_takes_the_cli_session_with_it(
+    local_web, tmp_path
+) -> None:
+    source = _cli_session(local_web, tmp_path)
+    opened = _open(source).json()
+
+    removed = routes_api._cleanup_expired_private_rooms(now=time.time() + 120)
+
+    assert opened["room_id"] in removed
+    assert _texts(local_web, source) == ["question", "answer"]
+
+
+@pytest.mark.parametrize("change", ["remote", "sandbox", "oidc"])
+def test_only_a_trusted_local_web_opens_stored_sessions(
+    local_web, tmp_path, monkeypatch, change
+) -> None:
+    source = _cli_session(local_web, tmp_path)
+    manager = routes_api.web_manager
+    if change == "remote":
+        monkeypatch.setattr(manager, "execution_profile", "remote")
+    elif change == "sandbox":
+        monkeypatch.setattr(manager, "sandbox_enabled", True)
+    else:
+        _as(monkeypatch, "issuer:alice", True, "oidc")
+
+    assert _open(source).status_code == 403
+    assert len(local_web.list_sessions()) == 1
+
+
+def test_unsuitable_sessions_are_refused(local_web, tmp_path) -> None:
+    empty = local_web.create_session(project="work", entry_point="cli").session_id
+    other = _cli_session(local_web, tmp_path)
+    local_web.bind_identity_context(other, principal_id="issuer:alice", room_id="")
+    in_room = _open(_cli_session(local_web, tmp_path)).json()["session_id"]
+    count = len(local_web.list_sessions())
+
+    assert _open(empty).status_code == 400
+    assert _open(other).status_code == 403
+    assert _open("unknown").status_code == 403
+    assert _open(5).status_code == 400
+    assert _open(in_room).status_code == 400
+    assert len(local_web.list_sessions()) == count
