@@ -57,6 +57,19 @@ def test_the_picture_replaces_the_lines_for_the_model(tmp_path, show, labels) ->
     assert str(path) in message["content"][0]["text"]
 
 
+def test_several_pictures_after_a_reload(tmp_path) -> None:
+    names = ["a.png", "b.png"]
+    lines = "\n".join(_lines(str(_upload(tmp_path, n)), n) for n in names)
+    picture = {"type": "image_url", "image_url": {"url": "data:image/png;base64,eA=="}}
+    message = {
+        "role": "user",
+        "content": [{"type": "text", "text": "Both\n\n" + lines}, picture, picture],
+    }
+    shown = _rebuild_history_display_message(message, str(tmp_path))
+    assert shown["content"] == "Both"
+    assert [item["name"] for item in shown["attachments"]] == names
+
+
 def test_several_files_without_text(tmp_path) -> None:
     names = ["a.png", "b.txt"]
     text = "\n".join(_lines(str(_upload(tmp_path, n)), n) for n in names)

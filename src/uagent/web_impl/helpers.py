@@ -134,8 +134,10 @@ def _enrich_attachment_entry(
 _UPLOAD_DIR_NAME = ".uagent_web_uploads"
 # How agent_worker names the files of a message, for the model: a "[label] name"
 # and a "[label] path" line for each, after the text. The labels are translated.
+# The readable text of a stored message has a "[Image]" for each picture after it.
+_UPLOAD_PAIR = r"\[[^\]\n]+\] [^\n]*\n\[[^\]\n]+\] [^\n]*"
 _UPLOAD_LINES_RE = re.compile(
-    r"(?:\A|\n\n)((?:\[[^\]\n]+\] [^\n]*\n\[[^\]\n]+\] [^\n]*(?:\n|\Z))+)\Z"
+    rf"(?:\A|\n\n)({_UPLOAD_PAIR}(?:\n{_UPLOAD_PAIR})*)(?:\s*\[[^\]\n]+\])*\s*\Z"
 )
 
 
