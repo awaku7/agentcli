@@ -20,6 +20,7 @@ from typing import Any
 from ..auth.provider_credentials import (
     get_provider_api_key,
     require_env_key_allowed,
+    require_provider_key_allowed,
 )
 from ..env_utils import env_get
 from ..providers.provider_caps import canonical_provider_name
@@ -83,8 +84,11 @@ def _img_env(provider: str, mode: str, name: str, *, default: str = "") -> str:
         ],
         default=default,
     )
-    if not value and n == "API_KEY":
-        value = get_provider_api_key(provider) or ""
+    if n == "API_KEY":
+        if value:
+            require_provider_key_allowed(provider)
+        else:
+            value = get_provider_api_key(provider) or ""
     return value
 
 

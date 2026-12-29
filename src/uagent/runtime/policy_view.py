@@ -16,6 +16,7 @@ from ..tools.enterprise_policy import (
     EnterprisePolicy,
     _split_endpoint,
     configured_policy_path,
+    had_rules,
     parse_policy_text,
 )
 from .policy_engine import Permission, permission_from_environment
@@ -70,8 +71,11 @@ def build_policy_view() -> dict[str, Any]:
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
-        view["state"] = "missing"
-        return view
+        if explicit or had_rules(path):
+            view["state"] = "missing"
+            return view
+        # No file at the default location is the normal state without rules.
+        text = "{}"
     except (OSError, UnicodeError):
         return _invalid(view, {"code": "unreadable"})
     try:

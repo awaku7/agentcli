@@ -16,7 +16,11 @@ from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .auth.provider_credentials import CredentialDeniedError, get_provider_api_key
+from .auth.provider_credentials import (
+    CredentialDeniedError,
+    get_provider_api_key,
+    require_provider_key_allowed,
+)
 from .env_utils import env_get
 from .lazy_import import lazy_module
 
@@ -91,6 +95,8 @@ def _embedding_env(provider: str, suffix: str, *, default: str = "") -> str:
     value = env_get(key)
     if suffix == "api_key":
         value = value or get_provider_api_key(provider) or env_get("UAGENT_API_KEY")
+        if value:
+            require_provider_key_allowed(provider)
     elif not value and provider == "openai" and suffix == "base_url":
         value = env_get("UAGENT_OPENAI_BASE_URL")
     return (value or default).strip()

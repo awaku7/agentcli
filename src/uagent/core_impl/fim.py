@@ -45,12 +45,16 @@ def fim(
         or _env_get(f"UAGENT_{provider.upper()}_DEPNAME")
         or ""
     )
-    from ..auth.provider_credentials import get_provider_api_key
-
-    api_key = _env_get("UAGENT_FIM_API_KEY") or get_provider_api_key(
-        provider,
-        env_getter=_env_get,
+    from ..auth.provider_credentials import (
+        get_provider_api_key,
+        require_provider_key_allowed,
     )
+
+    api_key = _env_get("UAGENT_FIM_API_KEY")
+    if api_key:
+        require_provider_key_allowed(provider)
+    else:
+        api_key = get_provider_api_key(provider, env_getter=_env_get)
 
     try:
         from ..llmcapa_util import clamp_max_tokens
