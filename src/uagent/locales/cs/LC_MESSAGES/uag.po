@@ -7030,3 +7030,68 @@ msgstr "pracovní adresář UAG obsahující .env/.env.sec"
 #: src/uagent/admin_pairing.py
 msgid "explicitly replace existing pairing credentials"
 msgstr "výslovně nahradit stávající přihlašovací údaje párování"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr "Soubor .env.sec nelze dešifrovat: %(path)s. Zkontrolujte klíč, kterým byl zašifrován."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "Výstupní soubor už existuje. Smažte ho, nebo zvolte jiný název pomocí --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "Adresa URL není platná. Zadejte pouze schéma, hostitele a port, například https://uag.example.com:8000."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "Adresa URL jiného počítače musí začínat https://."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "Adresy URL se liší od předchozího exportu. Zadejte stejné adresy jako dříve, nebo přidejte --rotate a nový soubor importujte do UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "ID instance UAG není platné nebo neodpovídá uloženému párování. Zkontrolujte UAGENT_INSTANCE_ID a UAGENT_STATE_DIR."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "Tento export nemůže použít ani nahradit token v %(name)s. Zrušte nastavení proměnné a exportujte znovu."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "Proměnné OTEL_EXPORTER_OTLP_* už nastavují jiný cíl. Zrušte jejich nastavení a exportujte znovu."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "Přidejte --supervisor-url, protože --rotate nahrazuje i token Supervisoru."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "Název hostitele nelze použít jako ID hostitele Supervisoru. Nastavte UAG_SUPERVISOR_HOST_ID pomocí písmen, číslic, teček, spojovníků nebo podtržítek."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "Stavový adresář UAG musí být skutečný adresář a přístup k němu a jeho souborům smí mít jen aktuální uživatel: %(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "Uložené přihlašovací údaje párování jsou poškozené: %(path)s. Obnovte soubor, nebo ho smažte, exportujte znovu a nový soubor importujte do UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "Tuto výstupní cestu nelze použít. Zvolte jinou pomocí --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "Ve Windows je vyžadován pywin32. Nainstalujte ho a exportujte znovu."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "Soubor nelze přečíst nebo zapsat: %(reason)s"

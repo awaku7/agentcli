@@ -7070,3 +7070,68 @@ msgstr "робочий каталог UAG, що містить .env/.env.sec"
 #: src/uagent/admin_pairing.py
 msgid "explicitly replace existing pairing credentials"
 msgstr "явно замінити наявні облікові дані сполучення"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr "Не вдається розшифрувати .env.sec: %(path)s. Перевірте ключ, яким файл було зашифровано."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "Вихідний файл уже існує. Видаліть його або вкажіть іншу назву за допомогою --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "Неприпустимий URL. Укажіть лише схему, хост і порт, наприклад https://uag.example.com:8000."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "URL іншого комп'ютера має починатися з https://."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "URL відрізняються від попереднього експорту. Укажіть ті самі URL, що й раніше, або додайте --rotate та імпортуйте новий файл в UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "Ідентифікатор екземпляра UAG неприпустимий або не відповідає збереженому сполученню. Перевірте UAGENT_INSTANCE_ID і UAGENT_STATE_DIR."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "Токен із %(name)s не можна використати або замінити під час цього експорту. Видаліть змінну та повторіть експорт."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "Змінні OTEL_EXPORTER_OTLP_* уже задають іншу адресу надсилання. Видаліть їх і повторіть експорт."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "Додайте --supervisor-url, оскільки --rotate замінює і токен Supervisor."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "Ім'я хоста не можна використати як ідентифікатор хоста Supervisor. Задайте UAG_SUPERVISOR_HOST_ID з літер, цифр, крапок, дефісів або підкреслень."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "Каталог стану UAG має бути справжнім каталогом, і доступ до нього та його файлів повинен мати лише поточний користувач: %(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "Збережені облікові дані сполучення пошкоджено: %(path)s. Відновіть файл або видаліть його, повторіть експорт та імпортуйте новий файл в UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "Цей шлях виводу використати не можна. Укажіть інший за допомогою --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "У Windows потрібен pywin32. Установіть його та повторіть експорт."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "Не вдалося прочитати або записати файл: %(reason)s"

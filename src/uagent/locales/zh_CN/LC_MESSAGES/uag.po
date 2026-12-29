@@ -6789,3 +6789,68 @@ msgstr "包含 .env/.env.sec 的 UAG 工作目录"
 #: src/uagent/admin_pairing.py
 msgid "explicitly replace existing pairing credentials"
 msgstr "明确替换现有的配对凭据"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr "无法解密 .env.sec：%(path)s。请检查加密时使用的密钥。"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "输出文件已存在。请将其删除，或使用 --output 指定其他名称。"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "URL 无效。请仅提供协议、主机和端口，例如 https://uag.example.com:8000。"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "其他计算机的 URL 必须以 https:// 开头。"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "URL 与上次导出不同。请使用与之前相同的 URL，或添加 --rotate 并将新文件导入 UAG Admin。"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "UAG 实例 ID 无效，或与已保存的配对不匹配。请检查 UAGENT_INSTANCE_ID 和 UAGENT_STATE_DIR。"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "此次导出无法使用或替换 %(name)s 中的令牌。请取消设置该变量，然后重新导出。"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "OTEL_EXPORTER_OTLP_* 变量已设置其他目标。请取消设置这些变量，然后重新导出。"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "请添加 --supervisor-url，因为 --rotate 也会替换 Supervisor 令牌。"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "该主机名不能用作 Supervisor 主机 ID。请使用字母、数字、句点、连字符或下划线设置 UAG_SUPERVISOR_HOST_ID。"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "UAG 状态目录必须是真实目录，并且只有当前用户可以访问该目录及其文件：%(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "已保存的配对凭据已损坏：%(path)s。请恢复该文件，或将其删除后重新导出，并将新文件导入 UAG Admin。"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "无法使用此输出路径。请使用 --output 指定其他路径。"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "在 Windows 上需要 pywin32。请安装后重新导出。"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "无法读取或写入文件：%(reason)s"

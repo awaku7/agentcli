@@ -6728,3 +6728,68 @@ msgstr "direktori kerja UAG yang mengandungi .env/.env.sec"
 #: src/uagent/admin_pairing.py
 msgid "explicitly replace existing pairing credentials"
 msgstr "gantikan kelayakan gandingan sedia ada secara jelas"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr ".env.sec tidak dapat dinyahsulit: %(path)s. Semak kunci yang digunakan untuk menyulitkannya."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "Fail output sudah wujud. Padamkannya, atau pilih nama lain dengan --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "URL tidak sah. Berikan skema, hos dan port sahaja, contohnya https://uag.example.com:8000."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "URL komputer lain mesti bermula dengan https://."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "URL berbeza daripada eksport sebelumnya. Berikan URL yang sama seperti dahulu, atau tambah --rotate dan import fail baharu ke UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "ID tika UAG tidak sah atau tidak sepadan dengan gandingan yang disimpan. Semak UAGENT_INSTANCE_ID dan UAGENT_STATE_DIR."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "Token dalam %(name)s tidak boleh digunakan atau digantikan oleh eksport ini. Buang tetapan itu, kemudian eksport semula."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "Pemboleh ubah OTEL_EXPORTER_OTLP_* sudah menetapkan destinasi lain. Buang tetapannya, kemudian eksport semula."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "Tambah --supervisor-url, kerana --rotate juga menggantikan token Supervisor."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "Nama hos tidak boleh digunakan sebagai ID hos Supervisor. Tetapkan UAG_SUPERVISOR_HOST_ID dengan huruf, digit, titik, tanda sempang atau garis bawah."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "Direktori keadaan UAG mestilah direktori sebenar, dan hanya pengguna semasa boleh mempunyai akses kepadanya dan fail-failnya: %(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "Kelayakan gandingan yang disimpan telah rosak: %(path)s. Pulihkan fail itu, atau padamkannya, eksport semula dan import fail baharu ke UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "Laluan output ini tidak boleh digunakan. Pilih yang lain dengan --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "pywin32 diperlukan pada Windows. Pasangkannya, kemudian eksport semula."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "Fail tidak dapat dibaca atau ditulis: %(reason)s"

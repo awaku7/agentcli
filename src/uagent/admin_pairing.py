@@ -450,6 +450,132 @@ def export_pairing(
     return target
 
 
+class _EnvSecError(Exception):
+    """The existing ``.env.sec`` cannot be decrypted."""
+
+
+def _failure_reason(exc: Exception) -> str:
+    """Explain a failed export and what to do about it, without any secret.
+
+    The exceptions keep their fixed English text for callers and logs. Unknown
+    ones may quote file contents, so only their type is named.
+    """
+    if isinstance(exc, _EnvSecError):
+        return _(
+            ".env.sec cannot be decrypted: %(path)s. Check the key that was used "
+            "to encrypt it.",
+            path=Path.cwd() / ".env.sec",
+        )
+    message = str(exc)
+    credentials = get_state_dir() / _SECRET_FILE
+    if message in {
+        "output exists; delete previous transfer file first",
+        "pairing output already exists",
+    }:
+        return _(
+            "The output file already exists. Delete it, or choose another name "
+            "with --output."
+        )
+    if message in {
+        "URL is required and must be no longer than 2048 characters",
+        "invalid URL",
+        "invalid URL scheme, hostname or credentials",
+        "use the service base URL without path/query/fragment",
+    }:
+        return _(
+            "The URL is not valid. Give only the scheme, host, and port, for "
+            "example https://uag.example.com:8000."
+        )
+    if message == "remote pairing requires HTTPS":
+        return _("The URL of another computer must start with https://.")
+    if message == "pairing URLs changed; use --rotate explicitly":
+        return _(
+            "The URLs differ from the previous export. Give the same URLs as "
+            "before, or add --rotate and import the new file into UAG Admin."
+        )
+    if message in {
+        "existing pairing is bound to a different UAG instance",
+        "UAGENT_INSTANCE_ID must be a valid UUID",
+        "the persisted UAG instance ID is empty",
+        "the persisted UAG instance ID is invalid",
+    }:
+        return _(
+            "The UAG instance ID is not valid or does not match the saved pairing. "
+            "Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+        )
+    token_env = {
+        "existing manifest bearer is invalid": "UAGENT_MANAGEMENT_API_TOKEN",
+        "manifest token conflicts with existing pairing": "UAGENT_MANAGEMENT_API_TOKEN",
+        "cannot rotate manifest token while environment fixes it": (
+            "UAGENT_MANAGEMENT_API_TOKEN"
+        ),
+        "Supervisor bearer must be independent": "UAGENT_MANAGEMENT_API_TOKEN",
+        "cannot rotate policy token while environment fixes it": _POLICY_TOKEN_ENV,
+        "existing policy read token cannot be exported": _POLICY_TOKEN_ENV,
+        "policy bearer must be independent": _POLICY_TOKEN_ENV,
+    }.get(message)
+    if token_env is not None:
+        return _(
+            "The token in %(name)s cannot be used or replaced by this export. "
+            "Unset it, then export again.",
+            name=token_env,
+        )
+    if message in {
+        "OTLP endpoint environment conflicts with pairing",
+        "unset explicitly configured OTLP exporter options first",
+    }:
+        return _(
+            "OTEL_EXPORTER_OTLP_* variables already set another destination. "
+            "Unset them, then export again."
+        )
+    if message == "--supervisor-url is required to rotate Supervisor pairing":
+        return _(
+            "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+        )
+    if message == "invalid Supervisor host ID":
+        return _(
+            "The host name cannot be used as the Supervisor host ID. Set "
+            "UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or "
+            "underscores."
+        )
+    if message in {
+        "UAG state directory must not be a symlink",
+        "UAG state directory must not be group/world accessible",
+        "UAG pairing credentials are not private",
+        "pairing credentials must be owned by current user",
+        "pairing credentials must block inherited Windows ACLs",
+        "pairing credentials require a private Windows ACL",
+        "pairing credentials must only allow current user",
+    }:
+        return _(
+            "The UAG state directory must be a real directory, and only the "
+            "current user may have access to it and its files: %(path)s",
+            path=credentials.parent,
+        )
+    if message in {
+        "invalid UAG pairing credential file",
+        "invalid saved UAG pairing credentials",
+    } or isinstance(exc, json.JSONDecodeError):
+        return _(
+            "The saved pairing credentials are damaged: %(path)s. Restore the "
+            "file, or delete it, export again, and import the new file into UAG "
+            "Admin.",
+            path=credentials,
+        )
+    if message in {
+        "invalid transfer-file path",
+        "output parent directory must not be a symlink",
+        "will not overwrite a symlink",
+    }:
+        return _("This output path cannot be used. Choose another one with --output.")
+    if message == "pywin32 is required for secure Windows pairing":
+        return _("pywin32 is required on Windows. Install it, then export again.")
+    failed = exc if isinstance(exc, OSError) else exc.__cause__
+    if isinstance(failed, OSError):
+        return _("A file could not be read or written: %(reason)s", reason=failed)
+    return type(exc).__name__
+
+
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="uag admin")
     sub = parser.add_subparsers(dest="action", required=True)
@@ -498,9 +624,12 @@ def main(arguments: list[str] | None = None) -> int:
         if secured_env.is_file():
             from uag_envsec import decrypt_text
 
-            encrypted = secured_env.read_text(encoding="utf-8").strip()
-            if encrypted:
-                decrypt_text(encrypted)
+            try:
+                encrypted = secured_env.read_text(encoding="utf-8").strip()
+                if encrypted:
+                    decrypt_text(encrypted)
+            except Exception as exc:
+                raise _EnvSecError from exc
         path = export_pairing(
             uag_url=args.uag_url,
             admin_url=args.admin_url,
@@ -509,9 +638,9 @@ def main(arguments: list[str] | None = None) -> int:
             supervisor_url=args.supervisor_url,
             policy=args.policy,
         )
-    except (OSError, ValueError, PermissionError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, RuntimeError, _EnvSecError) as exc:
         print(
-            _("Pairing export failed: %(error)s", error=type(exc).__name__),
+            _("Pairing export failed: %(error)s", error=_failure_reason(exc)),
             file=sys.stderr,
         )
         return 1

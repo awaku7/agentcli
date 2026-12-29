@@ -7110,3 +7110,68 @@ msgstr "κατάλογος εργασίας του UAG που περιέχει �
 #: src/uagent/admin_pairing.py
 msgid "explicitly replace existing pairing credentials"
 msgstr "ρητή αντικατάσταση των υπαρχόντων διαπιστευτηρίων σύζευξης"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr "Δεν είναι δυνατή η αποκρυπτογράφηση του .env.sec: %(path)s. Ελέγξτε το κλειδί με το οποίο κρυπτογραφήθηκε."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "Το αρχείο εξόδου υπάρχει ήδη. Διαγράψτε το ή επιλέξτε άλλο όνομα με το --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "Το URL δεν είναι έγκυρο. Δώστε μόνο το σχήμα, τον κεντρικό υπολογιστή και τη θύρα, για παράδειγμα https://uag.example.com:8000."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "Το URL άλλου υπολογιστή πρέπει να αρχίζει με https://."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "Τα URL διαφέρουν από την προηγούμενη εξαγωγή. Δώστε τα ίδια URL με πριν ή προσθέστε --rotate και εισαγάγετε το νέο αρχείο στο UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "Το αναγνωριστικό παρουσίας του UAG δεν είναι έγκυρο ή δεν ταιριάζει με την αποθηκευμένη σύζευξη. Ελέγξτε τα UAGENT_INSTANCE_ID και UAGENT_STATE_DIR."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "Αυτή η εξαγωγή δεν μπορεί να χρησιμοποιήσει ή να αντικαταστήσει το διακριτικό στο %(name)s. Καταργήστε τη μεταβλητή και κάντε ξανά εξαγωγή."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "Οι μεταβλητές OTEL_EXPORTER_OTLP_* ορίζουν ήδη άλλον προορισμό. Καταργήστε τις και κάντε ξανά εξαγωγή."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "Προσθέστε --supervisor-url, επειδή το --rotate αντικαθιστά και το διακριτικό του Supervisor."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "Το όνομα του κεντρικού υπολογιστή δεν μπορεί να χρησιμοποιηθεί ως αναγνωριστικό του Supervisor. Ορίστε το UAG_SUPERVISOR_HOST_ID με γράμματα, ψηφία, τελείες, παύλες ή κάτω παύλες."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "Ο κατάλογος κατάστασης του UAG πρέπει να είναι πραγματικός κατάλογος και μόνο ο τρέχων χρήστης να έχει πρόσβαση σε αυτόν και στα αρχεία του: %(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "Τα αποθηκευμένα διαπιστευτήρια σύζευξης είναι κατεστραμμένα: %(path)s. Επαναφέρετε το αρχείο ή διαγράψτε το, κάντε ξανά εξαγωγή και εισαγάγετε το νέο αρχείο στο UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "Δεν είναι δυνατή η χρήση αυτής της διαδρομής εξόδου. Επιλέξτε άλλη με το --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "Στα Windows απαιτείται το pywin32. Εγκαταστήστε το και κάντε ξανά εξαγωγή."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "Δεν ήταν δυνατή η ανάγνωση ή η εγγραφή ενός αρχείου: %(reason)s"

@@ -7073,3 +7073,68 @@ msgstr "directorul de lucru UAG care conține .env/.env.sec"
 #: src/uagent/admin_pairing.py
 msgid "explicitly replace existing pairing credentials"
 msgstr "înlocuiește explicit acreditările de asociere existente"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr "Fișierul .env.sec nu poate fi decriptat: %(path)s. Verificați cheia cu care a fost criptat."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "Fișierul de ieșire există deja. Ștergeți-l sau alegeți alt nume cu --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "Adresa URL nu este validă. Indicați doar schema, gazda și portul, de exemplu https://uag.example.com:8000."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "Adresa URL a altui computer trebuie să înceapă cu https://."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "Adresele URL diferă de exportul anterior. Indicați aceleași adrese ca înainte sau adăugați --rotate și importați noul fișier în UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "ID-ul instanței UAG nu este valid sau nu corespunde asocierii salvate. Verificați UAGENT_INSTANCE_ID și UAGENT_STATE_DIR."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "Acest export nu poate folosi sau înlocui tokenul din %(name)s. Eliminați variabila, apoi exportați din nou."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "Variabilele OTEL_EXPORTER_OTLP_* stabilesc deja altă destinație. Eliminați-le, apoi exportați din nou."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "Adăugați --supervisor-url, deoarece --rotate înlocuiește și tokenul Supervisor."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "Numele gazdei nu poate fi folosit ca ID de gazdă Supervisor. Setați UAG_SUPERVISOR_HOST_ID cu litere, cifre, puncte, cratime sau liniuțe de subliniere."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "Directorul de stare UAG trebuie să fie un director real, iar numai utilizatorul curent poate avea acces la el și la fișierele lui: %(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "Acreditările de asociere salvate sunt deteriorate: %(path)s. Restaurați fișierul sau ștergeți-l, exportați din nou și importați noul fișier în UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "Această cale de ieșire nu poate fi folosită. Alegeți alta cu --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "Pe Windows este necesar pywin32. Instalați-l, apoi exportați din nou."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "Un fișier nu a putut fi citit sau scris: %(reason)s"

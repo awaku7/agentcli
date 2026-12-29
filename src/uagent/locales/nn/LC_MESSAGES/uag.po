@@ -6721,3 +6721,68 @@ msgstr "UAG-arbeidsmappe som inneheld .env/.env.sec"
 #: src/uagent/admin_pairing.py
 msgid "explicitly replace existing pairing credentials"
 msgstr "erstatt eksisterande legitimasjon for samankoplinga uttrykkeleg"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr ".env.sec kan ikkje dekrypterast: %(path)s. Kontroller nøkkelen som vart brukt til å kryptere fila."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "Utdatafila finst allereie. Slett ho, eller vel eit anna namn med --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "URL-en er ugyldig. Oppgi berre skjema, vert og port, til dømes https://uag.example.com:8000."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "URL-en til ei anna datamaskin må byrje med https://."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "URL-ane er ulike frå førre eksport. Oppgi dei same URL-ane som før, eller legg til --rotate og importer den nye fila i UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "UAG-instans-ID-en er ugyldig eller samsvarer ikkje med den lagra samankoplinga. Kontroller UAGENT_INSTANCE_ID og UAGENT_STATE_DIR."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "Tokenet i %(name)s kan ikkje brukast eller erstattast av denne eksporten. Fjern variabelen, og eksporter på nytt."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "OTEL_EXPORTER_OTLP_*-variablar set allereie eit anna mål. Fjern dei, og eksporter på nytt."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "Legg til --supervisor-url, fordi --rotate òg erstattar Supervisor-tokenet."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "Vertsnamnet kan ikkje brukast som verts-ID for Supervisor. Set UAG_SUPERVISOR_HOST_ID med bokstavar, siffer, punktum, bindestrekar eller understrekar."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "Tilstandsmappa til UAG må vere ei ekte mappe, og berre den gjeldande brukaren kan ha tilgang til ho og filene i ho: %(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "Den lagra legitimasjonen for samankoplinga er skadd: %(path)s. Gjenopprett fila, eller slett ho, eksporter på nytt og importer den nye fila i UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "Denne utdatastigen kan ikkje brukast. Vel ein annan med --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "pywin32 er påkravd i Windows. Installer det, og eksporter på nytt."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "Ei fil kunne ikkje lesast eller skrivast: %(reason)s"

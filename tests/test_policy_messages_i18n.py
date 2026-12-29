@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import gettext
 import json
 import re
@@ -18,42 +19,41 @@ LOCALES = sorted(
     for path in (ROOT / "locales").iterdir()
     if path.is_dir() and path.name != "en"
 )
-HOST_MESSAGES = (
-    "The enterprise policy denies the credential %(name)s.",
-    "The credential %(name)s is refused because the enterprise policy cannot be read.",
-    "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. "
-    "Tool calls and provider API keys are refused until it is restored. "
-    "To run without rules, create it with the content {}.",
-    "Pairing export failed: %(error)s",
-    "Private pairing file created: %(path)s",
-    "It contains secrets. Transfer securely and delete after Admin import.",
-    "export UAG Admin pairing file",
-    "optional remote Supervisor HTTPS URL for automatic Admin registration",
-    "let UAG Admin read the enterprise policy (kept for later exports)",
-    "UAG workdir containing .env/.env.sec",
-    "explicitly replace existing pairing credentials",
-)
-SOURCES = "".join(
-    re.sub(r'"\s+"', "", (ROOT / name).read_text(encoding="utf-8"))
-    for name in (
-        "admin_pairing.py",
-        "auth/provider_credentials.py",
-        "runtime/runtime_env.py",
-    )
-)
+
+
+def _messages(name: str) -> list[str]:
+    """Every literal that the module passes to ``_()``."""
+    return [
+        node.args[0].value
+        for node in ast.walk(ast.parse((ROOT / name).read_text(encoding="utf-8")))
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "_"
+        and isinstance(node.args[0], ast.Constant)
+    ]
+
+
+HOST_MESSAGES = [
+    *_messages("admin_pairing.py"),
+    *_messages("auth/provider_credentials.py"),
+    *(
+        message
+        for message in _messages("runtime/runtime_env.py")
+        if "UAGENT_POLICY_FILE" in message
+    ),
+]
 
 
 @pytest.mark.parametrize("locale", LOCALES)
 def test_host_messages_are_translated(locale) -> None:
+    assert len(HOST_MESSAGES) > 20
     catalog = gettext.translation("uag", ROOT / "locales", languages=[locale])
     for message in HOST_MESSAGES:
-        assert message in SOURCES
         translated = catalog.gettext(message)
         assert translated != message
-        values = {"name": "provider/openai", "path": "/p.yaml", "error": "ValueError"}
-        shown = translated % values
-        for key, value in values.items():
-            assert (value in shown) == (f"%({key})s" in message)
+        fields = {name: f"<{name}>" for name in re.findall(r"%\((\w+)\)s", message)}
+        shown = translated % fields if fields else translated
+        assert all(value in shown for value in fields.values())
         assert ("{}" in shown) == ("{}" in message)
 
 

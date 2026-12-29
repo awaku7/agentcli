@@ -6807,3 +6807,68 @@ msgstr ".env/.env.sec가 있는 UAG 작업 디렉터리"
 #: src/uagent/admin_pairing.py
 msgid "explicitly replace existing pairing credentials"
 msgstr "기존 연동 자격 증명을 명시적으로 교체"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr ".env.sec를 복호화할 수 없습니다: %(path)s. 암호화에 사용한 키를 확인하세요."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "출력 파일이 이미 있습니다. 파일을 삭제하거나 --output으로 다른 이름을 지정하세요."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "URL이 올바르지 않습니다. https://uag.example.com:8000 처럼 스킴, 호스트, 포트만 지정하세요."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "다른 컴퓨터의 URL은 https:// 로 시작해야 합니다."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "URL이 이전 내보내기와 다릅니다. 이전과 같은 URL을 지정하거나, --rotate를 추가하고 새 파일을 UAG Admin에 가져오세요."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "UAG 인스턴스 ID가 올바르지 않거나 저장된 연동 정보와 일치하지 않습니다. UAGENT_INSTANCE_ID와 UAGENT_STATE_DIR을 확인하세요."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "%(name)s의 토큰은 이 내보내기에서 사용하거나 교체할 수 없습니다. 설정을 해제한 뒤 다시 내보내세요."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "OTEL_EXPORTER_OTLP_* 변수에 다른 전송 대상이 이미 설정되어 있습니다. 설정을 해제한 뒤 다시 내보내세요."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "--rotate는 Supervisor 토큰도 교체하므로 --supervisor-url을 추가하세요."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "이 호스트 이름은 Supervisor 호스트 ID로 사용할 수 없습니다. UAG_SUPERVISOR_HOST_ID를 영문자, 숫자, 마침표, 하이픈, 밑줄로 설정하세요."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "UAG 상태 디렉터리는 실제 디렉터리여야 하며, 현재 사용자만 디렉터리와 그 파일에 접근할 수 있어야 합니다: %(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "저장된 연동 자격 증명이 손상되었습니다: %(path)s. 파일을 복원하거나, 삭제한 뒤 다시 내보내고 새 파일을 UAG Admin에 가져오세요."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "이 출력 경로는 사용할 수 없습니다. --output으로 다른 경로를 지정하세요."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "Windows에서는 pywin32가 필요합니다. 설치한 뒤 다시 내보내세요."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "파일을 읽거나 쓸 수 없습니다: %(reason)s"

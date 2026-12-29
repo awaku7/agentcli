@@ -6964,3 +6964,68 @@ msgstr ".env/.env.sec असलेली UAG कार्य डिरेक्�
 #: src/uagent/admin_pairing.py
 msgid "explicitly replace existing pairing credentials"
 msgstr "विद्यमान पेअरिंग क्रेडेन्शियल स्पष्टपणे बदला"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr ".env.sec डिक्रिप्ट करता येत नाही: %(path)s. ती एन्क्रिप्ट करण्यासाठी वापरलेली की तपासा."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "आउटपुट फाइल आधीच अस्तित्वात आहे. ती हटवा, किंवा --output वापरून दुसरे नाव निवडा."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "URL वैध नाही. फक्त स्कीम, होस्ट आणि पोर्ट द्या, उदाहरणार्थ https://uag.example.com:8000."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "दुसऱ्या संगणकाची URL https:// ने सुरू झाली पाहिजे."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "URL मागील निर्यातीपेक्षा वेगळ्या आहेत. पूर्वीच्याच URL द्या, किंवा --rotate जोडा आणि नवीन फाइल UAG Admin मध्ये आयात करा."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "UAG इन्स्टन्स ID वैध नाही किंवा जतन केलेल्या पेअरिंगशी जुळत नाही. UAGENT_INSTANCE_ID आणि UAGENT_STATE_DIR तपासा."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "ही निर्यात %(name)s मधील टोकन वापरू किंवा बदलू शकत नाही. ते व्हेरिएबल काढून टाका आणि पुन्हा निर्यात करा."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "OTEL_EXPORTER_OTLP_* व्हेरिएबलमध्ये आधीच दुसरे गंतव्य सेट आहे. ती काढून टाका आणि पुन्हा निर्यात करा."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "--supervisor-url जोडा, कारण --rotate Supervisor चे टोकन देखील बदलते."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "होस्टचे नाव Supervisor होस्ट ID म्हणून वापरता येत नाही. UAG_SUPERVISOR_HOST_ID अक्षरे, अंक, बिंदू, हायफन किंवा अंडरस्कोर वापरून सेट करा."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "UAG स्टेट डिरेक्टरी खरी डिरेक्टरी असावी, आणि तिला व तिच्यातील फाइलींना फक्त सध्याच्या वापरकर्त्याचा प्रवेश असावा: %(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "जतन केलेले पेअरिंग क्रेडेन्शियल खराब झाले आहेत: %(path)s. फाइल पुनर्संचयित करा, किंवा ती हटवून पुन्हा निर्यात करा आणि नवीन फाइल UAG Admin मध्ये आयात करा."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "हा आउटपुट पथ वापरता येत नाही. --output वापरून दुसरा निवडा."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "Windows वर pywin32 आवश्यक आहे. ते इन्स्टॉल करा आणि पुन्हा निर्यात करा."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "फाइल वाचता किंवा लिहिता आली नाही: %(reason)s"

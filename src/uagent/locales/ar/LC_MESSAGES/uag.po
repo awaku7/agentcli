@@ -6948,3 +6948,68 @@ msgstr "دليل عمل UAG الذي يحتوي على .env/.env.sec"
 #: src/uagent/admin_pairing.py
 msgid "explicitly replace existing pairing credentials"
 msgstr "استبدال بيانات اعتماد الاقتران الحالية صراحةً"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr "لا يمكن فك تشفير .env.sec: %(path)s. تحقق من المفتاح المستخدم لتشفيره."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "ملف الإخراج موجود بالفعل. احذفه، أو اختر اسمًا آخر باستخدام --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "عنوان URL غير صالح. أدخل البروتوكول والمضيف والمنفذ فقط، مثل https://uag.example.com:8000."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "يجب أن يبدأ عنوان URL لجهاز كمبيوتر آخر بـ https://."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "تختلف عناوين URL عن التصدير السابق. أدخل العناوين السابقة نفسها، أو أضف --rotate واستورد الملف الجديد إلى UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "معرّف مثيل UAG غير صالح أو لا يطابق الاقتران المحفوظ. تحقق من UAGENT_INSTANCE_ID و UAGENT_STATE_DIR."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "لا يمكن لهذا التصدير استخدام الرمز المميز في %(name)s أو استبداله. ألغِ تعيين المتغير، ثم صدّر مرة أخرى."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "تحدد متغيرات OTEL_EXPORTER_OTLP_* وجهة أخرى بالفعل. ألغِ تعيينها، ثم صدّر مرة أخرى."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "أضف --supervisor-url، لأن --rotate يستبدل أيضًا الرمز المميز لـ Supervisor."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "لا يمكن استخدام اسم المضيف كمعرّف مضيف لـ Supervisor. عيّن UAG_SUPERVISOR_HOST_ID باستخدام أحرف أو أرقام أو نقاط أو واصلات أو شرطات سفلية."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "يجب أن يكون دليل حالة UAG دليلاً حقيقيًا، وألا يتمكن من الوصول إليه وإلى ملفاته سوى المستخدم الحالي: %(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "بيانات اعتماد الاقتران المحفوظة تالفة: %(path)s. استعد الملف، أو احذفه وصدّر مرة أخرى واستورد الملف الجديد إلى UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "لا يمكن استخدام مسار الإخراج هذا. اختر مسارًا آخر باستخدام --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "يلزم وجود pywin32 على Windows. ثبّته، ثم صدّر مرة أخرى."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "تعذرت قراءة ملف أو كتابته: %(reason)s"

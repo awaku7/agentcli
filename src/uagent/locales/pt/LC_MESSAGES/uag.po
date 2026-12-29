@@ -7043,3 +7043,68 @@ msgstr "diretório de trabalho do UAG que contém .env/.env.sec"
 #: src/uagent/admin_pairing.py
 msgid "explicitly replace existing pairing credentials"
 msgstr "substituir explicitamente as credenciais de emparelhamento existentes"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr "Não é possível desencriptar .env.sec: %(path)s. Verifique a chave usada para o encriptar."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "O ficheiro de saída já existe. Elimine-o ou escolha outro nome com --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "O URL não é válido. Indique apenas o esquema, o anfitrião e a porta, por exemplo https://uag.example.com:8000."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "O URL de outro computador tem de começar por https://."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "Os URL são diferentes da exportação anterior. Indique os mesmos URL de antes, ou adicione --rotate e importe o novo ficheiro no UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "O ID da instância do UAG não é válido ou não corresponde ao emparelhamento guardado. Verifique UAGENT_INSTANCE_ID e UAGENT_STATE_DIR."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "Esta exportação não pode usar nem substituir o token em %(name)s. Remova a variável e exporte novamente."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "As variáveis OTEL_EXPORTER_OTLP_* já definem outro destino. Remova-as e exporte novamente."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "Adicione --supervisor-url, porque --rotate também substitui o token do Supervisor."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "O nome do anfitrião não pode ser usado como ID de anfitrião do Supervisor. Defina UAG_SUPERVISOR_HOST_ID com letras, algarismos, pontos, hífenes ou carateres de sublinhado."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "O diretório de estado do UAG tem de ser um diretório real, e só o utilizador atual pode ter acesso a ele e aos seus ficheiros: %(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "As credenciais de emparelhamento guardadas estão danificadas: %(path)s. Restaure o ficheiro, ou elimine-o, exporte novamente e importe o novo ficheiro no UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "Este caminho de saída não pode ser usado. Escolha outro com --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "O pywin32 é necessário no Windows. Instale-o e exporte novamente."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "Não foi possível ler ou escrever um ficheiro: %(reason)s"
