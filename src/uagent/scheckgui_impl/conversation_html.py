@@ -63,6 +63,8 @@ class Style:
     accent: str
     message: str
     colors: Mapping[str, str]  # by role, see DARK and LIGHT
+    mermaid_theme: str = "default"
+    mermaid_contrast_colors: tuple[str, str] | None = None
 
     def page(self, body: str) -> str:
         return (
@@ -92,8 +94,25 @@ class Style:
     def _pre(self, escaped: str) -> str:
         return f'<pre style="white-space: pre-wrap; margin: 0;">{escaped}</pre>'
 
-    def _code(self, match: re.Match[str], highlight: Highlighter | None) -> str:
+    def _code(
+        self,
+        match: re.Match[str],
+        highlight: Highlighter | None,
+        render_mermaid: Callable[[str, str, tuple[str, str] | None], str | None] | None,
+    ) -> str:
         language, escaped = match.group(1) or "", match.group(2).rstrip()
+        if language.lower() in {"mermaid", "mmd"} and render_mermaid is not None:
+            try:
+                image_url = render_mermaid(
+                    unescape(escaped), self.mermaid_theme, self.mermaid_contrast_colors
+                )
+            except Exception:
+                image_url = None
+            if image_url:
+                image = (
+                    f'<img src="{escape(image_url, quote=True)}" alt="Mermaid diagram">'
+                )
+                return self._panel(image, self.panel)
         colored = None
         if highlight is not None:
             colored = highlight(unescape(escaped), unescape(language), self.colors)
@@ -104,6 +123,9 @@ class Style:
         text: str,
         render: Callable[[str], str],
         highlight: Highlighter | None = None,
+        render_mermaid: (
+            Callable[[str, str, tuple[str, str] | None], str | None] | None
+        ) = None,
     ) -> str:
         html = render(text)
         html = html.replace(
@@ -112,7 +134,9 @@ class Style:
         )
         # Qt ignores the borders of the style sheet on cells with a style of their own.
         html = _ALIGN.sub(r'\1 align="\2"', html).replace("<td", '<td class="cell"')
-        html = _CODE_BLOCK.sub(lambda match: self._code(match, highlight), html)
+        html = _CODE_BLOCK.sub(
+            lambda match: self._code(match, highlight, render_mermaid), html
+        )
         return self.page(html)
 
     def user(self, text: str) -> str:

@@ -22,7 +22,7 @@ from .conversation_html import (
     tool_status,
     tool_summary,
 )
-from .theme import text_families
+from . import theme
 
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 _GAPS = {"user": 14, "answer": 10}
@@ -67,6 +67,9 @@ class ConversationView:
         self._append_log = append_log
         self._reset_log_style = reset_log_style
         self._render: Callable[[str], str] | None = None
+        self._render_mermaid: (
+            Callable[[str, str, tuple[str, str] | None], str | None] | None
+        ) = None
         self._highlight: Highlighter | None = None
         self._open: _Block | None = None
         self._folds: dict[int, _Block] = {}
@@ -82,6 +85,9 @@ class ConversationView:
 
         self._render = markdown_renderer()
         self._highlight = load_highlighter()
+        from .mermaid_inline import load_renderer
+
+        self._render_mermaid = load_renderer()
 
     def clear(self) -> None:
         self._open = None
@@ -222,7 +228,12 @@ class ConversationView:
         if block.kind == "answer":
             if self._render is None:
                 return None
-            return style.answer(block.text, self._render, self._highlight)
+            return style.answer(
+                block.text,
+                self._render,
+                self._highlight,
+                self._render_mermaid,
+            )
         if block.kind == "tool":
             calls = "".join(text for kind, text in block.parts if kind == "tool")
             summary = tool_summary(calls or block.text)
@@ -287,11 +298,12 @@ class ConversationView:
         text = palette.color(QtGui.QPalette.Text)
         accent = QtGui.QColor("#2f6f73")
         dark = base.lightness() < text.lightness()
+        high_contrast = theme._is_high_contrast()
         if dark:
             accent = QtGui.QColor("#7fb9bd")
         fixed = [*self._browser.font().families(), "monospace"]
         return Style(
-            text_fonts=", ".join(f"'{name}'" for name in text_families()),
+            text_fonts=", ".join(f"'{name}'" for name in theme.text_families()),
             fixed_fonts=", ".join(f"'{name}'" for name in fixed),
             text=text.name(),
             muted=_mix(text, base, 0.4),
@@ -300,4 +312,10 @@ class ConversationView:
             accent=accent.name(),
             message=_mix(base, accent, 0.16),
             colors=DARK if dark else LIGHT,
+            mermaid_theme=(
+                "high-contrast" if high_contrast else "dark" if dark else "default"
+            ),
+            mermaid_contrast_colors=(
+                (base.name(), text.name()) if high_contrast else None
+            ),
         )

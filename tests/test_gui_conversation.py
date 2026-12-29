@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import sys
+from dataclasses import replace
 
 import pytest
 
@@ -181,3 +182,117 @@ def test_answer_code_uses_the_highlighter() -> None:
     )
     assert f'color: {LIGHT["keyword"]};">return</span>' in html
     assert "plain &lt;b&gt;" in html and "<b>" not in html
+
+
+def test_answer_renders_mermaid_fence_inline() -> None:
+    pytest.importorskip("markdown_it")
+    from uagent.tools.pdf_export_html import markdown_renderer
+
+    seen: list[tuple[str, str, tuple[str, str] | None]] = []
+
+    def render(source: str, theme: str, contrast: tuple[str, str] | None) -> str:
+        seen.append((source, theme, contrast))
+        return "data:image/png;base64,ZmFrZQ=="
+
+    html = STYLE.answer(
+        "```mermaid\nflowchart TD\n  A[Start] --> B[Done]\n```",
+        markdown_renderer(),
+        render_mermaid=render,
+    )
+
+    assert seen == [("flowchart TD\n  A[Start] --> B[Done]", "default", None)]
+    assert '<img src="data:image/png;base64,ZmFrZQ==" alt="Mermaid diagram">' in html
+    assert "<pre" not in html
+
+
+def test_mermaid_fence_falls_back_to_code_if_renderer_fails() -> None:
+    pytest.importorskip("markdown_it")
+    from uagent.tools.pdf_export_html import markdown_renderer
+
+    def fail(_source: str, _theme: str, _contrast: tuple[str, str] | None) -> str:
+        raise RuntimeError("render failed")
+
+    html = STYLE.answer(
+        "```mermaid\nflowchart TD\n  A --> B\n```",
+        markdown_renderer(),
+        render_mermaid=fail,
+    )
+
+    assert "flowchart TD" in html and "A --&gt; B" in html
+    assert "<img" not in html
+
+
+def test_answer_passes_high_contrast_palette_to_mermaid_renderer() -> None:
+    pytest.importorskip("markdown_it")
+    from uagent.tools.pdf_export_html import markdown_renderer
+
+    style = replace(
+        STYLE,
+        mermaid_theme="high-contrast",
+        mermaid_contrast_colors=("#000000", "#ffff00"),
+    )
+    seen: list[tuple[str, str, tuple[str, str] | None]] = []
+
+    def render(source: str, theme: str, contrast: tuple[str, str] | None) -> str:
+        seen.append((source, theme, contrast))
+        return "data:image/png;base64,ZmFrZQ=="
+
+    style.answer(
+        "```mermaid\nflowchart TD\n A --> B\n```",
+        markdown_renderer(),
+        render_mermaid=render,
+    )
+
+    assert seen == [("flowchart TD\n A --> B", "high-contrast", ("#000000", "#ffff00"))]
+
+
+def test_high_contrast_mermaid_overrides_hard_coded_node_colors() -> None:
+    from xml.etree import ElementTree as ET
+
+    from uagent.scheckgui_impl.mermaid_inline import _high_contrast_svg
+
+    source = (
+        '<svg xmlns="http://www.w3.org/2000/svg" '
+        'xmlns:html="http://www.w3.org/1999/xhtml" viewBox="0 0 100 80">'
+        '<g class="node"><rect style="fill:#eeeeee !important;stroke:#aaaaaa !important"/>'
+        '<foreignObject><html:div style="color:#222222 !important">'
+        '<html:span style="color:#333333 !important">Label</html:span>'
+        "</html:div></foreignObject></g>"
+        '<g class="edgePath"><path style="fill:none;stroke:#cccccc !important"/></g>'
+        "</svg>"
+    )
+    result = _high_contrast_svg(source, "#000000", "#ffff00")
+    root = ET.fromstring(result)
+    rect = root.find(".//{http://www.w3.org/2000/svg}rect")
+    path = root.find(".//{http://www.w3.org/2000/svg}path")
+    span = root.find(".//{http://www.w3.org/1999/xhtml}span")
+
+    assert rect is not None and "fill:#000000 !important" in rect.get("style", "")
+    assert "stroke:#ffff00 !important" in rect.get("style", "")
+    assert path is not None and "stroke:#ffff00 !important" in path.get("style", "")
+    assert span is not None and "color:#ffff00 !important" in span.get("style", "")
+
+
+def test_conversation_uses_system_palette_for_high_contrast_mermaid(
+    monkeypatch,
+) -> None:
+    pytest.importorskip("PySide6")
+    from PySide6 import QtGui, QtWidgets
+
+    from uagent.scheckgui_impl import theme
+    from uagent.scheckgui_impl.conversation_view import ConversationView
+
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    browser = QtWidgets.QTextBrowser()
+    palette = browser.palette()
+    palette.setColor(QtGui.QPalette.Base, QtGui.QColor("#000000"))
+    palette.setColor(QtGui.QPalette.Text, QtGui.QColor("#ffff00"))
+    browser.setPalette(palette)
+    monkeypatch.setattr(theme, "_is_high_contrast", lambda: True)
+
+    view = ConversationView(browser, lambda _text: None, lambda: None)
+    style = view._style()
+
+    assert style.mermaid_theme == "high-contrast"
+    assert style.mermaid_contrast_colors == ("#000000", "#ffff00")
+    assert app is not None
