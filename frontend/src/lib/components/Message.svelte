@@ -96,6 +96,52 @@
   function closeEnlargedOnKey(e) { if (e.key === 'Escape') enlarged = null; }
 </script>
 
+{#snippet attachments()}
+  {#if msg.attachments?.length}
+    <div class="mt-2 flex flex-wrap gap-2">
+      {#each msg.attachments as att}
+        {@const src = att.data_url || att.url || ''}
+        {@const label = att.name || 'file'}
+        {#if src && (att.mime?.startsWith('image/') || att.type?.startsWith('image/') || att.type === 'image' || /\.(png|jpe?g|gif|webp)$/i.test(label))}
+          <button
+            type="button"
+            class="p-0 border-0 bg-transparent cursor-pointer"
+            aria-label={att.name || t('openImage')}
+            onclick={() => (enlarged = { src, name: att.name || 'image' })}
+          >
+            <img
+              src={src}
+              alt={att.name || 'image'}
+              class="max-w-[200px] max-h-[140px] rounded-lg border transition hover:opacity-90"
+              style="border-color:var(--border-color);"
+            />
+          </button>
+        {:else if src && (att.mime?.startsWith('audio/') || att.type?.startsWith('audio/') || att.type === 'audio' || /\.(mp3|wav|ogg)$/i.test(label))}
+          <audio controls preload="none" class="w-[200px]" src={src}></audio>
+        {:else if src}
+          <a
+            href={src}
+            download={label}
+            target="_blank"
+            rel="noreferrer"
+            class="text-xs px-2 py-1 rounded underline hover:brightness-110"
+            style="color:var(--accent);background:var(--bg-surface-alt);"
+          >
+            {label} · {t('download', 'Download')}
+          </a>
+        {:else}
+          <span
+            class="text-xs px-2 py-1 rounded"
+            style="color:var(--text-secondary);background:var(--bg-surface-alt);"
+          >
+            {label}
+          </span>
+        {/if}
+      {/each}
+    </div>
+  {/if}
+{/snippet}
+
 {#if role !== 'system' && (role !== 'assistant' || displayContent.trim())}
   <div
     class="p-3 rounded-xl shadow-sm msg-anim"
@@ -105,7 +151,10 @@
   >
     {#if role === 'user'}
       <div class="text-xs font-semibold mb-1 opacity-80">{t('you')}</div>
-      <pre class="whitespace-pre-wrap font-medium" style="font-size:13.5px;line-height:1.6;">{displayContent}</pre>
+      {#if displayContent}
+        <pre class="whitespace-pre-wrap font-medium" style="font-size:13.5px;line-height:1.6;">{displayContent}</pre>
+      {/if}
+      {@render attachments()}
     {:else if role === 'assistant'}
       <div class="text-xs font-semibold mb-2 flex items-center gap-1.5" style="color:var(--accent);">
         <span style="width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;"></span>
@@ -136,49 +185,7 @@
       {:else}
         <pre class="whitespace-pre-wrap font-mono" style={toolLineStyle}>{displayContent}{toolElapsedSuffix}</pre>
       {/if}
-      {#if msg.attachments?.length}
-        <div class="mt-2 flex flex-wrap gap-2">
-          {#each msg.attachments as att}
-            {@const src = att.data_url || att.url || ''}
-            {@const label = att.name || 'file'}
-            {#if src && (att.mime?.startsWith('image/') || att.type?.startsWith('image/') || att.type === 'image' || /\.(png|jpe?g|gif|webp)$/i.test(label))}
-              <button
-                type="button"
-                class="p-0 border-0 bg-transparent cursor-pointer"
-                aria-label={att.name || t('openImage')}
-                onclick={() => (enlarged = { src, name: att.name || 'image' })}
-              >
-                <img
-                  src={src}
-                  alt={att.name || 'image'}
-                  class="max-w-[200px] max-h-[140px] rounded-lg border transition hover:opacity-90"
-                  style="border-color:var(--border-color);"
-                />
-              </button>
-            {:else if src && (att.mime?.startsWith('audio/') || att.type?.startsWith('audio/') || att.type === 'audio' || /\.(mp3|wav|ogg)$/i.test(label))}
-              <audio controls preload="none" class="w-[200px]" src={src}></audio>
-            {:else if src}
-              <a
-                href={src}
-                download={label}
-                target="_blank"
-                rel="noreferrer"
-                class="text-xs px-2 py-1 rounded underline hover:brightness-110"
-                style="color:var(--accent);background:var(--bg-surface-alt);"
-              >
-                {label} · {t('download', 'Download')}
-              </a>
-            {:else}
-              <span
-                class="text-xs px-2 py-1 rounded"
-                style="color:var(--text-secondary);background:var(--bg-surface-alt);"
-              >
-                {label}
-              </span>
-            {/if}
-          {/each}
-        </div>
-      {/if}
+      {@render attachments()}
     {/if}
   </div>
   {#if enlarged}

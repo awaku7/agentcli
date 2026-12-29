@@ -31,7 +31,11 @@ from ..runtime.identity_context import (
 )
 from ..welcome import get_welcome_message
 from .. import util_tools as tools_util
-from .helpers import _enrich_message_attachments, _load_input_history
+from .helpers import (
+    _enrich_message_attachments,
+    _load_input_history,
+    _split_uploads,
+)
 
 
 def _prepare_display_message(
@@ -48,6 +52,10 @@ def _prepare_display_message(
         display_msg["content"] = " ".join(text_parts)
     else:
         display_msg["content"] = raw_content
+    if msg.get("role") == "user" and isinstance(display_msg["content"], str):
+        typed, uploads = _split_uploads(display_msg["content"], base_dir)
+        if uploads:
+            display_msg["content"], display_msg["attachments"] = typed, uploads
     display_msg["name"] = msg.get("name")
     # Raw tool_calls carry unmasked arguments and are never rendered
     # (the UI shows the masked trace messages instead); they must not
@@ -195,6 +203,10 @@ def _rebuild_history_display_message(
     if isinstance(content, list) or message.get("role") == "user":
         # The browser shows a string; a message with images is a list of parts.
         content = content_text(content)
+    attachments = message.get("attachments")
+    if message.get("role") == "user" and isinstance(content, str):
+        content, uploads = _split_uploads(content, base_dir)
+        attachments = uploads or attachments
     display_msg = _enrich_message_attachments(
         {
             "role": message.get("role"),
@@ -202,7 +214,7 @@ def _rebuild_history_display_message(
             "name": message.get("name"),
             # No "tool_calls": raw unmasked arguments never leave the
             # server in a display payload (see _prepare_display_message).
-            "attachments": message.get("attachments"),
+            "attachments": attachments,
             "saved_path": message.get("saved_path"),
             "saved_files": message.get("saved_files"),
             "timestamp": datetime.now().isoformat(),
