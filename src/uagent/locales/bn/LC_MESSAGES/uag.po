@@ -6945,3 +6945,117 @@ msgstr "[INFO] OS কীরিং-এর সাড়ার অপেক্ষ�
 msgid ""
 "- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
 msgstr "- অনুরোধে যদি ফাইলের দুই বা তার বেশি পরিবর্তন থাকে যার প্রতিটিতে সত্যিকারের কাজ লাগে এবং একটি অন্যটির ওপর নির্ভর করে না, তবে একটির পর একটি না করে parallel_edits দিয়ে একসঙ্গে করো। এটি নিজেই লক্ষ করো; ব্যবহারকারী বলবে না। ছোট সম্পাদনা ও পরস্পরনির্ভর পরিবর্তন নিজে করো।\n"
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "এন্টারপ্রাইজ নীতি %(name)s ক্রেডেনশিয়াল প্রত্যাখ্যান করে।"
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "এন্টারপ্রাইজ নীতি পড়া যাচ্ছে না বলে %(name)s ক্রেডেনশিয়াল প্রত্যাখ্যান করা হয়েছে।"
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "UAGENT_POLICY_FILE-এ নির্ধারিত নীতি ফাইলটি নেই: %(path)s। এটি পুনরুদ্ধার না করা পর্যন্ত টুল কল ও প্রদানকারীর API কী প্রত্যাখ্যান করা হবে। নিয়ম ছাড়া চালাতে {} বিষয়বস্তু দিয়ে ফাইলটি তৈরি করুন।"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "পেয়ারিং রপ্তানি ব্যর্থ হয়েছে: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "ব্যক্তিগত পেয়ারিং ফাইল তৈরি হয়েছে: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "এতে গোপন তথ্য আছে। নিরাপদে স্থানান্তর করুন এবং Admin-এ আমদানির পরে মুছে ফেলুন।"
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "UAG Admin-এর জন্য পেয়ারিং ফাইল রপ্তানি করুন"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "Admin-এ স্বয়ংক্রিয় নিবন্ধনের জন্য দূরবর্তী Supervisor-এর ঐচ্ছিক HTTPS URL"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "UAG Admin-কে এন্টারপ্রাইজ নীতি পড়তে দিন (পরবর্তী রপ্তানিতেও বজায় থাকে)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr ".env/.env.sec থাকা UAG কাজের ডিরেক্টরি"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "বিদ্যমান পেয়ারিং ক্রেডেনশিয়াল স্পষ্টভাবে প্রতিস্থাপন করুন"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr ".env.sec ডিক্রিপ্ট করা যাচ্ছে না: %(path)s। এটি এনক্রিপ্ট করতে ব্যবহৃত কী পরীক্ষা করুন।"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "আউটপুট ফাইলটি আগে থেকেই আছে। এটি মুছে ফেলুন, অথবা --output দিয়ে অন্য নাম বেছে নিন।"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "URL বৈধ নয়। শুধু স্কিম, হোস্ট ও পোর্ট দিন, যেমন https://uag.example.com:8000"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "অন্য কম্পিউটারের URL অবশ্যই https:// দিয়ে শুরু হতে হবে।"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "URL গুলি আগের রপ্তানি থেকে আলাদা। আগের মতো একই URL দিন, অথবা --rotate যোগ করে নতুন ফাইলটি UAG Admin-এ আমদানি করুন।"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "UAG ইনস্ট্যান্স ID বৈধ নয় বা সংরক্ষিত পেয়ারিংয়ের সঙ্গে মেলে না। UAGENT_INSTANCE_ID ও UAGENT_STATE_DIR পরীক্ষা করুন।"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "এই রপ্তানি %(name)s-এর টোকেন ব্যবহার বা প্রতিস্থাপন করতে পারে না। ভেরিয়েবলটি সরিয়ে আবার রপ্তানি করুন।"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "OTEL_EXPORTER_OTLP_* ভেরিয়েবলে আগে থেকেই অন্য গন্তব্য সেট করা আছে। সেগুলি সরিয়ে আবার রপ্তানি করুন।"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "--supervisor-url যোগ করুন, কারণ --rotate Supervisor টোকেনও প্রতিস্থাপন করে।"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "হোস্টের নামটি Supervisor হোস্ট ID হিসেবে ব্যবহার করা যাবে না। অক্ষর, সংখ্যা, ডট, হাইফেন বা আন্ডারস্কোর দিয়ে UAG_SUPERVISOR_HOST_ID সেট করুন।"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "UAG স্টেট ডিরেক্টরিটি প্রকৃত ডিরেক্টরি হতে হবে, এবং এতে ও এর ফাইলগুলিতে শুধু বর্তমান ব্যবহারকারীর প্রবেশাধিকার থাকতে হবে: %(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "সংরক্ষিত পেয়ারিং ক্রেডেনশিয়াল ক্ষতিগ্রস্ত: %(path)s। ফাইলটি পুনরুদ্ধার করুন, অথবা মুছে আবার রপ্তানি করুন এবং নতুন ফাইলটি UAG Admin-এ আমদানি করুন।"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "এই আউটপুট পাথ ব্যবহার করা যাবে না। --output দিয়ে অন্যটি বেছে নিন।"
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "Windows-এ pywin32 প্রয়োজন। এটি ইনস্টল করে আবার রপ্তানি করুন।"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "একটি ফাইল পড়া বা লেখা যায়নি: %(reason)s"

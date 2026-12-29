@@ -6986,3 +6986,117 @@ msgstr "[INFO] İşletim sistemi anahtarlığının yanıtı bekleniyor..."
 msgid ""
 "- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
 msgstr "- Bir istekte her biri gerçek emek isteyen ve birbirine dayanmayan iki veya daha fazla dosya değişikliği varsa bunları sırayla değil, parallel_edits ile aynı anda yap. Bunu kendin fark et; kullanıcı istemeyecektir. Küçük düzenlemeleri ve birbirine bağlı değişiklikleri kendin yap.\n"
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "Kurumsal ilke %(name)s kimlik bilgisini reddediyor."
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "Kurumsal ilke okunamadığı için %(name)s kimlik bilgisi reddedildi."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "UAGENT_POLICY_FILE içinde belirtilen ilke dosyası yok: %(path)s. Dosya geri yüklenene kadar araç çağrıları ve sağlayıcı API anahtarları reddedilir. Kuralsız çalışmak için dosyayı {} içeriğiyle oluşturun."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "Eşleştirme dışa aktarılamadı: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "Özel eşleştirme dosyası oluşturuldu: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "Gizli bilgiler içerir. Güvenli biçimde aktarın ve Admin'e içe aktardıktan sonra silin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "UAG Admin için eşleştirme dosyasını dışa aktar"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "Admin'e otomatik kayıt için isteğe bağlı uzak Supervisor HTTPS URL'si"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "UAG Admin'in kurumsal ilkeyi okumasına izin ver (sonraki dışa aktarmalarda korunur)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr ".env/.env.sec içeren UAG çalışma dizini"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "mevcut eşleştirme kimlik bilgilerini açıkça değiştir"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr ".env.sec dosyasının şifresi çözülemiyor: %(path)s. Şifrelemede kullanılan anahtarı denetleyin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "Çıktı dosyası zaten var. Dosyayı silin veya --output ile başka bir ad seçin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "URL geçerli değil. Yalnızca şemayı, ana makineyi ve bağlantı noktasını verin; örneğin https://uag.example.com:8000."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "Başka bir bilgisayarın URL'si https:// ile başlamalıdır."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "URL'ler önceki dışa aktarmadan farklı. Öncekiyle aynı URL'leri verin veya --rotate ekleyip yeni dosyayı UAG Admin'e içe aktarın."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "UAG örnek kimliği geçerli değil veya kayıtlı eşleştirmeyle uyuşmuyor. UAGENT_INSTANCE_ID ve UAGENT_STATE_DIR değerlerini denetleyin."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "Bu dışa aktarma %(name)s içindeki belirteci kullanamaz veya değiştiremez. Değişkeni kaldırın ve yeniden dışa aktarın."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "OTEL_EXPORTER_OTLP_* değişkenleri zaten başka bir hedef belirtiyor. Bunları kaldırın ve yeniden dışa aktarın."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "--rotate Supervisor belirtecini de değiştirdiği için --supervisor-url ekleyin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "Ana makine adı Supervisor ana makine kimliği olarak kullanılamaz. UAG_SUPERVISOR_HOST_ID değerini harf, rakam, nokta, kısa çizgi veya alt çizgiyle ayarlayın."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "UAG durum dizini gerçek bir dizin olmalı ve dizine ve dosyalarına yalnızca geçerli kullanıcı erişebilmelidir: %(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "Kayıtlı eşleştirme kimlik bilgileri bozuk: %(path)s. Dosyayı geri yükleyin veya silip yeniden dışa aktarın ve yeni dosyayı UAG Admin'e içe aktarın."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "Bu çıktı yolu kullanılamaz. --output ile başka bir yol seçin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "Windows'ta pywin32 gerekir. Yükleyin ve yeniden dışa aktarın."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "Bir dosya okunamadı veya yazılamadı: %(reason)s"

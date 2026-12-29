@@ -6795,3 +6795,117 @@ msgstr "[INFO] Đang chờ phản hồi từ kho khóa của hệ điều hành.
 msgid ""
 "- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
 msgstr "- Khi một yêu cầu có từ hai thay đổi tệp trở lên, mỗi thay đổi cần công sức thật sự và không dựa vào nhau, hãy thực hiện chúng cùng lúc bằng parallel_edits thay vì lần lượt. Hãy tự nhận ra điều này; người dùng sẽ không yêu cầu. Hãy tự làm các chỉnh sửa nhỏ và các thay đổi phụ thuộc nhau.\n"
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "Chính sách doanh nghiệp từ chối thông tin xác thực %(name)s."
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "Thông tin xác thực %(name)s bị từ chối vì không thể đọc chính sách doanh nghiệp."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "Tệp chính sách được đặt trong UAGENT_POLICY_FILE không tồn tại: %(path)s. Các lệnh gọi công cụ và khóa API của nhà cung cấp sẽ bị từ chối cho đến khi tệp được khôi phục. Để chạy không có quy tắc, hãy tạo tệp với nội dung {}."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "Không xuất được tệp ghép nối: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "Đã tạo tệp ghép nối riêng tư: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "Tệp chứa thông tin bí mật. Hãy chuyển tệp một cách an toàn và xóa sau khi nhập vào Admin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "xuất tệp ghép nối cho UAG Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "URL HTTPS của Supervisor từ xa để tự động đăng ký trong Admin (tùy chọn)"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "cho phép UAG Admin đọc chính sách doanh nghiệp (được giữ cho các lần xuất sau)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "thư mục làm việc của UAG có chứa .env/.env.sec"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "thay thế rõ ràng thông tin xác thực ghép nối hiện có"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr "Không thể giải mã .env.sec: %(path)s. Hãy kiểm tra khóa đã dùng để mã hóa tệp."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "Tệp đầu ra đã tồn tại. Hãy xóa tệp hoặc chọn tên khác bằng --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "URL không hợp lệ. Chỉ nhập giao thức, máy chủ và cổng, ví dụ https://uag.example.com:8000."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "URL của máy tính khác phải bắt đầu bằng https://."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "Các URL khác với lần xuất trước. Hãy nhập đúng các URL như trước, hoặc thêm --rotate và nhập tệp mới vào UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "ID phiên bản UAG không hợp lệ hoặc không khớp với ghép nối đã lưu. Hãy kiểm tra UAGENT_INSTANCE_ID và UAGENT_STATE_DIR."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "Lần xuất này không thể dùng hoặc thay thế token trong %(name)s. Hãy bỏ thiết lập đó rồi xuất lại."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "Các biến OTEL_EXPORTER_OTLP_* đã đặt một đích khác. Hãy bỏ thiết lập các biến đó rồi xuất lại."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "Hãy thêm --supervisor-url, vì --rotate cũng thay thế token của Supervisor."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "Không thể dùng tên máy chủ làm ID máy chủ của Supervisor. Hãy đặt UAG_SUPERVISOR_HOST_ID bằng chữ cái, chữ số, dấu chấm, dấu gạch nối hoặc dấu gạch dưới."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "Thư mục trạng thái của UAG phải là thư mục thật, và chỉ người dùng hiện tại được có quyền truy cập thư mục đó cùng các tệp bên trong: %(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "Thông tin xác thực ghép nối đã lưu bị hỏng: %(path)s. Hãy khôi phục tệp, hoặc xóa tệp, xuất lại và nhập tệp mới vào UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "Không thể dùng đường dẫn đầu ra này. Hãy chọn đường dẫn khác bằng --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "Trên Windows cần có pywin32. Hãy cài đặt rồi xuất lại."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "Không thể đọc hoặc ghi tệp: %(reason)s"

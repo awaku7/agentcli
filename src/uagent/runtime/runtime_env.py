@@ -375,8 +375,8 @@ def _warn_if_policy_file_missing() -> None:
         "[WARN] "
         + _(
             "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. "
-            "Tool calls are refused until it is restored. To run without rules, "
-            "create it with the content {}.",
+            "Tool calls and provider API keys are refused until it is restored. "
+            "To run without rules, create it with the content {}.",
             path=configured,
         ),
         file=sys.stderr,

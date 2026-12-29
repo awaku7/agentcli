@@ -6946,3 +6946,117 @@ msgstr "[INFO] Väntar på svar från operativsystemets nyckelring..."
 msgid ""
 "- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
 msgstr "- När en begäran innehåller två eller fler filändringar som var och en kräver verkligt arbete och inte bygger på varandra, gör dem samtidigt med parallel_edits i stället för en i taget. Märk detta själv; användaren kommer inte att be om det. Gör små redigeringar och ändringar som beror på varandra själv.\n"
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "Företagspolicyn nekar autentiseringsuppgiften %(name)s."
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "Autentiseringsuppgiften %(name)s nekas eftersom företagspolicyn inte kan läsas."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "Policyfilen som anges i UAGENT_POLICY_FILE finns inte: %(path)s. Verktygsanrop och leverantörernas API-nycklar nekas tills den har återställts. Skapa den med innehållet {} om du vill köra utan regler."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "Exporten av parkopplingen misslyckades: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "Privat parkopplingsfil skapad: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "Den innehåller hemligheter. Överför den säkert och ta bort den efter importen i Admin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "exportera parkopplingsfil för UAG Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "valfri HTTPS-URL till en fjärransluten Supervisor för automatisk registrering i Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "låt UAG Admin läsa företagspolicyn (behålls för senare exporter)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "UAG-arbetskatalog som innehåller .env/.env.sec"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "ersätt uttryckligen befintliga autentiseringsuppgifter för parkopplingen"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr ".env.sec kan inte dekrypteras: %(path)s. Kontrollera nyckeln som användes för att kryptera filen."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "Utdatafilen finns redan. Ta bort den, eller välj ett annat namn med --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "URL:en är ogiltig. Ange bara schema, värd och port, till exempel https://uag.example.com:8000."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "URL:en till en annan dator måste börja med https://."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "URL:erna skiljer sig från föregående export. Ange samma URL:er som tidigare, eller lägg till --rotate och importera den nya filen i UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "UAG:s instans-ID är ogiltigt eller stämmer inte med den sparade parkopplingen. Kontrollera UAGENT_INSTANCE_ID och UAGENT_STATE_DIR."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "Token i %(name)s kan inte användas eller ersättas av den här exporten. Ta bort variabeln och exportera igen."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "OTEL_EXPORTER_OTLP_*-variabler anger redan ett annat mål. Ta bort dem och exportera igen."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "Lägg till --supervisor-url, eftersom --rotate även ersätter Supervisors token."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "Värdnamnet kan inte användas som värd-ID för Supervisor. Ange UAG_SUPERVISOR_HOST_ID med bokstäver, siffror, punkter, bindestreck eller understreck."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "UAG:s tillståndskatalog måste vara en riktig katalog, och bara den aktuella användaren får ha åtkomst till den och dess filer: %(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "De sparade autentiseringsuppgifterna för parkopplingen är skadade: %(path)s. Återställ filen, eller ta bort den, exportera igen och importera den nya filen i UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "Den här utdatasökvägen kan inte användas. Välj en annan med --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "pywin32 krävs i Windows. Installera det och exportera igen."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "Det gick inte att läsa eller skriva en fil: %(reason)s"

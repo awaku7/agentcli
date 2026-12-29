@@ -7042,3 +7042,117 @@ msgstr "[INFO] Warten auf Antwort des Betriebssystem-Schlüsselbunds..."
 msgid ""
 "- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
 msgstr "- Enthält eine Anfrage zwei oder mehr Dateiänderungen, die jeweils echte Arbeit bedeuten und nicht aufeinander aufbauen, führe sie mit parallel_edits gleichzeitig aus statt nacheinander. Erkenne das selbst; der Benutzer wird nicht darum bitten. Kleine Bearbeitungen und voneinander abhängige Änderungen machst du selbst.\n"
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "Die Unternehmensrichtlinie verweigert die Anmeldeinformation %(name)s."
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "Die Anmeldeinformation %(name)s wird verweigert, weil die Unternehmensrichtlinie nicht gelesen werden kann."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "Die in UAGENT_POLICY_FILE angegebene Richtliniendatei existiert nicht: %(path)s. Tool-Aufrufe und API-Schlüssel der Anbieter werden verweigert, bis sie wiederhergestellt ist. Um ohne Regeln zu arbeiten, erstellen Sie sie mit dem Inhalt {}."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "Export der Kopplung fehlgeschlagen: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "Private Kopplungsdatei erstellt: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "Sie enthält geheime Daten. Übertragen Sie sie sicher und löschen Sie sie nach dem Import in Admin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "Kopplungsdatei für UAG Admin exportieren"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "optionale HTTPS-URL des entfernten Supervisors für die automatische Registrierung in Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "UAG Admin das Lesen der Unternehmensrichtlinie erlauben (gilt auch für spätere Exporte)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "UAG-Arbeitsverzeichnis, das .env/.env.sec enthält"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "vorhandene Anmeldeinformationen der Kopplung ausdrücklich ersetzen"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr ".env.sec kann nicht entschlüsselt werden: %(path)s. Prüfen Sie den Schlüssel, mit dem die Datei verschlüsselt wurde."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "Die Ausgabedatei ist bereits vorhanden. Löschen Sie sie oder wählen Sie mit --output einen anderen Namen."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "Die URL ist ungültig. Geben Sie nur Schema, Host und Port an, zum Beispiel https://uag.example.com:8000."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "Die URL eines anderen Computers muss mit https:// beginnen."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "Die URLs weichen vom vorherigen Export ab. Geben Sie dieselben URLs wie zuvor an, oder ergänzen Sie --rotate und importieren Sie die neue Datei in UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "Die UAG-Instanz-ID ist ungültig oder passt nicht zur gespeicherten Kopplung. Prüfen Sie UAGENT_INSTANCE_ID und UAGENT_STATE_DIR."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "Das Token in %(name)s kann von diesem Export weder verwendet noch ersetzt werden. Entfernen Sie die Variable und exportieren Sie erneut."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "OTEL_EXPORTER_OTLP_*-Variablen legen bereits ein anderes Ziel fest. Entfernen Sie sie und exportieren Sie erneut."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "Ergänzen Sie --supervisor-url, da --rotate auch das Supervisor-Token ersetzt."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "Der Hostname kann nicht als Supervisor-Host-ID verwendet werden. Setzen Sie UAG_SUPERVISOR_HOST_ID auf Buchstaben, Ziffern, Punkte, Bindestriche oder Unterstriche."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "Das UAG-Statusverzeichnis muss ein echtes Verzeichnis sein, und nur der aktuelle Benutzer darf Zugriff darauf und auf seine Dateien haben: %(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "Die gespeicherten Anmeldeinformationen der Kopplung sind beschädigt: %(path)s. Stellen Sie die Datei wieder her, oder löschen Sie sie, exportieren Sie erneut und importieren Sie die neue Datei in UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "Dieser Ausgabepfad kann nicht verwendet werden. Wählen Sie mit --output einen anderen."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "Unter Windows wird pywin32 benötigt. Installieren Sie es und exportieren Sie erneut."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "Eine Datei konnte nicht gelesen oder geschrieben werden: %(reason)s"

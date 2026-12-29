@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import ast
+import builtins
 import json
 import os
+import sys
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -480,3 +485,85 @@ def test_policy_option_reaches_the_export(monkeypatch, tmp_path, option, expecte
     finally:
         os.chdir(original_dir)
     assert seen["policy"] is expected
+
+
+def _cli(monkeypatch, tmp_path, *options):
+    # The loader keeps the environment of its first call in this process.
+    monkeypatch.setattr("uagent.runtime.runtime_init.load_dotenv_custom", lambda: None)
+    original_dir = os.getcwd()
+    try:
+        return admin_pairing.main(["export", "--workdir", str(tmp_path), *options])
+    finally:
+        os.chdir(original_dir)
+
+
+def test_export_failure_names_the_reason_and_the_remedy(monkeypatch, tmp_path, capsys):
+    state = _set_state(monkeypatch, tmp_path)
+    monkeypatch.setenv("UAGENT_LANG", "en")
+    assert _cli(monkeypatch, tmp_path) == 0
+    stored = state / "admin_pairing_credentials.json"
+    secret = json.loads(stored.read_text(encoding="utf-8"))["manifest_bearer"]
+    capsys.readouterr()
+
+    def failure(*options):
+        assert _cli(monkeypatch, tmp_path, *options) == 1
+        shown = capsys.readouterr().err
+        assert "Pairing export failed: " in shown and secret not in shown
+        return shown
+
+    assert "choose another name with --output" in failure()
+    assert "https://uag.example.com:8000" in failure("--uag-url", "ftp://x")
+    assert "must start with https://" in failure("--uag-url", "http://192.0.2.1")
+    assert "add --rotate" in failure("--uag-url", "https://other.example.net")
+    assert "Choose another one" in failure("--output", str(stored))
+    missing = tmp_path / "missing" / "link.json"
+    shown = failure("--output", str(missing))
+    assert "could not be read or written" in shown and "link.json" in shown
+
+    monkeypatch.setenv("UAGENT_MANAGEMENT_API_TOKEN", "x" * 40)
+    assert "UAGENT_MANAGEMENT_API_TOKEN" in failure()
+    monkeypatch.delenv("UAGENT_MANAGEMENT_API_TOKEN")
+    monkeypatch.setenv("UAGENT_INSTANCE_ID", "not-a-uuid")
+    assert "UAGENT_INSTANCE_ID" in failure()
+    monkeypatch.delenv("UAGENT_INSTANCE_ID")
+
+    # Rewriting in place keeps the private permissions.
+    stored.write_text('{"manifest_bearer": "' + secret, encoding="utf-8")
+    assert "are damaged" in failure()
+
+
+def test_unreadable_env_sec_is_explained(monkeypatch, tmp_path, capsys):
+    state = _set_state(monkeypatch, tmp_path)
+    monkeypatch.setenv("UAGENT_LANG", "en")
+
+    def refuse(_text):
+        raise RuntimeError("private detail")
+
+    (tmp_path / ".env.sec").write_text("broken", encoding="utf-8")
+    monkeypatch.setitem(sys.modules, "uag_envsec", SimpleNamespace(decrypt_text=refuse))
+    assert _cli(monkeypatch, tmp_path) == 1
+    shown = capsys.readouterr().err
+    assert ".env.sec cannot be decrypted" in shown and "private detail" not in shown
+    assert not (state / "admin_pairing_credentials.json").exists()
+
+
+def test_every_refusal_of_the_export_is_explained(monkeypatch, tmp_path):
+    _set_state(monkeypatch, tmp_path)
+    monkeypatch.setenv("UAGENT_LANG", "en")
+    source = Path(admin_pairing.__file__).read_text(encoding="utf-8")
+    refusals = [
+        (getattr(builtins, node.exc.func.id), node.exc.args[0].value)
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Raise)
+        and isinstance(node.exc, ast.Call)
+        and node.exc.args
+        and isinstance(node.exc.args[0], ast.Constant)
+    ]
+    assert len(refusals) > 25
+    unexplained = [
+        message
+        for kind, message in refusals
+        if admin_pairing._failure_reason(kind(message)) == kind.__name__
+    ]
+    # Only reached when a field is far longer than any real value.
+    assert unexplained == ["pairing file exceeds size limit"]

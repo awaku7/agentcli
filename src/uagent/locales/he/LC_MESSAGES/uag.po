@@ -6852,3 +6852,117 @@ msgstr "[INFO] ממתין לתשובה ממחזיק המפתחות של מערכ
 msgid ""
 "- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.\n"
 msgstr "- כשבקשה מכילה שני שינויים או יותר בקבצים, שכל אחד מהם דורש עבודה ממשית והם אינם נשענים זה על זה, בצע אותם בו-זמנית באמצעות parallel_edits במקום בזה אחר זה. הבחן בכך בעצמך; המשתמש לא יבקש זאת. עריכות קטנות ושינויים שתלויים זה בזה בצע בעצמך.\n"
+
+#: src/uagent/auth/provider_credentials.py, src/uagent/providers/util_providers.py
+#, python-format
+msgid "The enterprise policy denies the credential %(name)s."
+msgstr "המדיניות הארגונית דוחה את פרטי הגישה %(name)s."
+
+#: src/uagent/auth/provider_credentials.py
+#, python-format
+msgid "The credential %(name)s is refused because the enterprise policy cannot be read."
+msgstr "פרטי הגישה %(name)s נדחו כי לא ניתן לקרוא את המדיניות הארגונית."
+
+#: src/uagent/runtime/runtime_env.py
+#, python-format
+msgid "The policy file set in UAGENT_POLICY_FILE does not exist: %(path)s. Tool calls and provider API keys are refused until it is restored. To run without rules, create it with the content {}."
+msgstr "קובץ המדיניות שהוגדר ב-UAGENT_POLICY_FILE אינו קיים: %(path)s. קריאות לכלים ומפתחות API של ספקים יידחו עד שהקובץ ישוחזר. כדי לעבוד ללא כללים, צרו אותו עם התוכן {}."
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Pairing export failed: %(error)s"
+msgstr "ייצוא הצימוד נכשל: %(error)s"
+
+#: src/uagent/admin_pairing.py
+#, python-format
+msgid "Private pairing file created: %(path)s"
+msgstr "נוצר קובץ צימוד פרטי: %(path)s"
+
+#: src/uagent/admin_pairing.py
+msgid "It contains secrets. Transfer securely and delete after Admin import."
+msgstr "הקובץ מכיל סודות. העבירו אותו בצורה מאובטחת ומחקו אותו לאחר הייבוא ל-Admin."
+
+#: src/uagent/admin_pairing.py
+msgid "export UAG Admin pairing file"
+msgstr "ייצוא קובץ צימוד עבור UAG Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "optional remote Supervisor HTTPS URL for automatic Admin registration"
+msgstr "כתובת HTTPS אופציונלית של Supervisor מרוחק לרישום אוטומטי ב-Admin"
+
+#: src/uagent/admin_pairing.py
+msgid "let UAG Admin read the enterprise policy (kept for later exports)"
+msgstr "לאפשר ל-UAG Admin לקרוא את המדיניות הארגונית (נשמר לייצואים הבאים)"
+
+#: src/uagent/admin_pairing.py
+msgid "UAG workdir containing .env/.env.sec"
+msgstr "תיקיית העבודה של UAG שמכילה את .env/.env.sec"
+
+#: src/uagent/admin_pairing.py
+msgid "explicitly replace existing pairing credentials"
+msgstr "החלפה מפורשת של פרטי הגישה הקיימים לצימוד"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid ".env.sec cannot be decrypted: %(path)s. Check the key that was used to encrypt it."
+msgstr "לא ניתן לפענח את .env.sec: %(path)s. בדקו את המפתח ששימש להצפנתו."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The output file already exists. Delete it, or choose another name with --output."
+msgstr "קובץ הפלט כבר קיים. מחקו אותו, או בחרו שם אחר באמצעות --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL is not valid. Give only the scheme, host, and port, for example https://uag.example.com:8000."
+msgstr "כתובת ה-URL אינה תקינה. ציינו רק סכמה, מארח ויציאה, לדוגמה https://uag.example.com:8000."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URL of another computer must start with https://."
+msgstr "כתובת URL של מחשב אחר חייבת להתחיל ב-https://."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The URLs differ from the previous export. Give the same URLs as before, or add --rotate and import the new file into UAG Admin."
+msgstr "כתובות ה-URL שונות מהייצוא הקודם. ציינו את אותן כתובות כמו קודם, או הוסיפו --rotate וייבאו את הקובץ החדש ל-UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The UAG instance ID is not valid or does not match the saved pairing. Check UAGENT_INSTANCE_ID and UAGENT_STATE_DIR."
+msgstr "מזהה המופע של UAG אינו תקין או אינו תואם לצימוד השמור. בדקו את UAGENT_INSTANCE_ID ואת UAGENT_STATE_DIR."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The token in %(name)s cannot be used or replaced by this export. Unset it, then export again."
+msgstr "הייצוא הזה אינו יכול להשתמש באסימון שב-%(name)s או להחליף אותו. בטלו את הגדרת המשתנה וייצאו שוב."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "OTEL_EXPORTER_OTLP_* variables already set another destination. Unset them, then export again."
+msgstr "משתני OTEL_EXPORTER_OTLP_* כבר מגדירים יעד אחר. בטלו את הגדרתם וייצאו שוב."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "Add --supervisor-url, because --rotate also replaces the Supervisor token."
+msgstr "הוסיפו --supervisor-url, כי האפשרות --rotate מחליפה גם את האסימון של Supervisor."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "The host name cannot be used as the Supervisor host ID. Set UAG_SUPERVISOR_HOST_ID to letters, digits, dots, hyphens, or underscores."
+msgstr "לא ניתן להשתמש בשם המארח כמזהה המארח של Supervisor. הגדירו את UAG_SUPERVISOR_HOST_ID באותיות, ספרות, נקודות, מקפים או קווים תחתונים."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The UAG state directory must be a real directory, and only the current user may have access to it and its files: %(path)s"
+msgstr "תיקיית המצב של UAG חייבת להיות תיקייה אמיתית, ורק למשתמש הנוכחי מותר שתהיה גישה אליה ולקבצים שבה: %(path)s"
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "The saved pairing credentials are damaged: %(path)s. Restore the file, or delete it, export again, and import the new file into UAG Admin."
+msgstr "פרטי הגישה השמורים לצימוד פגומים: %(path)s. שחזרו את הקובץ, או מחקו אותו, ייצאו שוב וייבאו את הקובץ החדש ל-UAG Admin."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "This output path cannot be used. Choose another one with --output."
+msgstr "לא ניתן להשתמש בנתיב הפלט הזה. בחרו נתיב אחר באמצעות --output."
+
+#: src/uagent/admin_pairing.py (export failure)
+msgid "pywin32 is required on Windows. Install it, then export again."
+msgstr "ב-Windows נדרש pywin32. התקינו אותו וייצאו שוב."
+
+#: src/uagent/admin_pairing.py (export failure)
+#, python-format
+msgid "A file could not be read or written: %(reason)s"
+msgstr "לא ניתן היה לקרוא או לכתוב קובץ: %(reason)s"
