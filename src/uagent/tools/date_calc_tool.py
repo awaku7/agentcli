@@ -5,14 +5,6 @@ import datetime
 import json
 from typing import Any, Optional
 
-try:
-    from dateutil.relativedelta import relativedelta
-except ImportError:
-    from .._pip_auto import install_with_status as _install_dutil
-
-    _install_dutil("python-dateutil", "dateutil")
-    from dateutil.relativedelta import relativedelta
-
 from ..runtime.tool_execution_result import ToolExecutionText
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
@@ -27,6 +19,18 @@ def _json_err(message: str, **extra: Any) -> str:
     # Mark the outcome out-of-band so run_tool never has to infer the
     # outcome from the result text itself.
     return ToolExecutionText(json.dumps(obj, ensure_ascii=False), status="failed")
+
+
+def _load_relativedelta() -> Any:
+    # Imported on use: loading the tool list must not install a package.
+    try:
+        from dateutil.relativedelta import relativedelta
+    except ImportError:
+        from .._pip_auto import install_with_status
+
+        install_with_status("python-dateutil", "dateutil")
+        from dateutil.relativedelta import relativedelta
+    return relativedelta
 
 
 TOOL_SPEC: dict[str, Any] = {
@@ -197,6 +201,11 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
     except Exception as e:
         msg = f"[date_calc]\nError parsing base_date: {e}"
         return _json_err(msg)
+
+    try:
+        relativedelta = _load_relativedelta()
+    except ImportError as e:
+        return _json_err(f"[date_calc] {e}")
 
     try:
         delta = relativedelta(

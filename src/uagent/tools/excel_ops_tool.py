@@ -7,17 +7,10 @@ from io import BytesIO
 from typing import Any
 
 from .i18n_helper import make_tool_translator
+from .office_crypto import load_msoffcrypto, may_be_encrypted
 from .response_util import make_std_response
 from ..runtime.workspace_context import resolve_workspace_path
 from .safe_file_ops_extras import make_backup_before_overwrite
-
-try:
-    import msoffcrypto
-except ImportError:
-    from .._pip_auto import install_with_status as _install_mso
-
-    if not _install_mso("msoffcrypto-tool", "msoffcrypto"):
-        msoffcrypto = None  # type: ignore[assignment]
 
 _ = make_tool_translator(__file__)
 
@@ -157,6 +150,7 @@ def _load_workbook_with_password(
         _install_xl("openpyxl")
         import openpyxl
 
+    msoffcrypto = load_msoffcrypto() if may_be_encrypted(file_path) else None
     if msoffcrypto is not None:
         with open(file_path, "rb") as fin:
             office = msoffcrypto.OfficeFile(fin)

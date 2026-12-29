@@ -100,8 +100,15 @@ def test_fingerprint_changes_with_files_locale_and_env(
     with_env = _manifest.compute_fingerprint(str(pkg), "en")
     assert with_env != base
 
-    # Per-process values do not invalidate the cache.
+    # The model names depend on the provider.
+    monkeypatch.setenv("UAGENT_OPENAI_DEPNAME", "some-model")
+    with_model = _manifest.compute_fingerprint(str(pkg), "en")
+    assert with_model != with_env
+    monkeypatch.delenv("UAGENT_OPENAI_DEPNAME")
+
+    # Settings that are only read when a tool runs keep the cache.
     monkeypatch.setenv("UAGENT_A2A_PORT", "9999")
+    monkeypatch.setenv("UAGENT_OPENAI_API_KEY", "x")
     assert _manifest.compute_fingerprint(str(pkg), "en") == with_env
 
     (pkg / "sub" / "helper.py").write_text("Y = 22\n", encoding="utf-8")

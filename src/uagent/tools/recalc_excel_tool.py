@@ -6,15 +6,8 @@ import os
 from typing import Any
 
 from .i18n_helper import make_tool_translator
+from .office_crypto import load_msoffcrypto, may_be_encrypted
 from .response_util import make_std_response
-
-try:
-    import msoffcrypto
-except ImportError:
-    from .._pip_auto import install_with_status as _install_mso
-
-    if not _install_mso("msoffcrypto-tool", "msoffcrypto"):
-        msoffcrypto = None  # type: ignore[assignment]
 from .safe_file_ops_extras import ensure_within_workdir, make_backup_before_overwrite
 
 _ = make_tool_translator(__file__)
@@ -200,9 +193,10 @@ def _prompt_for_password(path: str) -> str | None:
 
 
 def _is_encrypted_office_xlsx(path: str) -> bool:
-    if msoffcrypto is None:
-        return False
     try:
+        msoffcrypto = load_msoffcrypto() if may_be_encrypted(path) else None
+        if msoffcrypto is None:
+            return False
         with open(path, "rb") as fin:
             office = msoffcrypto.OfficeFile(fin)
             try:
