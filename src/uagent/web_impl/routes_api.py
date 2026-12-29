@@ -1419,7 +1419,14 @@ async def profile_from_logs(request: Request):
         return denied
     from .. import core as _core_mod
 
-    result = _profile_mod.profile_from_logs(_core_mod, max_log_files=100)
+    try:
+        # One or more LLM calls per batch of logs: run them off the event loop
+        # so every other room keeps responding meanwhile.
+        result = await asyncio.to_thread(
+            _profile_mod.profile_from_logs, _core_mod, max_log_files=100
+        )
+    except Exception as exc:
+        return JSONResponse(status_code=500, content={"error": str(exc)})
     if result:
         return {"ok": True, "profile": result}
     return {"ok": False, "error": "Failed to build profile from logs"}

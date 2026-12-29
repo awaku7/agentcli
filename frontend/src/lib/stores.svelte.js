@@ -579,7 +579,9 @@ export async function clearProfile() {
 
 export async function profileFromLogs() {
   try {
-    if (usesPrincipalMemoryApi()) {
+    // A private room of the local user shares the local profile; only
+    // authenticated users are refused, as on the server.
+    if (_state.authnKind !== 'local') {
       return { ok: false, error: 'Profile rebuilding from session history is disabled for authenticated users.' };
     }
     const resp = await fetch('/api/profile/fromlog', { method: 'POST' });
