@@ -43,10 +43,24 @@ def test_missing_file_is_reported_and_not_created(
     if not explicit:
         monkeypatch.delenv("UAGENT_POLICY_FILE")
     view = build_policy_view()
-    assert view["state"] == "missing"
     assert view["source"] == ("environment" if explicit else "default")
-    assert view["rules"] is None
+    if explicit:
+        assert view["state"] == "missing" and view["rules"] is None
+    else:
+        # The default file is optional, so its absence is not a problem.
+        assert view["state"] == "ok"
+        assert view["warnings"] == [{"code": "no_rules"}]
     assert not policy_file.exists() and not state_dir.exists()
+
+
+def test_vanished_default_file_with_rules_is_missing(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("UAGENT_STATE_DIR", str(tmp_path))
+    monkeypatch.delenv("UAGENT_POLICY_FILE", raising=False)
+    path = tmp_path / "enterprise-policy.yaml"
+    path.write_text('{"tools": {"shell": "deny"}}', encoding="utf-8")
+    enterprise_policy.EnterprisePolicy.from_environment()
+    path.unlink()
+    assert build_policy_view()["state"] == "missing"
 
 
 def test_import_and_view_have_no_side_effects_in_a_fresh_process(tmp_path) -> None:
@@ -62,7 +76,7 @@ def test_import_and_view_have_no_side_effects_in_a_fresh_process(tmp_path) -> No
     done = subprocess.run(
         [sys.executable, "-c", code], env=env, capture_output=True, text=True
     )
-    assert done.stdout.split() == ["missing", "None"], done.stderr
+    assert done.stdout.split() == ["ok", "None"], done.stderr
     assert not (tmp_path / "state" / "enterprise-policy.yaml").exists()
 
 

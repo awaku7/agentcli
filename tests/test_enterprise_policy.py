@@ -119,12 +119,10 @@ def test_role_overrides_tool_policy(monkeypatch) -> None:
     assert not policy.decide("shell", {"role": "admin"}).denied
 
 
-def test_missing_default_policy_file_is_created_as_allow_all(
-    tmp_path, monkeypatch
-) -> None:
+def test_missing_default_policy_file_means_no_rules(tmp_path, monkeypatch) -> None:
     path = _use_default_policy_path(tmp_path, monkeypatch)
     policy = EnterprisePolicy.from_environment()
-    assert path.exists()
+    assert not path.exists()
     assert not policy.decide("any_tool").denied
     assert not policy.decide_mcp_server("https://example.test").denied
 
@@ -230,7 +228,7 @@ def test_vanished_policy_file_with_rules_is_not_replaced(tmp_path, monkeypatch) 
     assert EnterprisePolicy.from_environment().decide("shell").denied
 
 
-def test_vanished_policy_file_without_rules_is_recreated(tmp_path, monkeypatch) -> None:
+def test_vanished_policy_file_without_rules_is_accepted(tmp_path, monkeypatch) -> None:
     path = _use_default_policy_path(tmp_path, monkeypatch)
     path.write_text(_DENY_SHELL, encoding="utf-8")
     EnterprisePolicy.from_environment()
@@ -240,16 +238,38 @@ def test_vanished_policy_file_without_rules_is_recreated(tmp_path, monkeypatch) 
 
     path.unlink()
     assert not EnterprisePolicy.from_environment().decide("shell").denied
-    assert path.read_text(encoding="utf-8") == "{}\n"
+    assert not path.exists()
 
 
-def test_policy_file_appearing_during_creation_is_kept(tmp_path, monkeypatch) -> None:
+def test_another_process_does_not_turn_the_rules_off(tmp_path, monkeypatch) -> None:
+    import subprocess
+    import sys
+
     path = _use_default_policy_path(tmp_path, monkeypatch)
     path.write_text(_DENY_SHELL, encoding="utf-8")
-    # Another process writes the file after this one saw it missing.
-    monkeypatch.setattr(type(path), "exists", lambda _self: False)
     assert EnterprisePolicy.from_environment().decide("shell").denied
-    assert path.read_text(encoding="utf-8") == _DENY_SHELL
+    path.unlink()
+
+    code = (
+        "from uagent.tools.enterprise_policy import get_enterprise_policy as get\n"
+        "print(get().decide('shell').denied, flush=True)\n"
+        "input()\n"
+        "print(get().decide('shell').denied)\n"
+    )
+    with subprocess.Popen(
+        [sys.executable, "-c", code],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    ) as other:
+        assert other.stdout.readline().strip() == "False"
+        with pytest.raises(ValueError, match="policy file"):
+            EnterprisePolicy.from_environment()
+        path.write_text(_DENY_SHELL, encoding="utf-8")
+        # The restored rules reach the other process without a restart.
+        output, _error = other.communicate("\n", timeout=60)
+    assert output.strip() == "True"
+    assert EnterprisePolicy.from_environment().decide("shell").denied
 
 
 def test_explicit_policy_file_must_exist(tmp_path, monkeypatch) -> None:

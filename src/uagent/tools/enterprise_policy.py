@@ -85,13 +85,15 @@ class EnterprisePolicy:
     def from_environment(cls) -> "EnterprisePolicy":
         """Load the configured policy.
 
-        Only the default location gets an allow-all file when none exists.
-        A path set in ``UAGENT_POLICY_FILE`` must exist: creating it here
-        would also turn the rules off for other processes that share it.
+        No file is ever created: an empty one would also turn the rules off
+        for other processes. A missing file at the default location means no
+        rules, unless this process has seen rules there. A path set in
+        ``UAGENT_POLICY_FILE`` must exist.
         """
         target, explicit = configured_policy_path()
-        source_key = os.path.abspath(target)
-        if not target.exists():
+        try:
+            return _load_and_track(target)
+        except FileNotFoundError:
             if explicit:
                 raise ValueError(
                     _(
@@ -102,9 +104,8 @@ class EnterprisePolicy:
                             "without rules"
                         ),
                     )
-                )
-            if source_key in _PATHS_WITH_RULES:
-                # Recreating the default here would turn every rule off.
+                ) from None
+            if had_rules(target):
                 raise ValueError(
                     _(
                         "err.policy_file_vanished",
@@ -114,18 +115,8 @@ class EnterprisePolicy:
                             "without rules"
                         ),
                     )
-                )
-            target.parent.mkdir(parents=True, exist_ok=True)
-            try:
-                # JSON is valid YAML and keeps the generated default dependency-free.
-                # Exclusive creation never overwrites a file that just appeared.
-                with target.open("x", encoding="utf-8", newline="\n") as stream:
-                    stream.write("{}\n")
-            except FileExistsError:
-                pass
-            else:
-                return cls()
-        return _load_and_track(target)
+                ) from None
+            return cls()
 
     def decide_credential(self, name: str) -> PolicyDecision:
         action = _normalize_action(self.credentials.get(name, "allow"))
@@ -299,6 +290,11 @@ def configured_policy_path() -> tuple[Path, bool]:
     return get_state_dir() / "enterprise-policy.yaml", False
 
 
+def had_rules(path: str | Path) -> bool:
+    """Whether the last load of ``path`` in this process contained a rule."""
+    return os.path.abspath(Path(path).expanduser()) in _PATHS_WITH_RULES
+
+
 def _load_and_track(path: str | Path) -> EnterprisePolicy:
     """Load a policy file and remember whether it currently holds any rule."""
     policy = EnterprisePolicy.from_file(path)
@@ -466,6 +462,7 @@ __all__ = [
     "PolicyDecision",
     "configured_policy_path",
     "get_enterprise_policy",
+    "had_rules",
     "parse_policy_text",
     "set_enterprise_policy",
 ]

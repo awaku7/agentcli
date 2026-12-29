@@ -39,6 +39,7 @@ from .auth.provider_credentials import (
     CredentialDeniedError,
     get_provider_api_key,
     require_env_key_allowed,
+    require_provider_key_allowed,
 )
 from .env_utils import env_get
 from .i18n import _
@@ -71,10 +72,10 @@ def _looks_english(text: str) -> bool:
 def _translate_api_key(provider: str, *env_names: str) -> str:
     specific = _env_first(*env_names)
     if specific:
+        require_provider_key_allowed(provider)
         return specific
-    return get_provider_api_key(provider) or _env_first(
-        "UAGENT_TRANSLATE_API_KEY", "UAGENT_API_KEY"
-    )
+    # Both generic names are among ``env_names``.
+    return get_provider_api_key(provider) or ""
 
 
 def _env_first(*names: str) -> str:

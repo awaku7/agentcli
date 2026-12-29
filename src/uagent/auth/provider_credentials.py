@@ -9,6 +9,8 @@ from ..runtime.logging_setup import log_event
 from .credential_store import Credential, CredentialKind, CredentialStore
 
 _PROVIDER_KEY_ENV_RE = re.compile(r"UAGENT_([A-Z0-9_]+)_API_KEY")
+# Keys of one provider for one feature, such as UAGENT_GROK_IMG_GENERATE_API_KEY.
+_FEATURE_SUFFIX_RE = re.compile(r"_(?:IMG_[A-Z]+|EMBEDDING)$")
 
 
 class CredentialDeniedError(RuntimeError):
@@ -114,8 +116,25 @@ def require_env_key_allowed(env_name: str) -> None:
     ]
     if match is not None:
         _require_allowed(f"provider/{match.group(1).lower()}", env_name)
+        provider = _FEATURE_SUFFIX_RE.sub("", match.group(1))
+        if provider != match.group(1):
+            require_provider_key_allowed(provider)
     elif owners:
         _require_allowed(f"provider/{owners[0]}", env_name)
+
+
+def require_provider_key_allowed(provider: str) -> None:
+    """Refuse a key that is not named after ``provider`` but is sent to it.
+
+    ``UAGENT_TRANSLATE_API_KEY`` and similar names do not tell which provider
+    receives the key, so the caller that resolved the provider has to ask.
+    """
+    normalized = str(provider or "").strip().lower()
+    if not normalized:
+        return
+    # The main variable also names the aliases, for example grok and xai.
+    env_names = _PROVIDER_ENV_NAMES.get(normalized)
+    _require_allowed(f"provider/{normalized}", env_names[0] if env_names else None)
 
 
 def get_provider_credential(

@@ -36,7 +36,8 @@ UAGENT_SESSION_STORE_PATH=
 UAGENT_MEMORY_BACKEND=sqlite
 # Unset: user state directory/memory.sqlite3
 UAGENT_MEMORY_DB=
-# When set, the file must exist. Unset: created in the user state directory.
+# When set, the file must exist. Unset: enterprise-policy.yaml in the user state
+# directory, if there is one.
 UAGENT_POLICY_FILE=~/.uag/enterprise-policy.yaml
 UAGENT_POLICY_LEVEL=read_only
 # Set to 1 to write an LLM session summary when the CLI exits (default: 0).

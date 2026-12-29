@@ -22,9 +22,9 @@ UAGENT_POLICY_FILE=/path/to/uagent-policy.yaml
 
 The file is loaded at startup. A file set in `UAGENT_POLICY_FILE` must exist, and uag never creates it. If it is missing, uag still starts and shows a warning, but tool calls are refused and plugins are not activated. Tool calls work again as soon as the file is restored; restart uag to activate the plugins. To run without rules, create the file with the content `{}`. Use an absolute path, because a relative one is resolved from the current directory.
 
-Without `UAGENT_POLICY_FILE`, uag uses `enterprise-policy.yaml` in its state directory (`~/.uag` by default) and creates it as `{}`, which means allow-all, if it does not exist. When the file changes, uag reloads it automatically before the next policy evaluation.
+Without `UAGENT_POLICY_FILE`, uag uses `enterprise-policy.yaml` in its state directory (`~/.uag` by default) if it exists. Without that file there are no rules, and everything is allowed. uag never creates it, so create it yourself to add rules. When the file appears or changes, uag reads it automatically before the next policy evaluation.
 
-If a file that contained rules disappears while uag is running, uag does not recreate it. Tool calls are refused until the file is restored, so a deleted file cannot silently turn every rule off. To remove all rules on purpose, set the file content to `{}`. At the default location this protection lasts for the running process: another uag started while the file is missing creates an empty policy, and running processes then read it. Set `UAGENT_POLICY_FILE` where the rules must hold.
+If a file that contained rules disappears while uag is running, tool calls are refused until the file is restored, so a deleted file cannot silently turn every rule off. To remove all rules on purpose, set the file content to `{}`. At the default location this protection lasts for the running process: a uag started while the file is missing has no rules until the file is back. Set `UAGENT_POLICY_FILE` where the rules must hold.
 
 If the file cannot be read or contains an error, tool calls and the credentials checked against this policy are refused until it is fixed.
 
@@ -83,7 +83,7 @@ roles:
 
 `provider/<name>` refuses the API key of an LLM provider, from the credential store or an environment variable. uag still starts and shows a warning; each LLM call is refused until the policy allows the key, and no restart is needed after that. Embeddings and translation that would use the key are turned off. A provider that works without a key, such as a local server or a cloud login, is not affected.
 
-If several names share one environment variable, such as `grok` and `xai`, denying one refuses that variable for all of them. A client that already exists keeps its key, so restart uag after adding a denial. Keys set for one feature only, such as `UAGENT_TRANSLATE_API_KEY` or `UAGENT_DECISION_API_KEY`, are not covered by the provider name.
+If several names share one environment variable, such as `grok` and `xai`, denying one refuses that variable for all of them. A client that already exists keeps its key, so restart uag after adding a denial. Keys set for one feature, such as `UAGENT_TRANSLATE_API_KEY`, `UAGENT_DECISION_API_KEY`, or `UAGENT_SUB_AGENT_API_KEY`, are refused as well when that feature uses the denied provider.
 
 Supported actions are:
 

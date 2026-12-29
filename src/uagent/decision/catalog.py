@@ -9,7 +9,10 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from ..auth.credential_store import get_default_credential_store
-from ..auth.provider_credentials import get_provider_api_key
+from ..auth.provider_credentials import (
+    get_provider_api_key,
+    require_provider_key_allowed,
+)
 from ..llmcapa_util import get_capability
 from .base import DecisionProvider
 from .capabilities import validate_model_decision_request
@@ -143,6 +146,9 @@ def _resolve_api_key(
     for name in names:
         value = str(environ.get(name) or "").strip()
         if value:
+            require_provider_key_allowed(provider)
+            if provider == "microsoft":
+                require_provider_key_allowed("azure")
             return value
 
     store = None

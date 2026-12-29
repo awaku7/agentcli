@@ -25,7 +25,10 @@ from .context import (
     reset_active_sub_agent,
     set_active_sub_agent,
 )
-from ..auth.provider_credentials import get_provider_api_key
+from ..auth.provider_credentials import (
+    get_provider_api_key,
+    require_provider_key_allowed,
+)
 from ..env_utils import env_get
 from ..providers.util_providers import make_client
 from ..runtime.provider_usage import (
@@ -2322,6 +2325,8 @@ class SubAgentRunner:
 
         try:
             if sub_provider:
+                if explicit_sub_api_key:
+                    require_provider_key_allowed(sub_provider)
                 with _SUB_AGENT_ENV_LOCK:
                     sub_api_key = (
                         explicit_sub_api_key or get_provider_api_key(sub_provider) or ""

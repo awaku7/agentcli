@@ -65,7 +65,7 @@ The response describes the policy file as it is now, with the settings of the We
 
 | Field | Meaning |
 | --- | --- |
-| `state` | `ok`, `missing`, or `invalid`. All three return 200. |
+| `state` | `ok`, `missing`, or `invalid`. All three return 200. No file at the default location is `ok` without rules, unless its rules were in use when it disappeared. |
 | `source` | `environment` when `UAGENT_POLICY_FILE` is set, otherwise `default` |
 | `permission_level`, `role` | `UAGENT_POLICY_LEVEL` and `UAGENT_ROLE`, or `null` |
 | `rules` | Every section, or `null` unless `state` is `ok`. `mcp_servers` keeps the file order, because the first match wins. |
