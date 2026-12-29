@@ -60,6 +60,10 @@ def test_other_files_are_refused(room, tmp_path, key) -> None:
         folder / "missing.png",
         "20261229_a.png",
         "",
+        "/tmp/\0/file",
+        f"{folder}/\0.png",
+        "\ud800/file",
+        "x" * 100_000,
     ]
     for path in paths:
         assert own_uploads([{key: str(path), "mime": "image/png"}], room) == [], path

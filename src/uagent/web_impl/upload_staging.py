@@ -52,7 +52,7 @@ def _host_upload(item: dict[str, Any], upload_dir: Path) -> Path | None:
         if candidate.parent.resolve(strict=True) != upload_dir.resolve(strict=True):
             return None
         mode = os.lstat(candidate).st_mode
-    except OSError:
+    except (OSError, ValueError):  # ValueError: a NUL character in the path
         return None
     if not stat.S_ISREG(mode) or not _SAFE_FILE_RE.match(candidate.name):
         return None
