@@ -1,3 +1,19 @@
+## [0.8.46] - 2026-12-29
+
+### Added
+
+- Show the files attached to a user's own messages in Web.
+
+### Fixed
+
+- Restrict Web attachments to files uploaded by their own room, and show only that room's files outside local use.
+- Recognize files on messages loaded from the store and ignore attachment paths that cannot identify a real file.
+- Keep uploaded images out of the chat socket payload.
+- Name sent images and rebuild the profile in local Web.
+- Make browsers check for an updated UI after an update.
+- Preserve Mermaid edge paths in high-contrast mode.
+- List worktrees only while no other worktree is being removed.
+
 ## [0.8.45] - 2026-12-29
 
 ### Added
