@@ -52,11 +52,60 @@ def _host_upload(item: dict[str, Any], upload_dir: Path) -> Path | None:
         if candidate.parent.resolve(strict=True) != upload_dir.resolve(strict=True):
             return None
         mode = os.lstat(candidate).st_mode
-    except OSError:
+    except (OSError, ValueError):  # ValueError: a NUL character in the path
         return None
     if not stat.S_ISREG(mode) or not _SAFE_FILE_RE.match(candidate.name):
         return None
     return candidate
+
+
+def remember_upload_dir(room: Any, folder: str | os.PathLike[str]) -> None:
+    """Record where the upload route saved a file of the Room.
+
+    ``:cd`` moves the Room's upload directory, also between the upload of a
+    file and the message that carries it.
+    """
+    folders = getattr(room, "_upload_dirs", None)
+    if folders is None:
+        folders = room._upload_dirs = set()
+    folders.add(os.path.abspath(folder))
+
+
+def own_uploads(attachments: Any, room: Any) -> list[dict[str, Any]]:
+    """Return the attachments of a browser message that are the Room's uploads.
+
+    The browser only names a file; the server reads it. Any other file is left
+    out, and of each entry only the display fields are taken over.
+    """
+    if not isinstance(attachments, list):
+        return []
+    folders = {str(room_upload_dir(room)), *getattr(room, "_upload_dirs", ())}
+    accepted: list[dict[str, Any]] = []
+    for item in attachments:
+        host = None
+        if isinstance(item, dict):
+            for folder in folders:
+                host = host or _host_upload(item, Path(folder))
+        if host is None:
+            continue
+        entry = {
+            key: item[key] for key in ("mime", "type") if isinstance(item.get(key), str)
+        }
+        name = " ".join(os.path.basename(str(item.get("name") or "")).split())
+        entry["name"] = name[:255] or host.name
+        entry["saved_path"] = entry["path"] = str(host)
+        accepted.append(entry)
+    if len(accepted) != len(attachments):
+        try:
+            from ..runtime.logging_setup import log_event
+
+            log_event(
+                "web.room.attachments_refused",
+                refused=len(attachments) - len(accepted),
+            )
+        except Exception:
+            pass
+    return accepted
 
 
 def workspace_name(saved_name: str) -> str:
