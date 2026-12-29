@@ -764,9 +764,6 @@ def run_agent_worker(
             typed_input = str(user_input or "")
             user_input = "\n\n".join(p for p in (host_note, typed_input) if p)
             attachment_lines: list[str] = []
-            # Non-image files: their lines also ride the multimodal
-            # message, or a file sent with an image would go unnamed.
-            file_lines: list[str] = []
             clean_attachments: list[dict[str, Any]] = []
             for att in attachments or []:
                 if not isinstance(att, dict):
@@ -878,12 +875,12 @@ def run_agent_worker(
                     )
                     item["type"] = "image"
                 else:
-                    lines = [
-                        _("[Attached File] %(name)s") % {"name": label},
-                        _("[File Path] %(path)s") % {"path": shown_path},
-                    ]
-                    attachment_lines.extend(lines)
-                    file_lines.extend(lines)
+                    attachment_lines.extend(
+                        [
+                            _("[Attached File] %(name)s") % {"name": label},
+                            _("[File Path] %(path)s") % {"path": shown_path},
+                        ]
+                    )
                     item["type"] = "file"
                 item["saved_path"] = path
                 if mime:
@@ -913,11 +910,13 @@ def run_agent_worker(
             )
             if has_image or has_video:
                 # Use multimodal format (Chat Completions standard image_url)
+                # Name every attachment here too: a model that sees an image still
+                # needs its path to edit it with a tool.
                 text_part = user_input
-                if file_lines:
+                if attachment_lines:
                     text_part = (
                         (text_part.rstrip() + "\n\n") if text_part.strip() else ""
-                    ) + "\n".join(file_lines)
+                    ) + "\n".join(attachment_lines)
                 parts: list[dict[str, Any]] = (
                     [{"type": "text", "text": text_part}] if text_part.strip() else []
                 )

@@ -869,10 +869,11 @@ class ScheckWorker(QtCore.QObject):
                                 )
                                 != NATIVE
                             ]
-                            if path_only:
-                                img_paths = [p for p in img_paths if p not in path_only]
+                            if img_paths:
+                                # Name every image: a model that sees one still
+                                # needs its path to edit it with a tool.
                                 image_lines = []
-                                for p in path_only:
+                                for p in img_paths:
                                     image_lines.append(
                                         _("[Attached Image] %(path)s") % {"path": p}
                                     )
@@ -882,6 +883,7 @@ class ScheckWorker(QtCore.QObject):
                                 text = (
                                     (text.rstrip() + "\n\n") if text.strip() else ""
                                 ) + "\n".join(image_lines)
+                                img_paths = [p for p in img_paths if p not in path_only]
                             video_candidates = [
                                 p
                                 for p in (ev.get("videos") or [])

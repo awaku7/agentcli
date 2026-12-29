@@ -1502,20 +1502,86 @@ async def clear_profile(request: Request):
 from . import routes_portability as _routes_portability  # noqa: F401
 
 
+class _GuestProfileSessions:
+    """The sessions that a browser guest of a trusted local Web may read.
+
+    These are the same sessions as in the guest's history list: the guest's own
+    ones and those of the CLI and the GUI. The latter carry no actor, so their
+    user messages are attributed to the guest, who is the same person here.
+    """
+
+    def __init__(self, store, principal_id: str) -> None:
+        self._store = store
+        self._principal_id = principal_id
+        self._host_ids: set[str] = set()
+
+    def list_sessions(self, **_kwargs) -> list[dict]:
+        rows = [
+            row
+            for row in self._store.list_sessions()
+            if row.get("principal_id") == self._principal_id or _is_host_session(row)
+        ]
+        self._host_ids = {row["session_id"] for row in rows if _is_host_session(row)}
+        return rows
+
+    def list_messages(self, session_id: str) -> list[dict]:
+        messages = self._store.list_messages(session_id)
+        if session_id not in self._host_ids:
+            return messages
+        return [{**message, "actor_id": self._principal_id} for message in messages]
+
+
+class _GuestProfileCore:
+    """The core module with its session store narrowed to one guest."""
+
+    def __init__(self, core_module, principal_id: str) -> None:
+        self._core = core_module
+        store = getattr(core_module, "session_store", None)
+        self.session_store = (
+            _GuestProfileSessions(store, principal_id) if store is not None else None
+        )
+
+    def __getattr__(self, name: str):
+        return getattr(self._core, name)
+
+
+def _guest_profile_from_logs(core_module, identity):
+    from ..runtime.identity_context import TurnContext, bind_turn_context
+
+    # The bound turn selects the guest's own profile file.
+    turn = TurnContext.from_identity(identity, entry_point="web")
+    with bind_turn_context(turn, identity_context=identity):
+        return _profile_mod.profile_from_logs(
+            _GuestProfileCore(core_module, identity.principal_id), max_log_files=100
+        )
+
+
 @app.post("/api/profile/fromlog")
 async def profile_from_logs(request: Request):
     """Rebuild profile from past logs."""
-    denied = _legacy_local_only(request)
-    if denied is not None:
-        return denied
+    try:
+        identity = _request_identity(request)
+    except Exception as exc:
+        return _memory_error(exc)
+    guest = identity.authn_kind != "local"
+    if guest and not _may_open_host_sessions(request, identity):
+        return JSONResponse(
+            status_code=403,
+            content={"error": "Rebuilding the profile is available only in local Web."},
+        )
     from .. import core as _core_mod
 
     try:
         # One or more LLM calls per batch of logs: run them off the event loop
         # so every other room keeps responding meanwhile.
-        result = await asyncio.to_thread(
-            _profile_mod.profile_from_logs, _core_mod, max_log_files=100
-        )
+        if guest:
+            result = await asyncio.to_thread(
+                _guest_profile_from_logs, _core_mod, identity
+            )
+        else:
+            result = await asyncio.to_thread(
+                _profile_mod.profile_from_logs, _core_mod, max_log_files=100
+            )
     except Exception as exc:
         return JSONResponse(status_code=500, content={"error": str(exc)})
     if result:
