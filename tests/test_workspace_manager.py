@@ -522,3 +522,40 @@ def test_reconcile_refreshes_rows_after_waiting_for_create_lock(
         assert manager.get_workspace(workspace.workspace_id).state == "active"
     finally:
         release_create.set()
+
+
+def test_export_lists_the_worktrees_only_under_the_repository_lock(
+    git_repo, manager, tmp_path, monkeypatch
+):
+    # "git worktree list" fails when another worktree is removed meanwhile, for
+    # example by a parallel edit that ended at the same time.
+    repo, _run = git_repo
+    workspace = manager.create(
+        repo, session_id="session", task_id="task", agent_name="editor"
+    )
+    (workspace.workspace_path / "new.txt").write_text("x\n", encoding="utf-8")
+    held: list[bool] = []
+    run_git = manager._run_git
+
+    def recording(args, **kwargs):
+        if list(args[:2]) == ["worktree", "list"]:
+            with WorkspaceManager(
+                worktree_root=tmp_path / "other",
+                registry_path=tmp_path / "other.sqlite3",
+                lock_timeout_seconds=0,
+            ) as other:
+                try:
+                    # The file lock also stops this thread's second handle.
+                    with other._interprocess_repository_lock(workspace.git_common_dir):
+                        held.append(False)
+                except WorkspaceManagerError:
+                    held.append(True)
+        return run_git(args, **kwargs)
+
+    monkeypatch.setattr(manager, "_run_git", recording)
+    files, _tree = manager.export_patch(
+        workspace.workspace_id, tmp_path / "changes.patch"
+    )
+
+    assert files == ("new.txt",)
+    assert held == [True]

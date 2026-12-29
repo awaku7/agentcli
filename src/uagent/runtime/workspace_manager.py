@@ -988,7 +988,9 @@ class WorkspaceManager:
         Without changes nothing is written.
         """
         workspace = self.get_workspace(workspace_id)
-        self._verify_worktree(workspace)
+        # Git cannot list the worktrees while another one is added or removed.
+        with self._repository_lock(workspace.git_common_dir):
+            self._verify_worktree(workspace)
         cwd = workspace.workspace_path
         self._stage_all(cwd, "-f")
         tree = self._run_git(["write-tree"], cwd=cwd)
