@@ -4,6 +4,7 @@
 // biome-ignore-all lint/correctness/noUnusedVariables: template expressions use these declarations.
 import { onMount } from "svelte";
 import { t } from "../../lib/i18n.svelte.js";
+import { parseTimestamp } from "../../lib/utils.js";
 import { fetchLogs, getRoomId, openStoredSession } from "../../lib/stores.svelte.js";
 
 let { onClose, onOpenPanel } = $props();
@@ -66,15 +67,22 @@ function newSession() {
 }
 
 function formatTime(ts) {
-	if (!ts) return "";
-	const date = new Date(typeof ts === "number" ? ts * 1000 : ts);
-	if (Number.isNaN(date.getTime())) return "";
+	const date = parseTimestamp(ts);
+	if (!date) return "";
 	return date.toLocaleString(undefined, {
 		month: "short",
 		day: "numeric",
 		hour: "2-digit",
 		minute: "2-digit",
 	});
+}
+
+function projectLabel(session) {
+	// The generated project of an anonymous browser says nothing to the user
+	// and is so long that it hides the time.
+	return /^browser-[0-9a-f]{64}$/.test(session.project || "")
+		? ""
+		: session.project;
 }
 
 function sessionTitle(session) {
@@ -137,7 +145,7 @@ onMount(() => {
           <span class="session-dot"></span>
           <span class="session-body">
             <span class="session-name">{sessionTitle(session)}</span>
-            <span class="session-meta">{[session.project, formatTime(session.mtime)].filter(Boolean).join(' · ')}</span>
+            <span class="session-meta">{[projectLabel(session), formatTime(session.mtime)].filter(Boolean).join(' · ')}</span>
           </span>
         </button>
       {/each}
