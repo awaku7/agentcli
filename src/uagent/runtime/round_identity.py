@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import json
 import secrets
+import threading
 import unicodedata
 from dataclasses import dataclass
 from typing import Any, Mapping, Protocol, Sequence
@@ -99,19 +100,47 @@ def _workspace_credential_name(workspace_id: str) -> str:
     return f"runtime/round-identity/{digest}"
 
 
+# Keys of workspaces whose stored key cannot be used, for this process.
+_PROCESS_KEYS: dict[str, bytes] = {}
+_PROCESS_KEYS_LOCK = threading.Lock()
+
+
 class CredentialStoreWorkspaceKeyProvider:
     """Persist workspace keys through the configured credential store.
 
     The default store selects the operating-system keyring where available and
     otherwise uses UAG's encrypted credential store.  Secret bytes never enter
     telemetry or journal records; those records carry only a key identifier.
+
+    The key only links records of one conversation. Without a usable store, such
+    as a locked keyring, a key that lasts as long as the process takes its place,
+    so that the model can still be asked.
     """
 
     def __init__(self, store: CredentialStore | None = None) -> None:
-        self._store = store or get_default_credential_store()
+        self._store = store
 
     def get_key(self, workspace_id: str) -> bytes:
         name = _workspace_credential_name(workspace_id)
+        with _PROCESS_KEYS_LOCK:
+            if name in _PROCESS_KEYS:
+                return _PROCESS_KEYS[name]
+        try:
+            return self._stored_key(name)
+        except Exception as exc:
+            reason = type(exc).__name__
+            with _PROCESS_KEYS_LOCK:
+                first = name not in _PROCESS_KEYS
+                key = _PROCESS_KEYS.setdefault(name, secrets.token_bytes(32))
+        if first:
+            from .logging_setup import log_event
+
+            log_event("llm.workspace_key_unavailable", error_type=reason)
+        return key
+
+    def _stored_key(self, name: str) -> bytes:
+        if self._store is None:
+            self._store = get_default_credential_store()
         credential = self._store.get(name)
         if credential is None:
             raw_key = secrets.token_bytes(32)

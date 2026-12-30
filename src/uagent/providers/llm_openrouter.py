@@ -392,4 +392,9 @@ def apply_openrouter_fallback_models(
 
     fb_models = [s.strip() for s in raw_fb.split(",") if s.strip()]
     if fb_models:
-        chat_kwargs["models"] = fb_models
+        # The OpenAI client refuses an argument that it does not know.
+        extra_body = chat_kwargs.get("extra_body")
+        chat_kwargs["extra_body"] = {
+            **(extra_body if isinstance(extra_body, dict) else {}),
+            "models": fb_models,
+        }

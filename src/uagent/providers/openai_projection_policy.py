@@ -594,6 +594,11 @@ def build_openai_projection(
             effort_used = normalize_deepseek_responses_effort(
                 effort_used, provider=provider_key, depname=model
             )
+        if provider_key == "inception":
+            # Mercury knows low, medium and high.
+            effort_used = {"minimal": "low", "xhigh": "high", "max": "high"}.get(
+                effort_used, effort_used
+            )
         if use_responses_api:
             options["reasoning"] = {"effort": effort_used}
         elif provider_key in COLLECTED_CHAT_PROVIDERS:

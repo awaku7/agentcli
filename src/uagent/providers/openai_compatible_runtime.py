@@ -119,7 +119,7 @@ def _responses_tool_specs(
 
 
 def _extract_response_text(response: Any) -> str:
-    """Recover final text when a provider omits output-text delta events."""
+    """The answer of a complete reply, also without the SDK's ``output_text``."""
     direct = _mapping_value(response, "output_text")
     if isinstance(direct, str) and direct:
         return direct
@@ -440,12 +440,18 @@ class OpenAICompatibleRuntime:
             else:
                 from .llm_openrouter import (
                     apply_openrouter_extra_body,
+                    apply_openrouter_fallback_models,
                     apply_openrouter_tool_schema_compat,
                 )
 
                 apply_openrouter_extra_body(payload, provider=projection.provider)
                 apply_openrouter_tool_schema_compat(
                     payload, provider=projection.provider
+                )
+                apply_openrouter_fallback_models(
+                    payload,
+                    provider=projection.provider,
+                    depname=projection.model,
                 )
         elif projection.provider == "deepseek" and projection.transport == "responses":
             from .llm_deepseek_responses import apply_deepseek_responses_compat
@@ -735,8 +741,8 @@ class OpenAICompatibleRuntime:
         if cancellation.is_cancelled():
             yield self._event("ResponseCancelled", {"reason": "cancelled"})
             return
-        text = getattr(response, "output_text", None)
-        if isinstance(text, str) and text:
+        text = _extract_response_text(response)
+        if text:
             yield self._event("TextDelta", {"text": text})
         tool_calls: dict[str, dict[str, str]] = {}
         debug_reasoning_text: list[str] = []
