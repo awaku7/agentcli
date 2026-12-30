@@ -87,13 +87,13 @@ invoke_agent uag
 ```
 
 - Agent spans are created at `runtime.execution.lifecycle_execution()`.
-- LLM spans stay at provider-neutral logical round boundaries, never inside provider SDK adapters. Registry-backed rounds use `runtime.round_orchestrator`; compatibility providers use the two centralized fallback outcome boundaries (`runtime.legacy_round_registry` and `runtime.legacy_openai_round`) through the shared observability helper.
+- LLM spans stay at provider-neutral logical round boundaries, never inside provider SDK adapters. Every round uses `runtime.round_orchestrator`.
 - Phase 4C does not create another logical LLM span. When separately enabled for `openai` or `claude`, UAG may add at most one metadata-only `provider_sdk` child beneath the already-active canonical `chat` span.
 - Tool spans use the centralized tool dispatch/lifecycle boundary. Confirmation-denied calls do not create execution spans.
 - Existing structured events remain independent and receive the active `trace_id` / `span_id` when a span is active.
 
 Estimated request tokens and provider-reported usage remain distinct on both
-registry and fallback LLM spans:
+LLM spans:
 
 ```text
 uag.tokens.estimate.*         # UAG-only approximate input/output when available

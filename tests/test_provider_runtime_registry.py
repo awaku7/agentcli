@@ -159,8 +159,8 @@ def test_registry_keeps_inception_adapter_registration() -> None:
     assert runtime.capabilities.provider == "inception"
 
 
-def test_registry_rejects_unmigrated_provider_instead_of_guessing() -> None:
-    with pytest.raises(ValueError, match="not migrated"):
+def test_registry_rejects_an_unknown_provider() -> None:
+    with pytest.raises(ValueError, match="no runtime"):
         build_provider_runtime_registry(
             provider="no-such-provider",
             client=SimpleNamespace(),

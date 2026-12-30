@@ -95,17 +95,10 @@ def build_provider_runtime_registry(
     call_maybe_thread_fn: Any = None,
     gemini_state: GeminiRoundState | None = None,
 ) -> ProviderRuntimeRegistry:
-    """Build a registry for one migrated provider family.
-
-    Providers outside the migrated set are deliberately rejected rather than
-    silently routed through a partially compatible adapter. Their legacy path
-    remains the caller's responsibility until a dedicated runtime is added.
-    """
+    """Build a registry for one provider; a provider without a runtime is refused."""
     provider_key = canonical_provider_name(provider)
     if not supports_provider_runtime(provider_key):
-        raise ValueError(
-            f"provider runtime is not migrated: {provider_key or '<empty>'}"
-        )
+        raise ValueError(f"provider has no runtime: {provider_key or '<empty>'}")
 
     if transport_selection is not None:
         transport = transport_selection.transport

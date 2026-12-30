@@ -9,6 +9,8 @@ from typing import Iterable
 
 import pytest
 
+from tests.recorded_rounds import recorded  # noqa: F401  (a fixture)
+
 # Tests that assert default user-facing strings should not inherit the host's
 # system locale. Individual locale tests can still override this explicitly.
 os.environ.setdefault("UAGENT_LANG", "en")

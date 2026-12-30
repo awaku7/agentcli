@@ -1,4 +1,4 @@
-"""Gemini and Vertex AI on the provider registry, compared with the older round.
+"""Whole turns with Gemini and Vertex AI.
 
 The stand-in SDK keeps the tests independent of an installation. With
 google-genai installed, the same comparisons also run with its real types.
@@ -236,25 +236,15 @@ def turn(monkeypatch, sdk):
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
         lambda: DeterministicTestWorkspaceKeyProvider(),
     )
-    older_adapter = uagent_llm.run_legacy_provider_outcome
 
     def run(
         *steps,
-        registry=True,
         provider="gemini",
         messages=None,
         cache=None,
         **core_attributes,
     ):
         monkeypatch.setenv("UAGENT_PROVIDER", provider)
-        monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "" if registry else "off")
-        older: list[bool] = []
-
-        def counted_adapter(**kwargs):
-            older.append(True)
-            return older_adapter(**kwargs)
-
-        monkeypatch.setattr(uagent_llm, "run_legacy_provider_outcome", counted_adapter)
         monkeypatch.setattr(
             uagent_llm, "_init_gemini_cache", lambda **_kwargs: (None, cache)
         )
@@ -306,7 +296,6 @@ def turn(monkeypatch, sdk):
             append_result_to_outfile_fn=files.append,
             try_open_images_from_text_fn=lambda _text: None,
         )
-        assert bool(older) is not registry
         return SimpleNamespace(
             calls=calls, history=history, core=core, files=files, provider=provider
         )
@@ -330,24 +319,20 @@ def _state(core):
     }
 
 
-def _both(turn, capsys, make_steps=lambda: (), **kwargs):
-    """Run both rounds and compare everything a user or Gemini can see."""
+def _checked(turn, capsys, recorded, make_steps=lambda: (), **kwargs):
+    """Run a turn; compare everything a user or Gemini can see with the record."""
     capsys.readouterr()
-    older = turn(*make_steps(), registry=False, **kwargs)
-    older.shown = capsys.readouterr().out
     current = turn(*make_steps(), **kwargs)
     current.shown = capsys.readouterr().out
-    assert _comparable(current.calls) == _comparable(older.calls)
-    assert _comparable(_wire(current.history)) == _comparable(_wire(older.history))
-    dumps = [
-        [message.get("_gemini_content") for message in result.history]
-        for result in (older, current)
-    ]
-    assert _comparable(dumps[1]) == _comparable(dumps[0])
-    assert _comparable(current.core.logged) == _comparable(older.core.logged)
-    assert current.shown == older.shown
-    assert _state(current.core) == _state(older.core)
-    return older, current
+    recorded(
+        calls=_comparable(current.calls),
+        history=_comparable(_wire(current.history)),
+        dumps=_comparable([m.get("_gemini_content") for m in current.history]),
+        logged=_comparable(current.core.logged),
+        shown=current.shown,
+        state=_state(current.core),
+    )
+    return current
 
 
 REPLIES = {
@@ -366,8 +351,10 @@ REPLIES = {
 
 
 @pytest.mark.parametrize("reply", REPLIES)
-def test_the_reply_is_read_the_same_way(turn, streaming, provider, capsys, reply):
-    _older, current = _both(turn, capsys, REPLIES[reply], provider=provider)
+def test_the_reply_is_read_the_same_way(
+    turn, streaming, provider, capsys, recorded, reply
+):
+    current = _checked(turn, capsys, recorded, REPLIES[reply], provider=provider)
 
     asks_again = reply not in {"text", "thought", "chunks"}
     assert len(current.calls) == (2 if asks_again else 1)
@@ -376,7 +363,7 @@ def test_the_reply_is_read_the_same_way(turn, streaming, provider, capsys, reply
 @pytest.mark.parametrize("reasoning", ["", "off", "low", "high", "auto"])
 @pytest.mark.parametrize("model", ["gemini-2.5-flash", "gemini-3-pro-preview"])
 def test_the_request_is_unchanged(
-    monkeypatch, turn, provider, capsys, reasoning, model
+    monkeypatch, turn, provider, capsys, recorded, reasoning, model
 ):
     monkeypatch.setattr(sys.modules[__name__], "MODEL", model)
     monkeypatch.setenv("UAGENT_REASONING", reasoning)
@@ -402,17 +389,22 @@ def test_the_request_is_unchanged(
         },
     ]
 
-    _both(turn, capsys, provider=provider, messages=messages)
+    _checked(turn, capsys, recorded, provider=provider, messages=messages)
 
 
-def test_the_cached_content_is_used(turn, streaming, provider, capsys):
+def test_the_cached_content_is_used(turn, streaming, provider, capsys, recorded):
     messages = [
         {"role": "system", "content": "rules"},
         {"role": "user", "content": "hello"},
     ]
 
-    _older, current = _both(
-        turn, capsys, provider=provider, messages=messages, cache="cachedContents/1"
+    current = _checked(
+        turn,
+        capsys,
+        recorded,
+        provider=provider,
+        messages=messages,
+        cache="cachedContents/1",
     )
 
     assert current.calls[0]["config"]["cached_content"] == "cachedContents/1"
@@ -427,10 +419,10 @@ def catalog(monkeypatch, turn):
 
 
 def test_thoughts_alone_lead_to_the_tool_catalog(
-    catalog, turn, streaming, provider, capsys
+    catalog, turn, streaming, provider, capsys, recorded
 ):
-    _older, current = _both(
-        turn, capsys, lambda: [_reply(_thought())], provider=provider
+    current = _checked(
+        turn, capsys, recorded, lambda: [_reply(_thought())], provider=provider
     )
 
     call = current.history[1]["tool_calls"][0]
@@ -440,9 +432,11 @@ def test_thoughts_alone_lead_to_the_tool_catalog(
     assert len(current.calls) == 2
 
 
-def test_the_model_can_ask_for_the_catalog_itself(catalog, turn, streaming, capsys):
-    _older, current = _both(
-        turn, capsys, lambda: [_reply(_call("tool_catalog", query="files"))]
+def test_the_model_can_ask_for_the_catalog_itself(
+    catalog, turn, streaming, capsys, recorded
+):
+    current = _checked(
+        turn, capsys, recorded, lambda: [_reply(_call("tool_catalog", query="files"))]
     )
 
     assert current.core._gemini_tool_catalog_ready is True
@@ -459,11 +453,11 @@ def test_the_model_can_ask_for_the_catalog_itself(catalog, turn, streaming, caps
 
 
 @pytest.mark.parametrize("is_web", [False, True])
-def test_the_hosts_get_the_same_output(turn, streaming, capsys, is_web):
+def test_the_hosts_get_the_same_output(turn, streaming, capsys, recorded, is_web):
     def steps():
         return [_reply(_thought(), _text("wait"), _call()), _reply(_text())]
 
-    _both(turn, capsys, steps, _is_web=is_web)
+    _checked(turn, capsys, recorded, steps, _is_web=is_web)
 
 
 INTERACTIONS = {
@@ -486,7 +480,15 @@ def interactions(monkeypatch, turn):
 @pytest.mark.parametrize("search", [False, True])
 @pytest.mark.parametrize("reply", INTERACTIONS)
 def test_the_interactions_api_is_unchanged(
-    monkeypatch, interactions, turn, streaming, provider, capsys, reply, search
+    monkeypatch,
+    interactions,
+    turn,
+    streaming,
+    provider,
+    capsys,
+    recorded,
+    reply,
+    search,
 ):
     monkeypatch.setattr(
         tools, "get_tool_specs", lambda: _specs("tool_catalog", "no_such_tool")
@@ -497,22 +499,20 @@ def test_the_interactions_api_is_unchanged(
         lambda *_args: search,
     )
 
-    _both(
+    _checked(
         turn,
         capsys,
+        recorded,
         INTERACTIONS[reply],
         provider=provider,
         _is_web=streaming,
     )
 
 
-def test_signed_thoughts_are_sent_back(interactions, turn, streaming, capsys):
-    _older, current = _both(turn, capsys, INTERACTIONS["tool"])
+def test_signed_thoughts_are_sent_back(interactions, turn, streaming, capsys, recorded):
+    current = _checked(turn, capsys, recorded, INTERACTIONS["tool"])
 
     assert _step_thought() in current.calls[1]["input"]
-
-
-# From here on the registry differs from the older round on purpose.
 
 
 @pytest.mark.parametrize("http", [True, False])
@@ -524,7 +524,7 @@ def test_a_refusal_ends_the_turn(turn, streaming, provider, capsys, code, http):
 
     assert len(current.calls) == 1
     assert current.core._last_round_reason == "error"
-    # The older round stored the error of a stream as the answer.
+    # An error is not stored as the answer.
     assert len(current.history) == 1
     assert "not possible" in capsys.readouterr().out
 
@@ -544,21 +544,26 @@ def test_a_lost_connection_is_tried_once_more(turn, streaming):
     assert current.core._last_round_reason == "error"
 
 
-def test_a_started_answer_is_kept_when_the_stream_breaks(monkeypatch, turn, capsys):
+def test_a_started_answer_is_kept_when_the_stream_breaks(
+    monkeypatch, turn, capsys, recorded
+):
     monkeypatch.setenv("UAGENT_STREAMING", "1")
 
-    _older, current = _both(
-        turn, capsys, lambda: [[_reply(_text("one ")), ConnectionError("reset")]]
+    current = _checked(
+        turn,
+        capsys,
+        recorded,
+        lambda: [[_reply(_text("one ")), ConnectionError("reset")]],
     )
 
     assert current.history[-1]["content"].startswith("one ")
     assert len(current.calls) == 1
 
 
-def test_a_blocked_answer_is_explained(monkeypatch, turn, capsys):
+def test_a_blocked_answer_is_explained(monkeypatch, turn, capsys, recorded):
     monkeypatch.setenv("UAGENT_STREAMING", "1")
 
-    _both(turn, capsys, lambda: [[RuntimeError("blocked by safety")]])
+    _checked(turn, capsys, recorded, lambda: [[RuntimeError("blocked by safety")]])
 
 
 CONVERSATION = [
@@ -677,12 +682,10 @@ def test_stop_ends_the_turn(turn, streaming):
             core_mod.interrupt_requested = True
             return []
 
-    results = [turn(*steps(), registry=registry) for registry in (False, True)]
+    result = turn(*steps())
 
-    assert [len(result.calls) for result in results] == [1, 1]
-    assert [_wire(result.history) for result in results] == [
-        [{"role": "user", "content": "hello"}]
-    ] * 2
+    assert len(result.calls) == 1
+    assert _wire(result.history) == [{"role": "user", "content": "hello"}]
     assert core_mod.interrupt_requested is False
 
 
@@ -700,10 +703,10 @@ def test_the_same_call_again_and_again_ends_the_turn(turn, streaming):
     assert current.core._last_round_reason == "loop_guard"
 
 
-def test_repeated_screen_actions_are_not_a_loop(turn, streaming, capsys):
+def test_repeated_screen_actions_are_not_a_loop(turn, streaming, capsys, recorded):
     def steps():
         return [_reply(_call("computer", f"fc_{i}", action="wait")) for i in range(8)]
 
-    _older, current = _both(turn, capsys, steps)
+    current = _checked(turn, capsys, recorded, steps)
 
     assert len(current.calls) == 9

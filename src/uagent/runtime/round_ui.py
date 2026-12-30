@@ -1,4 +1,4 @@
-"""Host UI side effects used by legacy round compatibility code."""
+"""Host UI side effects of a round."""
 
 from __future__ import annotations
 

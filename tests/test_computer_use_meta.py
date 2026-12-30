@@ -160,29 +160,6 @@ def test_meta_response_parser_preserves_checks_and_receipt_in_tool_arguments():
     assert parsed["meta_safety_replay_receipt"] == receipt
 
 
-def test_meta_stream_parser_handles_computer_call_output_items():
-    from uagent.providers.responses_common import parse_responses_stream
-
-    check = {"id": "csc-stream", "code": "risk", "message": "review"}
-    call = SimpleNamespace(
-        type="computer_call",
-        id="item-stream",
-        call_id="call-stream",
-        actions=[{"type": "screenshot"}],
-        pending_safety_checks=[check],
-        meta_safety_replay_receipt={"stream": "opaque"},
-    )
-    event = SimpleNamespace(type="response.output_item.done", item=call)
-
-    _, _, calls, _, _ = parse_responses_stream([event], provider="meta")
-
-    parsed = json.loads(calls[0]["function"]["arguments"])
-    assert calls[0]["id"] == "call-stream"
-    assert calls[0]["function"]["name"] == "computer"
-    assert parsed["pending_safety_checks"] == [check]
-    assert parsed["meta_safety_replay_receipt"] == {"stream": "opaque"}
-
-
 def test_meta_native_request_adds_tool_and_initial_screenshot():
     from uagent.providers.llm_openai_responses import build_responses_request
 

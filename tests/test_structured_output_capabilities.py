@@ -1,11 +1,8 @@
 from __future__ import annotations
 
 from uagent.llmcapa_util import supports_json_mode, supports_json_schema
-from uagent.providers.structured_output import (
-    apply_openai_chat_structured_output,
-    apply_openai_responses_structured_output,
-    native_structured_output_request,
-)
+from uagent.providers.openai_projection_policy import build_openai_projection
+from uagent.providers.structured_output import native_structured_output_request
 
 
 class Cap:
@@ -107,71 +104,36 @@ def test_structured_output_provenance_is_exposed(monkeypatch):
     assert result["evidence"]["source"] == "official"
 
 
+def _options(msgs, transport="chat_completions"):
+    return build_openai_projection(
+        provider="openai",
+        model="m",
+        transport=transport,
+        messages=msgs,
+        send_tools=False,
+        compaction_threshold=1000,
+    ).options
+
+
 def test_normal_conversation_does_not_get_output_format(monkeypatch):
     monkeypatch.setattr("uagent.llmcapa_util.supports_json_mode", lambda *_: True)
     monkeypatch.setattr("uagent.llmcapa_util.supports_json_schema", lambda *_: True)
-    kwargs = {"model": "m", "messages": [{"role": "user", "content": "hello"}]}
-    apply_openai_chat_structured_output(
-        kwargs, provider="openai", messages=kwargs["messages"], model_id="m"
-    )
-    assert "response_format" not in kwargs
+    assert "response_format" not in _options([{"role": "user", "content": "hello"}])
 
 
-def test_chat_and_responses_adapters_use_schema_only_when_supported(monkeypatch):
+def test_chat_and_responses_requests_use_the_schema(monkeypatch):
     monkeypatch.setattr("uagent.llmcapa_util.supports_json_mode", lambda *_: True)
     monkeypatch.setattr("uagent.llmcapa_util.supports_json_schema", lambda *_: True)
     msgs = messages({"type": "object", "properties": {"answer": {"type": "string"}}})
-    chat = {"model": "m"}
-    apply_openai_chat_structured_output(
-        chat, provider="openai", messages=msgs, model_id="m"
-    )
-    assert chat["response_format"]["type"] == "json_schema"
-    responses = {"model": "m"}
-    apply_openai_responses_structured_output(
-        responses, provider="openai", messages=msgs, model_id="m"
-    )
-    assert responses["text"]["format"]["type"] == "json_schema"
-
-
-def test_structured_output_wire_gate_preserves_provider_specific_adapters(monkeypatch):
-    monkeypatch.setattr("uagent.llmcapa_util.supports_json_mode", lambda *_: True)
-    monkeypatch.setattr("uagent.llmcapa_util.supports_json_schema", lambda *_: True)
-    msgs = messages({"type": "object"})
-
-    for provider in ("openai", "azure", "openrouter", "deepseek"):
-        chat = {"model": "m"}
-        responses = {"model": "m"}
-        apply_openai_chat_structured_output(
-            chat, provider=provider, messages=msgs, model_id="m"
-        )
-        apply_openai_responses_structured_output(
-            responses, provider=provider, messages=msgs, model_id="m"
-        )
-        assert chat["response_format"]["type"] == "json_schema"
-        assert responses["text"]["format"]["type"] == "json_schema"
-
-    for provider in ("llama_cpp", "lmstudio", "foundry_local"):
-        chat = {"model": "m"}
-        responses = {"model": "m"}
-        apply_openai_chat_structured_output(
-            chat, provider=provider, messages=msgs, model_id="m"
-        )
-        apply_openai_responses_structured_output(
-            responses, provider=provider, messages=msgs, model_id="m"
-        )
-        assert "response_format" not in chat
-        assert "text" not in responses
+    assert _options(msgs)["response_format"]["type"] == "json_schema"
+    assert _options(msgs, "responses")["text"]["format"]["type"] == "json_schema"
 
 
 def test_tool_messages_do_not_bypass_unknown_model_fallback(monkeypatch):
     monkeypatch.setattr("uagent.llmcapa_util.supports_json_mode", lambda *_: None)
     monkeypatch.setattr("uagent.llmcapa_util.supports_json_schema", lambda *_: None)
     msgs = messages({"type": "object"}) + [{"role": "tool", "content": "result"}]
-    kwargs = {"model": "unknown"}
-    apply_openai_chat_structured_output(
-        kwargs, provider="openai", messages=msgs, model_id="unknown"
-    )
-    assert "response_format" not in kwargs
+    assert "response_format" not in _options(msgs)
 
 
 def test_openrouter_does_not_fall_back_to_openai(monkeypatch):

@@ -442,16 +442,9 @@ jobs:
             tests/test_web_session_portability.py \
             tests/test_capability_resolver.py \
             tests/test_context_recovery_integration.py \
-            tests/test_legacy_claude_round.py \
-            tests/test_legacy_deepseek_round.py \
-            tests/test_legacy_gateway_round.py \
-            tests/test_legacy_gemini_round.py \
-            tests/test_legacy_openai_round.py \
-            tests/test_legacy_provider_dispatch.py \
-            tests/test_legacy_round_registry.py \
-            tests/test_legacy_zai_round.py \
             tests/test_openai_compatible_runtime.py \
-            tests/test_provider_round_dispatcher.py \
+            tests/test_registry_chat_parity.py \
+            tests/test_round_result_tuple.py \
             tests/test_responses_runtime.py \
             tests/test_retry_coordinator.py \
             tests/test_round_contracts.py \

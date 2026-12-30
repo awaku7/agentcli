@@ -230,8 +230,6 @@ def test_registry_azure_responses_tool_continuation_preserves_call_id(
     responses = Responses()
     _patch_identity(monkeypatch)
     monkeypatch.setenv("UAGENT_REASONING", "off")
-    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY_TOOLS", "1")
-    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY_RESPONSES", "1")
     core = SimpleNamespace(
         workdir=str(tmp_path),
         cancellation_token=None,
@@ -287,8 +285,6 @@ def test_registry_azure_responses_runtime_tracks_tool_call_generation(
 
     _patch_identity(monkeypatch)
     monkeypatch.setenv("UAGENT_REASONING", "off")
-    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY_TOOLS", "1")
-    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY_RESPONSES", "1")
     core = SimpleNamespace(
         workdir=str(tmp_path),
         cancellation_token=None,
@@ -395,7 +391,6 @@ def test_chat_gpt54_bootstrap_sends_management_tools_only(
 
     chat = Chat()
     _patch_identity(monkeypatch)
-    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "openai")
     monkeypatch.delenv("UAGENT_GPT54_TOOL_SEARCH", raising=False)
     monkeypatch.setenv("UAGENT_REASONING", "off")
     core = SimpleNamespace(

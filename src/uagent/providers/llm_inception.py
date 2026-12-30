@@ -9,7 +9,9 @@ import uuid
 from typing import Any, Iterator
 
 from ..runtime.round_contracts import RoundIdentifiers, StreamEvent
-from ..runtime.inception_stream_compat import collect_inception_stream_events
+from ..runtime.inception_stream_host import (
+    render_inception_stream_events as collect_inception_stream_events,
+)
 from ..runtime.provider_usage import openai_compatible_usage_to_dict
 from .responses_runtime import _responses_session_generation
 

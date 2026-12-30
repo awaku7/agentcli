@@ -256,8 +256,7 @@ def response_metadata_snapshot(response: Any) -> dict[str, Any]:
     """Snapshot-dict form of :func:`response_metadata_attributes`.
 
     Provider usage snapshots (``core._last_responses_usage``) carry the
-    metadata under these short keys; ``fallback_chat_span`` exports them
-    as span attributes alongside the usage counts.
+    metadata under these short keys.
     """
 
     names = {
@@ -269,122 +268,6 @@ def response_metadata_snapshot(response: Any) -> dict[str, Any]:
         names[key]: value
         for key, value in response_metadata_attributes(response).items()
     }
-
-
-@contextmanager
-def fallback_chat_span(
-    *,
-    provider: str,
-    model: str,
-    request_input: Any,
-    core: Any,
-) -> Iterator[ObservabilitySpan]:
-    """Trace one legacy/OpenAI-compatible LLM call at its shared fallback boundary.
-
-    Registry-backed rounds own their canonical span in ``RoundOrchestrator``.
-    The compatibility paths use this helper so supported providers that are not
-    registry-backed still emit exactly one ``chat`` span. Responses usage stored
-    on the legacy core is a standalone per-response snapshot, not a cumulative
-    counter; when the provider replaces that snapshot, its values are therefore
-    exported directly rather than subtracted from the previous response.
-    """
-
-    backend = get_observability_backend()
-    attributes = {
-        "uag.llm.provider": str(provider or "").strip(),
-        "uag.llm.model": str(model or "").strip(),
-    }
-    conversation_id = current_conversation_id()
-    if conversation_id:
-        attributes["gen_ai.conversation.id"] = conversation_id
-    usage_before_raw = getattr(core, "_last_responses_usage", None)
-    with backend.start_span("chat", attributes=attributes) as span:
-        with canonical_chat_diagnostic_scope(span, backend, provider):
-            if backend.enabled:
-                try:
-                    from ..context_tokens import estimate_tokens
-
-                    span.set_attribute(
-                        "uag.tokens.estimate.input",
-                        estimate_tokens(
-                            request_input,
-                            provider=str(provider or ""),
-                            model=str(model or ""),
-                        ),
-                    )
-                    from ..telemetry import estimate_context_components
-
-                    for key, value in estimate_context_components(
-                        request_input, provider=provider, model=model
-                    ).items():
-                        span.set_attribute(key, value)
-                except Exception:
-                    pass
-            try:
-                yield span
-            finally:
-                if backend.enabled:
-                    try:
-                        usage_after_raw = getattr(core, "_last_responses_usage", None)
-                        if (
-                            isinstance(usage_after_raw, Mapping)
-                            and usage_after_raw
-                            and usage_after_raw is not usage_before_raw
-                        ):
-                            reported_names = {
-                                "input_tokens": "uag.tokens.reported.input",
-                                "output_tokens": "uag.tokens.reported.output",
-                                "total_tokens": "uag.tokens.reported.total",
-                            }
-                            from ..provider_usage import provider_cache_usage
-
-                            cache_attribute_names = {
-                                "cache_read_input_tokens": (
-                                    "gen_ai.usage.cache_read.input_tokens"
-                                ),
-                                "cache_write_input_tokens": (
-                                    "gen_ai.usage.cache_write.input_tokens"
-                                ),
-                            }
-                            for key, value in provider_cache_usage(
-                                usage_after_raw, responses=True
-                            ).items():
-                                span.set_attribute(cache_attribute_names[key], value)
-                            for key, attribute_name in reported_names.items():
-                                value = usage_after_raw.get(key)
-                                if isinstance(value, (int, float)) and not isinstance(
-                                    value, bool
-                                ):
-                                    span.set_attribute(
-                                        attribute_name, max(0, int(value))
-                                    )
-                            metadata_names = {
-                                "response_model": "uag.llm.response_model",
-                                "response_id": "uag.llm.response_id",
-                                "finish_reasons": "uag.llm.finish_reasons",
-                            }
-                            for key, attribute_name in metadata_names.items():
-                                value = usage_after_raw.get(key)
-                                if key == "finish_reasons":
-                                    if isinstance(value, (list, tuple)) and value:
-                                        span.set_attribute(
-                                            attribute_name,
-                                            [str(reason) for reason in value],
-                                        )
-                                elif isinstance(value, str) and value.strip():
-                                    span.set_attribute(attribute_name, value.strip())
-                            reasoning = usage_after_raw.get("reasoning_output_tokens")
-                            total_output = usage_after_raw.get("output_tokens")
-                            if (
-                                type(reasoning) is int
-                                and type(total_output) is int
-                                and 0 <= reasoning <= total_output <= 10**12
-                            ):
-                                span.set_attribute(
-                                    "gen_ai.usage.reasoning.output_tokens", reasoning
-                                )
-                    except Exception:
-                        pass
 
 
 def before_structured_event(event_code: str, fields: Mapping[str, Any]) -> None:
@@ -611,7 +494,6 @@ __all__ = [
     "capture_trusted_tool_arguments",
     "capture_trusted_tool_result",
     "current_conversation_id",
-    "fallback_chat_span",
     "mark_active_tool_span_failed",
     "provider_sdk_diagnostic_span",
     "start_pending_tool_span",

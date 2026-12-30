@@ -789,22 +789,6 @@ def messages_tool_search_enabled_from_environment() -> bool:
         return False
 
 
-def select_tool_specs_for_discovery(
-    decision: ToolDiscoveryDecision,
-    *,
-    legacy_specs: list[dict[str, Any]] | None,
-    native_specs: list[dict[str, Any]] | None,
-    selected_specs: Any,
-) -> Any:
-    """Select the already-built provider surface for one discovery decision."""
-
-    if decision.uses_legacy_catalog:
-        return legacy_specs
-    if decision.uses_native_search:
-        return native_specs
-    return selected_specs
-
-
 def resolve_tool_discovery(
     *,
     provider: str,

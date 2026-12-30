@@ -12,7 +12,6 @@ from uagent.providers.openai_projection_policy import (
 from uagent.providers.provider_caps import (
     DEFAULT_PROVIDER_REGISTRY,
     RESPONSES_PROVIDERS,
-    supports_structured_output_wire,
     temperature_env_name,
 )
 from uagent.providers.runtime_registry import supports_provider_runtime
@@ -92,8 +91,6 @@ def test_sarashina_registry_advertises_chat_only_capabilities() -> None:
     assert "tools" in spec.capabilities
     assert "responses" not in spec.capabilities
     assert "sarashina" not in RESPONSES_PROVIDERS
-    assert supports_structured_output_wire("sarashina", "chat_completions")
-    assert not supports_structured_output_wire("sarashina", "responses")
     assert temperature_env_name("sarashina") == "UAGENT_SARASHINA_TEMPERATURE"
 
 

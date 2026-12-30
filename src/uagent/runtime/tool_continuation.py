@@ -1,4 +1,4 @@
-"""Shared tool-execution boundary for legacy provider rounds."""
+"""Run the tool calls that one round collected."""
 
 from __future__ import annotations
 
@@ -17,10 +17,10 @@ def execute_tool_continuation(
     disallowed_tool_names: frozenset[str] | set[str] = frozenset(),
     judgment_mode: bool = False,
 ) -> tuple[bool, list[dict[str, Any]]]:
-    """Execute one legacy round's collected tool calls exactly once.
+    """Execute one round's collected tool calls exactly once.
 
     Judgment mode must remain side-effect free. Empty tool-call lists are a
-    no-op so every legacy provider can use this boundary unconditionally.
+    no-op so the caller needs no check.
     """
     tool_calls = tool_calls if tool_calls is not None else (tool_calls_list or [])
     if judgment_mode or not tool_calls:
@@ -43,9 +43,4 @@ def execute_tool_continuation(
     )
 
 
-def execute_legacy_tool_calls(**kwargs: Any) -> tuple[bool, list[dict[str, Any]]]:
-    """Backward-compatible name for legacy provider adapters."""
-    return execute_tool_continuation(**kwargs)
-
-
-__all__ = ["execute_legacy_tool_calls", "execute_tool_continuation"]
+__all__ = ["execute_tool_continuation"]

@@ -1,10 +1,4 @@
-"""Registry round path behaves like the legacy path (INT-05).
-
-The registry path (provider runtime registry + RoundOrchestrator) was
-unreachable in practice because of a context-decision conversion bug, so it
-drifted from the legacy path. These tests pin the behaviour it must share
-with the legacy path before it is enabled again.
-"""
+"""What the round loop does with the answer of the provider registry."""
 
 from __future__ import annotations
 
@@ -49,7 +43,6 @@ def _patch_round_preamble(monkeypatch, llm) -> None:
     monkeypatch.setattr(
         llm, "plan_provider_cache", lambda **_: SimpleNamespace(to_dict=lambda: {})
     )
-    monkeypatch.setattr(llm, "_sync_responses_runtime_completed", lambda **_: None)
     monkeypatch.setattr(llm, "_record_responses_runtime_response", lambda **_: None)
     monkeypatch.setattr(llm, "_spinner_stop_quietly", lambda: None)
 
@@ -57,7 +50,6 @@ def _patch_round_preamble(monkeypatch, llm) -> None:
 @pytest.fixture
 def registry_round(monkeypatch):
     """Run one round whose provider dispatch returns a registry final answer."""
-    import uagent.runtime.provider_round_dispatcher as dispatcher
     import uagent.uagent_llm as llm
 
     _patch_round_preamble(monkeypatch, llm)
@@ -71,26 +63,12 @@ def registry_round(monkeypatch):
             emit_skip_print.append(skip_print),
         ),
     )
-    monkeypatch.setattr(
-        dispatcher,
-        "resolve_registry_round_route",
-        lambda **_: dispatcher.RegistryRoundRoute(True, "test"),
-    )
 
     def run(*, answer: str, judgment_mode: bool = False, stream_rendered: bool = False):
-        raw_result = (True, answer, "", [])
         monkeypatch.setattr(
-            dispatcher,
-            "dispatch_provider_round",
-            lambda **_: SimpleNamespace(
-                source="registry",
-                result=raw_result,
-                outcome=SimpleNamespace(raw_result=raw_result),
-                handles_collected_result=True,
-                owns_tool_execution=False,
-                supports_tool_continuation=False,
-                host_rendered=False,
-            ),
+            llm,
+            "_try_registry_simple_chat_round",
+            lambda **_: (True, answer, "", []),
         )
         logged: list[dict] = []
         core = SimpleNamespace(
@@ -220,7 +198,7 @@ def test_registry_cancellation_token_tracks_interrupt_flag() -> None:
     assert token.is_cancelled() is True
 
 
-def test_registry_cancelled_round_does_not_fall_back_to_legacy(
+def test_registry_cancelled_round_is_not_repeated(
     monkeypatch,
 ) -> None:
     import uagent.providers.openai_projection_policy as projection_policy
@@ -323,7 +301,6 @@ def test_registry_cancelled_round_does_not_fall_back_to_legacy(
         stream_responses=True,
         send_tools_this_round=False,
         round_count=1,
-        registry_route=SimpleNamespace(allowed=True),
         tool_discovery=discovery,
     )
 

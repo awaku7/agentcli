@@ -1,7 +1,6 @@
 """The Messages API of other providers and Bedrock's Converse API on the registry.
 
-Each comparison sends the same conversation through the registry and through the
-older round.
+Whole turns are compared with recorded ones, see ``recorded_rounds.py``.
 """
 
 from __future__ import annotations
@@ -117,31 +116,21 @@ def turn(monkeypatch):
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
         lambda: DeterministicTestWorkspaceKeyProvider(),
     )
-    older_adapter = uagent_llm.run_legacy_provider_outcome
 
     def run(
         *steps,
         provider="bedrock",
         api="converse",
         streams=True,
-        registry=True,
         messages=None,
         model=MODEL,
         **core_attributes,
     ):
         monkeypatch.setenv("UAGENT_PROVIDER", provider)
         monkeypatch.setenv(API_SETTINGS[provider], api)
-        monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "" if registry else "off")
         # Every run has to learn by itself what the model refuses.
         for name in ("_MODELS_WITHOUT_LONG_CACHE_TTL", "_MODELS_WITHOUT_CACHE_POINTS"):
             monkeypatch.setattr(llm_bedrock_converse, name, set())
-        older: list[bool] = []
-
-        def counted_adapter(**kwargs):
-            older.append(True)
-            return older_adapter(**kwargs)
-
-        monkeypatch.setattr(uagent_llm, "run_legacy_provider_outcome", counted_adapter)
         calls: list[dict] = []
         pending = list(steps)
         default = _content({"text": "done"}) if api == "converse" else None
@@ -175,7 +164,6 @@ def turn(monkeypatch):
             append_result_to_outfile_fn=files.append,
             try_open_images_from_text_fn=lambda _text: None,
         )
-        assert bool(older) is not registry
         return SimpleNamespace(calls=calls, history=history, core=core, files=files)
 
     return run
@@ -191,21 +179,21 @@ def _usage(core):
     return {key: usage[key] for key in usage if type(usage[key]) is int}
 
 
-def _both(turn, capsys, make_steps=lambda: (), **kwargs):
-    """Run both rounds and compare everything a user or the model can see."""
+def _checked(turn, capsys, recorded, make_steps=lambda: (), **kwargs):
+    """Run a turn; compare everything a user or the model can see with the record."""
     capsys.readouterr()
-    older = turn(*make_steps(), registry=False, **kwargs)
-    older.shown = capsys.readouterr().out
     current = turn(*make_steps(), **kwargs)
     current.shown = capsys.readouterr().out
-    assert current.calls == older.calls
-    assert _wire(current.history) == _wire(older.history)
-    assert _blocks(current.history) == _blocks(older.history)
-    assert current.shown == older.shown
-    assert current.files == older.files
-    assert current.core.labels == older.core.labels
-    assert _usage(current.core) == _usage(older.core)
-    return older, current
+    recorded(
+        calls=current.calls,
+        history=_wire(current.history),
+        blocks=_blocks(current.history),
+        shown=current.shown,
+        files=current.files,
+        labels=current.core.labels,
+        usage=_usage(current.core),
+    )
+    return current
 
 
 CONVERSATION = [
@@ -227,21 +215,28 @@ CONVERSATION = [
 
 @pytest.mark.parametrize("provider", MESSAGES)
 @pytest.mark.parametrize("reply", REPLIES)
-def test_a_messages_reply_is_read_the_same_way(turn, capsys, provider, reply):
-    _both(turn, capsys, lambda: (REPLIES[reply](),), provider=provider, api="messages")
+def test_a_messages_reply_is_read_the_same_way(turn, capsys, recorded, provider, reply):
+    _checked(
+        turn,
+        capsys,
+        recorded,
+        lambda: (REPLIES[reply](),),
+        provider=provider,
+        api="messages",
+    )
 
 
 @pytest.mark.parametrize("provider", MESSAGES)
 @pytest.mark.parametrize("reasoning", ["", "off", "high", "auto"])
 def test_the_messages_request_is_unchanged(
-    monkeypatch, turn, capsys, provider, reasoning
+    monkeypatch, turn, capsys, recorded, provider, reasoning
 ):
     monkeypatch.setenv("UAGENT_REASONING", reasoning)
     # These settings belong to OpenRouter's Chat Completions API.
     monkeypatch.setenv("UAGENT_OPENROUTER_MODEL_FALLBACKS", "a/b,c/d")
 
-    _older, current = _both(
-        turn, capsys, provider=provider, api="messages", messages=CONVERSATION
+    current = _checked(
+        turn, capsys, recorded, provider=provider, api="messages", messages=CONVERSATION
     )
 
     assert set(current.calls[0]) <= {
@@ -257,7 +252,7 @@ def test_the_messages_request_is_unchanged(
 
 
 @pytest.mark.parametrize("provider", ["openrouter", "bedrock"])
-def test_native_tool_search_is_unchanged(monkeypatch, turn, capsys, provider):
+def test_native_tool_search_is_unchanged(monkeypatch, turn, capsys, recorded, provider):
     names = ("tool_catalog", "calculator", "read_file", "no_such_tool", "extra_tool")
     monkeypatch.setattr(tools, "get_tool_specs", lambda: _specs(*names))
     monkeypatch.setattr(
@@ -269,13 +264,13 @@ def test_native_tool_search_is_unchanged(monkeypatch, turn, capsys, provider):
     def steps():
         return (_response(_thinking(), _text("looking"), _tool_use()),)
 
-    _older, current = _both(turn, capsys, steps, provider=provider, api="messages")
+    current = _checked(turn, capsys, recorded, steps, provider=provider, api="messages")
 
     assert current.history[1]["_anthropic_content_blocks"]
     assert len(current.calls) == 2
 
 
-def test_deepseek_tool_search_is_unchanged(monkeypatch, turn, capsys):
+def test_deepseek_tool_search_is_unchanged(monkeypatch, turn, capsys, recorded):
     monkeypatch.setattr(
         tools, "get_tool_specs", lambda: _specs("tool_catalog", "no_such_tool")
     )
@@ -286,7 +281,7 @@ def test_deepseek_tool_search_is_unchanged(monkeypatch, turn, capsys):
     def steps():
         return (_response(_tool_use(name="tool_catalog", input={"query": "x"})),)
 
-    _both(turn, capsys, steps, provider="deepseek", api="messages")
+    _checked(turn, capsys, recorded, steps, provider="deepseek", api="messages")
 
 
 # --- Converse API
@@ -310,9 +305,9 @@ def streams(request):
 
 
 @pytest.mark.parametrize("reply", CONVERSE_REPLIES)
-def test_a_converse_reply_is_read_the_same_way(turn, capsys, streams, reply):
-    _older, current = _both(
-        turn, capsys, lambda: (CONVERSE_REPLIES[reply](),), streams=streams
+def test_a_converse_reply_is_read_the_same_way(turn, capsys, recorded, streams, reply):
+    current = _checked(
+        turn, capsys, recorded, lambda: (CONVERSE_REPLIES[reply](),), streams=streams
     )
 
     assert _usage(current.core)["output_tokens"] == 3
@@ -324,25 +319,29 @@ def test_converse_is_the_default_of_bedrock(monkeypatch, turn):
     assert len(turn().calls) == 1
 
 
-def test_the_converse_request_is_unchanged(turn, capsys, streams):
-    _both(turn, capsys, messages=CONVERSATION, streams=streams)
+def test_the_converse_request_is_unchanged(turn, capsys, recorded, streams):
+    _checked(turn, capsys, recorded, messages=CONVERSATION, streams=streams)
 
 
-def test_signed_reasoning_is_sent_back(turn, capsys, streams):
-    _older, current = _both(
-        turn, capsys, lambda: (_content(_reasoning(), _use(a="x")),), streams=streams
+def test_signed_reasoning_is_sent_back(turn, capsys, recorded, streams):
+    current = _checked(
+        turn,
+        capsys,
+        recorded,
+        lambda: (_content(_reasoning(), _use(a="x")),),
+        streams=streams,
     )
 
     assert _reasoning() in current.calls[1]["messages"][1]["content"]
 
 
 @pytest.mark.parametrize("streams", [True, False])
-def test_refused_cache_points_are_left_out(turn, capsys, streams):
+def test_refused_cache_points_are_left_out(turn, capsys, recorded, streams):
     def steps():
         refusal = "cachePoint is not supported by this model"
         return [ClientError(400, "ValidationException", refusal) for _ in range(2)]
 
-    _both(turn, capsys, steps, messages=CONVERSATION, streams=streams)
+    _checked(turn, capsys, recorded, steps, messages=CONVERSATION, streams=streams)
 
 
 # --- Both APIs
@@ -364,47 +363,38 @@ def _calling(api, times=1, **call):
 
 
 @pytest.mark.parametrize("provider,api", CASES)
-def test_the_model_goes_on_after_an_image(turn, capsys, provider, api):
+def test_the_model_goes_on_after_an_image(turn, capsys, recorded, provider, api):
     def steps():
         return _calling(api, name="generate_image", input={"prompt": "a cat"})
 
-    _older, current = _both(turn, capsys, steps, provider=provider, api=api)
+    current = _checked(turn, capsys, recorded, steps, provider=provider, api=api)
 
     assert len(current.calls) == 2
 
 
 @pytest.mark.parametrize("provider,api", CASES)
-def test_repeated_screen_actions_are_not_a_loop(turn, capsys, provider, api):
+def test_repeated_screen_actions_are_not_a_loop(turn, capsys, recorded, provider, api):
     def steps():
         return _calling(api, 8, name="computer", input={"action": "wait"})
 
-    _older, current = _both(turn, capsys, steps, provider=provider, api=api)
+    current = _checked(turn, capsys, recorded, steps, provider=provider, api=api)
 
     assert len(current.calls) == 9
 
 
 @pytest.mark.parametrize("provider,api", CASES)
-def test_the_web_host_gets_the_same_messages(turn, capsys, provider, api):
-    logs = []
-    for registry in (False, True):
-        logged = []
-        turn(
-            *_calling(api, name="no_such_tool", input={"a": "x"}),
-            provider=provider,
-            api=api,
-            registry=registry,
-            _is_web=True,
-            log_message=lambda message, logged=logged: logged.append(
-                copy.deepcopy(message)
-            ),
-        )
-        logs.append(logged)
+def test_the_web_host_gets_the_same_messages(turn, recorded, provider, api):
+    logged = []
+    turn(
+        *_calling(api, name="no_such_tool", input={"a": "x"}),
+        provider=provider,
+        api=api,
+        _is_web=True,
+        log_message=lambda message: logged.append(copy.deepcopy(message)),
+    )
 
-    assert logs[1] == logs[0]
-    assert logs[0]
-
-
-# From here on the registry differs from the older round on purpose.
+    recorded(logged=logged)
+    assert logged
 
 
 @pytest.mark.parametrize("provider,api", CASES)

@@ -460,36 +460,6 @@ def test_boto_throttling_error_is_rate_limit() -> None:
     assert _extract_status_code_from_exception(error) == 429
 
 
-def test_converse_adapter_retries_boto_throttling_error() -> None:
-    from uagent.runtime.legacy_converse_adapter import _call_converse_round
-
-    attempts = []
-
-    def flaky_round(*_args, **_kwargs):
-        attempts.append(1)
-        if len(attempts) == 1:
-            raise _FakeBotoThrottlingError()
-        return "recovered", []
-
-    ok, _client, text, tool_calls = _call_converse_round(
-        client=object(),
-        depname="openai.gpt-oss-120b-1:0",
-        call_messages=[{"role": "user", "content": "hi"}],
-        core=SimpleNamespace(),
-        make_client_fn=lambda core: (None, object(), None),
-        call_maybe_thread_fn=lambda fn: fn(),
-        max_retries_429=1,
-        retry_base=0.0,
-        retry_cap=0.0,
-        converse_chat_fn=flaky_round,
-    )
-
-    assert ok is True
-    assert text == "recovered"
-    assert tool_calls == []
-    assert len(attempts) == 2
-
-
 # ── Tool configuration ────────────────────────────────────────────────
 
 
@@ -1402,47 +1372,6 @@ def _legacy_round_kwargs(**overrides):
     }
     kwargs.update(overrides)
     return kwargs
-
-
-def test_legacy_registry_dispatches_bedrock_to_converse_by_default(
-    monkeypatch,
-) -> None:
-    from uagent.runtime import legacy_converse_round
-    from uagent.runtime.legacy_round_registry import run_legacy_provider_round
-
-    _clear_bedrock_env(monkeypatch)
-    dispatched = []
-
-    def _fake_call(**kwargs):
-        dispatched.append(kwargs)
-        return True, kwargs["client"], "converse-done", []
-
-    monkeypatch.setattr(legacy_converse_round, "call_legacy_converse_round", _fake_call)
-    result = run_legacy_provider_round(provider="bedrock", **_legacy_round_kwargs())
-
-    assert dispatched and dispatched[0]["provider"] == "bedrock"
-    assert result is not None
-    assert result[0] == "break"
-    assert result[4] == "converse-done"
-
-
-def test_legacy_converse_round_gate_rejects_other_routes(monkeypatch) -> None:
-    from uagent.runtime import legacy_converse_round
-
-    _clear_bedrock_env(monkeypatch)
-    monkeypatch.setenv("UAGENT_BEDROCK_API", "gateway")
-    assert (
-        legacy_converse_round.run_legacy_converse_round(
-            provider="bedrock", **_legacy_round_kwargs()
-        )
-        is None
-    )
-    assert (
-        legacy_converse_round.run_legacy_converse_round(
-            provider="claude", **_legacy_round_kwargs()
-        )
-        is None
-    )
 
 
 # ── Client factory: lazy boto3, endpoint, API key ─────────────────────

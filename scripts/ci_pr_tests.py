@@ -138,7 +138,6 @@ skills_tests = [
     "tests/test_hooks_all_events.py",
     "tests/test_hooks_engine.py",
     "tests/test_i18n_structure_audit.py",
-    "tests/test_legacy_adapter_retry_coordinator.py",
     "tests/test_llmcapa_util.py",
     "tests/test_logs_load_count_consistency.py",
     "tests/test_memory_consolidation_session_end.py",

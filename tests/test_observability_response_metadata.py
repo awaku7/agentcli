@@ -3,7 +3,6 @@ from __future__ import annotations
 from contextlib import contextmanager
 from types import SimpleNamespace
 
-from uagent.runtime.observability import runtime as observability_runtime
 from uagent.runtime.observability.semantic_mapping import map_span
 from uagent.runtime.observability.runtime import (
     response_metadata_attributes,
@@ -142,33 +141,6 @@ class _Backend:
 
     def current_trace_ids(self):
         return None
-
-
-def test_fallback_chat_span_exports_response_metadata(monkeypatch) -> None:
-    backend = _Backend()
-    monkeypatch.setattr(
-        observability_runtime, "get_observability_backend", lambda: backend
-    )
-    core = SimpleNamespace(_last_responses_usage={"input_tokens": 3})
-    with observability_runtime.fallback_chat_span(
-        provider="deepseek",
-        model="deepseek-chat",
-        request_input=[{"role": "user", "content": "hello"}],
-        core=core,
-    ):
-        core._last_responses_usage = {
-            "input_tokens": 10,
-            "output_tokens": 5,
-            "total_tokens": 15,
-            "response_model": "deepseek-chat",
-            "response_id": "ds-42",
-            "finish_reasons": ["stop"],
-        }
-    span = backend.spans[0]
-    assert span.attributes["uag.tokens.reported.input"] == 10
-    assert span.attributes["uag.llm.response_model"] == "deepseek-chat"
-    assert span.attributes["uag.llm.response_id"] == "ds-42"
-    assert span.attributes["uag.llm.finish_reasons"] == ["stop"]
 
 
 def test_orchestrator_sets_response_metadata_from_terminal_data(

@@ -58,14 +58,6 @@ core.round_identity_factory = RoundIdentityFactory(
     key_provider=DeterministicTestWorkspaceKeyProvider(),
 )
 
-if cfg.get("force_registry_route"):
-    import uagent.runtime.provider_round_dispatcher as round_dispatcher
-    from uagent.runtime.provider_round_dispatcher import RegistryRoundRoute
-
-    round_dispatcher.resolve_registry_round_route = lambda **_kwargs: RegistryRoundRoute(
-        True, "integration_test"
-    )
-
 provider, client, depname = providers.make_client(core)
 tools._ensure_loaded()
 messages = [{"role": "user", "content": "count"}]
@@ -94,10 +86,8 @@ def stop_mid_stream():
     deadline = time.time() + 60
     while time.time() < deadline:
         live = [s for s in fake.STATS if s["path"].endswith(STREAM_PATH)]
-        registry_output_seen = not cfg.get("force_registry_route") or bool(
-            getattr(core, "_registry_stream_output_rendered", False)
-        )
-        if live and live[-1]["sent"] >= 10 and registry_output_seen:
+        output_seen = bool(getattr(core, "_registry_stream_output_rendered", False))
+        if live and live[-1]["sent"] >= 10 and output_seen:
             break
         time.sleep(0.005)
     marks["stop"] = time.time()
@@ -144,7 +134,7 @@ os._exit(0)
 
 # A model llmcapa knows: unknown models make plugin loading slow.
 _SCENARIOS = {
-    "openai-responses-legacy": {
+    "openai-responses": {
         "path": "/responses",
         "env": {
             "UAGENT_PROVIDER": "openai",
@@ -153,23 +143,7 @@ _SCENARIOS = {
             "UAGENT_OPENAI_DEPNAME": "gpt-4o-mini",
             "UAGENT_RESPONSES": "1",
             "UAGENT_STREAMING": "1",
-            "UAGENT_PROVIDER_REGISTRY": "off",
         },
-    },
-    "openai-responses-registry": {
-        "path": "/responses",
-        "env": {
-            "UAGENT_PROVIDER": "openai",
-            "UAGENT_OPENAI_BASE_URL": "http://127.0.0.1:{port}/v1",
-            "UAGENT_OPENAI_API_KEY": "dummy",
-            "UAGENT_OPENAI_DEPNAME": "gpt-4o-mini",
-            "UAGENT_RESPONSES": "1",
-            "UAGENT_STREAMING": "1",
-            "UAGENT_PROVIDER_REGISTRY": "all",
-            "UAGENT_PROVIDER_REGISTRY_RESPONSES": "1",
-            "UAGENT_PROVIDER_REGISTRY_TOOLS": "1",
-        },
-        "force_registry_route": True,
     },
     # Chat Completions stream loop shared by DeepSeek, Z.AI and others (INT-04).
     "deepseek-chat": {
@@ -236,14 +210,11 @@ def test_stop_mid_stream_leaves_no_output_after_the_turn(tmp_path, scenario) -> 
     assert result["server_saw_disconnect"] == [True]
     assert result["server_sent"][0] < result["n_chunks"]
     assert result["server_stream"] == [True]
-    if scenario.endswith("-registry"):
-        assert result["registry_stream_rendered"] is True
-    elif scenario.endswith("-legacy"):
-        assert result["registry_stream_rendered"] is False
+    assert result["registry_stream_rendered"] is True
 
 
-def test_registry_and_legacy_match_text_history_and_tool_calls(tmp_path) -> None:
-    common = {
+def test_a_streamed_turn_with_a_tool_call(tmp_path) -> None:
+    config = {
         "path": "/responses",
         "env": {
             "UAGENT_PROVIDER": "openai",
@@ -259,41 +230,14 @@ def test_registry_and_legacy_match_text_history_and_tool_calls(tmp_path) -> None
         "tool_call_first_request": True,
         "capture_tool_calls": True,
     }
-    legacy_config = json.loads(json.dumps(common))
-    legacy_config["env"]["UAGENT_PROVIDER_REGISTRY"] = "off"
-    registry_config = json.loads(json.dumps(common))
-    registry_config["env"]["UAGENT_PROVIDER_REGISTRY"] = "all"
-    registry_config["env"]["UAGENT_PROVIDER_REGISTRY_TOOLS"] = "1"
-    registry_config["env"]["UAGENT_PROVIDER_REGISTRY_RESPONSES"] = "1"
-    registry_config["force_registry_route"] = True
+    result = _run_fake_round(tmp_path, config)
 
-    legacy = _run_fake_round(tmp_path / "legacy", legacy_config)
-    registry = _run_fake_round(tmp_path / "registry", registry_config)
-
-    def tool_projection(calls):
-        return [
-            {
-                "id": call.get("id"),
-                "type": call.get("type"),
-                "function": {
-                    "name": (call.get("function") or {}).get("name"),
-                    "arguments": (call.get("function") or {}).get("arguments"),
-                },
-            }
-            for call in calls
-        ]
-
-    assert legacy["assistant_contents"] == registry["assistant_contents"]
-    assert tool_projection(legacy["tool_calls"]) == tool_projection(
-        registry["tool_calls"]
-    )
-    assert legacy["tool_messages"] == registry["tool_messages"]
-    assert legacy["visible"] == registry["visible"]
-    assert legacy["tool_calls"]
-    assert legacy["tool_messages"] == ["stubbed test result"]
-    assert legacy["server_stream"] == registry["server_stream"] == [True, True]
-    assert legacy["registry_stream_rendered"] is False
-    assert registry["registry_stream_rendered"] is True
+    assert result["tool_calls"]
+    assert result["tool_messages"] == ["stubbed test result"]
+    assert result["assistant_contents"][-1]
+    assert result["assistant_contents"][-1] in result["visible"]
+    assert result["server_stream"] == [True, True]
+    assert result["registry_stream_rendered"] is True
 
 
 @pytest.fixture
@@ -332,28 +276,6 @@ def test_only_stream_messages_of_an_abandoned_call_are_dropped(abandoned) -> Non
 
 def test_stream_messages_of_a_live_call_are_kept() -> None:
     assert not is_abandoned_stream_output({"type": "assistant_stream_delta"})
-
-
-def test_vllm_usage_wrapper_closes_the_stream_when_closed_early() -> None:
-    from types import SimpleNamespace
-
-    from uagent.providers.llm_vllm_usage import capture_vllm_responses_usage
-
-    class Stream:
-        closed = False
-
-        def __iter__(self):
-            for i in range(5):
-                yield SimpleNamespace(type="response.output_text.delta", delta=str(i))
-
-        def close(self):
-            self.closed = True
-
-    stream = Stream()
-    events = capture_vllm_responses_usage(stream, provider="vllm", sink=[])
-    next(events)
-    events.close()  # what parse_responses_stream does after a Stop
-    assert stream.closed is True
 
 
 class _Stream:

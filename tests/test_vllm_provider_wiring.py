@@ -13,7 +13,6 @@ from uagent.providers.provider_caps import (
     ALL_PROVIDERS,
     DEFAULT_PROVIDER_REGISTRY,
     RESPONSES_PROVIDERS,
-    supports_structured_output_wire,
     temperature_env_name,
 )
 from uagent.providers.openai_projection_policy import build_openai_projection
@@ -41,8 +40,6 @@ def test_vllm_is_openai_compatible_responses_provider() -> None:
     assert not spec.supports_vision
     assert "chat" in spec.capabilities
     assert "responses" in spec.capabilities
-    assert supports_structured_output_wire("vllm", "chat_completions")
-    assert supports_structured_output_wire("vllm", "responses")
     assert temperature_env_name("vllm") == "UAGENT_VLLM_TEMPERATURE"
     assert supports_provider_runtime("vllm")
 

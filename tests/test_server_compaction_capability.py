@@ -160,9 +160,16 @@ def test_responses_call_sites_pass_the_same_model() -> None:
     # same model, or a request could be compacted twice or not at all.
     import inspect
 
-    from uagent import llm_message_helpers, llm_round_helpers
+    from uagent import llm_message_helpers, llm_registry_round
+    from uagent.providers import openai_projection_policy
 
-    for module in (llm_round_helpers, llm_message_helpers):
+    # The request asks for the model of the round.
+    assert "model=depname" in inspect.getsource(llm_registry_round)
+    sent = inspect.getsource(openai_projection_policy)
+    [call] = sent.split("is_server_side_compaction_enabled(\n")[1:]
+    assert "model=model" in call.split("):")[0]
+
+    for module in (llm_message_helpers,):
         source = inspect.getsource(module)
         calls = source.split("is_server_side_compaction_enabled(")[1:]
         calls = [c for c in calls if "provider" in c.split(")")[0]]

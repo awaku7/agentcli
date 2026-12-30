@@ -198,7 +198,7 @@ See the unified guide at [`src/uagent/docs/DEVELOP_I18N.md`](./src/uagent/docs/D
 ## PR instructions
 
 - Run the applicable checks above before submitting.
-- If adding a new LLM provider, update: `provider_caps.py` (add to `ALL_PROVIDERS`), `setup_cli.py`, `util_providers.py`, `llm_round_helpers.py`, `runtime_banner.py`. `detect_provider()` and `env_validate.py` validation are centralised via `provider_caps.ALL_PROVIDERS`.
+- If adding a new LLM provider, update: `provider_caps.py` (add to `ALL_PROVIDERS`), `setup_cli.py`, `util_providers.py`, `providers/runtime_registry.py`, `runtime_banner.py`. `detect_provider()` and `env_validate.py` validation are centralised via `provider_caps.ALL_PROVIDERS`.
 - If adding a CLI option, ensure it works across all entry points (CLI/GUI/Web/A2A).
 - Update `DEVELOP.md` and any relevant docs under `src/uagent/docs/`.
 - For i18n changes, run `python scripts/compile_locales.py` and `python scripts/po_qc_summary.py`.

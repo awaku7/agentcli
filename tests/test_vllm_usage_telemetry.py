@@ -6,10 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from uagent.providers.llm_vllm_usage import (
-    capture_vllm_responses_usage,
-    request_vllm_chat_stream_usage,
-)
+from uagent.providers.llm_vllm_usage import request_vllm_chat_stream_usage
 from uagent.runtime.provider_usage import (
     openai_compatible_usage_to_dict,
     vllm_usage_to_dict,
@@ -253,71 +250,3 @@ def test_vllm_without_usage_does_not_fabricate_counts():
     events = _run(_runtime(_Client([_chunk(content="answer")])))
     assert events[-1].type == "ResponseCompleted"
     assert "usage" not in events[-1].data
-
-
-def test_vllm_legacy_publication_uses_fresh_normalized_snapshot():
-    from uagent.providers.llm_vllm_usage import publish_vllm_legacy_usage
-
-    old = {"input_tokens": 999}
-    core = SimpleNamespace(_last_responses_usage=old)
-    publish_vllm_legacy_usage(core, None, responses=False)
-    assert core._last_responses_usage is old
-
-    publish_vllm_legacy_usage(core, _chat_usage(), responses=False)
-    assert core._last_responses_usage == _expected()
-    assert core._last_responses_usage is not old
-
-    raw = {
-        "input_tokens": 20,
-        "output_tokens": 4,
-        "input_tokens_details": {"cached_tokens": 7, "cache_write_tokens": 3},
-    }
-    publish_vllm_legacy_usage(core, raw, responses=True)
-    assert core._last_responses_usage == {
-        "input_tokens": 20,
-        "output_tokens": 4,
-        "total_tokens": 24,
-        "cache_read_input_tokens": 7,
-        "cache_write_input_tokens": 3,
-    }
-
-
-def test_vllm_captures_completed_responses_even_after_created_event():
-    from uagent.providers.llm_vllm_usage import publish_vllm_legacy_usage
-
-    sink: list[object] = []
-    usage = _responses_usage()
-    source = [
-        SimpleNamespace(
-            type="response.created",
-            response=SimpleNamespace(id="resp_1"),
-        ),
-        SimpleNamespace(
-            type="response.completed",
-            response=SimpleNamespace(id="resp_1", usage=usage),
-        ),
-    ]
-    assert (
-        list(capture_vllm_responses_usage(source, provider="vllm", sink=sink)) == source
-    )
-    assert sink == [usage]
-    # Exercise the capture -> owner publication boundary, including subsets.
-    previous = {"input_tokens": 999}
-    core = SimpleNamespace(_last_responses_usage=previous)
-    publish_vllm_legacy_usage(core, sink[-1], responses=True)
-    assert core._last_responses_usage == _expected()
-    assert core._last_responses_usage is not previous
-
-
-def test_vllm_responses_capture_skips_incomplete_and_other_provider():
-    sink: list[object] = []
-    incomplete = [SimpleNamespace(type="response.created")]
-    assert (
-        list(capture_vllm_responses_usage(incomplete, provider="vllm", sink=sink))
-        == incomplete
-    )
-    assert sink == []
-
-    other = [SimpleNamespace(type="response.completed")]
-    assert capture_vllm_responses_usage(other, provider="openai", sink=sink) is other
-    assert sink == []

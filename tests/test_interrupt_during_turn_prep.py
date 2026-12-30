@@ -44,7 +44,7 @@ def no_llm(monkeypatch):
     def must_not_dispatch(*_args, **_kwargs):
         raise AssertionError("the LLM must not be called after Stop")
 
-    monkeypatch.setattr(llm, "_dispatch_round", must_not_dispatch)
+    monkeypatch.setattr(llm, "_try_registry_simple_chat_round", must_not_dispatch)
     monkeypatch.setattr(llm, "_execute_round_tools", must_not_dispatch)
     monkeypatch.setattr(llm, "memory_projection_access_is_current", lambda *_a: True)
     monkeypatch.setattr(llm, "_refresh_context_tool_specs", lambda *_a: None)
