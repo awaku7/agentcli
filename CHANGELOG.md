@@ -1,3 +1,27 @@
+## [0.8.48] - 2026-12-30
+
+### Added
+
+- Add `stat_test` to compare groups, describe columns and compute correlations. It takes the same data as `forecast` and returns the statistic, p-value, effect size, confidence interval and assumption checks. The method follows the shape of the data, and `scipy` joins the test extra.
+
+### Changed
+
+- Remove the older round path. Every provider runs through the provider registry, and `UAGENT_PROVIDER_REGISTRY`, its `_RESPONSES`, `_TOOLS` and `_INCEPTION` variants, and `UAGENT_ROUND_ORCHESTRATOR` no longer have an effect. A fault in UAG's own code now shows as `[LLM Error]` and ends the turn.
+- Run OS timer jobs by the path of `scheduled_launch.py`, so timers also work in a copy run from a source folder.
+- Show a tool search that UAG runs for DeepSeek as `tool_search` in the console, the tool that the model used.
+- Remove the unused `PyMuPDF` dependency.
+
+### Fixed
+
+- Start OS timers from the UAG that set them, and report failures. A timer that the OS never started is reported too, and a failed run leaves the reason, shown once by the running or next CLI or GUI.
+- Show why the model request of an OS timer failed.
+- Keep the payloads of overdue jobs that the OS can still start. Only on Windows, whose task gives up on a missed start after seven days, is an overdue payload taken as a job that never started.
+- Restore settings that only the older round path read: `UAGENT_STOP`, `UAGENT_SEED`, `UAGENT_FREQUENCY_PENALTY`, `UAGENT_PRESENCE_PENALTY` and `UAGENT_REASONING_EFFORT` for Grok, and `UAGENT_OPENROUTER_FALLBACK_MODELS`.
+- Give Grok and Inception the nearest reasoning effort that they know, and pass structured output to the xAI SDK in its own form.
+- Use a credential key that lasts as long as the process when the credential store cannot be used, instead of moving every round to the older path.
+- Read a provider answer that arrives without the SDK's `output_text`.
+- Send a tool that DeepSeek found in two searches only once. The duplicate definition made DeepSeek reject every request with 400 "Tool names must be unique", so the session failed on every later message.
+
 ## [0.8.47] - 2026-12-30
 
 ### Added
