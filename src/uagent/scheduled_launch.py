@@ -14,7 +14,7 @@ import os
 import sys
 
 _PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
-_TAIL_CHARS = 2000
+_TAIL_CHARS = 8000
 
 
 def _same_path(first: str, second: str) -> bool:
@@ -34,14 +34,20 @@ def use_own_package() -> None:
 
 
 class _Tail:
-    """Pass error output through and keep its end."""
+    """Pass output through and keep its end, also in ``parent`` if given."""
 
-    def __init__(self, stream):
+    def __init__(self, stream, parent=None):
         self._stream = stream
+        self._parent = parent
         self.text = ""
 
+    def _keep(self, text):
+        self.text = (self.text + text)[-_TAIL_CHARS:]
+
     def write(self, text):
-        self.text = (self.text + str(text))[-_TAIL_CHARS:]
+        self._keep(str(text))
+        if self._parent is not None:
+            self._parent._keep(str(text))
         return self._stream.write(text) if self._stream is not None else len(text)
 
     def flush(self):
@@ -70,13 +76,14 @@ def _read_payload(path: str) -> dict:
         return {}
 
 
-def _record_failure(path: str, payload: dict, error: str) -> None:
+def _record_failure(path: str, payload: dict, error: str, output: str) -> None:
     import json
 
     record = {
         "label": str(payload.get("on_timeout_prompt") or payload.get("message") or ""),
         "due_at": str(payload.get("due_at") or ""),
         "error": error[-_TAIL_CHARS:],
+        "output": output,
     }
     pending = path + ".tmp"
     try:
@@ -95,7 +102,11 @@ def main() -> int:
     )
     # Read now: the run takes the payload away.
     payload = _read_payload(base + ".json")
-    tail = _Tail(sys.stderr)
+    # A failed request to the model is printed to stdout, other errors to stderr.
+    # ``output`` holds both in the order in which they were written.
+    output = _Tail(sys.stdout)
+    tail = _Tail(sys.stderr, parent=output)
+    sys.stdout = output
     # The check for missing settings writes to ``__stderr__``.
     sys.stderr = sys.__stderr__ = tail
     try:
@@ -113,10 +124,14 @@ def main() -> int:
         error = traceback.format_exc()
         tail.write(error)
     finally:
+        sys.stdout = output._stream
         sys.stderr = sys.__stderr__ = tail._stream
     if code is None or code == 0:
         return 0
-    _record_failure(base + ".failed", payload, error or tail.text)
+    if error:
+        _record_failure(base + ".failed", payload, error, "")
+    else:
+        _record_failure(base + ".failed", payload, tail.text, output.text)
     return code if isinstance(code, int) else 1
 
 

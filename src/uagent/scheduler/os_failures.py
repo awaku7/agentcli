@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from datetime import timedelta
 from pathlib import Path
 
@@ -41,12 +42,18 @@ def _one_line(text: object, limit: int) -> str:
     return " ".join(str(text or "").split())[:limit]
 
 
-def _reason(output: str) -> str:
-    """UAG's own error message, or else the last line, as of a traceback."""
-    fatal = output.rfind("[FATAL]")
-    if fatal >= 0:
-        return output[fatal:]
-    return next((line for line in reversed(output.splitlines()) if line.strip()), "")
+def _reason(record: dict[str, str]) -> str:
+    """UAG's last own error message, or else the last line of the errors."""
+    from ..i18n import _
+
+    # A console gets "\r" where the busy line is replaced.
+    output = str(record.get("output") or "").replace("\r", "\n")
+    marker = rf"^(?:\[FATAL\]|\[[^\]\n]* Error\]|{re.escape(_('[Network Error]'))})"
+    found = list(re.finditer(marker, output, re.MULTILINE))
+    if found:
+        return output[found[-1].start() :].split("\n[", 1)[0]
+    lines = str(record.get("error") or "").splitlines()
+    return next((line for line in reversed(lines) if line.strip()), "")
 
 
 def _line(record: dict[str, str], error: str) -> str:
@@ -87,7 +94,7 @@ def take_failed_timer_lines() -> list[str]:
                 continue
             # The run stopped before it took the payload, which nobody needs now.
             path.with_suffix(".json").unlink(missing_ok=True)
-            lines.append(_line(record, _reason(str(record.get("error") or ""))))
+            lines.append(_line(record, _reason(record)))
         elif name.endswith(".json") and _never_started(path):
             record = _take(path)
             if record is not None:

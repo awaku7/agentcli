@@ -87,6 +87,12 @@ def test_source_folder_works_without_installation(tmp_path, payloads):
         ("print('[FATAL] bad key', file=sys.stderr); sys.exit(1)", "[FATAL] bad key"),
         ("sys.exit('stopped')", "stopped"),
         ("print('no answer', file=sys.stderr); return 3", "no answer"),
+        # A failed request goes to stdout, here before an unrelated line.
+        (
+            "print('BUSY\\r  \\r[OpenAI Error] Connection error\\nrefused\\n[INFO] x');"
+            " print('note', file=sys.stderr); return 1",
+            "([OpenAI Error] Connection error refused)",
+        ),
         (
             "sys.__stderr__.write('[FATAL] no provider set\\nfix'); sys.exit(2)",
             "no provider set",
