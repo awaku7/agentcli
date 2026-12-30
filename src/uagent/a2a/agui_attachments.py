@@ -261,7 +261,9 @@ def save_attachments(
         for index, item in enumerate(items, start=1):
             safe = safe_file_name(item.name, default="attachment")
             if len(safe) > 120:
+                # Anything longer than 16 characters is not an extension.
                 suffix = Path(safe).suffix
+                suffix = suffix if len(suffix) <= 17 else ""
                 safe = safe[: 120 - len(suffix)] + suffix
             file_name = f"{index:02d}_{safe}"
             with open(task_dir / file_name, "xb") as handle:

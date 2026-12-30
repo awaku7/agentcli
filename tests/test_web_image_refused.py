@@ -146,3 +146,17 @@ def test_a_failure_without_a_recorded_text_is_reported(monkeypatch, tmp_path) ->
 def test_an_error_that_was_overcome_is_not_shown(monkeypatch, tmp_path) -> None:
     shown, _sent, _picture = _run(monkeypatch, tmp_path, REFUSED, reason="")
     assert shown == []
+
+
+@pytest.mark.parametrize(
+    ("name", "ending"),
+    [("a" * 200 + ".png", ".png"), ("a." + "x" * 121, "x"), ("a." + "x" * 250, "x")],
+)
+def test_a_long_attachment_name_is_shortened(tmp_path, name, ending) -> None:
+    from uagent.a2a.agui_attachments import Attachment, save_attachments
+
+    item = Attachment(name=name, media_type="image/png", data=PNG)
+    (saved,) = save_attachments([item], tmp_path, "task-1")
+    file_name = saved.path.rsplit("/", 1)[1]
+    assert len(file_name) == len("01_") + 120
+    assert file_name.endswith(ending)
