@@ -22,6 +22,7 @@ from .. import util_tools as tools_util
 from ..util_cmd_session import bind_room_session_runtime
 from ..providers import util_providers as providers
 from .. import uagent_llm as llm_util
+from ..runtime.llm_error_log import capture_llm_errors
 from ..runtime.logging_setup import log_event
 from ..runtime.usage_report import bind_usage_report
 from ..runtime.execution import lifecycle_execution
@@ -286,6 +287,29 @@ def _web_turn_execution_context(
     )
 
 
+def _show_failed_request(
+    room: WebRoom, host: Any, sent: dict[str, Any], errors: list[str]
+) -> None:
+    """Say in the chat why the model did not answer.
+
+    The console output with the reason only reaches the log panel, which is
+    closed at first.
+    """
+    if getattr(host, "_last_round_reason", "") != "error":
+        return
+    reason = errors[-1] if errors else _("Input exceeds the context window.")
+    room.add_message({"role": "assistant", "content": f"[LLM Error] {reason}"})
+    content = sent.get("content")
+    if isinstance(content, list) and "image" in reason.lower():
+        # The provider refused the picture. Kept in the history, it would make
+        # every later request fail as well; the text still names its path.
+        sent["content"] = [
+            part
+            for part in content
+            if not (isinstance(part, dict) and part.get("type") == "image_url")
+        ]
+
+
 def run_agent_worker(
     room: WebRoom,
     user_input: str,
@@ -419,6 +443,7 @@ def run_agent_worker(
     # The history message carrying this turn's natively routed PDFs; they
     # are dropped from it when the turn ends (see below).
     _turn_native_msg: dict[str, Any] | None = None
+    llm_errors: list[str] = []
     # Bind the trusted startup profile for the entire Turn, including hooks,
     # tool loading checks and direct Computer Use dispatch.
     _web_execution_context_entered = False
@@ -1150,6 +1175,7 @@ def run_agent_worker(
                     on_transition=_on_lifecycle,
                     turn_context=turn_context,
                 ) as lifecycle,
+                capture_llm_errors() as llm_errors,
             ):
                 try:
                     room.agent_lifecycle = lifecycle
@@ -1198,6 +1224,7 @@ def run_agent_worker(
                         and id(m) not in displayed_assistant_message_ids
                     ):
                         room.add_message(dict(m))
+                _show_failed_request(room, core, history_msg, llm_errors)
 
         except LLMWaitInterrupted:
             # Clean Stop during blocking LLM wait: no FATAL banner.
