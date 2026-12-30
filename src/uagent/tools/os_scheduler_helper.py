@@ -1,16 +1,19 @@
 from __future__ import annotations
 
 import csv
+import ntpath
 import os
 import platform
 import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import types
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
+from xml.sax.saxutils import escape
 
 from ..scheduler.os_payload import (
     create_scheduled_payload,
@@ -42,10 +45,24 @@ def detect_os() -> str:
     return _("os_sched.unknown", default="unknown")
 
 
+def _console_python() -> str:
+    """The interpreter for the job, which is a CLI run.
+
+    A GUI started with ``pythonw.exe`` has no standard output, and a CLI
+    started the same way ends before it sends the prompt.
+    """
+    head, tail = ntpath.split(sys.executable)
+    if tail.lower() == "pythonw.exe":
+        console = ntpath.join(head, "python.exe")
+        if os.path.isfile(console):
+            return console
+    return sys.executable
+
+
 def _build_uag_argv(payload_id: str, payload_dir: str) -> list[str]:
     """Build an argv containing no prompt, arguments, or credentials."""
     return [
-        sys.executable,
+        _console_python(),
         "-m",
         "uagent",
         "--scheduled-payload-id",
@@ -175,47 +192,97 @@ def _decode_schtasks_output(data: bytes) -> str:
     return data.decode("utf-8", errors="replace")
 
 
+# How long a missed one-shot task may still start (the PC was off or asleep
+# at the set time). The task removes itself after that.
+_WINDOWS_START_WINDOW = timedelta(days=7)
+# The Task Scheduler never runs a task whose start time has passed before the
+# registration finishes.
+_WINDOWS_MIN_LEAD = timedelta(seconds=5)
+
+
+def _windows_task_xml(argv: list[str], at_dt: datetime) -> str:
+    """Build the definition of a one-shot task.
+
+    The schtasks options cannot express this timer: ``/z`` needs an end
+    time, an end time brings a repetition of at least one minute and ten by
+    default, ``/sd`` takes the date in the format of the user's region, and
+    ``/st`` drops the seconds. They also leave out running a missed task
+    later and running on battery power.
+    """
+
+    def boundary(value: datetime) -> str:
+        return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    start = max(at_dt, datetime.now(timezone.utc) + _WINDOWS_MIN_LEAD)
+    # argv contains only the interpreter, fixed module/flag names, and a
+    # validated opaque payload ID (never the prompt or workdir).
+    command = escape(argv[0])
+    arguments = escape(subprocess.list2cmdline(argv[1:]))
+    return f"""<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <Triggers>
+    <TimeTrigger>
+      <StartBoundary>{boundary(start)}</StartBoundary>
+      <EndBoundary>{boundary(start + _WINDOWS_START_WINDOW)}</EndBoundary>
+      <Enabled>true</Enabled>
+    </TimeTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <LogonType>InteractiveToken</LogonType>
+      <RunLevel>LeastPrivilege</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <DeleteExpiredTaskAfter>PT0S</DeleteExpiredTaskAfter>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>{command}</Command>
+      <Arguments>{arguments}</Arguments>
+    </Exec>
+  </Actions>
+</Task>
+"""
+
+
 def _create_windows_schedule(
     name: str, argv: list[str], at_dt: datetime
 ) -> dict[str, Any]:
-    time_str = at_dt.strftime("%H:%M")
-    date_str = at_dt.strftime("%Y/%m/%d")
-    # /Z (delete the task after its final run) makes the Task Scheduler
-    # require an EndBoundary on the trigger, and schtasks only emits one
-    # when an end time is given; without /ET the registration is rejected
-    # with "The task XML is missing a required element: EndBoundary".
-    # One minute past the start is enough: the boundary only gates the
-    # expiry-based deletion, not the one-shot run itself.
-    end_str = (at_dt + timedelta(minutes=1)).strftime("%H:%M")
-    # schtasks accepts one command string for /tr. list2cmdline applies Windows
-    # argv quoting; argv contains only the interpreter, fixed module/flag names,
-    # and a validated opaque payload ID (never the prompt or workdir).
-    command = subprocess.list2cmdline(argv)
-    result = _run_schtasks(
-        [
-            "/create",
-            "/tn",
-            name,
-            "/tr",
-            command,
-            "/sc",
-            "once",
-            "/st",
-            time_str,
-            "/et",
-            end_str,
-            "/sd",
-            date_str,
-            "/f",
-            "/Z",
-        ]
-    )
+    fd, xml_path = tempfile.mkstemp(prefix="uag_timer_", suffix=".xml")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-16") as stream:
+            stream.write(_windows_task_xml(argv, at_dt))
+        result = _run_schtasks(["/create", "/tn", name, "/xml", xml_path, "/f"])
+    finally:
+        try:
+            os.unlink(xml_path)
+        except OSError:
+            pass
     return {
         "ok": result.returncode == 0,
         "job_name": name,
         "raw_output": (result.stdout + result.stderr).strip(),
         "message": result.stdout.strip() or result.stderr.strip() or "OK",
     }
+
+
+def forget_launched_schedule(payload_id: str) -> None:
+    """Remove the Windows task that has just started this process.
+
+    A task stays registered until its end boundary, days after it ran, and
+    would still be listed as a pending timer. Removing the definition leaves
+    the running process alone. Best effort: the end boundary removes it too.
+    """
+    if detect_os() != "windows":
+        return
+    try:
+        _delete_windows_schedule(_generate_job_name(payload_id))
+    except Exception:
+        pass
 
 
 def _delete_windows_schedule(name: str) -> dict[str, Any]:

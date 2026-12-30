@@ -1426,7 +1426,7 @@ See `TOOL_FLOW.md` for full details.
 
 1. `set_timer(os_persist=True, seconds=..., message=..., on_timeout_prompt=...)` is called.
 1. `tools/os_scheduler_helper.py` registers a job with the OS scheduler.
-1. At the scheduled time, the OS runs: `python -m uagent --inject-message "<prompt>" --workdir "<dir>"`
+1. At the scheduled time, the OS runs: `python -m uagent --scheduled-payload-id <id> --scheduled-payload-dir <dir>`. The prompt and the workdir are read from that payload file and never appear on the command line.
 1. uag starts in non-interactive mode, injects the message as a user message, runs one LLM round, and exits.
 
 **Actions:**
@@ -1436,6 +1436,8 @@ See `TOOL_FLOW.md` for full details.
 - `action="list"`: Lists all uag-created OS schedules.
 
 `list` returns the same job names that `create` returned, and `delete` accepts those names on every backend. Because `at` queues jobs even when its daemon is not running (macOS `atrun` ships disabled; Linux `atd` may be stopped), creation on the `at` path first checks that the daemon is actually able to run jobs and fails with an explanatory error otherwise, instead of reporting success for a job that would never fire.
+
+On Windows the task is registered from an XML definition (`schtasks /create /xml`), not from the schtasks options, which reject this kind of timer and take the date in the format of the user's region. A task whose start was missed (the PC was off or asleep) runs when the PC is available again, for up to 7 days, and tasks also run on battery power. The task needs its user to be logged on. It is removed as soon as uag has started from it.
 
 **Implementation:**
 
