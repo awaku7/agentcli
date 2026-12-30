@@ -224,17 +224,7 @@ class GrokGrpcProviderRuntime(OpenAICompatibleRuntime):
             arguments = str(function.get("arguments") or "")
             call_id = str(call.get("id") or index)
             normalized[index] = {"id": call_id, "name": name, "arguments": arguments}
-            events.append(
-                self._event(
-                    "ToolCallDelta",
-                    {
-                        "index": index,
-                        "tool_call_id": call_id,
-                        "name_fragment": name,
-                        "arguments_fragment": arguments,
-                    },
-                )
-            )
+            events.extend(self._tool_delta(index, normalized[index], name, arguments))
         return normalized, events
 
     def _event(self, event_type: str, data: Mapping[str, Any]) -> StreamEvent:

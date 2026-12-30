@@ -11,6 +11,7 @@ import json
 import re
 import sys
 import time
+import uuid
 from typing import TYPE_CHECKING, Any, Callable, Iterator, Mapping
 
 from ..env_utils import env_get
@@ -710,16 +711,13 @@ class OpenAICompatibleRuntime:
             call_id = str(getattr(item, "id", "") or f"openai-tool-{index}")
             name = str(getattr(function, "name", "") or "")
             arguments = str(getattr(function, "arguments", "") or "")
-            tool_calls[index] = {"id": call_id, "name": name, "arguments": arguments}
-            yield self._event(
-                "ToolCallDelta",
-                {
-                    "index": index,
-                    "tool_call_id": call_id,
-                    "name_fragment": name,
-                    "arguments_fragment": arguments,
-                },
-            )
+            call = {
+                "id": self._unused_call_id(call_id, tool_calls),
+                "name": name,
+                "arguments": arguments,
+            }
+            tool_calls[index] = call
+            yield from self._tool_delta(index, call, name, arguments)
         yield from self._complete_tools(tool_calls)
         data = _terminal_usage(
             _mapping_value(response, "usage"),
@@ -798,15 +796,7 @@ class OpenAICompatibleRuntime:
                 "name": name,
                 "arguments": arguments,
             }
-            yield self._event(
-                "ToolCallDelta",
-                {
-                    "index": index,
-                    "tool_call_id": call_id,
-                    "name_fragment": name,
-                    "arguments_fragment": arguments,
-                },
-            )
+            yield from self._tool_delta(index, tool_calls[call_id], name, arguments)
         from .responses_common import _emit_responses_reasoning_debug
 
         _emit_responses_reasoning_debug(
@@ -844,6 +834,35 @@ class OpenAICompatibleRuntime:
             sequence_number=sequence,
             timestamp=time.time(),
             data=dict(data),
+        )
+
+    @staticmethod
+    def _unused_call_id(call_id: str, calls: Mapping[Any, Mapping[str, str]]) -> str:
+        """A new ID when another call of the reply already has this one."""
+        if any(call["id"] == call_id for call in calls.values()):
+            return uuid.uuid4().hex[:12]
+        return call_id
+
+    def _tool_delta(
+        self, index: Any, call: Mapping[str, str], name: str, arguments: str
+    ) -> Iterator[StreamEvent]:
+        """Announce a part of a call, or nothing while the call has no name.
+
+        An announced call must be completed, and a call without a name cannot
+        be. The parts that came before the name are announced with it.
+        """
+        if not call["name"]:
+            return
+        if call["id"] not in self._announced_calls:
+            name, arguments = call["name"], call["arguments"]
+        yield self._event(
+            "ToolCallDelta",
+            {
+                "index": index,
+                "tool_call_id": call["id"],
+                "name_fragment": name,
+                "arguments_fragment": arguments,
+            },
         )
 
     def _chat_events(
@@ -888,7 +907,7 @@ class OpenAICompatibleRuntime:
                 )
                 item_id = getattr(item, "id", None)
                 if isinstance(item_id, str) and item_id and not call["id"]:
-                    call["id"] = item_id
+                    call["id"] = self._unused_call_id(item_id, tool_calls)
                 call["id"] = call["id"] or f"openai-tool-{index}"
                 function = getattr(item, "function", None)
                 name = getattr(function, "name", "") if function else ""
@@ -897,15 +916,7 @@ class OpenAICompatibleRuntime:
                 arguments = arguments if isinstance(arguments, str) else ""
                 call["name"] += name
                 call["arguments"] += arguments
-                yield self._event(
-                    "ToolCallDelta",
-                    {
-                        "index": index,
-                        "tool_call_id": call["id"],
-                        "name_fragment": name,
-                        "arguments_fragment": arguments,
-                    },
-                )
+                yield from self._tool_delta(index, call, name, arguments)
         yield from self._complete_tools(tool_calls)
         data = {"usage": usage} if usage else {}
         data.update(metadata)
@@ -921,6 +932,9 @@ class OpenAICompatibleRuntime:
         tool_calls: dict[str, dict[str, str]] = {}
         item_to_call: dict[str, str] = {}
         pending_tool_deltas: dict[str, list[str]] = {}
+        # Calls whose name and final ID are known. An announced call must be
+        # completed under the same ID.
+        identified: set[str] = set()
         reasoning_text_deltas: list[str] = []
         summary_text_deltas: list[str] = []
         summary_delta_seen = False
@@ -991,7 +1005,11 @@ class OpenAICompatibleRuntime:
                     call["arguments"] = arguments
                 elif not call["arguments"]:
                     call["arguments"] = arguments
-            return call_id, pending_tool_deltas.pop(item_id, [])
+            pending = pending_tool_deltas.pop(item_id, [])
+            if not call["name"] or not _mapping_value(item, "call_id"):
+                return call_id, []
+            identified.add(call_id)
+            return call_id, pending
 
         if cancellation.is_cancelled():
             yield self._event("ResponseCancelled", {"reason": "cancelled"})
@@ -1056,6 +1074,8 @@ class OpenAICompatibleRuntime:
                 call_id = item_to_call[event_id]
                 call = ensure_call(call_id)
                 call["arguments"] += fragment
+                if call_id not in identified:
+                    continue
                 yield self._event(
                     "ToolCallDelta",
                     {
@@ -1192,8 +1212,8 @@ class OpenAICompatibleRuntime:
                 validated = json.loads(arguments) if arguments else {}
             except (TypeError, ValueError):
                 validated = None
-            if validated is None:
-                continue
+            # Malformed arguments are passed on: the executor reports them to
+            # the model, which can then correct the call.
             call_id = str(call.get("id") or index)
             if call_id not in self._announced_calls:
                 # A search or computer call arrives in one piece.
