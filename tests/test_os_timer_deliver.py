@@ -15,7 +15,7 @@ from uagent.scheduler import (
     SchedulerStore,
     os_timer,
 )
-from uagent.scheduler.delivery import timer_turn_text
+from uagent.scheduler.delivery import timer_line, timer_turn_text
 
 _TIMER = {
     "session_id": "session-a",
@@ -73,6 +73,8 @@ def test_receiving_process_is_told_the_folder(schedules, monkeypatch):
     assert os_timer.deliver_to_open_conversation(timer, "read notes.txt")
     assert prompts[0].startswith("read notes.txt\n")
     assert "/work/project-a" in prompts[0]
+    # The line on the screen shows only what the timer asks for.
+    assert timer_line({"text": prompts[0]}).endswith(": read notes.txt")
 
 
 def test_timer_nobody_takes_is_taken_back(schedules, monkeypatch):

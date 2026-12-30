@@ -388,7 +388,8 @@ def parse_startup_args() -> tuple[dict[str, Any], list[str]]:
         args.enable_tools = payload["enable_tools"]
         args.non_interactive = True
         args.scheduled_timer = {
-            name: payload[name] for name in ("session_id", "created_at", "due_at", "cwd")
+            name: payload[name]
+            for name in ("session_id", "created_at", "due_at", "cwd")
         }
         for folder in (args.workdir, payload["cwd"]):
             if folder and not os.path.isdir(folder):
