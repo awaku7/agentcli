@@ -175,7 +175,7 @@ def normalize_message_from_log(obj: dict[str, Any]) -> Optional[dict[str, Any]]:
     # loaded history still says which skill is active. These ``_uagent_*``
     # keys never reach a provider (project_messages_for_provider).
     if role == "user":
-        for key in ("_uagent_skill", "_uagent_skill_note"):
+        for key in ("_uagent_skill", "_uagent_skill_note", "_uagent_time"):
             if key in obj:
                 msg[key] = obj.get(key)
 

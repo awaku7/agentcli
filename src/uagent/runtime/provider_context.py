@@ -14,6 +14,7 @@ from .nested_instructions import (
     with_attached_text,
     without_later_workdir_records,
 )
+from .time_context import add_time_guidance, time_text, with_time_text
 from .tool_discovery import (
     provider_converse_api_enabled,
     provider_messages_api_enabled,
@@ -173,6 +174,7 @@ def project_messages_for_provider(
         and not provider_messages_api_enabled(provider_name)
     )
     projected: list[dict[str, Any]] = []
+    has_time = False
     for message in without_later_workdir_records(messages):
         if not isinstance(message, dict):
             continue
@@ -227,11 +229,16 @@ def project_messages_for_provider(
             item["tool_calls"] = _without_stream_fields(item["tool_calls"])
         if item.get("role") == "tool" and not isinstance(item.get("content"), str):
             item["content"] = json.dumps(item.get("content"), ensure_ascii=False)
+        if time_text(message):
+            has_time = True
+            item["content"] = with_time_text(item.get("content"), message)
         if any(message.get(key) for key in ATTACHED_KEYS):
             item["content"] = with_attached_text(item.get("content"), message)
         if provider_name in {"gemini", "vertexai"} and item.get("content") is None:
             item["content"] = ""
         projected.append(item)
+    if has_time:
+        add_time_guidance(projected)
     if provider_name in _FILE_PART_PROVIDERS:
         _move_pdfs_into_file_parts(
             projected, model, use_responses_api=use_responses_api

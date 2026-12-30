@@ -2224,6 +2224,10 @@ def run_llm_rounds(
         # セッション中（プログラム終了まで）キャッシュを保持するため、ここでは削除しない。
         # クリーンアップは cli.py のメインループを抜けた際の finally で行う。
         core.set_status(False, "")
+        if not judgment_mode:
+            from .runtime.time_context import note_turn_ended
+
+            note_turn_ended(core)
 
     if judgment_mode:
         return final_text or ""

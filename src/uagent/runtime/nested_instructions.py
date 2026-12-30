@@ -30,6 +30,7 @@ from typing import Any
 
 from .workspace_context import current_workdir
 from .history import ResultWithInstructions
+from .time_context import time_text
 from .instruction_files import (
     LARGE_FILE_CHARS,
     InstructionCandidate,
@@ -314,7 +315,11 @@ def attached_text(message: Any) -> str:
 
 def message_chars(message: Any) -> int:
     """How long a message is when it is sent."""
-    return len(str(message.get("content") or "")) + len(attached_text(message))
+    return (
+        len(str(message.get("content") or ""))
+        + len(attached_text(message))
+        + len(time_text(message))
+    )
 
 
 def with_attached_text(content: Any, message: dict[str, Any]) -> Any:

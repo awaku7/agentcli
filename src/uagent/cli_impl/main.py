@@ -33,6 +33,7 @@ from ..runtime.local_messaging import (
     stop_host_local_messaging,
 )
 from ..runtime.round_outcome import project_round_outcome
+from ..runtime.time_context import stamp_user_time
 from ..scheduler import start_background_scheduler, stop_background_scheduler
 from ..scheduler.delivery import (
     hold_timer_for_other_session,
@@ -1515,6 +1516,9 @@ def main() -> int:
                 if command_followed_by_llm:
                     prompt = getattr(result, "prompt", None) or "Run the loaded skill."
                     user_msg = {"role": "user", "content": prompt}
+                    stamp_user_time(
+                        user_msg, core, remote=remote_request_event is not None
+                    )
                     messages.append(user_msg)
                     _append_prompt_history_entry(prompt)
                     core.log_message(user_msg)
@@ -1824,6 +1828,14 @@ def main() -> int:
                     run_tool=lambda *a, **k: _run_cli_turn(tools.run_tool, *a, **k),
                 )
 
+                stamp_user_time(
+                    user_msg,
+                    core,
+                    # Written on a paired device, which gets the answer.
+                    remote=active_room_ctx is not None
+                    or remote_request_event is not None
+                    or ev.get("src") == "bitchat",
+                )
                 messages.append(user_msg)
                 core.log_message(user_msg)
 

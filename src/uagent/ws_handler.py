@@ -12,6 +12,7 @@ from html import unescape
 from pathlib import Path
 from typing import Any
 
+from uagent.runtime.time_context import stamp_user_time
 from uagent.runtime.token_ledger import TokenLedger
 from uagent.runtime.usage_report import UsageReport, bind_usage_report
 from uagent.ws_config import WsConfigManager
@@ -211,6 +212,7 @@ class WsHandler:
 
             # Append user message
             user_msg = {"role": "user", "content": message}
+            stamp_user_time(user_msg, _core)
             cache["messages"].append(user_msg)
 
             import asyncio

@@ -13,6 +13,7 @@ from typing import Any
 
 from ..runtime.input_request import current_slot as _current_input_slot
 from ..runtime.input_request import input_requested as _input_requested
+from ..runtime.time_context import stamp_user_time
 from ..env_utils import env_get
 from ..tools.exec_background import current_notice_sink
 from ..i18n import _
@@ -742,6 +743,7 @@ def run_once_uag(
             )
         else:
             user_msg = {"role": "user", "content": user_text}
+        stamp_user_time(user_msg, core, remote=True)
         messages.append(user_msg)
         _capture_trusted_a2a_user_message(user_msg)
         try:

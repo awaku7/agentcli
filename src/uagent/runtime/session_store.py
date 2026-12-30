@@ -55,6 +55,7 @@ from .session_store_server_compaction import (
 from .session_store_index import _SearchIndexMixin
 from .session_store_keywords import _SessionKeywordsMixin
 from .session_store_presence import OPEN_SESSIONS_DDL, _SessionPresenceMixin
+from .session_store_turns import TURN_ENDS_DDL, _TurnEndsMixin
 
 _SQLITE_LOCK_RETRIES = 3
 _SQLITE_LOCK_RETRY_DELAY = 0.25
@@ -122,6 +123,7 @@ class SessionStore(
     _SearchIndexMixin,
     _SessionKeywordsMixin,
     _SessionPresenceMixin,
+    _TurnEndsMixin,
 ):
     """Small repository for durable session data.
 
@@ -444,6 +446,7 @@ class SessionStore(
                 self._connection.execute(statement)
             self._connection.execute(SERVER_COMPACTION_DDL)
             self._connection.execute(OPEN_SESSIONS_DDL)
+            self._connection.execute(TURN_ENDS_DDL)
             columns = {
                 row["name"]
                 for row in self._connection.execute("PRAGMA table_info(sessions)")

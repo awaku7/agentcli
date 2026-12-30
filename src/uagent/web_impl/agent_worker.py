@@ -35,11 +35,13 @@ from ..runtime.identity_context import (
     IdentityResolutionError,
     TurnContext,
     bind_turn_context,
+    current_turn_is_local,
     call_with_turn_context,
     resolve_identity_mode,
 )
 from ..runtime.round_outcome import project_round_outcome, round_outcome_event
 from ..runtime.memory_projection import memory_projection_access_is_current
+from ..runtime.time_context import stamp_user_time
 from ..image_session import build_image_session_message
 from ..llm_helpers import LLMWaitInterrupted
 from .helpers import _save_input_history
@@ -979,6 +981,7 @@ def run_agent_worker(
             else:
                 _log_scope = nullcontext()
             with _log_scope:
+                stamp_user_time(user_msg, core, remote=not current_turn_is_local())
                 core.log_message(user_msg)
 
             # History/instructions may already be initialized on websocket connect.
