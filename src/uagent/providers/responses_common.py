@@ -16,6 +16,7 @@ from ..env_utils import env_get
 from ..i18n import _
 from ..reasoning_display import show_reasoning
 from ..runtime.stream_renderer import StreamCallbacks
+from ..runtime.tool_discovery import note_client_tool_search
 from ..util_tools import image_file_to_data_url
 
 # ---------------------------------------------------------------------------
@@ -1178,6 +1179,7 @@ def parse_responses_response(
                 )
                 cid = as_str((item_dict or {}).get("call_id") or "")
                 if cid:
+                    note_client_tool_search(cid)
                     tool_calls_list.append(
                         {
                             "id": cid,
@@ -1461,6 +1463,7 @@ def parse_responses_stream(
                                 or ""
                             )
                             if call_id:
+                                note_client_tool_search(call_id)
                                 search_call = ensure_tool_buf(tool_calls_buf, call_id)
                                 search_call["call_id"] = call_id
                                 search_call["item_id"] = as_str(
@@ -1573,6 +1576,7 @@ def parse_responses_stream(
                     if iid:
                         iid_candidate = iid
                     if client_search_call:
+                        note_client_tool_search(as_str(cid or ""))
                         fn_name = "tool_catalog"
                     else:
                         fn_name = fn_name or getattr(item, "name", None)
@@ -1660,6 +1664,7 @@ def parse_responses_stream(
                         cid_candidate = cid
                     final_args = getattr(item, "arguments", None)
                     if client_search_call:
+                        note_client_tool_search(as_str(cid or ""))
                         fn_name = "tool_catalog"
                     elif getattr(item, "name", None):
                         fn_name = getattr(item, "name")

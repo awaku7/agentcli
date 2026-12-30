@@ -8,6 +8,7 @@ catalog again.
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Iterable, Mapping, Protocol
@@ -39,6 +40,22 @@ class ToolDiscoveryMode(str, Enum):
 
 
 MANAGEMENT_TOOL_NAMES = frozenset({"tool_catalog", "tool_load", "unload_tool"})
+
+# Recent ``tool_search`` calls of a model, which UAG runs as ``tool_catalog``.
+_CLIENT_TOOL_SEARCH_CALLS: deque[str] = deque(maxlen=256)
+
+
+def note_client_tool_search(call_id: str) -> None:
+    """Remember that a ``tool_catalog`` call is the model's own tool search."""
+    if call_id and call_id not in _CLIENT_TOOL_SEARCH_CALLS:
+        _CLIENT_TOOL_SEARCH_CALLS.append(call_id)
+
+
+def displayed_tool_name(name: str, call_id: str | None) -> str:
+    """The name to show for a call: the one the model used."""
+    if name == "tool_catalog" and call_id and call_id in _CLIENT_TOOL_SEARCH_CALLS:
+        return "tool_search"
+    return name
 
 
 def provider_messages_api_enabled(provider: str | None) -> bool:

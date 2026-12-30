@@ -234,6 +234,23 @@ def _deepseek_tool_search_result_tools(
     return selected
 
 
+def _new_tools_only(
+    found: list[dict[str, Any]], known_names: set[str]
+) -> list[dict[str, Any]]:
+    """The tools that the request does not define yet; adds them to the names."""
+    from ..runtime.identity_context import EXTERNAL_TOOL_PREFIX
+
+    new = []
+    for tool in found:
+        name = tool["name"]
+        # Client-declared tools are always in the request's own list.
+        if name in known_names or name.startswith(EXTERNAL_TOOL_PREFIX):
+            continue
+        known_names.add(name)
+        new.append(tool)
+    return new
+
+
 def build_responses_request(
     call_messages: list[dict[str, Any]],
     *,
@@ -385,6 +402,9 @@ def build_responses_request(
             native_openrouter_search = False
 
     client_search_calls: dict[str, dict[str, Any]] = {}
+    # DeepSeek rejects a request that defines a tool twice, also when two
+    # searches found it. It stays usable from the first result on.
+    found_tool_names: set[str] = set()
     if native_client_search:
         # Client-side search is stateless: every subsequent request
         # must replay the call and its matching tool_search_output item.
@@ -764,12 +784,15 @@ def build_responses_request(
                     else ""
                 )
                 raw_specs = tools.get_tool_specs() if tool_specs is None else tool_specs
+                found_tools = _deepseek_tool_search_result_tools(query, raw_specs)
+                if native_deepseek_search:
+                    found_tools = _new_tools_only(found_tools, found_tool_names)
                 input_msgs.append(
                     {
                         "type": "tool_search_output",
                         "call_id": client_search_call_id,
                         "execution": "client",
-                        "tools": _deepseek_tool_search_result_tools(query, raw_specs),
+                        "tools": found_tools,
                     }
                 )
                 continue
