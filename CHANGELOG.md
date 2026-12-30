@@ -1,3 +1,11 @@
+## [0.8.49] - 2026-12-31
+
+### Fixed
+
+- Pass a tool call whose arguments are not valid JSON to the executor, so the model is told what is wrong and can correct it. A call without a name is left out, two calls that share an ID both run, and a call of the Responses API whose ID arrives late is announced under its final ID.
+- Keep the extension of a file with a Japanese name uploaded to the Web UI or attached to a room. The type of an image is now taken from its content, so an image with a wrong or missing extension is sent under the right type. A long attachment name is shortened without losing its extension.
+- Show in the chat why a model request failed. An image that the provider refuses is taken out of the history, so later requests of the room do not fail.
+
 ## [0.8.48] - 2026-12-30
 
 ### Added
