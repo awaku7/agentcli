@@ -253,6 +253,24 @@ def _session_detail_row(store: Any, session_id: str) -> dict[str, Any] | None:
         return None
 
 
+def _print_timers_since_last_message(messages: list[Any], *, prefix: str) -> None:
+    """Say how many timers ran in a session after the user last wrote in it."""
+    from .scheduler.delivery import TIMER_TEXT_PREFIX
+
+    count = 0
+    for message in reversed(messages):
+        if not isinstance(message, dict) or message.get("role") != "user":
+            continue
+        if not str(message.get("content") or "").startswith(TIMER_TEXT_PREFIX):
+            break
+        count += 1
+    if count:
+        print(
+            _("%(prefix)s  timers run since your last message: %(count)d")
+            % {"prefix": prefix, "count": count}
+        )
+
+
 def _print_session_loaded_detail(
     session_row: dict[str, Any] | None,
     loaded_count: int,
@@ -2545,6 +2563,7 @@ def _handle_cmd_sessions(
             _print_session_loaded_detail(
                 session_row, len(restored), prefix="[sessions]"
             )
+            _print_timers_since_last_message(restored, prefix="[sessions]")
             print(
                 _(
                     "[sessions] Conversation loaded into the current context; "
@@ -2823,6 +2842,7 @@ def _handle_cmd_load(
             except Exception:
                 session_row = None
             _print_session_loaded_detail(session_row, len(restored), prefix="[load]")
+            _print_timers_since_last_message(restored, prefix="[load]")
             print(
                 _(
                     "[load] Conversation loaded into the current context; "

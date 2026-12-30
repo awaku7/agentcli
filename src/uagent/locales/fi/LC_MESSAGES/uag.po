@@ -7111,3 +7111,8 @@ msgstr "[timer] Odottaa toista keskustelua. Suorita se avaamalla kyseinen keskus
 #: src/uagent/util_cmd_session.py (timer running in the conversation)
 msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
 msgstr "[load] Tässä keskustelussa on ajastin käynnissä. Avaa se uudelleen, kun ajastin on valmis."
+
+#: src/uagent/util_cmd_session.py (loaded session detail)
+#, python-format
+msgid "%(prefix)s  timers run since your last message: %(count)d"
+msgstr "%(prefix)s  ajastimia suoritettu viimeisen viestisi jälkeen: %(count)d"

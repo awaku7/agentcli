@@ -57,7 +57,9 @@ def _local_time(value: Any) -> str:
 
 
 def timer_label(event: dict[str, Any]) -> str:
-    return " ".join(str(event.get("text") or "").split())[:80]
+    # Its first paragraph; what follows may be notes for the model.
+    first = str(event.get("text") or "").strip().partition("\n\n")[0]
+    return " ".join(first.split())[:80]
 
 
 def timer_line(event: dict[str, Any]) -> str:

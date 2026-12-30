@@ -1427,7 +1427,7 @@ See `TOOL_FLOW.md` for full details.
 1. `set_timer(os_persist=True, seconds=..., message=..., on_timeout_prompt=...)` is called.
 1. `tools/os_scheduler_helper.py` registers a job with the OS scheduler.
 1. At the scheduled time, the OS runs: `python -m uagent --scheduled-payload-id <id> --scheduled-payload-dir <dir>`. The prompt and the workdir are read from that payload file and never appear on the command line.
-1. uag starts in non-interactive mode and continues the conversation that set the timer, unless another process has it open (`runtime/session_store_presence.py`) or it cannot be restored (`scheduler/os_timer.py`). It passes the message to the LLM as a timer, runs one turn, and exits.
+1. If another process has the conversation that set the timer open (`runtime/session_store_presence.py`), uag stores the timer as a due timer of that process and exits once it is taken. Otherwise it continues that conversation in non-interactive mode, or a new one if it cannot be restored (`scheduler/os_timer.py`). It passes the message to the LLM as a timer, runs one turn, and exits.
 
 **Actions:**
 

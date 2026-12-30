@@ -350,6 +350,7 @@ def _run_create_os(
         on_timeout_prompt=llm_prompt,
         workdir=workdir,
         session_id=_current_session_id(),
+        cwd=_os.getcwd(),
     )
 
     if result.get("ok"):

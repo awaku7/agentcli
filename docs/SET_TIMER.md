@@ -28,13 +28,17 @@ is held and runs once that conversation is opened again, for example with `:load
 A timer still held at exit does not run, and UAG says so. Timers taken over from a UAG process
 that has ended run in the conversation of the process that took them over.
 
-For a timer with `os_persist=true`, the OS starts UAG when it is due. If no UAG process has the
-conversation that set it open, the run continues that conversation and its answer stays there. If
-the conversation is open, deleted, or cannot be restored, the run uses a new one. `:load` and
+For a timer with `os_persist=true`, the OS starts UAG when it is due. If a CLI or GUI process
+has the conversation that set it open, the timer is handed to that process and runs there, after
+the current turn if one is running. If no process has it open, the run continues that conversation
+and its answer stays there; opening it later shows how many timers ran since your last message. If
+the conversation is deleted or cannot be restored, or the process that has it open does not take the
+timer within 10 seconds, the run uses a new one. `:load` and
 `:cont` do not open a conversation while a timer runs in it, and `:cont` does not pick a
 conversation that holds only a timer run. A timer waits, for up to 10 minutes, while another
 timer runs in its conversation. The timer runs in the folder it was set in, and does not
-run if that folder is gone.
+run if that folder is gone. A process that has the conversation open stays in its current folder,
+and the LLM is told in which folder the timer was set.
 
 ## Direct tool execution
 

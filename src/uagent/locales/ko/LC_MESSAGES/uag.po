@@ -6881,3 +6881,8 @@ msgstr "[timer] 다른 대화에서 설정되어 보류했습니다. 실행하�
 #: src/uagent/util_cmd_session.py (timer running in the conversation)
 msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
 msgstr "[load] 이 대화에서 타이머가 실행 중입니다. 끝난 뒤 다시 여세요."
+
+#: src/uagent/util_cmd_session.py (loaded session detail)
+#, python-format
+msgid "%(prefix)s  timers run since your last message: %(count)d"
+msgstr "%(prefix)s  마지막 메시지 이후 실행된 타이머: %(count)d"

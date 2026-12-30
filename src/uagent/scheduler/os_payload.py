@@ -54,6 +54,11 @@ def _normalize_payload(payload: dict[str, Any]) -> dict[str, Any]:
         not isinstance(value, str) or len(value) > 200 for value in details.values()
     ):
         raise ValueError("invalid scheduled timer details")
+    # The folder the timer was set in. ``workdir`` is where UAG starts and finds
+    # its settings, which stays the same when the user moves with :cd.
+    cwd = payload.get("cwd", "")
+    if not isinstance(cwd, str) or len(cwd) > 4096:
+        raise ValueError("invalid scheduled timer folder")
     if not isinstance(message, str) or len(message) > _MAX_TEXT_CHARS:
         raise ValueError("invalid scheduled message")
     if not isinstance(prompt, str) or len(prompt) > _MAX_TEXT_CHARS:
@@ -74,6 +79,7 @@ def _normalize_payload(payload: dict[str, Any]) -> dict[str, Any]:
         "workdir": workdir,
         "enable_tools": list(dict.fromkeys(name.strip() for name in tools)),
         **details,
+        "cwd": cwd,
     }
 
 

@@ -7165,3 +7165,8 @@ msgstr "[timer] Für eine andere Unterhaltung zurückgehalten. Zum Ausführen ö
 #: src/uagent/util_cmd_session.py (timer running in the conversation)
 msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
 msgstr "[load] In dieser Unterhaltung läuft gerade ein Timer. Öffnen Sie sie erneut, wenn er fertig ist."
+
+#: src/uagent/util_cmd_session.py (loaded session detail)
+#, python-format
+msgid "%(prefix)s  timers run since your last message: %(count)d"
+msgstr "%(prefix)s  Timer seit Ihrer letzten Nachricht: %(count)d"
