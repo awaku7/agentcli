@@ -6909,3 +6909,8 @@ msgstr "Trên Windows cần có pywin32. Hãy cài đặt rồi xuất lại."
 #, python-format
 msgid "A file could not be read or written: %(reason)s"
 msgstr "Không thể đọc hoặc ghi tệp: %(reason)s"
+
+#: src/uagent/scheduler/delivery.py (timer of another conversation)
+#, python-format
+msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
+msgstr "[timer] Được giữ lại cho cuộc trò chuyện khác. Để chạy, hãy mở cuộc trò chuyện đó bằng :load %(session)s"

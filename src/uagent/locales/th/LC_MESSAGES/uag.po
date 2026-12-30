@@ -7025,3 +7025,8 @@ msgstr "ต้องใช้ pywin32 บน Windows ให้ติดตั้
 #, python-format
 msgid "A file could not be read or written: %(reason)s"
 msgstr "อ่านหรือเขียนไฟล์ไม่ได้: %(reason)s"
+
+#: src/uagent/scheduler/delivery.py (timer of another conversation)
+#, python-format
+msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
+msgstr "[timer] พักไว้สำหรับการสนทนาอื่น หากต้องการเรียกใช้ ให้เปิดการสนทนานั้นด้วย :load %(session)s"

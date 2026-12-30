@@ -6852,3 +6852,8 @@ msgstr "在 Windows 上需要 pywin32。請安裝後重新匯出。"
 #, python-format
 msgid "A file could not be read or written: %(reason)s"
 msgstr "無法讀取或寫入檔案：%(reason)s"
+
+#: src/uagent/scheduler/delivery.py (timer of another conversation)
+#, python-format
+msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
+msgstr "[timer] 已為另一個對話保留。要執行它，請用 :load %(session)s 開啟該對話"

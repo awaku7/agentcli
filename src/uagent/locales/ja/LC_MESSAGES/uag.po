@@ -7406,3 +7406,8 @@ msgstr "Windowsでは pywin32 が必要です。インストールしてから�
 #, python-format
 msgid "A file could not be read or written: %(reason)s"
 msgstr "ファイルを読み書きできませんでした: %(reason)s"
+
+#: src/uagent/scheduler/delivery.py (timer of another conversation)
+#, python-format
+msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
+msgstr "[timer] 別の会話で予約されたため保留しました。実行するには :load %(session)s でその会話を開いてください"

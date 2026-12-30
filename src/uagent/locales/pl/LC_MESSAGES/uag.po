@@ -7142,3 +7142,8 @@ msgstr "W systemie Windows wymagany jest pywin32. Zainstaluj go i wyeksportuj po
 #, python-format
 msgid "A file could not be read or written: %(reason)s"
 msgstr "Nie można odczytać lub zapisać pliku: %(reason)s"
+
+#: src/uagent/scheduler/delivery.py (timer of another conversation)
+#, python-format
+msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
+msgstr "[timer] Wstrzymano dla innej rozmowy. Aby go uruchomić, otwórz tę rozmowę poleceniem :load %(session)s"

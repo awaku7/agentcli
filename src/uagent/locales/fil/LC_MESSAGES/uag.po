@@ -6862,3 +6862,8 @@ msgstr "Kailangan ang pywin32 sa Windows. I-install ito, saka mag-export muli."
 #, python-format
 msgid "A file could not be read or written: %(reason)s"
 msgstr "Hindi mabasa o maisulat ang isang file: %(reason)s"
+
+#: src/uagent/scheduler/delivery.py (timer of another conversation)
+#, python-format
+msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
+msgstr "[timer] Nakahold para sa ibang usapan. Para patakbuhin ito, buksan ang usapang iyon gamit ang :load %(session)s"

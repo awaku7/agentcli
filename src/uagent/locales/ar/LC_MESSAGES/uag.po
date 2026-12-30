@@ -7013,3 +7013,8 @@ msgstr "يلزم وجود pywin32 على Windows. ثبّته، ثم صدّر م�
 #, python-format
 msgid "A file could not be read or written: %(reason)s"
 msgstr "تعذرت قراءة ملف أو كتابته: %(reason)s"
+
+#: src/uagent/scheduler/delivery.py (timer of another conversation)
+#, python-format
+msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
+msgstr "[timer] محتجز لمحادثة أخرى. لتشغيله، افتح تلك المحادثة باستخدام :load %(session)s"

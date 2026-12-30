@@ -18,6 +18,16 @@ stored by the scheduler and can inject a prompt into the next LLM turn.
 `required_tools` are loaded and pinned only while the scheduled LLM run is
 executing. Existing pins are restored afterward.
 
+### The conversation it reaches
+
+A fired timer is given to the LLM as a timer, not as a user message: the text starts with
+`[Timer]` and says when it was set and when it was due.
+
+A timer runs in the conversation that set it. If another conversation is open when it fires, it
+is held and runs once that conversation is opened again, for example with `:load <session_id>`.
+A timer still held at exit does not run, and UAG says so. Timers taken over from a UAG process
+that has ended run in the conversation of the process that took them over.
+
 ## Direct tool execution
 
 A timer can execute one explicit tool without an LLM round:

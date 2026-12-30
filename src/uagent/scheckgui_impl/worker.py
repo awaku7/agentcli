@@ -35,6 +35,13 @@ from ..runtime.turn_context_runtime import (
     resolved_turn_context,
 )
 from ..scheduler import start_background_scheduler
+from ..scheduler.delivery import (
+    hold_timer_for_other_session,
+    is_timer_event,
+    take_held_timer,
+    timer_line,
+    timer_turn_text,
+)
 from ..util_tools import (
     append_result_to_outfile,
     build_initial_messages,
@@ -508,9 +515,15 @@ class ScheckWorker(QtCore.QObject):
                             self.messages,
                             round_reason=getattr(core, "_last_round_reason", ""),
                         )
-                    ev = core.event_queue.get(timeout=0.5)
+                    ev = take_held_timer(core) or core.event_queue.get(timeout=0.5)
                     turn_left(core)
                     kind = ev.get("kind")
+                    if is_timer_event(ev):
+                        if hold_timer_for_other_session(ev, core):
+                            continue
+                        print(timer_line(ev))
+                        kind = "timer"
+                        ev = {**ev, "kind": kind, "text": timer_turn_text(ev)}
                     # Progress notes (tool / reasoning) for a bitchat
                     # peer are scoped to the event about to run.
                     set_active_bitchat_turn(

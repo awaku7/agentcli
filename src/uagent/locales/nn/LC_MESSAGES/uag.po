@@ -6786,3 +6786,8 @@ msgstr "pywin32 er påkravd i Windows. Installer det, og eksporter på nytt."
 #, python-format
 msgid "A file could not be read or written: %(reason)s"
 msgstr "Ei fil kunne ikkje lesast eller skrivast: %(reason)s"
+
+#: src/uagent/scheduler/delivery.py (timer of another conversation)
+#, python-format
+msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
+msgstr "[timer] Halden tilbake for ein annan samtale. Opne den samtalen med :load %(session)s for å køyre han"

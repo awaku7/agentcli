@@ -7058,3 +7058,8 @@ msgstr "Windows पर pywin32 आवश्यक है। उसे इंस�
 #, python-format
 msgid "A file could not be read or written: %(reason)s"
 msgstr "फ़ाइल पढ़ी या लिखी नहीं जा सकी: %(reason)s"
+
+#: src/uagent/scheduler/delivery.py (timer of another conversation)
+#, python-format
+msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
+msgstr "[timer] दूसरी बातचीत के लिए रोका गया है। इसे चलाने के लिए वह बातचीत :load %(session)s से खोलें"

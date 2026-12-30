@@ -34,6 +34,13 @@ from ..runtime.local_messaging import (
 )
 from ..runtime.round_outcome import project_round_outcome
 from ..scheduler import start_background_scheduler, stop_background_scheduler
+from ..scheduler.delivery import (
+    hold_timer_for_other_session,
+    is_timer_event,
+    take_held_timer,
+    timer_line,
+    timer_turn_text,
+)
 from ..tools.pybitchat_shared import (
     cancel_bitchat_turn,
     finish_bitchat_turn,
@@ -1204,7 +1211,7 @@ def main() -> int:
                 job_owner = active_room_ctx.get("saved_job_owner", job_owner)
                 active_room_ctx = None
             try:
-                ev = core.event_queue.get()
+                ev = take_held_timer(core) or core.event_queue.get()
             except KeyboardInterrupt:
                 # Idle wait interrupted (ollama-like: no traceback, clean exit).
                 print()
@@ -1220,6 +1227,13 @@ def main() -> int:
             remote_execution_outcome = "completed"
             remote_message_start = len(messages)
             kind = ev.get("kind")
+
+            if is_timer_event(ev):
+                if hold_timer_for_other_session(ev, core):
+                    continue
+                print(timer_line(ev))
+                kind = "timer"
+                ev = {**ev, "kind": kind, "text": timer_turn_text(ev)}
 
             if kind == "local_agent_started":
                 peer = ev.get("peer") if isinstance(ev.get("peer"), dict) else {}
@@ -1743,6 +1757,18 @@ def main() -> int:
                         + "\n\n"
                         + text
                     )
+                # Timers of a room's conversation: it is open only while a
+                # message from its device runs, so they join that turn.
+                while (held_timer := take_held_timer(core)) is not None:
+                    print(timer_line(held_timer))
+                    text = f"{timer_turn_text(held_timer)}\n[End of timer]\n\n{text}"
+                    try:
+                        scheduled_run_store.finish(
+                            str(held_timer.get("run_id") or ""),
+                            result="joined the next turn of its conversation",
+                        )
+                    except Exception:
+                        pass
 
                 # Fire UserPromptSubmit hook (stdin JSON + context / block)
                 try:

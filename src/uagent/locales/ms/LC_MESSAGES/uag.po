@@ -6793,3 +6793,8 @@ msgstr "pywin32 diperlukan pada Windows. Pasangkannya, kemudian eksport semula."
 #, python-format
 msgid "A file could not be read or written: %(reason)s"
 msgstr "Fail tidak dapat dibaca atau ditulis: %(reason)s"
+
+#: src/uagent/scheduler/delivery.py (timer of another conversation)
+#, python-format
+msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
+msgstr "[timer] Ditahan untuk perbualan lain. Untuk menjalankannya, buka perbualan itu dengan :load %(session)s"
