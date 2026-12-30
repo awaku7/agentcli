@@ -1201,7 +1201,10 @@ def main() -> int:
                     messages, round_reason=getattr(core, "_last_round_reason", "")
                 )
                 local_request_turn = None
-            if active_room_ctx is not None:
+            # A room's conversation is open only until the lines below leave it,
+            # so its held timers run first, each as a turn of its own.
+            held_timer = take_held_timer(core)
+            if active_room_ctx is not None and held_timer is None:
                 # The previous iteration ran a room-bound device's
                 # turn; restore the operator's session BEFORE blocking
                 # on the queue, so the idle period (including the
@@ -1210,8 +1213,9 @@ def main() -> int:
                 _leave_chat_room_turn(core, messages, active_room_ctx)
                 job_owner = active_room_ctx.get("saved_job_owner", job_owner)
                 active_room_ctx = None
+                held_timer = take_held_timer(core)
             try:
-                ev = take_held_timer(core) or core.event_queue.get()
+                ev = held_timer or core.event_queue.get()
             except KeyboardInterrupt:
                 # Idle wait interrupted (ollama-like: no traceback, clean exit).
                 print()
@@ -1757,18 +1761,6 @@ def main() -> int:
                         + "\n\n"
                         + text
                     )
-                # Timers of a room's conversation: it is open only while a
-                # message from its device runs, so they join that turn.
-                while (held_timer := take_held_timer(core)) is not None:
-                    print(timer_line(held_timer))
-                    text = f"{timer_turn_text(held_timer)}\n[End of timer]\n\n{text}"
-                    try:
-                        scheduled_run_store.finish(
-                            str(held_timer.get("run_id") or ""),
-                            result="joined the next turn of its conversation",
-                        )
-                    except Exception:
-                        pass
 
                 # Fire UserPromptSubmit hook (stdin JSON + context / block)
                 try:
