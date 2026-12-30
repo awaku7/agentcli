@@ -7146,3 +7146,8 @@ msgstr "[load] Ebben a beszélgetésben éppen egy időzítő fut. Nyissa meg ú
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  az utolsó üzenete óta lefutott időzítők: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] Egy időzítő nem tudott lefutni: %(label)s (%(error)s)"

@@ -7174,3 +7174,8 @@ msgstr "[load] Un minuteur est en cours dans cette conversation. Rouvrez-la lors
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  minuteurs exécutés depuis votre dernier message: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] Un minuteur n'a pas pu s'exécuter: %(label)s (%(error)s)"

@@ -7039,3 +7039,8 @@ msgstr "[load] มีตัวจับเวลากำลังทำงา�
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  ตัวจับเวลาที่ทำงานหลังข้อความล่าสุดของคุณ: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] ไม่สามารถเรียกใช้ตัวจับเวลาได้: %(label)s (%(error)s)"

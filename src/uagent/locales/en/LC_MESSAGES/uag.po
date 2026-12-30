@@ -6004,3 +6004,8 @@ msgstr "[load] A timer is running in this conversation. Open it again when the t
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  timers run since your last message: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] A timer could not run: %(label)s (%(error)s)"

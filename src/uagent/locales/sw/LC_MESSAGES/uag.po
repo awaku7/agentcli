@@ -6986,3 +6986,8 @@ msgstr "[load] Kipima muda kinaendeshwa katika mazungumzo haya. Yafungue tena ki
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  vipima muda vilivyoendeshwa tangu ujumbe wako wa mwisho: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] Kipima muda hakikuweza kuendeshwa: %(label)s (%(error)s)"

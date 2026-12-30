@@ -6866,3 +6866,8 @@ msgstr "[load] 此對話中正在執行計時器。請在它完成後再開啟�
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  您上次發言後執行的計時器: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] 有一個計時器無法執行: %(label)s (%(error)s)"

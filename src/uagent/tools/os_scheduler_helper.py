@@ -12,6 +12,7 @@ import tempfile
 import types
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
 
@@ -63,8 +64,9 @@ def _build_uag_argv(payload_id: str, payload_dir: str) -> list[str]:
     """Build an argv containing no prompt, arguments, or credentials."""
     return [
         _console_python(),
-        "-m",
-        "uagent",
+        # By its path: the OS starts the job without this process's import path,
+        # which is all that finds a UAG run from a source folder.
+        str(Path(__file__).resolve().parents[1] / "scheduled_launch.py"),
         "--scheduled-payload-id",
         payload_id,
         "--scheduled-payload-dir",

@@ -7156,3 +7156,8 @@ msgstr "[load] W tej rozmowie działa timer. Otwórz ją ponownie, gdy się zako
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  timery uruchomione od Twojej ostatniej wiadomości: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] Nie można było uruchomić timera: %(label)s (%(error)s)"

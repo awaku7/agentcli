@@ -6923,3 +6923,8 @@ msgstr "[load] Một bộ hẹn giờ đang chạy trong cuộc trò chuyện n�
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  bộ hẹn giờ đã chạy từ tin nhắn cuối của bạn: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] Không thể chạy một bộ hẹn giờ: %(label)s (%(error)s)"

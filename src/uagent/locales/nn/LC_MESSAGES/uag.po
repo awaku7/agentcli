@@ -6800,3 +6800,8 @@ msgstr "[load] Ein tidtakar køyrer i denne samtalen. Opne han igjen når tidtak
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  tidtakarar køyrde sidan den siste meldinga di: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] Ein tidtakar kunne ikkje køyrast: %(label)s (%(error)s)"

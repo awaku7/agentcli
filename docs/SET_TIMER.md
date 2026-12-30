@@ -40,6 +40,8 @@ timer runs in its conversation. The timer runs in the folder it was set in, and 
 run if that folder is gone. A process that has the conversation open stays in its current folder,
 and the LLM is told in which folder the timer was set.
 
+If the run fails, the UAG that is open, or the next one you open, shows the timer and the reason.
+
 ## Direct tool execution
 
 A timer can execute one explicit tool without an LLM round:

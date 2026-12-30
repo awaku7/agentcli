@@ -7152,3 +7152,8 @@ msgstr "[load] Un temporizator rulează în această conversație. Deschideți-o
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  temporizatoare rulate de la ultimul dvs. mesaj: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] Un temporizator nu a putut rula: %(label)s (%(error)s)"

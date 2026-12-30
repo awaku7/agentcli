@@ -7116,3 +7116,8 @@ msgstr "[load] Tässä keskustelussa on ajastin käynnissä. Avaa se uudelleen, 
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  ajastimia suoritettu viimeisen viestisi jälkeen: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] Ajastinta ei voitu suorittaa: %(label)s (%(error)s)"

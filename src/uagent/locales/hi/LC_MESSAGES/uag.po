@@ -7072,3 +7072,8 @@ msgstr "[load] इस बातचीत में एक टाइमर चल
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  आपके पिछले संदेश के बाद चले टाइमर: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] एक टाइमर नहीं चल सका: %(label)s (%(error)s)"
