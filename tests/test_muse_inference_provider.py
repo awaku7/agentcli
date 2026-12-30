@@ -21,7 +21,6 @@ from uagent.providers.provider_caps import (
     DEFAULT_PROVIDER_REGISTRY,
     RESPONSES_PROVIDERS,
     canonical_provider_name,
-    supports_structured_output_wire,
     temperature_env_name,
 )
 from uagent.providers.runtime_registry import supports_provider_runtime
@@ -74,7 +73,6 @@ def test_registered_as_local_chat_completions_provider() -> None:
     assert spec.supports_tools and spec.supports_streaming
     assert supports_provider_runtime("muse_inference")
     # The server rejects every response_format except plain text.
-    assert not supports_structured_output_wire("muse_inference", "chat_completions")
     assert temperature_env_name("muse_inference") == "UAGENT_MUSE_INFERENCE_TEMPERATURE"
 
 

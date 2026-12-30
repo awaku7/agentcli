@@ -12,12 +12,7 @@ from typing import Any, Callable, Iterator, Optional
 
 from ..env_utils import env_get
 from ..reasoning_display import show_reasoning
-from ..runtime.stream_renderer import StreamCallbacks
-from ..llm_helpers import (
-    iter_until_stopped,
-    stream_stop_requested,
-    stream_terminal_event,
-)
+from ..llm_helpers import iter_until_stopped
 
 
 def _ensure_xai_chat() -> None:
@@ -505,112 +500,6 @@ def iter_xai_stream_parts(
             normalized = _normalize_xai_stream_tool_call(tool_call)
             if normalized is not None:
                 yield "tool_call", normalized
-
-
-def parse_xai_stream(
-    stream_iter: Any,
-    *,
-    core: Any = None,
-    callbacks: StreamCallbacks | None = None,
-) -> tuple[str, list[dict[str, Any]]]:
-    """Parse an xai_sdk stream iterator for the legacy callback path."""
-    assistant_text = ""
-    tool_calls_list: list[dict[str, Any]] = []
-    callbacks = callbacks or StreamCallbacks()
-    if callable(callbacks.on_terminal):
-        try:
-            callbacks.on_terminal("ResponseStarted", {})
-        except Exception:
-            pass
-    reasoning_started = False
-    saw_reasoning = False
-    latest_usage: dict[str, int] = {}
-    latest_metadata: dict[str, Any] = {}
-    stream_complete = True
-
-    def observe_response(response: Any) -> None:
-        nonlocal latest_usage
-        from ..runtime.provider_usage import xai_usage_to_dict
-
-        latest_usage = xai_usage_to_dict(getattr(response, "usage", None))
-        from ..runtime.observability.runtime import response_metadata_snapshot
-
-        metadata = response_metadata_snapshot(response)
-        if metadata:
-            latest_metadata.update(metadata)
-
-    def _print_delta(s: str) -> None:
-        if callable(callbacks.on_delta):
-            try:
-                callbacks.on_delta(s)
-                return
-            except Exception:
-                pass
-        print_stream_delta = (
-            getattr(core, "print_stream_delta", None) if core is not None else None
-        )
-        if callable(print_stream_delta):
-            print_stream_delta(s)
-        else:
-            print(s, end="", flush=True)
-
-    try:
-        for part_type, value in iter_xai_stream_parts(
-            stream_iter, on_response=observe_response, core=core
-        ):
-            if part_type == "text":
-                if saw_reasoning:
-                    _print_delta("\n")
-                    saw_reasoning = False
-                _print_delta(value)
-                assistant_text += value
-            elif part_type == "reasoning":
-                if callable(callbacks.on_reasoning):
-                    try:
-                        callbacks.on_reasoning(value)
-                    except Exception:
-                        pass
-                else:
-                    show_reasoning(
-                        value,
-                        provider="Grok",
-                        is_first=(not reasoning_started),
-                        print_fn=_print_delta,
-                        core=core,
-                    )
-                reasoning_started = True
-                saw_reasoning = True
-            elif part_type == "tool_call":
-                tool_calls_list.append(value)
-    except Exception as exc:
-        stream_complete = False
-        _debug_log("stream_error", error=str(exc))
-    if stream_stop_requested(core):
-        # Ended early by Stop: the cumulative usage is partial.
-        stream_complete = False
-
-    if stream_complete and latest_usage and core is not None:
-        try:
-            merged_usage = dict(latest_usage)
-            merged_usage.update(latest_metadata)
-            core._last_responses_usage = merged_usage
-        except (AttributeError, TypeError):
-            pass
-
-    # Print final newline after streaming to avoid state messages on same line.
-    _print_delta(chr(10))
-    if callable(callbacks.on_tool_call):
-        for tool_call in tool_calls_list:
-            try:
-                callbacks.on_tool_call(dict(tool_call))
-            except Exception:
-                pass
-    if callable(callbacks.on_terminal):
-        try:
-            callbacks.on_terminal(stream_terminal_event(core), {})
-        except Exception:
-            pass
-    return assistant_text, tool_calls_list
 
 
 def simple_xai_chat(

@@ -6,6 +6,7 @@ Stop does not wait for a silent provider, and the SDK runs the tools itself.
 from __future__ import annotations
 
 import copy
+import json
 import sys
 import threading
 import time
@@ -24,8 +25,7 @@ from uagent.runtime.round_identity import DeterministicTestWorkspaceKeyProvider
 def turn(monkeypatch):
     monkeypatch.setenv("UAGENT_STREAMING", "1")
     monkeypatch.setenv("UAGENT_RESPONSES", "0")
-    for name in ("UAGENT_PROVIDER_REGISTRY", "UAGENT_REASONING"):
-        monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("UAGENT_REASONING", raising=False)
     monkeypatch.setattr(core_mod, "tools_enabled", True)
     monkeypatch.setattr(core_mod, "interrupt_requested", False)
     monkeypatch.setattr(uagent_llm, "_LOADED_SINGLE_TOOLS", set())
@@ -36,15 +36,7 @@ def turn(monkeypatch):
         lambda: DeterministicTestWorkspaceKeyProvider(),
     )
 
-    def older(**_kwargs):
-        raise AssertionError("the older round was used")
-
     def run(provider, client, **core_attributes):
-        # A turn with the registry switched off is there for comparison.
-        if not core_attributes.pop("older", False):
-            monkeypatch.setattr(
-                uagent_llm, "call_legacy_openai_compatible_outcome", older
-            )
         core = _Core()
         core.shown = []
         core.print_stream_delta = core.shown.append
@@ -159,29 +151,20 @@ def test_the_lmstudio_sdk_runs_its_tools(monkeypatch, turn, sdk, streaming):
         on_prediction_fragment("the answer", 1)
         on_prediction_completed(_measured(20, 4))
 
-    results = []
-    for registry in ("off", ""):
-        monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", registry)
-        result = turn("lmstudio", sdk(act), older=registry == "off")
-        for message in result.history:
-            for call in message.get("tool_calls") or ():
-                call.pop("id")
-            message.pop("tool_call_id", None)
-        results.append(result)
-    before, now = results
+    result = turn("lmstudio", sdk(act))
 
-    assert len(runs) == 2
-    assert now.history == before.history
-    roles = [message["role"] for message in now.history]
+    assert len(runs) == 1
+    roles = [message["role"] for message in result.history]
     assert roles == ["user", "assistant", "tool", "assistant"]
-    assert now.history[-1]["content"] == "the answer"
-    counts = {
-        key: value
-        for key, value in before.core._last_responses_usage.items()
-        if type(value) is int
-    }
-    assert counts["context_tokens"] == 24
-    assert now.core._last_responses_usage == counts
+    [call] = result.history[1]["tool_calls"]
+    assert call["function"]["name"] == "no_such_tool"
+    assert json.loads(call["function"]["arguments"]) == {"a": "x"}
+    assert result.history[2]["tool_call_id"] == call["id"]
+    assert result.history[-1]["content"] == "the answer"
+    usage = result.core._last_responses_usage
+    assert usage["output_tokens"] == 6
+    # The context is what the last request held.
+    assert usage["context_tokens"] == 24
 
 
 @pytest.mark.parametrize("ending", ["error", "nothing"])

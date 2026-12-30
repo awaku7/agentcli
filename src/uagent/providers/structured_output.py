@@ -6,7 +6,6 @@ import json
 from typing import Any
 
 from ..env_utils import env_get
-from .provider_caps import supports_structured_output_wire
 
 _TRUE = {"1", "true", "yes", "on", "enable", "enabled"}
 _FALSE = {"0", "false", "no", "off", "disable", "disabled"}
@@ -79,58 +78,3 @@ def native_structured_output_request(
     if json_ok is True:
         return {"type": "json_object"}
     return None
-
-
-def apply_openai_chat_structured_output(
-    chat_kwargs: dict[str, Any],
-    *,
-    provider: str,
-    messages: list[dict[str, Any]],
-    model_id: str = "",
-) -> None:
-    """Apply OpenAI Chat Completions Structured Output when requested."""
-    if not supports_structured_output_wire(provider, "chat_completions"):
-        return
-    if "response_format" in chat_kwargs:
-        return
-    response_format = native_structured_output_request(
-        messages,
-        model_id=model_id or str(chat_kwargs.get("model", "")),
-        provider=provider,
-    )
-    if response_format is not None:
-        chat_kwargs["response_format"] = response_format
-
-
-def apply_openai_responses_structured_output(
-    resp_kwargs: dict[str, Any],
-    *,
-    provider: str,
-    messages: list[dict[str, Any]],
-    model_id: str = "",
-) -> None:
-    """Apply OpenAI Responses API ``text.format`` when requested."""
-    if not supports_structured_output_wire(provider, "responses"):
-        return
-    response_format = native_structured_output_request(
-        messages,
-        model_id=model_id or str(resp_kwargs.get("model", "")),
-        provider=provider,
-    )
-    if response_format is None:
-        return
-    if response_format.get("type") == "json_schema":
-        schema = response_format["json_schema"]
-        fmt = {
-            "type": "json_schema",
-            "name": schema["name"],
-            "strict": schema["strict"],
-            "schema": schema["schema"],
-        }
-    else:
-        fmt = {"type": "json_object"}
-    text = resp_kwargs.get("text")
-    if not isinstance(text, dict):
-        text = {}
-    text["format"] = fmt
-    resp_kwargs["text"] = text

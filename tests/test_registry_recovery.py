@@ -1,8 +1,6 @@
 """The provider registry recovers from provider failures by itself.
 
-A request that failed on the registry used to be sent again through the older
-OpenAI-compatible round, which held the only retry rules. These tests pin that
-the registry applies the rules and that a failed request stays on it.
+These tests pin which failures are tried again, and how often.
 """
 
 from __future__ import annotations
@@ -14,7 +12,7 @@ import openai
 import pytest
 
 import uagent.core as core_mod
-from uagent import llm_errors, uagent_llm
+from uagent import llm_errors
 from uagent.providers.responses_runtime import ResponsesRuntime
 from uagent.runtime import round_error_recovery
 from uagent.uagent_llm import run_llm_rounds
@@ -106,8 +104,7 @@ def workspace_key(monkeypatch):
 
 @pytest.fixture
 def turn(monkeypatch):
-    """Run one turn on the registry; the older rounds must not be reached."""
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY", raising=False)
+    """Run one turn."""
     monkeypatch.setenv("UAGENT_STREAMING", "0")
     monkeypatch.setenv("UAGENT_RESPONSES", "1")
     monkeypatch.setenv("UAGENT_REASONING", "off")
@@ -119,13 +116,6 @@ def turn(monkeypatch):
     monkeypatch.setattr(
         "uagent.runtime.llm_error_log.record_llm_error",
         lambda *, error, **_kw: recorded.append(error),
-    )
-
-    def older_round(**_kwargs):
-        pytest.fail("the request was sent through the older round")
-
-    monkeypatch.setattr(
-        uagent_llm, "call_legacy_openai_compatible_outcome", older_round
     )
 
     def run(*steps, state=None, messages=None):
@@ -304,27 +294,27 @@ def test_a_failure_inside_the_stream_is_repeated(turn, monkeypatch):
     assert result.messages[-1]["content"] == OK
 
 
-def test_a_fault_in_our_own_code_still_uses_the_older_round(turn, monkeypatch):
-    logged: list[dict] = []
+def test_a_fault_in_our_own_code_is_shown_and_not_repeated(turn, capsys):
+    result = turn(TypeError("cannot convert"), _reply(OK))
+
+    assert len(result.calls) == 1
+    assert "[LLM Error]" in capsys.readouterr().out
+    assert [type(error) for error in result.recorded] == [TypeError]
+    assert result.messages[-1]["role"] == "user"
+
+
+def test_a_fault_before_the_request_is_shown(turn, monkeypatch, capsys):
+    def fail(**_kwargs):
+        raise ValueError("a bad setting")
+
     monkeypatch.setattr(
-        "uagent.runtime.logging_setup.log_event",
-        lambda event, **fields: logged.append({"event": event, **fields}),
+        "uagent.providers.openai_projection_policy.build_openai_projection", fail
     )
-    seen: list[dict] = []
 
-    def older_round(**kwargs):
-        seen.append(kwargs)
-        raise RuntimeError("reached")
+    result = turn(_reply(OK))
 
-    monkeypatch.setattr(
-        uagent_llm, "call_legacy_openai_compatible_outcome", older_round
-    )
-    with pytest.raises(RuntimeError, match="reached"):
-        turn(TypeError("cannot convert"))
-
-    assert len(seen) == 1
-    fallback = [item for item in logged if item["event"] == "llm.registry_fallback"]
-    assert [item["registry_status"] for item in fallback] == ["TypeError"]
+    assert result.calls == []
+    assert "a bad setting" in capsys.readouterr().out
 
 
 def _recovery(core, client):
@@ -425,7 +415,7 @@ def test_a_changed_server_context_is_sent_once_more(monkeypatch, remote):
     assert seen[1] == (1, "resp_compacted" if remote else None)
 
 
-def test_the_older_round_does_not_repeat_unexpected_errors():
+def test_unexpected_errors_are_not_repeated_without_retry_once():
     recovery = round_error_recovery.RoundErrorRecovery(
         provider="openai",
         model="m",

@@ -1,7 +1,7 @@
-"""Claude on the registry: the same turn as on the older round.
+"""Whole turns with Claude.
 
-Each case runs with ``UAGENT_PROVIDER_REGISTRY=off`` and with the default, and
-compares the requests, the conversation and what is shown.
+The requests, the conversation and what is shown are compared with recorded
+ones, see ``recorded_rounds.py``.
 """
 
 from __future__ import annotations
@@ -85,17 +85,8 @@ def turn(monkeypatch):
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
         lambda: DeterministicTestWorkspaceKeyProvider(),
     )
-    older_adapter = uagent_llm.run_legacy_provider_outcome
 
-    def run(*steps, registry=True, messages=None, model=MODEL, **core_attributes):
-        monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "" if registry else "off")
-        older: list[bool] = []
-
-        def counted_adapter(**kwargs):
-            older.append(True)
-            return older_adapter(**kwargs)
-
-        monkeypatch.setattr(uagent_llm, "run_legacy_provider_outcome", counted_adapter)
+    def run(*steps, messages=None, model=MODEL, **core_attributes):
         calls: list[dict] = []
         pending = list(steps)
 
@@ -121,7 +112,6 @@ def turn(monkeypatch):
             append_result_to_outfile_fn=lambda _text: None,
             try_open_images_from_text_fn=lambda _text: None,
         )
-        assert bool(older) is not registry
         return SimpleNamespace(calls=calls, history=history, core=core)
 
     return run
@@ -131,26 +121,28 @@ def _blocks(history):
     return [message.get("_anthropic_content_blocks") for message in history]
 
 
-def _both(turn, capsys, make_steps=lambda: (), **kwargs):
-    """Run both rounds and compare everything a user or Claude can see."""
+def _checked(turn, capsys, recorded, make_steps=lambda: (), **kwargs):
+    """Run a turn; compare everything a user or Claude can see with the record."""
     capsys.readouterr()
-    older = turn(*make_steps(), registry=False, **kwargs)
-    older.shown = capsys.readouterr().out
     current = turn(*make_steps(), **kwargs)
     current.shown = capsys.readouterr().out
-    assert current.calls == older.calls
-    assert _wire(current.history) == _wire(older.history)
-    assert _blocks(current.history) == _blocks(older.history)
-    assert current.shown == older.shown
-    assert current.core.labels == older.core.labels
-    return older, current
+    recorded(
+        calls=current.calls,
+        history=_wire(current.history),
+        blocks=_blocks(current.history),
+        shown=current.shown,
+        labels=current.core.labels,
+    )
+    return current
 
 
 @pytest.mark.parametrize("model", [MODEL, "claude-3-5-haiku", "claude-fable-5-2"])
 @pytest.mark.parametrize(
     "reasoning", ["", "off", "minimal", "low", "medium", "high", "xhigh", "auto"]
 )
-def test_the_request_is_unchanged(monkeypatch, turn, capsys, model, reasoning):
+def test_the_request_is_unchanged(
+    monkeypatch, turn, capsys, recorded, model, reasoning
+):
     monkeypatch.setenv("UAGENT_REASONING", reasoning)
     monkeypatch.setenv("UAGENT_CLAUDE_TEMPERATURE", "0.3")
     monkeypatch.setenv("UAGENT_MAX_TOKENS", "9000")
@@ -173,7 +165,7 @@ def test_the_request_is_unchanged(monkeypatch, turn, capsys, model, reasoning):
         },
     ]
 
-    _older, current = _both(turn, capsys, messages=messages, model=model)
+    current = _checked(turn, capsys, recorded, messages=messages, model=model)
 
     assert len(current.calls) == 1
 
@@ -193,31 +185,28 @@ REPLIES = {
 
 
 @pytest.mark.parametrize("reply", REPLIES)
-def test_the_reply_is_read_the_same_way(turn, capsys, reply):
-    older, current = _both(turn, capsys, lambda: (REPLIES[reply](),))
+def test_the_reply_is_read_the_same_way(turn, capsys, recorded, reply):
+    current = _checked(turn, capsys, recorded, lambda: (REPLIES[reply](),))
 
-    counts = [
-        {
-            key: value
-            for key, value in result.core._last_responses_usage.items()
-            if key.endswith("_tokens")
-        }
-        for result in (older, current)
-    ]
-    assert counts[1] == counts[0]
-    assert counts[0]["output_tokens"] == 3
+    counts = {
+        key: value
+        for key, value in current.core._last_responses_usage.items()
+        if key.endswith("_tokens")
+    }
+    recorded(counts=counts)
+    assert counts["output_tokens"] == 3
 
 
-def test_signed_thinking_is_sent_back_with_a_tool_result(turn, capsys):
-    _older, current = _both(
-        turn, capsys, lambda: (_response(_thinking(), _tool_use()),)
+def test_signed_thinking_is_sent_back_with_a_tool_result(turn, capsys, recorded):
+    current = _checked(
+        turn, capsys, recorded, lambda: (_response(_thinking(), _tool_use()),)
     )
 
     assistant = current.calls[1]["messages"][1]
     assert assistant["content"][0]["signature"] == "signed"
 
 
-def test_computer_actions_keep_their_place_in_the_batch(turn, capsys):
+def test_computer_actions_keep_their_place_in_the_batch(turn, capsys, recorded):
     def steps():
         return (
             _response(
@@ -233,17 +222,14 @@ def test_computer_actions_keep_their_place_in_the_batch(turn, capsys):
             ),
         )
 
-    older, current = _both(turn, capsys, steps)
+    current = _checked(turn, capsys, recorded, steps)
 
     stored = [
-        [
-            {key: value for key, value in call.items() if key.startswith("computer_")}
-            for call in result.history[1]["tool_calls"]
-        ]
-        for result in (older, current)
+        {key: value for key, value in call.items() if key.startswith("computer_")}
+        for call in current.history[1]["tool_calls"]
     ]
-    assert stored[1] == stored[0]
-    assert [call["computer_batch_index"] for call in stored[0]] == [0, 1]
+    recorded(stored=stored)
+    assert [call["computer_batch_index"] for call in stored] == [0, 1]
 
 
 @pytest.fixture
@@ -258,7 +244,7 @@ def tool_search(monkeypatch, turn):
     )
 
 
-def test_native_tool_search_is_unchanged(tool_search, turn, capsys):
+def test_native_tool_search_is_unchanged(tool_search, turn, capsys, recorded):
     def steps():
         return (
             _response(
@@ -277,7 +263,7 @@ def test_native_tool_search_is_unchanged(tool_search, turn, capsys):
             ),
         )
 
-    _older, current = _both(turn, capsys, steps)
+    current = _checked(turn, capsys, recorded, steps)
 
     offered = {tool["name"]: tool for tool in current.calls[0]["tools"]}
     assert "tool_catalog" not in offered
@@ -290,7 +276,7 @@ def test_native_tool_search_is_unchanged(tool_search, turn, capsys):
     ]
 
 
-def test_a_pdf_is_attached_once(turn, capsys):
+def test_a_pdf_is_attached_once(turn, capsys, recorded):
     messages = [
         {
             "role": "user",
@@ -307,13 +293,13 @@ def test_a_pdf_is_attached_once(turn, capsys):
         }
     ]
 
-    _older, current = _both(turn, capsys, messages=messages)
+    current = _checked(turn, capsys, recorded, messages=messages)
 
     content = current.calls[0]["messages"][0]["content"]
     assert [block["type"] for block in content] == ["document", "text"]
 
 
-def test_a_stored_summary_is_reused(monkeypatch, turn, capsys):
+def test_a_stored_summary_is_reused(monkeypatch, turn, capsys, recorded):
     monkeypatch.setenv("UAGENT_CLAUDE_SERVER_COMPACTION", "1")
     history = [
         {"role": "user", "content": "first"},
@@ -333,31 +319,28 @@ def test_a_stored_summary_is_reused(monkeypatch, turn, capsys):
         "last_turn_at": 1.0,
     }
 
-    def run(registry):
-        return turn(
-            registry=registry,
-            messages=history,
-            model="claude-sonnet-4-6",
-            session_id="session",
-            _claude_compaction_memo={
-                "session_id": "session",
-                "state": copy.deepcopy(state),
-            },
-        )
+    current = turn(
+        messages=history,
+        model="claude-sonnet-4-6",
+        session_id="session",
+        _claude_compaction_memo={
+            "session_id": "session",
+            "state": copy.deepcopy(state),
+        },
+    )
 
-    older, current = run(False), run(True)
-
-    assert current.calls == older.calls
+    recorded(calls=current.calls)
     assert "Summary." in str(current.calls[0]["messages"][0])
     assert current.core._claude_compaction_memo["state"]["last_turn_at"] > 1.0
 
 
-def test_a_computer_tool_is_offered_the_same_way(turn, capsys):
+def test_a_computer_tool_is_offered_the_same_way(turn, capsys, recorded):
     native = {"type": "computer_toolset_20260801", "name": "computer"}
 
-    _older, current = _both(
+    current = _checked(
         turn,
         capsys,
+        recorded,
         computer_use_native_tool=native,
         computer_use_native_headers=["computer-use-beta"],
     )
@@ -366,18 +349,19 @@ def test_a_computer_tool_is_offered_the_same_way(turn, capsys):
     assert native in current.calls[0]["tools"]
 
 
-def test_the_web_host_gets_the_same_messages(turn, capsys):
-    def logged(registry):
-        messages = []
-        turn(
-            _response(_thinking(), _text("wait"), _tool_use()),
-            registry=registry,
-            _is_web=True,
-            log_message=lambda message: messages.append(copy.deepcopy(message)),
-        )
-        return _wire(messages), _blocks(messages), [m.get("type") for m in messages]
+def test_the_web_host_gets_the_same_messages(turn, recorded):
+    messages = []
+    turn(
+        _response(_thinking(), _text("wait"), _tool_use()),
+        _is_web=True,
+        log_message=lambda message: messages.append(copy.deepcopy(message)),
+    )
 
-    assert logged(True) == logged(False)
+    recorded(
+        messages=_wire(messages),
+        blocks=_blocks(messages),
+        types=[message.get("type") for message in messages],
+    )
 
 
 def test_an_overflow_is_repeated_with_a_valid_shorter_history(turn, capsys):
@@ -442,11 +426,11 @@ def test_a_busy_server_is_asked_again(turn, capsys):
     assert current.history[-1]["content"] == "answer"
 
 
-def test_a_refused_option_is_left_out(turn, capsys):
+def test_a_refused_option_is_left_out(turn, capsys, recorded):
     def steps():
         return (APIStatusError(400, "cache_control: Extra inputs are not permitted"),)
 
-    _older, current = _both(turn, capsys, steps)
+    current = _checked(turn, capsys, recorded, steps)
 
     assert len(current.calls) == 2
 
@@ -457,9 +441,9 @@ def test_other_refusals_end_the_turn(turn, capsys):
     assert len(current.calls) == 1
 
 
-def test_an_interrupted_wait_ends_the_turn(turn, capsys):
-    _older, current = _both(
-        turn, capsys, lambda: (LLMWaitInterrupted("stop requested"),)
+def test_an_interrupted_wait_ends_the_turn(turn, capsys, recorded):
+    current = _checked(
+        turn, capsys, recorded, lambda: (LLMWaitInterrupted("stop requested"),)
     )
 
     assert len(current.calls) == 1
@@ -469,18 +453,18 @@ def _repeated(times, **block):
     return [_response(_tool_use(f"toolu_{i}", **block)) for i in range(times)]
 
 
-def test_claude_goes_on_after_an_image(turn, capsys):
+def test_claude_goes_on_after_an_image(turn, capsys, recorded):
     def steps():
         return _repeated(1, name="generate_image", input={"prompt": "a cat"})
 
-    _older, current = _both(turn, capsys, steps)
+    current = _checked(turn, capsys, recorded, steps)
 
     assert len(current.calls) == 2
     assert current.history[-1]["content"] == "done"
 
 
 @pytest.mark.parametrize("cycle", [("scroll",), ("left_click", "screenshot")])
-def test_repeated_screen_actions_are_not_a_loop(turn, capsys, cycle):
+def test_repeated_screen_actions_are_not_a_loop(turn, capsys, recorded, cycle):
     def steps():
         return [
             _response(
@@ -498,7 +482,7 @@ def test_repeated_screen_actions_are_not_a_loop(turn, capsys, cycle):
             for index in range(8)
         ]
 
-    _older, current = _both(turn, capsys, steps)
+    current = _checked(turn, capsys, recorded, steps)
 
     assert len(current.calls) == 9
 
@@ -513,18 +497,18 @@ def test_the_same_call_again_and_again_ends_the_turn(turn, capsys):
     assert current.core._last_round_reason == "loop_guard"
 
 
-def test_a_weak_auto_answer_is_not_repeated(monkeypatch, turn, capsys):
+def test_a_weak_auto_answer_is_not_repeated(monkeypatch, turn, capsys, recorded):
     monkeypatch.setenv("UAGENT_REASONING", "auto")
     messages = [{"role": "user", "content": "Analyze the root cause of this bug."}]
 
-    _older, current = _both(
-        turn, capsys, lambda: (_response(_text("ok")),), messages=messages
+    current = _checked(
+        turn, capsys, recorded, lambda: (_response(_text("ok")),), messages=messages
     )
 
     assert len(current.calls) == 1
 
 
-def test_structured_output_is_requested(monkeypatch, turn, capsys):
+def test_structured_output_is_requested(monkeypatch, turn, capsys, recorded):
     schema = {"type": "object", "properties": {"a": {"type": "string"}}}
     monkeypatch.setattr(
         "uagent.providers.claude_runtime.structured_output_request",
@@ -538,7 +522,7 @@ def test_structured_output_is_requested(monkeypatch, turn, capsys):
         lambda *_args, **_kwargs: True,
     )
 
-    _older, current = _both(turn, capsys, model="claude-fable-5-2")
+    current = _checked(turn, capsys, recorded, model="claude-fable-5-2")
 
     assert current.calls[0]["output_config"]["format"] == {
         "type": "json_schema",

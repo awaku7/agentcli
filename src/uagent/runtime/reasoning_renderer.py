@@ -1,4 +1,4 @@
-"""Host-facing reasoning rendering callbacks for legacy round parsers."""
+"""Host-facing reasoning rendering callbacks for rounds."""
 
 from __future__ import annotations
 

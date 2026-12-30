@@ -1,8 +1,7 @@
 """Round-loop regressions: interrupt boundary and loop-guard isolation.
 
 1. An interrupt that arrives while the provider call is in flight must be
-   honoured before tool execution on every dispatch path (registry and
-   OpenAI-compatible).
+   honoured before tool execution.
 2. Loop-guard state belongs to one conversation. A2A with
    UAGENT_A2A_CONCURRENCY>1 runs Tasks as threads in one process, so one Task
    must neither trip nor reset another Task's guard.
@@ -54,7 +53,6 @@ def _patch_round_preamble(monkeypatch, llm) -> None:
     monkeypatch.setattr(
         llm, "plan_provider_cache", lambda **_: SimpleNamespace(to_dict=lambda: {})
     )
-    monkeypatch.setattr(llm, "_sync_responses_runtime_completed", lambda **_: None)
     monkeypatch.setattr(llm, "_record_responses_runtime_response", lambda **_: None)
     monkeypatch.setattr(llm, "_spinner_stop_quietly", lambda: None)
     monkeypatch.setattr(
@@ -70,31 +68,17 @@ def _patch_round_preamble(monkeypatch, llm) -> None:
     )
 
 
-def _run_round_with_interrupt_during_call(monkeypatch, *, source: str, raw_result):
+def _run_round_with_interrupt_during_call(monkeypatch, *, raw_result):
     import uagent.uagent_llm as llm
-    import uagent.runtime.provider_round_dispatcher as dispatcher
 
     _patch_round_preamble(monkeypatch, llm)
 
-    def fake_dispatch(**_kwargs):
+    def fake_round(**_kwargs):
         # The user presses Ctrl+C while the provider request is in flight.
         llm._core_module.interrupt_requested = True
-        return SimpleNamespace(
-            source=source,
-            result=raw_result,
-            outcome=SimpleNamespace(raw_result=raw_result),
-            handles_collected_result=(source == "registry"),
-            owns_tool_execution=False,
-            supports_tool_continuation=True,
-            host_rendered=False,
-        )
+        return raw_result
 
-    monkeypatch.setattr(dispatcher, "dispatch_provider_round", fake_dispatch)
-    monkeypatch.setattr(
-        dispatcher,
-        "resolve_registry_round_route",
-        lambda **_: dispatcher.RegistryRoundRoute(source == "registry", "test"),
-    )
+    monkeypatch.setattr(llm, "_try_registry_simple_chat_round", fake_round)
 
     executed: list[list[dict]] = []
 
@@ -134,23 +118,10 @@ def _run_round_with_interrupt_during_call(monkeypatch, *, source: str, raw_resul
     return llm, result, executed, stop_prompts
 
 
-def test_openai_path_honours_interrupt_before_tool_execution(monkeypatch) -> None:
-    """Control case: the OpenAI-compatible path already behaves correctly."""
-    llm, result, executed, stop_prompts = _run_round_with_interrupt_during_call(
-        monkeypatch,
-        source="openai_compatible",
-        raw_result=(True, None, "", "", [dict(_TOOL_CALL)], False),
-    )
-    assert result.status == llm._RS_BREAK
-    assert executed == []
-    assert stop_prompts == [True]
-
-
 def test_registry_path_honours_interrupt_before_tool_execution(monkeypatch) -> None:
     """Issue 1: the registry path runs the tool despite the pending interrupt."""
     llm, result, executed, stop_prompts = _run_round_with_interrupt_during_call(
         monkeypatch,
-        source="registry",
         raw_result=(True, "", "", [dict(_TOOL_CALL)]),
     )
     assert executed == [], "tool executed although interrupt was requested"

@@ -117,7 +117,7 @@ def test_final_answer_starts_after_displayed_reasoning_line(
     )
 
 
-def test_registry_empty_completed_response_falls_back(monkeypatch, tmp_path) -> None:
+def test_registry_empty_completed_response_is_no_answer(monkeypatch, tmp_path) -> None:
     class Chat:
         def create(self, **kwargs):
             return SimpleNamespace(
@@ -126,7 +126,6 @@ def test_registry_empty_completed_response_falls_back(monkeypatch, tmp_path) -> 
                 ]
             )
 
-    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "openai")
     monkeypatch.setenv("UAGENT_REASONING", "off")
     monkeypatch.setattr(
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
@@ -179,7 +178,6 @@ def test_registry_retries_low_quality_auto_reasoning_once(
 
     chat = Chat()
     emitted: list[str] = []
-    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "openai")
     monkeypatch.setenv("UAGENT_REASONING", "auto")
     monkeypatch.setattr(
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
@@ -217,7 +215,6 @@ def test_registry_round_drops_the_items_of_an_earlier_response(
 ) -> None:
     # A legacy fallback round leaves its raw items on the core. The OpenAI
     # registry path returns none, so they would stay for the whole session.
-    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "openai")
     monkeypatch.setenv("UAGENT_REASONING", "off")
     monkeypatch.setattr(
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",

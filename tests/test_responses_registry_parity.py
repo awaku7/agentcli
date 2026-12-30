@@ -1,7 +1,4 @@
-"""What a Responses round does besides text and tool calls, on both paths.
-
-The registry served these providers before it did all of it.
-"""
+"""What a Responses round does besides text and tool calls."""
 
 from __future__ import annotations
 
@@ -69,19 +66,14 @@ def turn(monkeypatch):
         lambda: DeterministicTestWorkspaceKeyProvider(),
     )
 
-    older_round = uagent_llm.call_legacy_openai_compatible_outcome
-    older_adapter = uagent_llm.run_legacy_provider_outcome
-
     def run(
         *steps,
-        registry=True,
         provider="openai",
         model=None,
         history=None,
         **core_attributes,
     ):
         monkeypatch.setenv("UAGENT_PROVIDER", provider)
-        monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "" if registry else "off")
         model = model or MODELS.get(provider, "some-model")
         calls: list[dict] = []
         pending = list(steps)
@@ -91,21 +83,6 @@ def turn(monkeypatch):
             step = pending.pop(0) if pending else _response(_message(), number=9)
             return _events(step) if kwargs.get("stream") else step
 
-        older: list[bool] = []
-
-        def counted(runner):
-            def run_older(**kwargs):
-                older.append(True)
-                return runner(**kwargs)
-
-            return run_older
-
-        monkeypatch.setattr(
-            uagent_llm, "call_legacy_openai_compatible_outcome", counted(older_round)
-        )
-        monkeypatch.setattr(
-            uagent_llm, "run_legacy_provider_outcome", counted(older_adapter)
-        )
         client = SimpleNamespace(responses=SimpleNamespace(create=create))
         core = _Core()
         core.records = []
@@ -126,8 +103,6 @@ def turn(monkeypatch):
             append_result_to_outfile_fn=lambda _text: None,
             try_open_images_from_text_fn=lambda _text: None,
         )
-        # A round that falls back sends its request twice.
-        assert bool(older) is not registry
         return SimpleNamespace(
             calls=calls, history=history, core=core, provider=provider
         )
@@ -140,10 +115,7 @@ def _request(call):
 
 
 def _kept(result):
-    """The history, without the reasoning that only the older round keeps.
-
-    These providers never get it back in this form.
-    """
+    """The history. Only DeepSeek gets its reasoning back in this form."""
     fields = {"reasoning_content"} if result.provider != "deepseek" else set()
     return [
         {key: value for key, value in message.items() if key not in fields}
@@ -152,26 +124,21 @@ def _kept(result):
 
 
 def _shown(result):
-    """The output; only the registry ends the line after the reasoning."""
+    """The output without its line breaks."""
     return "".join(result.shown.out.lower().split())
 
 
-def _both(turn, capsys, make_steps=lambda: (), **kwargs):
-    results = []
-    for registry in (False, True):
-        capsys.readouterr()
-        attributes = {
-            key: value() if key.startswith("computer_use_") else value
-            for key, value in kwargs.items()
-        }
-        result = turn(*make_steps(), registry=registry, **attributes)
-        result.shown = capsys.readouterr()
-        results.append(result)
-    older, current = results
-    assert [_request(c) for c in current.calls] == [_request(c) for c in older.calls]
-    assert _kept(current) == _kept(older)
-    assert _shown(current) == _shown(older)
-    return older, current
+def _checked(turn, capsys, recorded, make_steps=lambda: (), **kwargs):
+    """Run a turn and compare it with the record."""
+    capsys.readouterr()
+    current = turn(*make_steps(), **kwargs)
+    current.shown = capsys.readouterr()
+    recorded(
+        calls=[_request(call) for call in current.calls],
+        history=_kept(current),
+        shown=_shown(current),
+    )
+    return current
 
 
 def _computer(provider):
@@ -188,8 +155,14 @@ def _computer(provider):
 
 
 @pytest.mark.parametrize("provider", ["openai", "azure", "meta"])
-def test_the_model_can_use_the_screen(turn, streaming, capsys, provider):
-    _older, current = _both(turn, capsys, provider=provider, **_computer(provider))
+def test_the_model_can_use_the_screen(turn, streaming, capsys, recorded, provider):
+    current = _checked(
+        turn,
+        capsys,
+        recorded,
+        provider=provider,
+        **{key: make() for key, make in _computer(provider).items()},
+    )
 
     assert {"type": "computer"} in current.calls[0]["tools"]
 
@@ -214,10 +187,10 @@ def test_the_screen_is_not_offered_while_computer_use_is_off(
     assert "computer" not in str(current.calls[0]["tools"])
 
 
-def test_a_local_screen_is_offered_as_a_function(turn, streaming, capsys):
-    runtime = _computer("openai")["computer_use_runtime"]
+def test_a_local_screen_is_offered_as_a_function(turn, streaming, capsys, recorded):
+    runtime = _computer("openai")["computer_use_runtime"]()
 
-    _older, current = _both(turn, capsys, computer_use_runtime=runtime)
+    current = _checked(turn, capsys, recorded, computer_use_runtime=runtime)
 
     assert "computer" in [tool.get("name") for tool in current.calls[0]["tools"]]
 
@@ -271,7 +244,9 @@ def _screen_call(provider, number):
 
 
 @pytest.mark.parametrize("provider", ["openai", "azure", "meta"])
-def test_switching_computer_use_on_is_enough(monkeypatch, turn, streaming, provider):
+def test_switching_computer_use_on_is_enough(
+    monkeypatch, turn, streaming, recorded, provider
+):
     """Only the browser and the model are stand-ins here."""
     from uagent.computer_use import entrypoint_runtime
     from uagent.computer_use.config import computer_use_policy_from_env
@@ -280,7 +255,7 @@ def test_switching_computer_use_on_is_enough(monkeypatch, turn, streaming, provi
     monkeypatch.setenv("UAGENT_COMPUTER_USE", "1")
     monkeypatch.setenv("UAGENT_COMPUTER_REQUIRE_CONFIRMATION", "0")
 
-    def session(registry):
+    def session():
         browser = MockComputerRuntime()
         browser.screenshot = lambda: SimpleNamespace(
             data=b"\x89PNG", media_type="image/png"
@@ -295,7 +270,6 @@ def test_switching_computer_use_on_is_enough(monkeypatch, turn, streaming, provi
         for number in (1, 2):
             result = turn(
                 _screen_call(provider, number),
-                registry=registry,
                 provider=provider,
                 model="muse-spark-1.1" if provider == "meta" else "gpt-5.4",
                 get_computer_use_policy=computer_use_policy_from_env,
@@ -310,10 +284,9 @@ def test_switching_computer_use_on_is_enough(monkeypatch, turn, streaming, provi
             }
         return calls, histories, [action.action for action in browser.executed]
 
-    older, current = session(False), session(True)
+    calls, histories, executed = session()
 
-    assert current == older
-    calls, _histories, executed = current
+    recorded(calls=calls, histories=histories)
     assert "computer" in str(calls[0]["tools"])
     assert len(calls) == 4
     assert executed == ["click", "click"]
@@ -325,41 +298,32 @@ def _search():
 
 
 @pytest.mark.parametrize("is_web", [False, True])
-def test_a_web_search_is_reported(turn, streaming, capsys, is_web):
-    logs = []
+def test_a_web_search_is_reported(turn, streaming, capsys, recorded, is_web):
+    log = []
 
-    def steps():
-        logs.append([])
-        return (_response(_search(), _message()),)
-
-    older, current = _both(
+    current = _checked(
         turn,
         capsys,
-        steps,
+        recorded,
+        lambda: (_response(_search(), _message()),),
         _is_web=is_web,
-        log_message=lambda message: logs[-1].append(message),
+        log_message=log.append,
     )
 
     if is_web:
-        texts = [
-            [m["text"] for m in log if m.get("type") == "assistant_status"]
-            for log in logs
-        ]
-        assert texts[1] == texts[0]
-        assert texts[0]
+        texts = [m["text"] for m in log if m.get("type") == "assistant_status"]
     else:
-        lines = [
-            [line for line in result.shown.err.splitlines() if "weather" in line]
-            for result in (older, current)
-        ]
-        assert lines[1] == lines[0]
-        assert lines[0]
+        texts = [line for line in current.shown.err.splitlines() if "weather" in line]
+    recorded(texts=texts)
+    assert texts
 
 
-def test_a_compaction_is_reported(turn, streaming, capsys):
+def test_a_compaction_is_reported(turn, streaming, capsys, recorded):
     compaction = _item(type="compaction", id="cmp_1", encrypted_content="x")
 
-    _older, current = _both(turn, capsys, lambda: (_response(compaction, _message()),))
+    current = _checked(
+        turn, capsys, recorded, lambda: (_response(compaction, _message()),)
+    )
 
     assert "Server-side compaction" in current.shown.out
 
@@ -377,28 +341,20 @@ def test_a_compaction_is_reported(turn, streaming, capsys):
     ],
 )
 def test_only_known_servers_are_asked_to_compact(turn, provider, compacts):
-    older = turn(registry=False, provider=provider)
     current = turn(provider=provider)
 
-    asked = ["context_management" in result.calls[0] for result in (older, current)]
-    assert asked == [compacts, compacts]
+    assert ("context_management" in current.calls[0]) is compacts
 
 
 def test_a_tool_call_written_as_text_is_carried_out(turn, streaming):
     text = '<invoke name="no_such_tool"><parameter name="a">x</parameter></invoke>'
 
-    results = [
-        turn(_response(_message(text)), registry=registry, provider="ollama")
-        for registry in (False, True)
-    ]
+    result = turn(_response(_message(text)), provider="ollama")
 
-    calls = [
-        [call["function"] for call in result.history[1]["tool_calls"]]
-        for result in results
-    ]
-    assert calls[1] == calls[0]
-    assert calls[1][0]["name"] == "no_such_tool"
-    assert "<invoke" not in results[1].history[1]["content"]
+    [call] = result.history[1]["tool_calls"]
+    assert call["function"]["name"] == "no_such_tool"
+    assert json.loads(call["function"]["arguments"]) == {"a": "x"}
+    assert "<invoke" not in result.history[1]["content"]
 
 
 def test_the_latest_response_is_recorded(turn, streaming):
@@ -481,10 +437,13 @@ def _searching_turn(provider):
 
 
 @pytest.mark.parametrize("provider", REPLAYED)
-def test_a_tool_is_searched_and_called(turn, streaming, tool_search, capsys, provider):
-    _older, current = _both(
+def test_a_tool_is_searched_and_called(
+    turn, streaming, tool_search, capsys, recorded, provider
+):
+    current = _checked(
         turn,
         capsys,
+        recorded,
         lambda: _searching_turn(provider),
         provider=provider,
         model=SEARCH_MODELS[provider],
@@ -495,9 +454,10 @@ def test_a_tool_is_searched_and_called(turn, streaming, tool_search, capsys, pro
     assert "no_such_tool" in str(current.calls[-1]["input"])
 
     # A later turn, also in a session that was opened again.
-    _older, later = _both(
+    later = _checked(
         turn,
         capsys,
+        recorded,
         provider=provider,
         model=SEARCH_MODELS[provider],
         history=current.history,
@@ -510,14 +470,15 @@ def test_a_tool_is_searched_and_called(turn, streaming, tool_search, capsys, pro
 
 @pytest.mark.parametrize("provider", sorted(SEARCH_MODELS))
 def test_tools_are_found_after_a_change_of_the_model(
-    turn, streaming, tool_search, capsys, provider
+    turn, streaming, tool_search, capsys, recorded, provider
 ):
     """Only the catalog tools are registered for a model without tool search."""
     tool_search[:] = [_spec("tool_catalog")]
 
-    _older, current = _both(
+    current = _checked(
         turn,
         capsys,
+        recorded,
         lambda: () if provider == "openai" else _searching_turn(provider),
         provider=provider,
         model=SEARCH_MODELS[provider],
@@ -530,7 +491,7 @@ def test_tools_are_found_after_a_change_of_the_model(
 @pytest.mark.parametrize("provider", sorted(SEARCH_MODELS))
 @pytest.mark.parametrize("query", ["weather", "xyzzy", ""])
 def test_the_local_catalog_chooses_the_tools(
-    monkeypatch, turn, streaming, tool_search, capsys, provider, query
+    monkeypatch, turn, streaming, tool_search, capsys, recorded, provider, query
 ):
     monkeypatch.setenv("UAGENT_GPT54_TOOL_SEARCH", "legacy")
     for name in REPLAYED:
@@ -538,9 +499,10 @@ def test_the_local_catalog_chooses_the_tools(
     hits = [{"name": "weather_now"}] if query == "weather" else []
     monkeypatch.setattr(tools, "get_tool_catalog", lambda **_kwargs: hits)
 
-    _older, current = _both(
+    current = _checked(
         turn,
         capsys,
+        recorded,
         lambda: (_response(_function_call()),),
         provider=provider,
         model=SEARCH_MODELS[provider],
@@ -552,15 +514,17 @@ def test_the_local_catalog_chooses_the_tools(
 
 
 @pytest.mark.parametrize("provider", ["openai", "bedrock"])
-def test_a_round_without_own_tools(monkeypatch, turn, streaming, capsys, provider):
+def test_a_round_without_own_tools(
+    monkeypatch, turn, streaming, capsys, recorded, provider
+):
     monkeypatch.setattr(tools, "get_tool_specs", lambda: [])
 
-    _older, current = _both(turn, capsys, provider=provider)
+    current = _checked(turn, capsys, recorded, provider=provider)
 
     assert "no_such_tool" not in str(current.calls)
 
 
-def test_tools_run_in_the_order_of_the_model(turn, streaming, capsys):
+def test_tools_run_in_the_order_of_the_model(turn, streaming, capsys, recorded):
     calls = [
         _item(
             type="function_call",
@@ -572,7 +536,7 @@ def test_tools_run_in_the_order_of_the_model(turn, streaming, capsys):
         for call_id, name in (("call_z", "first_tool"), ("call_a", "second_tool"))
     ]
 
-    _older, current = _both(turn, capsys, lambda: (_response(*calls),))
+    current = _checked(turn, capsys, recorded, lambda: (_response(*calls),))
 
     names = [m["name"] for m in current.history if m["role"] == "tool"]
     assert names == ["first_tool", "second_tool"]
@@ -620,9 +584,8 @@ def test_only_usable_tools_are_added_to_a_tool_search(monkeypatch):
     assert names() == ["weather_now"]
 
 
-@pytest.mark.parametrize("registry", [True, False])
 def test_the_sent_tools_can_be_recorded(
-    monkeypatch, tmp_path, turn, streaming, tool_search, registry
+    monkeypatch, tmp_path, turn, streaming, tool_search
 ):
     path = tmp_path / "tool_discovery.jsonl"
     monkeypatch.setenv("UAGENT_DEBUG_TOOL_DISCOVERY", "1")
@@ -630,7 +593,7 @@ def test_the_sent_tools_can_be_recorded(
         "uagent.runtime.tool_discovery._tool_discovery_debug_path", lambda: path
     )
 
-    turn(registry=registry)
+    turn()
 
     record = json.loads(path.read_text(encoding="utf-8"))
     assert record["where"] == "responses"

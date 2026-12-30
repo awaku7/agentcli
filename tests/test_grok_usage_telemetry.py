@@ -5,9 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from uagent.providers.grok_runtime import GrokGrpcProviderRuntime
-from uagent.providers.llm_grok import parse_xai_stream
 from uagent.runtime.round_contracts import RoundIdentifiers, SerializedRequest
-from uagent.runtime.stream_renderer import StreamCallbacks
 
 
 class _Cancellation:
@@ -152,66 +150,6 @@ def test_grok_registry_stream_failure_has_no_partial_usage(monkeypatch) -> None:
     events = list(runtime.run(_request(), _Cancellation()))
     assert events[-1].type == "ResponseFailed"
     assert "usage" not in events[-1].data
-
-
-def test_grok_legacy_stream_stores_only_completed_usage_snapshot() -> None:
-    previous = {"input_tokens": 999}
-    core = SimpleNamespace(_last_responses_usage=previous)
-    events = [
-        (SimpleNamespace(usage=_usage(10, 1, 1)), SimpleNamespace(content="a")),
-        (
-            SimpleNamespace(usage=_usage(110, 12, 23, 40)),
-            SimpleNamespace(content="b"),
-        ),
-    ]
-    parse_xai_stream(
-        events,
-        core=core,
-        callbacks=StreamCallbacks(on_delta=lambda _text: None),
-    )
-    assert core._last_responses_usage == _expected_usage()
-
-
-def test_grok_legacy_incomplete_stream_keeps_prior_snapshot() -> None:
-    previous = {"input_tokens": 999}
-    core = SimpleNamespace(_last_responses_usage=previous)
-
-    def stream():
-        yield SimpleNamespace(usage=_usage(10, 1, 1)), SimpleNamespace(content="a")
-        raise RuntimeError("stream interrupted")
-
-    parse_xai_stream(
-        stream(),
-        core=core,
-        callbacks=StreamCallbacks(on_delta=lambda _text: None),
-    )
-    assert core._last_responses_usage is previous
-
-
-def test_grok_legacy_stream_stopped_mid_way_keeps_prior_snapshot() -> None:
-    """A Stop ends the stream early (INT-04): its partial usage is not stored."""
-    from threading import Lock
-
-    previous = {"input_tokens": 999}
-    core = SimpleNamespace(
-        _last_responses_usage=previous,
-        interrupt_lock=Lock(),
-        interrupt_requested=False,
-    )
-
-    def stream():
-        yield SimpleNamespace(usage=_usage(10, 1, 1)), SimpleNamespace(content="a")
-        core.interrupt_requested = True
-        yield SimpleNamespace(usage=_usage(110, 12, 23, 40)), SimpleNamespace(
-            content="b"
-        )
-
-    parse_xai_stream(
-        stream(),
-        core=core,
-        callbacks=StreamCallbacks(on_delta=lambda _text: None),
-    )
-    assert core._last_responses_usage is previous
 
 
 def test_grok_registry_stream_stopped_by_stop_flag_is_cancelled(monkeypatch) -> None:

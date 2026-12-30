@@ -20,10 +20,6 @@ class AdapterRuntime(OpenAICompatibleRuntime):
     arrives before the reply is complete.
     """
 
-    # The older round calls the same function: it could only repeat a failure of
-    # our own code, and pay for the reply again.
-    shares_older_adapter = True
-
     def __init__(self, *, core: Any = None, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self._core = core

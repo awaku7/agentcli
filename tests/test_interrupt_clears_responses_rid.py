@@ -3,7 +3,6 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from uagent import core as core_mod
-from uagent.providers.responses_common import parse_responses_stream
 from uagent.uagent_llm import _apply_interrupt_cleanup
 
 
@@ -44,55 +43,3 @@ def test_interrupt_cleanup_clears_responses_continuation(monkeypatch) -> None:
 
     assert "previous_response_id" not in state
     assert "_stale_rid_occurred" not in state
-
-
-class _InterruptStream:
-    def __init__(self) -> None:
-        self._events = [
-            SimpleNamespace(
-                type="response.created",
-                response=SimpleNamespace(id="resp_stream_1"),
-            ),
-            SimpleNamespace(type="response.output_text.delta", delta="hi"),
-            SimpleNamespace(
-                type="response.output_item.done",
-                item=SimpleNamespace(
-                    type="function_call",
-                    call_id="call_1",
-                    id="fc_1",
-                    name="get_geoip",
-                    arguments="{}",
-                ),
-            ),
-        ]
-
-    def __iter__(self):
-        return iter(self._events)
-
-
-def test_parse_responses_stream_interrupt_drops_rid_and_tools(monkeypatch) -> None:
-    monkeypatch.setattr(core_mod, "interrupt_requested", True)
-    monkeypatch.setattr(
-        core_mod,
-        "responses_state",
-        {
-            "previous_response_id": "resp_old",
-            "provider": "openai",
-            "model": "gpt-5.4-nano",
-        },
-    )
-    monkeypatch.setattr(core_mod, "_save_responses_state", lambda: None)
-
-    text, reasoning, tools, rid, items = parse_responses_stream(
-        _InterruptStream(),
-        print_delta_fn=lambda _s: None,
-        core=SimpleNamespace(_is_web=False),
-        provider="OpenAI",
-    )
-
-    assert rid is None
-    assert tools == []
-    assert items == []
-    assert "previous_response_id" not in core_mod.responses_state
-    # Outer round still needs to observe the interrupt flag.
-    assert core_mod.interrupt_requested is True

@@ -126,13 +126,12 @@ def _drive_round_to_dispatch(monkeypatch, messages, *, transform=None):
     """
     import pytest
 
-    import uagent.runtime.provider_round_dispatcher as dispatcher_module
     import uagent.uagent_llm as llm
 
     seen: dict[str, object] = {}
 
     def fake_dispatch(**kwargs):
-        seen["call_messages"] = kwargs["registry_kwargs"]["call_messages"]
+        seen["call_messages"] = kwargs["call_messages"]
         raise _CapturedDispatch
 
     core = SimpleNamespace(
@@ -181,7 +180,7 @@ def _drive_round_to_dispatch(monkeypatch, messages, *, transform=None):
     monkeypatch.setattr(
         llm, "plan_provider_cache", lambda **_: SimpleNamespace(to_dict=lambda: {})
     )
-    monkeypatch.setattr(dispatcher_module, "dispatch_provider_round", fake_dispatch)
+    monkeypatch.setattr(llm, "_try_registry_simple_chat_round", fake_dispatch)
 
     with pytest.raises(_CapturedDispatch):
         llm._run_one_round(
@@ -206,13 +205,7 @@ def _drive_round_to_dispatch(monkeypatch, messages, *, transform=None):
 
 
 def test_registry_round_receives_reconciled_prompt(monkeypatch, capsys):
-    """The reconcile must run before provider dispatch.
-
-    The default-on registry runner returns before the OpenAI-compatible
-    fallback is invoked, so a hook inside the fallback never sees those
-    rounds. Drive _run_one_round with a capturing dispatcher and check
-    the messages it receives already carry the reconciled prompt.
-    """
+    """The request already carries the reconciled prompt."""
     messages = _messages(BASE)
     dispatched = _drive_round_to_dispatch(monkeypatch, messages)
     assert dispatched[0]["content"] == STRIPPED

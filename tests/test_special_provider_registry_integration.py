@@ -3,7 +3,6 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from uagent.uagent_llm import _try_registry_simple_chat_round
-from uagent.runtime.provider_round_dispatcher import RegistryRoundRoute
 from uagent.runtime.round_identity import (
     DeterministicTestWorkspaceKeyProvider,
     RoundIdentityFactory,
@@ -91,7 +90,6 @@ def test_pfn_registry_route_runs_through_round_orchestrator(tmp_path) -> None:
         stream_responses=True,
         send_tools_this_round=False,
         round_count=1,
-        registry_route=RegistryRoundRoute(True, "eligible"),
     )
 
     assert result == (True, "pfn-ok", "", [])
@@ -121,7 +119,6 @@ def test_pfn_registry_tool_call_returns_to_shared_continuation(tmp_path) -> None
         stream_responses=True,
         send_tools_this_round=True,
         round_count=1,
-        registry_route=RegistryRoundRoute(True, "eligible"),
     )
 
     assert result[0:3] == (True, "", "")
@@ -154,7 +151,6 @@ def test_grok_registry_route_runs_through_round_orchestrator(
         stream_responses=True,
         send_tools_this_round=False,
         round_count=1,
-        registry_route=RegistryRoundRoute(True, "eligible"),
     )
 
     assert result == (True, "grok-ok", "", [])

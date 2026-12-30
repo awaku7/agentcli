@@ -185,8 +185,7 @@ class RoundErrorRecovery:
     """Decide on retries for one round, within one shared budget.
 
     ``retry_once`` allows one plain repeat after a connection failure or an
-    unexpected provider error. The registry sets it; the older round, which
-    never repeated these, does not.
+    unexpected provider error.
     """
 
     def __init__(
@@ -499,7 +498,7 @@ class RoundErrorRecovery:
     ) -> list[dict[str, Any]] | None:
         if self._context_overflow_retried:
             return None
-        from .legacy_context_recovery import rollback_largest_recent_history
+        from .context_rollback import rollback_largest_recent_history
         from .message_transform import normalize_surrogates
 
         messages = list(call_messages)

@@ -700,7 +700,7 @@ def build_openai_projection(
         # Provider-specific temperature wins over the shared setting. Avoid
         # adding a generic default on the registry path: some reasoning models
         # reject any explicit temperature. vLLM and Inception retain their
-        # provider-specific defaults from the legacy path.
+        # provider-specific defaults.
         temp_name = temperature_env_name(provider_key)
         temperature = (env_get(temp_name) if temp_name else "") or ""
         if not temperature.strip():

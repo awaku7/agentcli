@@ -101,17 +101,8 @@ def turn(monkeypatch):
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
         lambda: DeterministicTestWorkspaceKeyProvider(),
     )
-    older_adapter = uagent_llm.run_legacy_provider_outcome
 
-    def run(*steps, registry=True, model=MODEL, **core_attributes):
-        monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "" if registry else "off")
-        older: list[bool] = []
-
-        def counted_adapter(**kwargs):
-            older.append(True)
-            return older_adapter(**kwargs)
-
-        monkeypatch.setattr(uagent_llm, "run_legacy_provider_outcome", counted_adapter)
+    def run(*steps, model=MODEL, **core_attributes):
         calls: list[dict] = []
         pending = list(steps)
 
@@ -137,7 +128,6 @@ def turn(monkeypatch):
             append_result_to_outfile_fn=lambda _text: None,
             try_open_images_from_text_fn=lambda _text: None,
         )
-        assert bool(older) is not registry
         return SimpleNamespace(calls=calls, history=history, core=core)
 
     return run
@@ -150,33 +140,31 @@ def streaming(monkeypatch, request):
 
 
 def _request(call):
-    # The two rounds spell "do not stream" differently.
     return {key: value for key, value in call.items() if key != "stream"}
 
 
 @pytest.mark.parametrize("reasoning", ["", "off", "minimal", "low", "medium", "xhigh"])
-def test_the_responses_request_is_unchanged(monkeypatch, turn, streaming, reasoning):
+def test_the_responses_request_is_unchanged(
+    monkeypatch, turn, streaming, recorded, reasoning
+):
     monkeypatch.setenv("UAGENT_REASONING", reasoning)
     monkeypatch.setenv("UAGENT_VERBOSITY", "medium")
 
     def steps():
         return (_response(_reasoning(), _function_call()),)
 
-    older = turn(*steps(), registry=False)
     current = turn(*steps())
 
     assert len(current.calls) == 2
-    assert [_request(c) for c in current.calls] == [_request(c) for c in older.calls]
     assert bool(current.calls[0].get("stream")) is streaming
-    assert current.core.labels == older.core.labels
-    assert _wire(current.history) == _wire(older.history)
-    assert (
-        current.core._last_responses_usage["output_tokens"]
-        == older.core._last_responses_usage["output_tokens"]
+    recorded(
+        calls=[_request(call) for call in current.calls],
+        history=_wire(current.history),
+        labels=current.core.labels,
+        output_tokens=current.core._last_responses_usage["output_tokens"],
     )
 
 
-@pytest.mark.parametrize("registry", [True, False])
 @pytest.mark.parametrize(
     ("reasoning", "sent"),
     [
@@ -186,18 +174,17 @@ def test_the_responses_request_is_unchanged(monkeypatch, turn, streaming, reason
         ("", None),
     ],
 )
-def test_reasoning_off_is_sent(monkeypatch, turn, streaming, registry, reasoning, sent):
+def test_reasoning_off_is_sent(monkeypatch, turn, streaming, reasoning, sent):
     monkeypatch.setenv("UAGENT_REASONING", reasoning)
 
-    result = turn(registry=registry)
+    result = turn()
 
     assert result.calls[0].get("reasoning") == sent
     assert result.core.labels == []
 
 
-@pytest.mark.parametrize("registry", [True, False])
-def test_the_reasoning_of_a_tool_call_is_sent_back(turn, streaming, registry):
-    result = turn(_response(_reasoning(), _function_call()), registry=registry)
+def test_the_reasoning_of_a_tool_call_is_sent_back(turn, streaming):
+    result = turn(_response(_reasoning(), _function_call()))
 
     replayed = result.calls[1]["input"][1:]
     assert [item["type"] for item in replayed] == [
@@ -405,11 +392,10 @@ def test_a_saved_tool_call_loses_the_fields_of_the_stream_event():
     assert sent["tool_calls"] == [call]
 
 
-@pytest.mark.parametrize("registry", [False, True])
-def test_deepseek_goes_on_after_an_image(turn, streaming, registry):
+def test_deepseek_goes_on_after_an_image(turn, streaming):
     call = _function_call()
     call.name = "generate_image"
 
-    result = turn(_response(call), registry=registry)
+    result = turn(_response(call))
 
     assert len(result.calls) == 2

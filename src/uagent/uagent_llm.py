@@ -59,11 +59,8 @@ from .llm_round_helpers import (
 from .providers.responses_runtime import (  # noqa: F401  (re-exported for tests)
     _responses_session_generation,
 )
-from .runtime.legacy_openai_round import call_legacy_openai_compatible_outcome
-from .runtime.legacy_round_registry import run_legacy_provider_outcome
-from .runtime.legacy_tool_continuation import execute_tool_continuation
+from .runtime.tool_continuation import execute_tool_continuation
 from .runtime.tool_discovery import native_message_api
-from .providers.llm_deepseek import build_assistant_message_with_reasoning
 from .providers.gemini_round import GEMINI_PROVIDERS
 from .providers.provider_caps import (
     reasoning_history_fields,
@@ -124,7 +121,6 @@ from .llm_responses_runtime import (  # noqa: F401
     _begin_responses_runtime,
     _record_responses_runtime_response,
     _sync_registry_responses_terminal,
-    _sync_responses_runtime_completed,
 )
 from .llm_registry_round import (  # noqa: F401
     _select_registry_tool_specs,
@@ -516,9 +512,8 @@ class _RoundOutcome:
 class _RoundContext:
     """Inputs and cross-phase state for one LLM round.
 
-    _run_one_round is split into _prepare_round (preamble),
-    _dispatch_round (provider dispatch) and _execute_round_tools
-    (postamble: tool execution). Values that only one phase uses stay
+    _run_one_round is split into _prepare_round (preamble and the request
+    to the provider) and _execute_round_tools (tool execution). Values that only one phase uses stay
     local to that phase; everything the phases share lives here.
     """
 
@@ -540,13 +535,11 @@ class _RoundContext:
     judgment_mode: bool = False
     tool_round_history: deque[tuple[tuple[str, str], ...]] | None = None
     consecutive_tool_streak: dict[str, Any] | None = None
-    # Cross-phase state, filled in by _prepare_round / _dispatch_round.
+    # Cross-phase state, filled in by _prepare_round.
     assistant_text: str = ""
     reasoning_content: str = ""
     tool_calls_list: list[dict[str, Any]] = field(default_factory=list)
     ok: bool = False
-    dispatch: Any = None
-    registry_simple_result: Any = None
     stream_responses: bool = False
     use_responses_api: bool = False
     round_supports_tool_continuation: bool = False
@@ -938,34 +931,11 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
     ctx.tool_calls_list: list[dict[str, Any]] = []
     ctx.assistant_text: str = ""
 
-    from .runtime.provider_round_dispatcher import (
-        dispatch_provider_round,
-        resolve_registry_round_route,
+    registry_discovery = resolve_tool_discovery(
+        provider=ctx.provider,
+        depname=ctx.depname,
+        use_responses_api=True,
     )
-
-    registry_discovery = None
-    registry_route = None
-    try:
-        registry_discovery = resolve_tool_discovery(
-            provider=ctx.provider,
-            depname=ctx.depname,
-            use_responses_api=True,
-        )
-        registry_route = resolve_registry_round_route(
-            provider=ctx.provider,
-            configured_providers=env_get("UAGENT_PROVIDER_REGISTRY", "") or "",
-            use_responses_api=ctx.use_responses_api,
-            responses_enabled=_env_default_on("UAGENT_PROVIDER_REGISTRY_RESPONSES"),
-            send_tools=bool(send_tools_this_round),
-            tools_enabled=_env_default_on("UAGENT_PROVIDER_REGISTRY_TOOLS"),
-            transport_selection=transport_selection,
-        )
-    except Exception:
-        # The registry route is advisory until all providers are migrated.
-        # Let the compatibility runner retain its own safety gate.
-        registry_route = None
-    # The registry retries provider failures itself, so a request that failed
-    # there is not sent a second time through the older path.
     registry_recovery = RoundErrorRecovery(
         provider=ctx.provider,
         model=ctx.depname,
@@ -977,87 +947,24 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
         responses_state=ctx.core.responses_state,
         retry_once=getattr(ctx.client, "runs_tools", False) is not True,
     )
-    ctx.dispatch = dispatch_provider_round(
-        registry_runner=_try_registry_simple_chat_round,
-        registry_route=registry_route,
-        legacy_runner=run_legacy_provider_outcome,
-        openai_runner=call_legacy_openai_compatible_outcome,
-        registry_kwargs={
-            "provider": ctx.provider,
-            "client": ctx.client,
-            "depname": ctx.depname,
-            "call_messages": call_messages,
-            "core": ctx.core,
-            "use_responses_api": ctx.use_responses_api,
-            "stream_responses": ctx.stream_responses,
-            "transport_selection": transport_selection,
-            "send_tools_this_round": bool(send_tools_this_round),
-            "round_count": ctx.round_count,
-            "registry_route": registry_route,
-            "tool_discovery": registry_discovery,
-            "recovery": registry_recovery,
-            "call_maybe_thread_fn": _call_maybe_thread_fn,
-            "adopt_client_fn": partial(setattr, ctx, "client"),
-            "history_messages": ctx.messages,
-            "gemini_cache_name": ctx.gemini_cache_name,
-        },
-        legacy_kwargs={
-            "provider": ctx.provider,
-            "client": ctx.client,
-            "depname": ctx.depname,
-            "call_messages": call_messages,
-            "messages": ctx.messages,
-            "gemini_cache_name": ctx.gemini_cache_name,
-            "cache_mgr": ctx.cache_mgr,
-            "core": ctx.core,
-            "make_client_fn": ctx.make_client_fn,
-            "call_maybe_thread_fn": _call_maybe_thread_fn,
-            "append_result_to_outfile_fn": ctx.append_result_to_outfile_fn,
-            "try_open_images_from_text_fn": ctx.try_open_images_from_text_fn,
-            "empty_no_tool_rounds": ctx.empty_no_tool_rounds,
-            "empty_no_tool_max": ctx.empty_no_tool_max,
-            "tr_cfg": tr_cfg,
-            "use_responses_api": ctx.use_responses_api,
-            "stream_responses": ctx.stream_responses,
-            "send_tools_this_round": send_tools_this_round,
-            "max_retries_429": max_retries_429,
-            "retry_base": retry_base,
-            "retry_cap": retry_cap,
-            "judgment_mode": ctx.judgment_mode,
-            "interrupt_cleanup_fn": _apply_interrupt_cleanup,
-            "translate_assistant_fn": partial(
-                _translate_assistant_if_needed, core=ctx.core
-            ),
-            "should_keep_assistant_message_fn": _should_keep_assistant_message,
-            "append_assistant_message_fn": _append_assistant_message,
-            "handle_empty_no_tool_fn": _handle_openai_empty_no_tool,
-            "emit_final_answer_fn": _emit_final_answer_if_any,
-        },
-        openai_kwargs={
-            "provider": ctx.provider,
-            "client": ctx.client,
-            "depname": ctx.depname,
-            "call_messages": call_messages,
-            "core": ctx.core,
-            "make_client_fn": ctx.make_client_fn,
-            "call_maybe_thread_fn": _call_maybe_thread_fn,
-            "use_responses_api": ctx.use_responses_api,
-            "stream_responses": ctx.stream_responses,
-            "send_tools_this_round": send_tools_this_round,
-            "max_retries_429": max_retries_429,
-            "retry_base": retry_base,
-            "retry_cap": retry_cap,
-            "messages": ctx.messages,
-            "responses_state": ctx.core.responses_state,
-            "round_count": ctx.round_count,
-        },
+    result = _try_registry_simple_chat_round(
+        provider=ctx.provider,
+        client=ctx.client,
+        depname=ctx.depname,
+        call_messages=call_messages,
+        core=ctx.core,
+        use_responses_api=ctx.use_responses_api,
+        stream_responses=ctx.stream_responses,
+        transport_selection=transport_selection,
+        send_tools_this_round=bool(send_tools_this_round),
+        round_count=ctx.round_count,
+        tool_discovery=registry_discovery,
+        recovery=registry_recovery,
+        call_maybe_thread_fn=_call_maybe_thread_fn,
+        adopt_client_fn=partial(setattr, ctx, "client"),
+        history_messages=ctx.messages,
+        gemini_cache_name=ctx.gemini_cache_name,
     )
-    if ctx.dispatch.source != "registry":
-        _sync_responses_runtime_completed(
-            core=ctx.core,
-            enabled=ctx.use_responses_api and not ctx.judgment_mode,
-            round_outcome=ctx.dispatch.outcome,
-        )
     ctx.stateless_responses_round = openai_video_upload and not (
         ctx.core.responses_state.get("previous_response_id")
     )
@@ -1066,113 +973,69 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
         # The raw items name the deleted file and need the video tool to be
         # replayed; the answer goes into the history as text.
         ctx.core._last_responses_output_items = None
-    ctx.registry_simple_result = (
-        ctx.dispatch.outcome.raw_result
-        if ctx.dispatch.handles_collected_result
-        else None
-    )
-    ctx.round_supports_tool_continuation = False
-    if ctx.registry_simple_result is not None:
-        ctx.ok, ctx.assistant_text, ctx.reasoning_content, ctx.tool_calls_list = (
-            ctx.registry_simple_result
-        )
-        ctx.round_supports_tool_continuation = ctx.dispatch.supports_tool_continuation
-        if not ctx.ok:
-            ctx.core._last_round_reason = "error"
-            return _round_outcome(ctx, _RS_RETURN, ctx.assistant_text)
-        responses_output_items = getattr(ctx.core, "_last_responses_output_items", None)
-        # Same boundary as the OpenAI-compatible path: an interrupt that
-        # arrived during the provider call must win before any tool runs.
-        if _consume_post_response_interrupt(ctx.messages, ctx.core):
-            return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
-        if getattr(ctx.core, "_registry_empty_reply", False):
-            ctx.core._registry_empty_reply = False
-            action, ctx.empty_no_tool_rounds = _handle_openai_empty_no_tool(
-                assistant_text=ctx.assistant_text,
-                tool_calls_list=ctx.tool_calls_list,
-                empty_no_tool_rounds=ctx.empty_no_tool_rounds,
-                empty_no_tool_max=ctx.empty_no_tool_max,
-                provider=ctx.provider,
-                depname=ctx.depname,
-                messages=ctx.messages,
-                core=ctx.core,
-            )
-            if ctx.tool_round_history is not None:
-                ctx.tool_round_history.clear()
-            clear_consecutive_tool_call_streak(ctx.consecutive_tool_streak)
-            return _round_outcome(
-                ctx,
-                _RS_CONTINUE if action == "continue" else _RS_BREAK,
-                ctx.assistant_text,
-            )
-        reasoning_fields = reasoning_history_fields(ctx.provider, ctx.reasoning_content)
-        # Later requests repeat signed thinking and tool-search blocks.
-        message_api = native_message_api(ctx.provider)
-        claude_blocks = (
-            getattr(ctx.core, "_last_claude_content_blocks", None)
-            if message_api == "messages"
-            else None
-        )
-        converse_blocks = (
-            getattr(ctx.core, "_last_converse_content_blocks", None)
-            if message_api == "converse"
-            else None
-        )
-        gemini_content = (
-            getattr(ctx.core, "_last_gemini_content", None)
-            if ctx.provider in GEMINI_PROVIDERS
-            else None
-        )
-        # The text that comes with tool calls is shown and stored as well.
-        ctx.assistant_text = _translate_assistant_if_needed(
+    if result is None:
+        _spinner_stop_quietly()
+        print("[LLM Error] " + _("Unexpected exception."))
+        result = False, "", "", []
+    ctx.ok, ctx.assistant_text, ctx.reasoning_content, ctx.tool_calls_list = result
+    ctx.round_supports_tool_continuation = bool(ctx.tool_calls_list)
+    if not ctx.ok:
+        ctx.core._last_round_reason = "error"
+        return _round_outcome(ctx, _RS_RETURN, ctx.assistant_text)
+    responses_output_items = getattr(ctx.core, "_last_responses_output_items", None)
+    # An interrupt that arrived during the provider call must win before any
+    # tool runs.
+    if _consume_post_response_interrupt(ctx.messages, ctx.core):
+        return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
+    if getattr(ctx.core, "_registry_empty_reply", False):
+        ctx.core._registry_empty_reply = False
+        action, ctx.empty_no_tool_rounds = _handle_openai_empty_no_tool(
             assistant_text=ctx.assistant_text,
-            tr_cfg=tr_cfg,
-            use_responses_api=ctx.use_responses_api,
-            stream_responses=ctx.stream_responses,
-            stream_output_rendered=False,
+            tool_calls_list=ctx.tool_calls_list,
+            empty_no_tool_rounds=ctx.empty_no_tool_rounds,
+            empty_no_tool_max=ctx.empty_no_tool_max,
+            provider=ctx.provider,
+            depname=ctx.depname,
+            messages=ctx.messages,
             core=ctx.core,
         )
-        if not ctx.round_supports_tool_continuation:
-            # Store the final answer in the conversation like the legacy path
-            # does; without this the next turn never sees the reply.
-            if _should_keep_assistant_message(ctx.assistant_text, ctx.tool_calls_list):
-                _append_assistant_message(
-                    messages=ctx.messages,
-                    core=ctx.core,
-                    assistant_text=ctx.assistant_text,
-                    tool_calls_list=ctx.tool_calls_list,
-                    responses_output_items=responses_output_items,
-                    reasoning_fields=reasoning_fields,
-                    anthropic_content_blocks=claude_blocks,
-                    converse_content_blocks=converse_blocks,
-                    gemini_content_dump=gemini_content,
-                )
-            if not ctx.judgment_mode:
-                _emit_final_answer_if_any(
-                    assistant_text=ctx.assistant_text,
-                    use_responses_api=ctx.use_responses_api,
-                    stream_responses=ctx.stream_responses,
-                    append_result_to_outfile_fn=ctx.append_result_to_outfile_fn,
-                    try_open_images_from_text_fn=ctx.try_open_images_from_text_fn,
-                    reasoning_content=(
-                        ""
-                        if getattr(ctx.core, "_registry_reasoning_rendered", False)
-                        else ctx.reasoning_content
-                    ),
-                    # Registry text deltas have already been rendered by the
-                    # event observer. Avoid printing the collected answer a
-                    # second time, while still recording it and opening media.
-                    skip_print=bool(
-                        getattr(ctx.core, "_registry_stream_output_rendered", False)
-                    ),
-                    render_reasoning_when_skip_print=bool(
-                        getattr(ctx.core, "_registry_stream_output_rendered", False)
-                    ),
-                    stream_output_rendered=False,
-                    core=ctx.core,
-                    provider=ctx.provider,
-                )
-            return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
+        if ctx.tool_round_history is not None:
+            ctx.tool_round_history.clear()
+        clear_consecutive_tool_call_streak(ctx.consecutive_tool_streak)
+        return _round_outcome(
+            ctx,
+            _RS_CONTINUE if action == "continue" else _RS_BREAK,
+            ctx.assistant_text,
+        )
+    reasoning_fields = reasoning_history_fields(ctx.provider, ctx.reasoning_content)
+    # Later requests repeat signed thinking and tool-search blocks.
+    message_api = native_message_api(ctx.provider)
+    claude_blocks = (
+        getattr(ctx.core, "_last_claude_content_blocks", None)
+        if message_api == "messages"
+        else None
+    )
+    converse_blocks = (
+        getattr(ctx.core, "_last_converse_content_blocks", None)
+        if message_api == "converse"
+        else None
+    )
+    gemini_content = (
+        getattr(ctx.core, "_last_gemini_content", None)
+        if ctx.provider in GEMINI_PROVIDERS
+        else None
+    )
+    # The text that comes with tool calls is shown and stored as well.
+    ctx.assistant_text = _translate_assistant_if_needed(
+        assistant_text=ctx.assistant_text,
+        tr_cfg=tr_cfg,
+        use_responses_api=ctx.use_responses_api,
+        stream_responses=ctx.stream_responses,
+        stream_output_rendered=False,
+        core=ctx.core,
+    )
+    if not ctx.round_supports_tool_continuation:
+        # Without this the next turn never sees the reply.
         if _should_keep_assistant_message(ctx.assistant_text, ctx.tool_calls_list):
             _append_assistant_message(
                 messages=ctx.messages,
@@ -1185,107 +1048,46 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
                 converse_content_blocks=converse_blocks,
                 gemini_content_dump=gemini_content,
             )
-        ctx.empty_no_tool_rounds = 0
-
-
-def _dispatch_round(ctx: _RoundContext) -> _RoundOutcome | None:
-    """Provider dispatch: registry / legacy / OpenAI-compatible paths.
-
-    Returns a _RoundOutcome when the round ends here, else None.
-    """
-    # ── Provider dispatch ─────────────────────────────────────────
-
-    if ctx.registry_simple_result is not None:
-        pass
-    else:
-        legacy_round_result = (
-            ctx.dispatch.outcome if ctx.dispatch.owns_tool_execution else None
-        )
-        if legacy_round_result is not None:
-            return _RoundOutcome(*legacy_round_result.raw_result)
-        openai_round_result = ctx.dispatch.outcome
-        (
-            ctx.ok,
-            ctx.client,
-            ctx.assistant_text,
-            ctx.reasoning_content,
-            ctx.tool_calls_list,
-            _is_xai_grpc,
-        ) = openai_round_result.raw_result
-        ctx.round_supports_tool_continuation = ctx.dispatch.supports_tool_continuation
-        if not ctx.ok:
-            ctx.core._last_round_reason = "error"
-            return _round_outcome(ctx, _RS_RETURN, ctx.assistant_text)
-
-        # Preserve native Responses output items (including reasoning items)
-        # for full-history fallback and tool-call continuation.
-        responses_output_items = getattr(ctx.core, "_last_responses_output_items", None)
-
-        if _consume_post_response_interrupt(ctx.messages, ctx.core):
-            return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
-
-        if _should_keep_assistant_message(ctx.assistant_text, ctx.tool_calls_list):
-            if ctx.reasoning_content:
-                deepseek_msg = build_assistant_message_with_reasoning(
-                    assistant_text=ctx.assistant_text,
-                    tool_calls_list=ctx.tool_calls_list,
-                    reasoning_content=ctx.reasoning_content,
-                )
-                if str(ctx.provider or "").strip().lower() == "sarashina":
-                    # Store Sarashina's encrypted token under its native field.
-                    # The web display projection intentionally does not expose
-                    # this field, while provider replay preserves it verbatim.
-                    deepseek_msg["reasoning"] = deepseek_msg.pop("reasoning_content")
-                if isinstance(responses_output_items, list) and responses_output_items:
-                    deepseek_msg["_responses_output_items"] = responses_output_items
-                ctx.messages.append(deepseek_msg)
-                if not ctx.judgment_mode:
-                    ctx.core.log_message(deepseek_msg)
-            else:
-                _append_assistant_message(
-                    messages=ctx.messages,
-                    core=ctx.core,
-                    assistant_text=ctx.assistant_text,
-                    tool_calls_list=ctx.tool_calls_list,
-                    responses_output_items=responses_output_items,
-                )
-
-        action, ctx.empty_no_tool_rounds = _handle_openai_empty_no_tool(
-            assistant_text=ctx.assistant_text,
-            tool_calls_list=ctx.tool_calls_list,
-            empty_no_tool_rounds=ctx.empty_no_tool_rounds,
-            empty_no_tool_max=ctx.empty_no_tool_max,
-            provider=ctx.provider,
-            depname=ctx.depname,
+        if not ctx.judgment_mode:
+            _emit_final_answer_if_any(
+                assistant_text=ctx.assistant_text,
+                use_responses_api=ctx.use_responses_api,
+                stream_responses=ctx.stream_responses,
+                append_result_to_outfile_fn=ctx.append_result_to_outfile_fn,
+                try_open_images_from_text_fn=ctx.try_open_images_from_text_fn,
+                reasoning_content=(
+                    ""
+                    if getattr(ctx.core, "_registry_reasoning_rendered", False)
+                    else ctx.reasoning_content
+                ),
+                # Registry text deltas have already been rendered by the
+                # event observer. Avoid printing the collected answer a
+                # second time, while still recording it and opening media.
+                skip_print=bool(
+                    getattr(ctx.core, "_registry_stream_output_rendered", False)
+                ),
+                render_reasoning_when_skip_print=bool(
+                    getattr(ctx.core, "_registry_stream_output_rendered", False)
+                ),
+                stream_output_rendered=False,
+                core=ctx.core,
+                provider=ctx.provider,
+            )
+        return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
+    if _should_keep_assistant_message(ctx.assistant_text, ctx.tool_calls_list):
+        _append_assistant_message(
             messages=ctx.messages,
             core=ctx.core,
+            assistant_text=ctx.assistant_text,
+            tool_calls_list=ctx.tool_calls_list,
+            responses_output_items=responses_output_items,
+            reasoning_fields=reasoning_fields,
+            anthropic_content_blocks=claude_blocks,
+            converse_content_blocks=converse_blocks,
+            gemini_content_dump=gemini_content,
         )
-        if not ctx.tool_calls_list:
-            if ctx.tool_round_history is not None:
-                ctx.tool_round_history.clear()
-            clear_consecutive_tool_call_streak(ctx.consecutive_tool_streak)
-        if action == "continue":
-            return _round_outcome(ctx, _RS_CONTINUE, ctx.assistant_text)
-        if action == "break":
-            return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
-
-        if not ctx.round_supports_tool_continuation:
-            if not ctx.judgment_mode:
-                # Host-rendering capability controls duplicate final output.
-                _emit_final_answer_if_any(
-                    assistant_text=ctx.assistant_text,
-                    reasoning_content=ctx.reasoning_content,
-                    use_responses_api=ctx.use_responses_api,
-                    stream_responses=ctx.stream_responses,
-                    append_result_to_outfile_fn=ctx.append_result_to_outfile_fn,
-                    try_open_images_from_text_fn=ctx.try_open_images_from_text_fn,
-                    skip_print=ctx.dispatch.host_rendered,
-                    core=ctx.core,
-                    provider=ctx.provider,
-                )
-            return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
-
-        ctx.empty_no_tool_rounds = 0
+    ctx.empty_no_tool_rounds = 0
+    return None
 
 
 def _execute_round_tools(ctx: _RoundContext) -> _RoundOutcome:
@@ -1581,9 +1383,6 @@ def _run_one_round(
         consecutive_tool_streak=consecutive_tool_streak,
     )
     outcome = _prepare_round(ctx)
-    if outcome is not None:
-        return outcome
-    outcome = _dispatch_round(ctx)
     if outcome is not None:
         return outcome
     return _execute_round_tools(ctx)

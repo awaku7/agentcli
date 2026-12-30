@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from contextvars import copy_context
-from types import SimpleNamespace
 
 import pytest
 
@@ -393,32 +392,6 @@ def test_phase4c_child_uses_backend_owned_by_canonical_chat_scope(monkeypatch) -
     ]
     assert parent_backend.records[1]["parent"] == "chat"
     assert other_backend.records == []
-
-
-def test_phase4c_legacy_claude_false_result_marks_child_error(monkeypatch) -> None:
-    from uagent.runtime.legacy_provider_dispatch import _call_with_fallback_chat_span
-
-    backend = _Backend()
-    _install_runtime(monkeypatch, backend, _settings("claude"))
-
-    result = _call_with_fallback_chat_span(
-        provider="claude",
-        caller=lambda **_kwargs: (False,),
-        kwargs={
-            "depname": "claude-test",
-            "call_messages": [{"role": "user", "content": "hello"}],
-            "core": SimpleNamespace(_last_responses_usage=None),
-        },
-    )
-
-    assert result == (False,)
-    provider_records = [
-        record for record in backend.records if record["operation"] == "provider_sdk"
-    ]
-    assert len(provider_records) == 1
-    assert provider_records[0]["parent"] == "chat"
-    assert provider_records[0]["attributes"] == {"uag.provider.id": "claude"}
-    assert provider_records[0]["span"].statuses == [("error", None)]
 
 
 def test_phase4c_semantic_mapping_drops_non_allowlisted_provider_metadata() -> None:

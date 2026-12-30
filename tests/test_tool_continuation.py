@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from uagent.runtime.legacy_tool_continuation import execute_legacy_tool_calls
+from uagent.runtime.tool_continuation import execute_tool_continuation
 
 
-def test_legacy_tool_continuation_executes_collected_calls_once(monkeypatch) -> None:
+def test_tool_continuation_executes_collected_calls_once(monkeypatch) -> None:
     tool_call = {
         "id": "call-1",
         "type": "function",
@@ -19,7 +19,7 @@ def test_legacy_tool_continuation_executes_collected_calls_once(monkeypatch) -> 
     )
     core = SimpleNamespace(responses_runtime=object())
 
-    result = execute_legacy_tool_calls(
+    result = execute_tool_continuation(
         tool_calls=[tool_call],
         messages=messages,
         core=core,
@@ -34,7 +34,7 @@ def test_legacy_tool_continuation_executes_collected_calls_once(monkeypatch) -> 
     assert calls[0]["responses_runtime"] is core.responses_runtime
 
 
-def test_legacy_tool_continuation_is_side_effect_free_in_judgment_mode(
+def test_tool_continuation_is_side_effect_free_in_judgment_mode(
     monkeypatch,
 ) -> None:
     monkeypatch.setattr(
@@ -42,7 +42,7 @@ def test_legacy_tool_continuation_is_side_effect_free_in_judgment_mode(
         lambda **_payload: (_ for _ in ()).throw(AssertionError("must not execute")),
     )
 
-    result = execute_legacy_tool_calls(
+    result = execute_tool_continuation(
         tool_calls=[{"id": "call-1"}],
         messages=[],
         core=SimpleNamespace(),

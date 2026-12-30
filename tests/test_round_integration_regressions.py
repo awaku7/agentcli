@@ -13,20 +13,15 @@ from uagent.runtime.round_identity import DeterministicTestWorkspaceKeyProvider
 from uagent.runtime.round_runtime import RoundAttemptBudget
 from uagent.uagent_llm import (
     _begin_responses_runtime,
-    _sync_responses_runtime_completed,
     _sync_registry_responses_terminal,
     _try_registry_simple_chat_round,
     _record_responses_runtime_response,
     _record_round_context_plan,
     _responses_session_generation,
 )
-from uagent.llm_helpers import _env_default_on
-from uagent.llm_round_helpers import _inception_registry_enabled
 
 
-def test_registry_simple_chat_round_is_default_on_and_parity_safe(
-    monkeypatch, tmp_path
-) -> None:
+def test_registry_simple_chat_round(monkeypatch, tmp_path) -> None:
     class Chat:
         def create(self, **kwargs):
             return iter(
@@ -55,9 +50,6 @@ def test_registry_simple_chat_round_is_default_on_and_parity_safe(
         def __init__(self) -> None:
             self.chat = SimpleNamespace(completions=Chat())
 
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY", raising=False)
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY_RESPONSES", raising=False)
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY_TOOLS", raising=False)
     monkeypatch.setenv("UAGENT_REASONING", "off")
     monkeypatch.setattr(
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
@@ -83,22 +75,6 @@ def test_registry_simple_chat_round_is_default_on_and_parity_safe(
         "total_tokens": 140,
     }
 
-    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "off")
-    assert (
-        _try_registry_simple_chat_round(
-            provider="openai",
-            client=Client(),
-            depname="gpt-test",
-            call_messages=[{"role": "user", "content": "hello"}],
-            core=core,
-            use_responses_api=False,
-            stream_responses=True,
-            send_tools_this_round=False,
-            round_count=2,
-        )
-        is None
-    )
-
 
 def test_registry_chat_round_supports_non_streaming_mode(monkeypatch, tmp_path) -> None:
     class Chat:
@@ -116,7 +92,6 @@ def test_registry_chat_round_supports_non_streaming_mode(monkeypatch, tmp_path) 
             )
 
     chat = Chat()
-    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "openai")
     monkeypatch.setenv("UAGENT_REASONING", "off")
     monkeypatch.setattr(
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
@@ -138,7 +113,7 @@ def test_registry_chat_round_supports_non_streaming_mode(monkeypatch, tmp_path) 
     assert chat.calls[0]["stream"] is False
 
 
-def test_registry_tool_round_is_default_on(monkeypatch, tmp_path) -> None:
+def test_registry_tool_round(monkeypatch, tmp_path) -> None:
     class Chat:
         def __init__(self) -> None:
             self.calls = []
@@ -171,9 +146,7 @@ def test_registry_tool_round_is_default_on(monkeypatch, tmp_path) -> None:
 
     chat = Chat()
     client = SimpleNamespace(chat=SimpleNamespace(completions=chat))
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY", raising=False)
     monkeypatch.setenv("UAGENT_REASONING", "off")
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY_TOOLS", raising=False)
     monkeypatch.setattr(
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
         lambda: DeterministicTestWorkspaceKeyProvider(),
@@ -226,7 +199,6 @@ def test_registry_round_supports_multimodal_content_and_structured_output(
             )
 
     chat = Chat()
-    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "openai")
     monkeypatch.setenv("UAGENT_REASONING", "off")
     monkeypatch.setattr(
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
@@ -295,9 +267,7 @@ def test_registry_responses_round_updates_legacy_response_state(
             self.responses = responses
 
     responses = Responses()
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY", raising=False)
     monkeypatch.setenv("UAGENT_REASONING", "low")
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY_RESPONSES", raising=False)
     monkeypatch.setattr(
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
         lambda: DeterministicTestWorkspaceKeyProvider(),
@@ -373,9 +343,6 @@ def test_registry_responses_tool_round_continues_after_output(
 
     responses = Responses()
     client = SimpleNamespace(responses=responses)
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY", raising=False)
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY_RESPONSES", raising=False)
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY_TOOLS", raising=False)
     monkeypatch.setenv("UAGENT_REASONING", "off")
     monkeypatch.setattr(
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
@@ -428,33 +395,6 @@ def test_registry_responses_tool_round_continues_after_output(
     assert responses.calls[1]["previous_response_id"] == "resp_1"
     assert core.responses_state["previous_response_id"] == "resp_2"
     assert runtime.state == "Fresh"
-
-
-def test_round_contract_flags_are_on_by_default_and_opt_out_explicitly(
-    monkeypatch,
-) -> None:
-    monkeypatch.delenv("UAGENT_ROUND_CONTRACTS", raising=False)
-    monkeypatch.delenv("UAGENT_ROUND_ORCHESTRATOR", raising=False)
-    assert _env_default_on("UAGENT_ROUND_CONTRACTS") is True
-    assert _env_default_on("UAGENT_ROUND_ORCHESTRATOR") is True
-
-    monkeypatch.setenv("UAGENT_ROUND_CONTRACTS", "0")
-    monkeypatch.setenv("UAGENT_ROUND_ORCHESTRATOR", "off")
-    assert _env_default_on("UAGENT_ROUND_CONTRACTS") is False
-    assert _env_default_on("UAGENT_ROUND_ORCHESTRATOR") is False
-
-
-def test_inception_registry_has_independent_opt_out(monkeypatch) -> None:
-    monkeypatch.delenv("UAGENT_ROUND_ORCHESTRATOR", raising=False)
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY_INCEPTION", raising=False)
-    assert _inception_registry_enabled() is True
-
-    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY_INCEPTION", "off")
-    assert _inception_registry_enabled() is False
-
-    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY_INCEPTION", "1")
-    monkeypatch.setenv("UAGENT_ROUND_ORCHESTRATOR", "0")
-    assert _inception_registry_enabled() is False
 
 
 def test_registry_response_terminal_clears_persisted_continuation() -> None:
@@ -598,48 +538,6 @@ def test_responses_bridge_preserves_tool_output_and_stale_retry_invariants() -> 
     assert runtime.active_response_id is None
 
 
-def test_legacy_responses_completion_updates_runtime_without_tools() -> None:
-    core = SimpleNamespace(
-        responses_state={"previous_response_id": "resp_legacy"},
-    )
-    runtime = _begin_responses_runtime(
-        core=core, provider="openai", model="gpt-test", enabled=True
-    )
-
-    _sync_responses_runtime_completed(
-        core=core,
-        enabled=True,
-        round_outcome=SimpleNamespace(tool_calls=[]),
-    )
-
-    assert runtime is not None
-    assert runtime.state == "Fresh"
-    assert runtime.previous_response_id == "resp_legacy"
-    assert core.responses_state["session_generation"] == runtime.session_generation
-
-
-def test_legacy_responses_tool_completion_updates_pending_runtime_calls() -> None:
-    core = SimpleNamespace(
-        responses_state={"previous_response_id": "resp_legacy"},
-    )
-    runtime = _begin_responses_runtime(
-        core=core, provider="openai", model="gpt-test", enabled=True
-    )
-
-    _sync_responses_runtime_completed(
-        core=core,
-        enabled=True,
-        round_outcome=SimpleNamespace(
-            tool_calls=[{"id": "call-1", "function": {"name": "read_file"}}]
-        ),
-    )
-
-    assert runtime is not None
-    assert runtime.state == "AwaitingToolOutput"
-    assert runtime.previous_response_id == "resp_legacy"
-    assert [key.tool_call_id for key in runtime.pending_tool_calls] == ["call-1"]
-
-
 def test_responses_bridge_restores_persisted_session_generation() -> None:
     core = SimpleNamespace(
         responses_state={
@@ -760,7 +658,6 @@ def test_registry_simple_chat_round_supports_azure(monkeypatch, tmp_path) -> Non
                 ]
             )
 
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY", raising=False)
     monkeypatch.setenv("UAGENT_REASONING", "off")
     monkeypatch.setattr(
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
@@ -779,28 +676,6 @@ def test_registry_simple_chat_round_supports_azure(monkeypatch, tmp_path) -> Non
     )
 
     assert result == (True, "azure-registry-ok", "", [])
-
-
-def test_registry_allowlist_and_migration_boundary_are_explicit(
-    monkeypatch, tmp_path
-) -> None:
-    core = SimpleNamespace(workdir=str(tmp_path), cancellation_token=None)
-    kwargs = {
-        "client": object(),
-        "depname": "gpt-test",
-        "call_messages": [{"role": "user", "content": "hello"}],
-        "core": core,
-        "use_responses_api": False,
-        "stream_responses": True,
-        "send_tools_this_round": False,
-        "round_count": 1,
-    }
-
-    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "azure")
-    assert _try_registry_simple_chat_round(provider="openai", **kwargs) is None
-
-    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "all")
-    assert _try_registry_simple_chat_round(provider="gemini", **kwargs) is None
 
 
 def test_vllm_registry_responses_sends_full_tool_history_without_previous_id(
@@ -824,9 +699,6 @@ def test_vllm_registry_responses_sends_full_tool_history_without_previous_id(
 
     responses = Responses()
     client = SimpleNamespace(responses=responses)
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY", raising=False)
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY_RESPONSES", raising=False)
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY_TOOLS", raising=False)
     monkeypatch.setenv("UAGENT_REASONING", "off")
     monkeypatch.setattr(
         "uagent.runtime.round_identity.CredentialStoreWorkspaceKeyProvider",
@@ -898,200 +770,3 @@ def test_vllm_runtime_discards_persisted_previous_response_id() -> None:
     assert "previous_response_id" not in core.responses_state
     assert runtime.previous_response_id is None
     assert runtime.state == "Active"
-
-
-def test_vllm_responses_always_uses_full_history_without_previous_id(
-    monkeypatch, tmp_path
-) -> None:
-    from uagent import llm_round_helpers
-
-    class Responses:
-        def __init__(self) -> None:
-            self.calls = []
-
-        def create(self, **kwargs):
-            self.calls.append(kwargs)
-            if kwargs.get("previous_response_id"):
-                raise AssertionError(
-                    "vLLM continuation must not send previous_response_id"
-                )
-            return iter(
-                [
-                    SimpleNamespace(
-                        type="response.output_text.delta", delta="fallback"
-                    ),
-                    SimpleNamespace(
-                        type="response.completed",
-                        response=SimpleNamespace(id="resp_next"),
-                    ),
-                ]
-            )
-
-    responses = Responses()
-    client = SimpleNamespace(responses=responses)
-    messages = [
-        {"role": "user", "content": "first question"},
-        {"role": "assistant", "content": "first answer", "response_id": "resp_prev"},
-        {"role": "user", "content": "follow up"},
-    ]
-    state = {"previous_response_id": "resp_prev"}
-    core = SimpleNamespace(
-        workdir=str(tmp_path),
-        cancellation_token=None,
-        responses_state=state,
-        print_stream_delta=lambda _text: None,
-    )
-
-    monkeypatch.setenv("UAGENT_REASONING", "off")
-    monkeypatch.setattr(
-        "uagent.runtime.round_error_recovery.is_openai_error",
-        lambda _error, *_names: False,
-    )
-    monkeypatch.setattr("uagent.core._save_responses_state", lambda: None)
-
-    result = llm_round_helpers._call_openai_azure_round(
-        provider="vllm",
-        client=client,
-        depname="served-model",
-        call_messages=messages,
-        core=core,
-        make_client_fn=lambda _core: ("vllm", client, "served-model"),
-        call_maybe_thread_fn=lambda call: call(),
-        use_responses_api=True,
-        stream_responses=True,
-        send_tools_this_round=False,
-        max_retries_429=0,
-        retry_base=0.1,
-        retry_cap=1.0,
-        messages=messages,
-        responses_state=state,
-    )
-
-    assert result[0] is True
-    assert result[2] == "fallback"
-    assert len(responses.calls) == 1
-    assert "previous_response_id" not in responses.calls[0]
-    fallback_input = responses.calls[0]["input"]
-    assert [message["role"] for message in fallback_input] == [
-        "user",
-        "assistant",
-        "user",
-    ]
-    assert [
-        (
-            "".join(
-                part.get("text", "")
-                for part in message["content"]
-                if isinstance(part, dict)
-            )
-            if isinstance(message.get("content"), list)
-            else message.get("content", "")
-        )
-        for message in fallback_input
-    ] == ["first question", "first answer", "follow up"]
-    assert state["previous_response_id"] == "resp_next"
-
-    next_messages = messages + [
-        {"role": "assistant", "content": "fallback", "response_id": "resp_next"},
-        {"role": "user", "content": "another follow up"},
-    ]
-    next_result = llm_round_helpers._call_openai_azure_round(
-        provider="vllm",
-        client=client,
-        depname="served-model",
-        call_messages=next_messages,
-        core=core,
-        make_client_fn=lambda _core: ("vllm", client, "served-model"),
-        call_maybe_thread_fn=lambda call: call(),
-        use_responses_api=True,
-        stream_responses=True,
-        send_tools_this_round=False,
-        max_retries_429=0,
-        retry_base=0.1,
-        retry_cap=1.0,
-        messages=next_messages,
-        responses_state=state,
-    )
-
-    assert next_result[0] is True
-    assert len(responses.calls) == 2
-    assert "previous_response_id" not in responses.calls[1]
-
-
-def test_responses_context_overflow_retries_once_with_latest_request(
-    monkeypatch, tmp_path
-) -> None:
-    from uagent import llm_round_helpers
-
-    class ContextOverflow(Exception):
-        body = {"error": {"code": "context_length_exceeded"}}
-
-    class Responses:
-        def __init__(self) -> None:
-            self.calls = []
-
-        def create(self, **kwargs):
-            self.calls.append(kwargs)
-            if len(self.calls) == 1:
-                raise ContextOverflow("provider rejected request")
-            return iter(
-                [
-                    SimpleNamespace(
-                        type="response.output_text.delta", delta="recovered"
-                    ),
-                    SimpleNamespace(
-                        type="response.completed",
-                        response=SimpleNamespace(id="resp_recovered"),
-                    ),
-                ]
-            )
-
-    responses = Responses()
-    client = SimpleNamespace(responses=responses)
-    messages = [
-        {"role": "system", "content": "stable"},
-        {"role": "user", "content": "older context " + "x" * 2_000},
-        {"role": "assistant", "content": "old response"},
-        {"role": "user", "content": "latest request"},
-    ]
-    state = {}
-    core = SimpleNamespace(
-        workdir=str(tmp_path),
-        cancellation_token=None,
-        responses_state=state,
-        print_stream_delta=lambda _text: None,
-    )
-
-    monkeypatch.setenv("UAGENT_REASONING", "off")
-    monkeypatch.setattr(
-        "uagent.runtime.round_error_recovery.is_openai_error",
-        lambda _error, *_names: False,
-    )
-    monkeypatch.setattr("uagent.core._save_responses_state", lambda: None)
-
-    result = llm_round_helpers._call_openai_azure_round(
-        provider="vllm",
-        client=client,
-        depname="served-model",
-        call_messages=messages,
-        core=core,
-        make_client_fn=lambda _core: ("vllm", client, "served-model"),
-        call_maybe_thread_fn=lambda call: call(),
-        use_responses_api=True,
-        stream_responses=True,
-        send_tools_this_round=False,
-        max_retries_429=0,
-        retry_base=0.1,
-        retry_cap=1.0,
-        messages=messages,
-        responses_state=state,
-    )
-
-    assert result[0] is True
-    assert result[2] == "recovered"
-    assert len(responses.calls) == 2
-    retried_input = responses.calls[1]["input"]
-    assert "latest request" in str(retried_input)
-    assert "older context" not in str(retried_input)
-    assert "latest user request" in str(responses.calls[1])
-    assert messages[-1]["content"] == "latest request"

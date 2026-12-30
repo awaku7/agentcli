@@ -16,7 +16,7 @@ import openai
 import pytest
 
 import uagent.core as core_mod
-from uagent import llm_errors, tools, uagent_llm
+from uagent import llm_errors, tools
 from uagent.providers.responses_runtime import ResponsesRuntime
 from uagent.uagent_llm import run_llm_rounds
 from tests.test_round_integration_regressions import (
@@ -235,7 +235,6 @@ class _Core:
 @pytest.fixture
 def chat(monkeypatch, tmp_path, api):
     """A conversation whose first message brings a video."""
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY", raising=False)
     monkeypatch.setenv("UAGENT_STREAMING", "0")
     monkeypatch.setenv("UAGENT_RESPONSES", "1")
     monkeypatch.setattr(core_mod, "tools_enabled", True)
@@ -286,20 +285,8 @@ def chat(monkeypatch, tmp_path, api):
     return run
 
 
-@pytest.fixture
-def registry_only(monkeypatch):
-    def older_round(**_kwargs):
-        pytest.fail("the request was sent through the older round")
-
-    monkeypatch.setattr(
-        uagent_llm, "call_legacy_openai_compatible_outcome", older_round
-    )
-
-
 @pytest.mark.parametrize("streaming", ["0", "1"])
-def test_a_video_turn_follows_the_rules_of_the_api(
-    monkeypatch, api, chat, registry_only, streaming
-):
+def test_a_video_turn_follows_the_rules_of_the_api(monkeypatch, api, chat, streaming):
     monkeypatch.setenv("UAGENT_STREAMING", streaming)
 
     chat()
@@ -327,7 +314,7 @@ def test_a_video_turn_follows_the_rules_of_the_api(
     assert api.uploads == 1
 
 
-def test_a_repeated_request_uses_the_same_upload(api, chat, registry_only):
+def test_a_repeated_request_uses_the_same_upload(api, chat):
     api.failures["responses"] = [429, 503]
 
     chat()
@@ -336,7 +323,7 @@ def test_a_repeated_request_uses_the_same_upload(api, chat, registry_only):
     assert (api.uploads, api.files) == (1, {})
 
 
-def test_a_failed_request_deletes_the_upload(api, chat, registry_only):
+def test_a_failed_request_deletes_the_upload(api, chat):
     api.failures["responses"] = [400]
 
     chat()
@@ -346,7 +333,7 @@ def test_a_failed_request_deletes_the_upload(api, chat, registry_only):
     assert (api.uploads, api.files) == (1, {})
 
 
-def test_a_rate_limited_upload_is_repeated(api, chat, registry_only):
+def test_a_rate_limited_upload_is_repeated(api, chat):
     api.failures["files"] = [429]
 
     chat()
@@ -355,7 +342,7 @@ def test_a_rate_limited_upload_is_repeated(api, chat, registry_only):
     assert (api.uploads, api.files) == (1, {})
 
 
-def test_a_refused_upload_ends_the_round_without_a_request(api, chat, registry_only):
+def test_a_refused_upload_ends_the_round_without_a_request(api, chat):
     api.failures["files"] = [403]
 
     chat()
@@ -363,13 +350,3 @@ def test_a_refused_upload_ends_the_round_without_a_request(api, chat, registry_o
     # The question is not sent without its video.
     assert api.requests == []
     assert chat.messages[-1]["role"] == "user"
-
-
-def test_the_opt_out_still_uploads_through_the_older_round(monkeypatch, api, chat):
-    monkeypatch.setenv("UAGENT_PROVIDER_REGISTRY", "off")
-
-    chat()
-
-    assert api.refused == []
-    assert chat.messages[-1]["content"] == "A red square."
-    assert (api.uploads, api.files) == (1, {})

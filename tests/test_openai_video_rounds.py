@@ -116,7 +116,6 @@ def _entry(path) -> dict:
 
 
 def test_the_default_round_loop_uploads_the_video(monkeypatch, video):
-    monkeypatch.delenv("UAGENT_PROVIDER_REGISTRY", raising=False)
     monkeypatch.setenv("UAGENT_STREAMING", "0")
     monkeypatch.setenv("UAGENT_RESPONSES", "1")
     state = {"previous_response_id": "resp_old", "provider": "openai", "model": MODEL}

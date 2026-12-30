@@ -1,4 +1,4 @@
-"""User-visible compatibility helpers for legacy context recovery paths."""
+"""Shorten the recent history after a context overflow."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ def rollback_largest_recent_history(
     lookback: int = 10,
     preserve_latest_user: bool = False,
 ) -> dict[str, int] | None:
-    """Apply the bounded legacy rollback with the shared translated notice."""
+    """Apply the bounded rollback with the shared translated notice."""
 
     selected = ContextRecoveryManager.select_bounded_rollback(
         messages, lookback=lookback

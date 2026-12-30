@@ -876,46 +876,6 @@ def _legacy_round_kwargs(**overrides):
     return kwargs
 
 
-def test_legacy_claude_round_bedrock_gate(monkeypatch) -> None:
-    from uagent.runtime import legacy_claude_round
-
-    _clear_bedrock_env(monkeypatch)
-    # Converse (default) mode: the Claude round does not own Bedrock.
-    assert (
-        legacy_claude_round.run_legacy_claude_round(
-            provider="bedrock", **_legacy_round_kwargs()
-        )
-        is None
-    )
-
-    monkeypatch.setenv("UAGENT_BEDROCK_API", "messages")
-    dispatched = []
-
-    def _fake_call(**kwargs):
-        dispatched.append(kwargs)
-        return True, kwargs["client"], "done", []
-
-    monkeypatch.setattr(legacy_claude_round, "call_legacy_claude_round", _fake_call)
-    result = legacy_claude_round.run_legacy_claude_round(
-        provider="bedrock", **_legacy_round_kwargs()
-    )
-
-    assert dispatched and dispatched[0]["provider"] == "bedrock"
-    assert result is not None
-    assert result[0] == "break"
-    assert result[4] == "done"
-
-
-def test_legacy_registry_bedrock_falls_through_on_gateway_route(monkeypatch) -> None:
-    from uagent.runtime.legacy_round_registry import run_legacy_provider_round
-
-    _clear_bedrock_env(monkeypatch)
-    monkeypatch.setenv("UAGENT_BEDROCK_API", "gateway")
-    assert (
-        run_legacy_provider_round(provider="bedrock", **_legacy_round_kwargs()) is None
-    )
-
-
 # ── Startup env validation ────────────────────────────────────────────
 
 

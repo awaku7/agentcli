@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from uagent.runtime.legacy_context_recovery import rollback_largest_recent_history
+from uagent.runtime.context_rollback import rollback_largest_recent_history
 
 
 def test_rollback_largest_recent_history_adds_shared_notice(monkeypatch) -> None:
     monkeypatch.setattr(
-        "uagent.runtime.legacy_context_recovery._",
+        "uagent.runtime.context_rollback._",
         lambda _key, *, default, **values: default % values,
     )
     messages = [
@@ -25,7 +25,7 @@ def test_rollback_largest_recent_history_adds_shared_notice(monkeypatch) -> None
 
 def test_rollback_can_preserve_latest_user_request(monkeypatch) -> None:
     monkeypatch.setattr(
-        "uagent.runtime.legacy_context_recovery._",
+        "uagent.runtime.context_rollback._",
         lambda _key, *, default, **values: default % values,
     )
     latest_request = {"role": "user", "content": "answer this question"}
