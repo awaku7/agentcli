@@ -1042,7 +1042,8 @@ flowchart TD
 browser_playwright, fetch_url, search_web, human_ask, calculator, get_geoip,
 wttrin, get_current_time, get_env, db_query, generate_qr_code, date_calc,
 zipcode_check, file_type, system_specs, list_windows_titles, change_workdir,
-get_workdir, add/get_long_memory, tool_catalog, generate_prompt
+get_workdir, add/get_long_memory, tool_catalog, generate_prompt,
+stat_test
 
 **file**
 create_file, read_file, replace_in_file, delete_files, search_files, file_grep,
@@ -1054,6 +1055,8 @@ markitdown
 `disc_image_ops` は、ISO9660 / Joliet / Rock Ridge / UDFの調査と取り出しに `pycdlib>=1.21.0`、CHDの情報表示、検証、変換に `xverter>=1.5.0` を使います。どちらもなければ、共通の `UAGENT_AUTO_INSTALL=allow|prompt|off` の方針に従って、必要になったときに入れます。ISOとCHDの相互変換は、xverterが対応するイメージの形式に従います。対応していないCHDは、関係のない変換ツールに黙って切り替えず、明示的に失敗します。
 
 `markitdown` は、workdirのローカルファイルをMarkdownに変換します。最初に使うときに、共通の `UAGENT_AUTO_INSTALL` の方針で `markitdown[all]` を入れます。プラグインとURLの取得は無効のままで、入力の大きさに上限があります。ExcelやPowerPointに特化した細かな指定が必要なときは、専用のOffice変換ツールを使ってください。
+
+`stat_test` は、scipyで群の比較、列の要約、相関の計算をします。`data` は `forecast` と同じで、CSVのパスかDataFrameのJSONです。numpy、pandas、scipyは、最初に使うときに共通の `UAGENT_AUTO_INSTALL` の方針で入れます。`method=auto` は、正規性検定のp値ではなくデータの形で選びます。数値はWelchの検定、分類はカイ二乗検定、`pair_column` があれば対応ありt検定です。偏り、外れ値、分散の違いは `recommended_method` と `warnings` だけに反映するので、結果は常に `method` に書かれた検定のものです。3群以上では群どうしの比較も行い、p値を補正します（既定は `holm`）。片側検定でも、信頼区間は両側です。`warnings` の各項目には、変わらない `code` が付きます。
 
 `pdf_export` は、会話をChromiumでA4のPDFにします。ページは `tools/pdf_export_html.py` で作ります。既定の配置は読むためのもので、アシスタントのMarkdownを整形し（`markdown-it-py` を必要なときに入れます。なければ普通の文章）、システムプロンプトを省き、ツールの引数と結果を短くします。`full=true` は、すべてのメッセージをそのまま出します。ツールの引数はどちらの配置でも秘密情報をマスクしますが、メッセージの本文とツールの結果はマスクしません。`max_messages` は、選んだ配置で新しい方からN件を残します（既定500、`0` で全部）。`:sessions pdf` と `:logs pdf` では、同じ指定を `--max N|all` と `--full` で行い、`util_pdf_export.py` で解析します。記録されたHTMLはエスケープしたままで、画像も表示しません。ログを開いても、外部から何も取得しません。
 

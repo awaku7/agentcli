@@ -1820,7 +1820,8 @@ flowchart TD
 browser_playwright, fetch_url, search_web, human_ask, calculator, get_geoip,
 wttrin, get_current_time, get_env, db_query, generate_qr_code, date_calc,
 zipcode_check, file_type, system_specs, list_windows_titles, change_workdir,
-get_workdir, add/get_long_memory, tool_catalog, generate_prompt
+get_workdir, add/get_long_memory, tool_catalog, generate_prompt,
+stat_test
 
 **file**
 create_file, read_file, replace_in_file, delete_files, search_files, file_grep,
@@ -1843,6 +1844,17 @@ shapes fail explicitly rather than silently falling back to an unrelated convert
 keeps plugins and URL fetching disabled, and caps input size. Use the dedicated
 Office conversion tools when their richer Excel/PowerPoint-specific options are
 needed.
+
+`stat_test` compares groups, describes columns and computes correlations with scipy.
+It reads the same `data` as `forecast` (a CSV path or DataFrame JSON). numpy, pandas
+and scipy are installed on first use through the shared `UAGENT_AUTO_INSTALL` policy.
+`method=auto` chooses from the shape of the data, never from the p-value of a
+normality test: Welch's test for numbers, chi-square for categories, and the paired
+t-test when `pair_column` is given. Skew, outliers and unequal variances change only
+`recommended_method` and `warnings`, so the reported test is always the one named in
+`method`. With three or more groups the pairs are compared too, and their p-values
+are corrected (`holm` by default). The confidence intervals stay two-sided when the
+test is one-sided. The entries in `warnings` have a stable `code`.
 
 `pdf_export` renders a conversation as an A4 PDF through Chromium. The page is built
 in `tools/pdf_export_html.py`. The default layout is meant for reading: assistant
