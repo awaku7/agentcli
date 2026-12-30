@@ -380,6 +380,9 @@ def parse_startup_args() -> tuple[dict[str, Any], list[str]]:
         payload = consume_scheduled_payload(
             args.scheduled_payload_id, args.scheduled_payload_dir
         )
+        from .tools.os_scheduler_helper import forget_launched_schedule
+
+        forget_launched_schedule(str(args.scheduled_payload_id).strip().lower())
         args.workdir = payload["workdir"] or args.workdir
         args.inject_message = payload["on_timeout_prompt"] or payload["message"]
         args.enable_tools = payload["enable_tools"]
