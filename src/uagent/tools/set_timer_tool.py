@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -10,6 +10,7 @@ from ..scheduler import (
     ScheduleItem,
     SchedulerStore,
     format_iso_datetime,
+    parse_iso_datetime,
     utc_now,
     scheduler_instance_id,
 )
@@ -276,6 +277,11 @@ def _run_create(args: dict[str, Any]) -> str:
     )
 
 
+def _local_time(when: datetime) -> str:
+    """A time as the user reads it; times are stored in UTC."""
+    return when.astimezone().isoformat(sep=" ", timespec="seconds")
+
+
 def _current_session_id() -> str:
     """Return the active conversation session without making it ownership."""
     try:
@@ -361,7 +367,7 @@ def _run_create_os(
                 default="[set_timer] OS schedule created: {job_name}. Fires at {at}. Command: {cmd}",
             ).format(
                 job_name=result["job_name"],
-                at=format_iso_datetime(at_dt),
+                at=_local_time(at_dt),
                 cmd=result.get("raw_output", ""),
             ),
             {"job_name": result["job_name"]},
@@ -447,14 +453,15 @@ def _run_list() -> str:
     lines: list[str] = [_("out.list_header", default="[set_timer] Schedules:")]
     internal_data: list[dict[str, Any]] = []
     for item in internal:
+        due_at = _local_time(parse_iso_datetime(item.at))
         lines.append(
             _(
                 "out.list_internal_item",
                 default="  - internal: {schedule_id} at {at} ({mode})",
-            ).format(schedule_id=item.id, at=item.at, mode=item.execution_mode)
+            ).format(schedule_id=item.id, at=due_at, mode=item.execution_mode)
         )
         internal_data.append(
-            {"schedule_id": item.id, "at": item.at, "mode": item.execution_mode}
+            {"schedule_id": item.id, "at": due_at, "mode": item.execution_mode}
         )
     os_data: list[dict[str, Any]] = []
     for schedule in os_schedules:
