@@ -128,9 +128,7 @@ def stamp_turn_message(messages: list[dict[str, Any]], core: Any) -> None:
         if role == "system":
             continue
         if role == "user" and not message.get("_uagent_internal"):
-            stamp_user_time(
-                message, core, remote=last_user_message_is_remote(messages)
-            )
+            stamp_user_time(message, core, remote=last_user_message_is_remote(messages))
         return
 
 
