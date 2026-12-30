@@ -7109,3 +7109,8 @@ msgstr "Op Windows is pywin32 vereist. Installeer het en exporteer opnieuw."
 #, python-format
 msgid "A file could not be read or written: %(reason)s"
 msgstr "Een bestand kon niet worden gelezen of geschreven: %(reason)s"
+
+#: src/uagent/scheduler/delivery.py (timer of another conversation)
+#, python-format
+msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
+msgstr "[timer] Vastgehouden voor een ander gesprek. Open dat gesprek met :load %(session)s om de timer uit te voeren"

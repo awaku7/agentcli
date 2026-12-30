@@ -578,6 +578,10 @@ class SchedulerStore:
         confirms the old owner's death; that confirmation is the
         revalidation this move requires. Owners without a registry
         record are deleted by the same pass instead of being moved.
+
+        The new process starts another conversation, and the user is told
+        that it took the timers over. They run there: bound to the old
+        conversation, they would wait for it to be opened again.
         """
         previous = str(previous_instance_id or "").strip()
         new = str(new_instance_id or "").strip()
@@ -586,8 +590,8 @@ class SchedulerStore:
         with _LOCK, self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             schedule_result = db.execute(
-                "UPDATE schedules SET owner_instance_id=?, claim_owner='', "
-                "claim_until=0 WHERE enabled=1 AND owner_instance_id=?",
+                "UPDATE schedules SET owner_instance_id=?, session_id='', "
+                "claim_owner='', claim_until=0 WHERE enabled=1 AND owner_instance_id=?",
                 (new, previous),
             )
             event_rows = db.execute(
@@ -602,6 +606,7 @@ class SchedulerStore:
                     payload = json.loads(payload_text or "{}")
                     if isinstance(payload, dict):
                         payload["owner_instance_id"] = new
+                        payload["session_id"] = ""
                         payload["reclaimed_from_instance_id"] = previous
                         payload_text = json.dumps(
                             payload,

@@ -6966,3 +6966,8 @@ msgstr "ב-Windows נדרש pywin32. התקינו אותו וייצאו שוב."
 #, python-format
 msgid "A file could not be read or written: %(reason)s"
 msgstr "לא ניתן היה לקרוא או לכתוב קובץ: %(reason)s"
+
+#: src/uagent/scheduler/delivery.py (timer of another conversation)
+#, python-format
+msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
+msgstr "[timer] מוחזק עבור שיחה אחרת. כדי להריץ אותו, פתחו את השיחה ההיא באמצעות :load %(session)s"

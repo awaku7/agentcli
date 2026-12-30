@@ -5,6 +5,7 @@ import time
 from datetime import datetime
 from typing import Any, Optional
 
+from .delivery import discard_held_timers, timer_line
 from .models import (
     SCHEDULE_TYPE_ONCE,
     SCHEDULE_TYPE_PERIODIC,
@@ -286,6 +287,7 @@ class SchedulerService:
                     "schedule_id": item.id,
                     "schedule_type": item.type,
                     "schedule_at": due_at,
+                    "schedule_created_at": item.created_at,
                     "run_id": run.run_id,
                     "owner_instance_id": event_owner,
                     "session_id": item.session_id,
@@ -298,7 +300,7 @@ class SchedulerService:
                 if item.execution_mode == "direct":
                     events.append({"kind": "scheduled_direct", **base})
                 elif prompt:
-                    events.append({"kind": "user", "text": prompt, **base})
+                    events.append({"kind": "timer", "text": prompt, **base})
 
                 finalized = self._store.finalize_claim_with_events(
                     item.id,
@@ -344,7 +346,12 @@ def _notice_one_line(text: str) -> str:
     return " ".join(str(text).split())[:80]
 
 
-def pending_timer_notice_lines(store: SchedulerStore, instance_id: str) -> list[str]:
+def pending_timer_notice_lines(
+    store: SchedulerStore,
+    instance_id: str,
+    *,
+    held: list[dict[str, Any]] | None = None,
+) -> list[str]:
     """Notice lines for this process's timers left pending at exit.
 
     The store is shared on disk with any UAG process using the same
@@ -356,12 +363,14 @@ def pending_timer_notice_lines(store: SchedulerStore, instance_id: str) -> list[
     shutdown (the GUI redirects it to a log buffer that is painted
     by a timer the closing window never runs again) surface these
     lines through their own UI instead of relying on print().
+    ``held`` are timers that fired but still wait for their conversation.
     """
+    held = held or []
     try:
         items = pending_owned_timers(store, instance_id)
     except Exception:
-        return []
-    if not items:
+        items = []
+    if not items and not held:
         return []
     try:
         from ..runtime.identity_context import current_turn_is_local
@@ -374,8 +383,9 @@ def pending_timer_notice_lines(store: SchedulerStore, instance_id: str) -> list[
 
     lines = [
         _("[timer] %(count)d pending timer(s) will not fire after exit")
-        % {"count": len(items)}
+        % {"count": len(items) + len(held)}
     ]
+    lines.extend(timer_line(event) for event in held)
     for item in items:
         try:
             when = (
@@ -390,7 +400,7 @@ def pending_timer_notice_lines(store: SchedulerStore, instance_id: str) -> list[
 
 def print_pending_timer_notice(store: SchedulerStore, instance_id: str) -> list[str]:
     """Print the pending-timer notice and return the printed lines."""
-    lines = pending_timer_notice_lines(store, instance_id)
+    lines = pending_timer_notice_lines(store, instance_id, held=discard_held_timers())
     for line in lines:
         print(line)
     return lines

@@ -7175,3 +7175,8 @@ msgstr "Στα Windows απαιτείται το pywin32. Εγκαταστήστ
 #, python-format
 msgid "A file could not be read or written: %(reason)s"
 msgstr "Δεν ήταν δυνατή η ανάγνωση ή η εγγραφή ενός αρχείου: %(reason)s"
+
+#: src/uagent/scheduler/delivery.py (timer of another conversation)
+#, python-format
+msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
+msgstr "[timer] Κρατείται για άλλη συνομιλία. Για να εκτελεστεί, ανοίξτε εκείνη τη συνομιλία με :load %(session)s"

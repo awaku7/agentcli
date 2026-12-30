@@ -34,6 +34,13 @@ from ..runtime.local_messaging import (
 )
 from ..runtime.round_outcome import project_round_outcome
 from ..scheduler import start_background_scheduler, stop_background_scheduler
+from ..scheduler.delivery import (
+    hold_timer_for_other_session,
+    is_timer_event,
+    take_held_timer,
+    timer_line,
+    timer_turn_text,
+)
 from ..tools.pybitchat_shared import (
     cancel_bitchat_turn,
     finish_bitchat_turn,
@@ -1194,7 +1201,10 @@ def main() -> int:
                     messages, round_reason=getattr(core, "_last_round_reason", "")
                 )
                 local_request_turn = None
-            if active_room_ctx is not None:
+            # A room's conversation is open only until the lines below leave it,
+            # so its held timers run first, each as a turn of its own.
+            held_timer = take_held_timer(core)
+            if active_room_ctx is not None and held_timer is None:
                 # The previous iteration ran a room-bound device's
                 # turn; restore the operator's session BEFORE blocking
                 # on the queue, so the idle period (including the
@@ -1203,8 +1213,9 @@ def main() -> int:
                 _leave_chat_room_turn(core, messages, active_room_ctx)
                 job_owner = active_room_ctx.get("saved_job_owner", job_owner)
                 active_room_ctx = None
+                held_timer = take_held_timer(core)
             try:
-                ev = core.event_queue.get()
+                ev = held_timer or core.event_queue.get()
             except KeyboardInterrupt:
                 # Idle wait interrupted (ollama-like: no traceback, clean exit).
                 print()
@@ -1220,6 +1231,13 @@ def main() -> int:
             remote_execution_outcome = "completed"
             remote_message_start = len(messages)
             kind = ev.get("kind")
+
+            if is_timer_event(ev):
+                if hold_timer_for_other_session(ev, core):
+                    continue
+                print(timer_line(ev))
+                kind = "timer"
+                ev = {**ev, "kind": kind, "text": timer_turn_text(ev)}
 
             if kind == "local_agent_started":
                 peer = ev.get("peer") if isinstance(ev.get("peer"), dict) else {}

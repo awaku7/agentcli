@@ -6872,3 +6872,8 @@ msgstr "Windows에서는 pywin32가 필요합니다. 설치한 뒤 다시 내보
 #, python-format
 msgid "A file could not be read or written: %(reason)s"
 msgstr "파일을 읽거나 쓸 수 없습니다: %(reason)s"
+
+#: src/uagent/scheduler/delivery.py (timer of another conversation)
+#, python-format
+msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
+msgstr "[timer] 다른 대화에서 설정되어 보류했습니다. 실행하려면 :load %(session)s 로 해당 대화를 여세요"

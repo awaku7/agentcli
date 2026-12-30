@@ -7102,3 +7102,8 @@ msgstr "Windowsissa tarvitaan pywin32. Asenna se ja vie uudelleen."
 #, python-format
 msgid "A file could not be read or written: %(reason)s"
 msgstr "Tiedostoa ei voitu lukea tai kirjoittaa: %(reason)s"
+
+#: src/uagent/scheduler/delivery.py (timer of another conversation)
+#, python-format
+msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
+msgstr "[timer] Odottaa toista keskustelua. Suorita se avaamalla kyseinen keskustelu komennolla :load %(session)s"

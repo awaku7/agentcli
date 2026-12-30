@@ -73,7 +73,7 @@ def test_sink_failure_keeps_event_pending_until_redelivery(tmp_path):
     assert schedules.get_item("outbox-1") is None
     pending = schedules.list_events("pending")
     assert len(pending) == 1
-    assert pending[0]["payload"]["kind"] == "user"
+    assert pending[0]["payload"]["kind"] == "timer"
     assert pending[0]["attempt_count"] == 1
     assert "sink unavailable" in pending[0]["last_error"]
     run = runs.get(pending[0]["run_id"])
@@ -130,7 +130,7 @@ def test_failed_notice_does_not_allow_execution_event_to_overtake_it(tmp_path):
     pending = schedules.list_events("pending")
     assert [event["payload"]["kind"] for event in pending] == [
         "schedule_notice",
-        "user",
+        "timer",
     ]
 
 
