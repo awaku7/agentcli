@@ -7034,3 +7034,8 @@ msgstr "[timer] พักไว้สำหรับการสนทนาอ�
 #: src/uagent/util_cmd_session.py (timer running in the conversation)
 msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
 msgstr "[load] มีตัวจับเวลากำลังทำงานในการสนทนานี้ เปิดอีกครั้งเมื่อตัวจับเวลาทำงานเสร็จ"
+
+#: src/uagent/util_cmd_session.py (loaded session detail)
+#, python-format
+msgid "%(prefix)s  timers run since your last message: %(count)d"
+msgstr "%(prefix)s  ตัวจับเวลาที่ทำงานหลังข้อความล่าสุดของคุณ: %(count)d"

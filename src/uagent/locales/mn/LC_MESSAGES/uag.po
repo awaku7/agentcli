@@ -7124,3 +7124,8 @@ msgstr "[timer] Өөр харилцан ярианд зориулж хүлээл
 #: src/uagent/util_cmd_session.py (timer running in the conversation)
 msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
 msgstr "[load] Энэ харилцан ярианд таймер ажиллаж байна. Дууссаны дараа дахин нээнэ үү."
+
+#: src/uagent/util_cmd_session.py (loaded session detail)
+#, python-format
+msgid "%(prefix)s  timers run since your last message: %(count)d"
+msgstr "%(prefix)s  таны сүүлийн мессежээс хойш ажилласан таймер: %(count)d"

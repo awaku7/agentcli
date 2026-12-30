@@ -7069,3 +7069,8 @@ msgstr "[timer] Väntar på en annan konversation. Öppna den konversationen med
 #: src/uagent/util_cmd_session.py (timer running in the conversation)
 msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
 msgstr "[load] En timer körs i den här konversationen. Öppna den igen när timern är klar."
+
+#: src/uagent/util_cmd_session.py (loaded session detail)
+#, python-format
+msgid "%(prefix)s  timers run since your last message: %(count)d"
+msgstr "%(prefix)s  timers som körts sedan ditt senaste meddelande: %(count)d"

@@ -7184,3 +7184,8 @@ msgstr "[timer] Κρατείται για άλλη συνομιλία. Για ν
 #: src/uagent/util_cmd_session.py (timer running in the conversation)
 msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
 msgstr "[load] Εκτελείται χρονόμετρο σε αυτή τη συνομιλία. Ανοίξτε την ξανά όταν τελειώσει."
+
+#: src/uagent/util_cmd_session.py (loaded session detail)
+#, python-format
+msgid "%(prefix)s  timers run since your last message: %(count)d"
+msgstr "%(prefix)s  χρονόμετρα που εκτελέστηκαν μετά το τελευταίο σας μήνυμα: %(count)d"

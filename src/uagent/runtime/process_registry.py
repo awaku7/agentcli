@@ -300,6 +300,28 @@ def list_scheduler_owner_record_ids() -> list[str]:
     return [path.stem for path in _list_record_files(get_state_dir() / _OWNER_DIRNAME)]
 
 
+def scheduler_instance_of_process(pid: int) -> str:
+    """The scheduler instance id of a running UAG process, or "".
+
+    Only for a process that uses this process's schedules file, so a timer
+    stored there for the returned id reaches it.
+    """
+    for owner in list_scheduler_owner_record_ids():
+        try:
+            record = find_scheduler_owner_record(owner)
+        except _RegistryScanError:
+            continue
+        if (
+            record is not None
+            and record.get("pid") == pid
+            and record.get("exited") is not True
+            and record.get("schedules_key") == schedules_key()
+            and process_record_is_alive(record)
+        ):
+            return owner
+    return ""
+
+
 def _unidentified_process_may_be_alive() -> bool:
     """Whether a registered UAG process may run without an owner record.
 

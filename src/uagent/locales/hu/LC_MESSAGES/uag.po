@@ -7141,3 +7141,8 @@ msgstr "[timer] Egy másik beszélgetéshez visszatartva. A futtatásához nyiss
 #: src/uagent/util_cmd_session.py (timer running in the conversation)
 msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
 msgstr "[load] Ebben a beszélgetésben éppen egy időzítő fut. Nyissa meg újra, ha befejeződött."
+
+#: src/uagent/util_cmd_session.py (loaded session detail)
+#, python-format
+msgid "%(prefix)s  timers run since your last message: %(count)d"
+msgstr "%(prefix)s  az utolsó üzenete óta lefutott időzítők: %(count)d"

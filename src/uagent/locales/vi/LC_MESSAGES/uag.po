@@ -6918,3 +6918,8 @@ msgstr "[timer] Được giữ lại cho cuộc trò chuyện khác. Để chạ
 #: src/uagent/util_cmd_session.py (timer running in the conversation)
 msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
 msgstr "[load] Một bộ hẹn giờ đang chạy trong cuộc trò chuyện này. Hãy mở lại khi bộ hẹn giờ chạy xong."
+
+#: src/uagent/util_cmd_session.py (loaded session detail)
+#, python-format
+msgid "%(prefix)s  timers run since your last message: %(count)d"
+msgstr "%(prefix)s  bộ hẹn giờ đã chạy từ tin nhắn cuối của bạn: %(count)d"

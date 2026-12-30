@@ -7147,3 +7147,8 @@ msgstr "[timer] Reținut pentru altă conversație. Pentru a-l rula, deschideți
 #: src/uagent/util_cmd_session.py (timer running in the conversation)
 msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
 msgstr "[load] Un temporizator rulează în această conversație. Deschideți-o din nou după ce se termină."
+
+#: src/uagent/util_cmd_session.py (loaded session detail)
+#, python-format
+msgid "%(prefix)s  timers run since your last message: %(count)d"
+msgstr "%(prefix)s  temporizatoare rulate de la ultimul dvs. mesaj: %(count)d"

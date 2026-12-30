@@ -65,8 +65,8 @@ class _SessionPresenceMixin:
         )
 
     @_db_locked
-    def open_session_kinds(self, session_id: str) -> set[str]:
-        """How other processes hold a conversation open; empty when none does.
+    def open_session_holders(self, session_id: str) -> list[tuple[int, str]]:
+        """The other processes that have a conversation open: (pid, kind).
 
         A process that cannot be examined counts as running.
         """
@@ -75,12 +75,16 @@ class _SessionPresenceMixin:
             "WHERE session_id = ? AND pid <> ?",
             (str(session_id), os.getpid()),
         ).fetchall()
-        return {
-            str(row["kind"])
+        return [
+            (int(row["pid"]), str(row["kind"]))
             for row in rows
             if process_liveness(row["pid"], row["create_time"], row["start_key"])
             is not False
-        }
+        ]
+
+    def open_session_kinds(self, session_id: str) -> set[str]:
+        """How other processes hold a conversation open; empty when none does."""
+        return {kind for _pid, kind in self.open_session_holders(session_id)}
 
     def _claim(self, session_id: str, kind: str | None, blocked_by: set[str]) -> bool:
         """Check the holders and record this process in one transaction."""

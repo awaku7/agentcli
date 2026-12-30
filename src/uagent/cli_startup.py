@@ -405,6 +405,14 @@ def run_cli_startup(
             _startup_timing_mark("workdir")
             checkpoint("workdir_ready")
 
+            if inject_message and scheduled_timer:
+                from .scheduler.os_timer import deliver_to_open_conversation
+
+                if deliver_to_open_conversation(
+                    scheduled_timer, str(inject_message), enable_tools
+                ):
+                    raise SystemExit(0)
+
             # Session persistence is deliberately opt-in during rollout.
             try:
                 from .runtime.session_store import attach_opt_in_session_store
