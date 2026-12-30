@@ -6859,3 +6859,7 @@ msgstr "无法读取或写入文件：%(reason)s"
 #, python-format
 msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
 msgstr "[timer] 已为另一个对话保留。要运行它，请用 :load %(session)s 打开该对话"
+
+#: src/uagent/util_cmd_session.py (timer running in the conversation)
+msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
+msgstr "[load] 此对话中正在运行定时器。请在它完成后再打开。"

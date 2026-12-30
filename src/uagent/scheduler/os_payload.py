@@ -46,6 +46,14 @@ def _normalize_payload(payload: dict[str, Any]) -> dict[str, Any]:
     prompt = payload.get("on_timeout_prompt", "")
     workdir = payload.get("workdir", "")
     tools = payload.get("enable_tools", [])
+    # Absent from the payloads of earlier versions.
+    details = {
+        name: payload.get(name, "") for name in ("session_id", "created_at", "due_at")
+    }
+    if any(
+        not isinstance(value, str) or len(value) > 200 for value in details.values()
+    ):
+        raise ValueError("invalid scheduled timer details")
     if not isinstance(message, str) or len(message) > _MAX_TEXT_CHARS:
         raise ValueError("invalid scheduled message")
     if not isinstance(prompt, str) or len(prompt) > _MAX_TEXT_CHARS:
@@ -65,6 +73,7 @@ def _normalize_payload(payload: dict[str, Any]) -> dict[str, Any]:
         "on_timeout_prompt": prompt,
         "workdir": workdir,
         "enable_tools": list(dict.fromkeys(name.strip() for name in tools)),
+        **details,
     }
 
 

@@ -7157,3 +7157,7 @@ msgstr "Impossibile leggere o scrivere un file: %(reason)s"
 #, python-format
 msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
 msgstr "[timer] In attesa per un'altra conversazione. Per eseguirlo, apri quella conversazione con :load %(session)s"
+
+#: src/uagent/util_cmd_session.py (timer running in the conversation)
+msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
+msgstr "[load] In questa conversazione è in esecuzione un timer. Riaprila quando sarà terminato."

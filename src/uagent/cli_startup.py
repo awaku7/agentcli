@@ -220,13 +220,17 @@ def _call_cli_startup_turn(
         return _run_turn()
 
     from .runtime.execution_broker import SecurityProfile, execution_profile
-    from .runtime.mxc_backend import startup_scope
+    from .runtime.mxc_backend import current_session_manager, startup_scope
 
     scope = startup_scope(
         entry_point="cli",
         project_path=project_path,
         session_id=session_id,
     )
+    # A resumed timer runs in another session than the sandbox was started for.
+    sandbox_manager = current_session_manager()
+    if sandbox_manager is not None:
+        sandbox_manager.activate_scope(scope)
     with execution_profile(
         SecurityProfile.LOCAL_TRUSTED, sandbox_enabled=True, scope=scope
     ):
@@ -264,6 +268,7 @@ def run_cli_startup(
     decision_provider: str | None = None,
     enable_tools: list[str] | None = None,
     sandbox_initializer: Any = None,
+    scheduled_timer: dict[str, Any] | None = None,
 ) -> CliStartupState:
     import io
     import os
@@ -703,6 +708,17 @@ def run_cli_startup(
             )
         else:
             core.set_status(False, "")
+
+    if inject_message and scheduled_timer:
+        from .scheduler.os_timer import os_timer_turn_text, resume_timer_conversation
+
+        resumed = resume_timer_conversation(
+            core, session_store, messages, scheduled_timer.get("session_id") or ""
+        )
+        shown, inject_message = os_timer_turn_text(
+            scheduled_timer, str(inject_message), resumed=resumed
+        )
+        print(shown)
 
     if inject_message:
         inject_msg = {"role": "user", "content": str(inject_message)}

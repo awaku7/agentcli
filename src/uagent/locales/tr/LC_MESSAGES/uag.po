@@ -7105,3 +7105,7 @@ msgstr "Bir dosya okunamadı veya yazılamadı: %(reason)s"
 #, python-format
 msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
 msgstr "[timer] Başka bir konuşma için bekletiliyor. Çalıştırmak için o konuşmayı :load %(session)s ile açın"
+
+#: src/uagent/util_cmd_session.py (timer running in the conversation)
+msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
+msgstr "[load] Bu konuşmada bir zamanlayıcı çalışıyor. Bitince yeniden açın."

@@ -6877,3 +6877,7 @@ msgstr "파일을 읽거나 쓸 수 없습니다: %(reason)s"
 #, python-format
 msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
 msgstr "[timer] 다른 대화에서 설정되어 보류했습니다. 실행하려면 :load %(session)s 로 해당 대화를 여세요"
+
+#: src/uagent/util_cmd_session.py (timer running in the conversation)
+msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
+msgstr "[load] 이 대화에서 타이머가 실행 중입니다. 끝난 뒤 다시 여세요."

@@ -83,6 +83,7 @@ def create_os_schedule(
     workdir: str | None = None,
     job_name: str | None = None,
     enable_tools: list[str] | None = None,
+    session_id: str = "",
 ) -> dict[str, Any]:
     """Create an OS-level scheduled task.
 
@@ -106,6 +107,9 @@ def create_os_schedule(
             "on_timeout_prompt": on_timeout_prompt,
             "workdir": os.path.abspath(workdir) if workdir else "",
             "enable_tools": list(enable_tools or []),
+            "session_id": session_id,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "due_at": at_dt.isoformat(),
         },
         payload_id=payload_id,
     )
