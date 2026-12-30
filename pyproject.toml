@@ -157,6 +157,7 @@ test = [
     "pycdlib>=1.21.0",
     "markdown-it-py>=4.0.0,<5",
     "pandas>=2.3.3",
+    "scipy>=1.16.3",
     "openpyxl>=3.1.5,<4",
     "python-pptx>=1.0.2,<2",
     "python-docx>=1.2.0,<2",
