@@ -97,9 +97,7 @@ def take_failed_timer_lines() -> list[str]:
             # The run stopped before it took the payload, which nobody needs now.
             path.with_suffix(".json").unlink(missing_ok=True)
             lines.append(_line(record, _reason(record)))
-        elif (
-            _MISSED_STARTS_EXPIRE and name.endswith(".json") and _never_started(path)
-        ):
+        elif _MISSED_STARTS_EXPIRE and name.endswith(".json") and _never_started(path):
             record = _take(path)
             if record is not None:
                 lines.append(_line(record, "the OS never started it"))
