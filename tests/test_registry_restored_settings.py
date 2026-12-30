@@ -158,7 +158,8 @@ def test_openrouter_gets_its_fallback_models(monkeypatch, model, expected):
 
 
 @pytest.mark.parametrize(
-    ("setting", "expected"), [("minimal", "low"), ("medium", "medium"), ("xhigh", "high")]
+    ("setting", "expected"),
+    [("minimal", "low"), ("medium", "medium"), ("xhigh", "high")],
 )
 def test_inception_gets_an_effort_that_it_knows(monkeypatch, setting, expected):
     monkeypatch.setenv("UAGENT_REASONING", setting)

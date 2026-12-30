@@ -24,7 +24,6 @@ from .stream_reader import read_in_thread
 from .xai_compaction import discard_item, prepare_xai_messages
 from ..llm_helpers import stream_stop_requested
 
-
 # The levels of the xAI SDK, which raises for any other one.
 _EFFORTS = frozenset({"none", "low", "medium", "high", "xhigh"})
 _NEAREST_EFFORT = {"minimal": "low", "auto": "medium", "max": "xhigh"}
