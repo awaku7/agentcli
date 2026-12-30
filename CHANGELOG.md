@@ -1,3 +1,19 @@
+## [0.8.47] - 2026-12-30
+
+### Added
+
+- Resume the conversation that set an OS timer when the timer fires, and continue it in the open conversation.
+- Add message timestamps and elapsed-break context to prompts, with an explanation for Gemini's cached system prompt.
+
+### Changed
+
+- Show OS timer due times in the user's local time zone.
+
+### Fixed
+
+- Keep the timer's conversation and working folder when it resumes, and show only the timer request in the delivered message.
+- Read a conversation only after it has been acquired when the user opens it.
+
 ## [0.8.46] - 2026-12-29
 
 ### Added
