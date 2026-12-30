@@ -35,7 +35,6 @@ from ..runtime.identity_context import (
     IdentityResolutionError,
     TurnContext,
     bind_turn_context,
-    current_turn_is_local,
     call_with_turn_context,
     resolve_identity_mode,
 )
@@ -981,7 +980,7 @@ def run_agent_worker(
             else:
                 _log_scope = nullcontext()
             with _log_scope:
-                stamp_user_time(user_msg, core, remote=not current_turn_is_local())
+                stamp_user_time(user_msg, core)
                 core.log_message(user_msg)
 
             # History/instructions may already be initialized on websocket connect.

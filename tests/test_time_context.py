@@ -17,6 +17,7 @@ from uagent.runtime.session_store import SessionStore
 from uagent.runtime.time_context import (
     GUIDANCE,
     TIME_KEY,
+    last_user_message_is_remote,
     note_turn_ended,
     stamp_turn_message,
     stamp_user_time,
@@ -68,6 +69,24 @@ def test_remote_message_does_not_disclose_the_time_zone(tokyo):
     assert time_text(message) == "[time] 2026-12-30 00:15 UTC (Wed)"
     assert "9" not in str(message[TIME_KEY]["offset_min"])
     assert "+09" not in str(message)
+
+
+def test_turn_of_another_identity_is_recorded_in_utc(tokyo, monkeypatch):
+    monkeypatch.setattr(
+        "uagent.runtime.identity_context.current_turn_is_local", lambda: False
+    )
+    assert time_text(_stamped()) == "[time] 2026-12-30 00:15 UTC (Wed)"
+
+
+def test_auto_pilot_follow_up_of_a_remote_turn_stays_in_utc(tokyo):
+    answer = {"role": "assistant", "content": "working"}
+    assert last_user_message_is_remote([_stamped(remote=True), answer])
+    assert not last_user_message_is_remote([_stamped(remote=True), _stamped(), answer])
+    assert not last_user_message_is_remote([answer])
+
+    messages = [_stamped(remote=True), answer, {"role": "user", "content": "go on"}]
+    stamp_turn_message(messages, _core())
+    assert " UTC " in time_text(messages[-1])
 
 
 @pytest.mark.parametrize(

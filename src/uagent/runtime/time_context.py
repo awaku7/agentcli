@@ -88,10 +88,15 @@ def stamp_user_time(
     """Record the time on a user message; call it before the message is logged.
 
     A remote peer's message is recorded in UTC, so that this machine's time
-    zone does not reach a conversation the peer can read.
+    zone does not reach a conversation the peer can read. ``remote`` is for
+    peers without an identity of their own; a turn that is bound to an identity
+    other than the local user's is recognised here.
     """
     if not time_context_enabled() or TIME_KEY in message:
         return message
+    from .identity_context import current_turn_is_local
+
+    remote = remote or not current_turn_is_local()
     local = (now or datetime.now(timezone.utc)).astimezone()
     offset = timedelta(0) if remote else (local.utcoffset() or timedelta(0))
     ended_at = _last_turn_end(core)
@@ -102,19 +107,30 @@ def stamp_user_time(
         # The clock may have been set back.
         "gap_sec": gap if gap is not None and gap >= 0 else None,
     }
+    if remote:
+        message[TIME_KEY]["remote"] = True
     return message
+
+
+def last_user_message_is_remote(messages: list[dict[str, Any]]) -> bool:
+    """Whether a message the program adds for the user continues a remote turn."""
+    for message in reversed(messages):
+        record = message.get(TIME_KEY) if isinstance(message, dict) else None
+        if isinstance(record, dict):
+            return record.get("remote") is True
+    return False
 
 
 def stamp_turn_message(messages: list[dict[str, Any]], core: Any) -> None:
     """Stamp the message that starts a turn if its entry point did not."""
-    from .identity_context import current_turn_is_local
-
     for message in reversed(messages):
         role = message.get("role") if isinstance(message, dict) else None
         if role == "system":
             continue
         if role == "user" and not message.get("_uagent_internal"):
-            stamp_user_time(message, core, remote=not current_turn_is_local())
+            stamp_user_time(
+                message, core, remote=last_user_message_is_remote(messages)
+            )
         return
 
 
@@ -172,6 +188,7 @@ __all__ = [
     "GUIDANCE",
     "TIME_KEY",
     "add_time_guidance",
+    "last_user_message_is_remote",
     "note_turn_ended",
     "stamp_turn_message",
     "stamp_user_time",
