@@ -690,10 +690,10 @@ LLM API に直接渡されるオプションパラメータです。
 
 - `UAGENT_MAX_TOKENS`: 応答の最大トークン数。
 - `UAGENT_TOP_P`: Nucleus サンプリングパラメータ（例: `0.9`）。
-- `UAGENT_STOP`: カンマ区切りの停止シーケンス（例: `stop,because`）。
-- `UAGENT_SEED`: 再現性のある生成のための乱数シード。
-- `UAGENT_FREQUENCY_PENALTY`: 頻度ペナルティ（例: `0.5`）。
-- `UAGENT_PRESENCE_PENALTY`: 存在ペナルティ（例: `0.5`）。
+- `UAGENT_STOP`（Grokのみ）: カンマ区切りの停止シーケンス（例: `stop,because`）。
+- `UAGENT_SEED`（Grokのみ）: 再現性のある生成のための乱数シード。
+- `UAGENT_FREQUENCY_PENALTY`（Grokのみ）: 頻度ペナルティ（例: `0.5`）。
+- `UAGENT_PRESENCE_PENALTY`（Grokのみ）: 存在ペナルティ（例: `0.5`）。
 
 ### 4. 高度な機能（Responses API, 推論など）
 
@@ -702,7 +702,7 @@ LLM API に直接渡されるオプションパラメータです。
 - `UAGENT_REASONING`: 推論モデルの推論努力レベル（`off`, `auto`, `minimal`, `low`, `medium`, `high`, `xhigh`）。
   未設定のとき、DeepSeekはResponses API（既定）では推論し、Chat Completionsでは推論しません。`off` にすると、どちらでも推論を止めます。
 - `UAGENT_VLLM_THINKING_TOKEN_BUDGET`: vLLM Chat Completionsで使用する推論トークン上限（省略可、正の整数）。llmcapaで`thinking_token_budget`対応を確認したモデルのみ対象。指定時はbudget対応モデルの`UAGENT_REASONING`から算出した値より優先し、effortを同時送信しません。自動選択時はChat Completionsを選び、Responsesの明示指定はエラーとします。
-- `UAGENT_REASONING_EFFORT`: Grok / xAI モデルの推論努力レベル（`none`, `low`, `medium`, `high`）。
+- `UAGENT_REASONING_EFFORT`: Grok / xAI モデルの推論努力レベル（`none`, `low`, `medium`, `high`, `xhigh`）。`UAGENT_REASONING`が未設定のときに使います。
 - `UAGENT_DEBUG_OPENAI_RUNTIME`: `1` に設定すると、OpenAI互換ランタイムのメタデータを記録します。Sarashinaではリクエストのフィールド名、メッセージのrole/フィールド名/content型、ツール名/数、ツールごとのスキーマキーワード名を記録します（プロンプト、応答、APIキー、ツール引数の値は記録しません）。Foundry Localではツール名/数や応答のfinish reason/ツール呼び出し数を記録しますが、プロンプト、応答本文、ツール引数は記録しません。
 
 ### 5. 組み込み Web 検索

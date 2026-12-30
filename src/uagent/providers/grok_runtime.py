@@ -7,8 +7,10 @@ normalized events as they arrive, without buffering a complete response.
 
 from __future__ import annotations
 
+import json
 from typing import Any, Iterator, Mapping
 
+from ..env_utils import env_get
 from ..runtime.round_contracts import CancellationToken, SerializedRequest, StreamEvent
 from ..runtime.provider_usage import add_side_request_usage, xai_usage_to_dict
 from .llm_grok import (
@@ -21,6 +23,49 @@ from .openai_compatible_runtime import OpenAICompatibleRuntime
 from .stream_reader import read_in_thread
 from .xai_compaction import discard_item, prepare_xai_messages
 from ..llm_helpers import stream_stop_requested
+
+
+# The levels of the xAI SDK, which raises for any other one.
+_EFFORTS = frozenset({"none", "low", "medium", "high", "xhigh"})
+_NEAREST_EFFORT = {"minimal": "low", "auto": "medium", "max": "xhigh"}
+
+
+def apply_grok_options(options: dict[str, Any]) -> None:
+    """Turn shared options into the arguments of the xAI SDK and add its own."""
+    effort = str(options.pop("reasoning_effort", None) or "").strip().lower()
+    if not effort and not (env_get("UAGENT_REASONING") or "").strip():
+        effort = (env_get("UAGENT_REASONING_EFFORT") or "").strip().lower()
+    effort = _NEAREST_EFFORT.get(effort, effort)
+    if effort in _EFFORTS:
+        options["reasoning_effort"] = effort
+
+    for name, value, convert in (
+        ("seed", env_get("UAGENT_SEED"), int),
+        ("frequency_penalty", env_get("UAGENT_FREQUENCY_PENALTY"), float),
+        ("presence_penalty", env_get("UAGENT_PRESENCE_PENALTY"), float),
+    ):
+        try:
+            if value and value.strip():
+                options[name] = convert(value.strip())
+        except ValueError:
+            pass
+    stop = [part.strip() for part in (env_get("UAGENT_STOP") or "").split(",")]
+    if any(stop):
+        options["stop"] = [part for part in stop if part]
+
+    output_format = options.get("response_format")
+    if isinstance(output_format, Mapping):
+        # The SDK takes the name of a format or its own message, not OpenAI's form.
+        schema = (output_format.get("json_schema") or {}).get("schema")
+        if schema is None:
+            options["response_format"] = "json_object"
+        else:
+            from xai_sdk.proto import chat_pb2
+
+            options["response_format"] = chat_pb2.ResponseFormat(
+                format_type=chat_pb2.FORMAT_TYPE_JSON_SCHEMA,
+                schema=json.dumps(schema),
+            )
 
 
 class GrokGrpcProviderRuntime(OpenAICompatibleRuntime):
@@ -81,6 +126,7 @@ class GrokGrpcProviderRuntime(OpenAICompatibleRuntime):
             if cancellation.is_cancelled():
                 yield self._event("ResponseCancelled", {"reason": "cancelled"})
                 return
+            apply_grok_options(options)
             chat = self._client.chat.create(
                 model=request.model,
                 messages=xai_messages,

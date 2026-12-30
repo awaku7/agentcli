@@ -440,12 +440,18 @@ class OpenAICompatibleRuntime:
             else:
                 from .llm_openrouter import (
                     apply_openrouter_extra_body,
+                    apply_openrouter_fallback_models,
                     apply_openrouter_tool_schema_compat,
                 )
 
                 apply_openrouter_extra_body(payload, provider=projection.provider)
                 apply_openrouter_tool_schema_compat(
                     payload, provider=projection.provider
+                )
+                apply_openrouter_fallback_models(
+                    payload,
+                    provider=projection.provider,
+                    depname=projection.model,
                 )
         elif projection.provider == "deepseek" and projection.transport == "responses":
             from .llm_deepseek_responses import apply_deepseek_responses_compat

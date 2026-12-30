@@ -740,10 +740,10 @@ Optional parameters passed directly to the LLM API.
 - `UAGENT_GEMINI_MAX_OUTPUT_TOKENS`: Optional Gemini output-token ceiling; with verbosity enabled, it cannot raise the shared budget.
 - `UAGENT_OLLAMA_NUM_PREDICT`: Optional Ollama output-token ceiling; with verbosity enabled, it cannot raise the shared budget.
 - `UAGENT_TOP_P`: Nucleus sampling parameter (e.g. `0.9`).
-- `UAGENT_STOP`: Comma-separated stop sequences (e.g. `stop,because`).
-- `UAGENT_SEED`: Random seed for reproducible generation.
-- `UAGENT_FREQUENCY_PENALTY`: Frequency penalty (e.g. `0.5`).
-- `UAGENT_PRESENCE_PENALTY`: Presence penalty (e.g. `0.5`).
+- `UAGENT_STOP` (Grok only): Comma-separated stop sequences (e.g. `stop,because`).
+- `UAGENT_SEED` (Grok only): Random seed for reproducible generation.
+- `UAGENT_FREQUENCY_PENALTY` (Grok only): Frequency penalty (e.g. `0.5`).
+- `UAGENT_PRESENCE_PENALTY` (Grok only): Presence penalty (e.g. `0.5`).
 
 ### 4. Advanced Features (Responses API, Reasoning, etc.)
 
@@ -752,7 +752,7 @@ Optional parameters passed directly to the LLM API.
 - `UAGENT_REASONING`: Reasoning effort level for reasoning models (`off`, `auto`, `minimal`, `low`, `medium`, `high`, `xhigh`).
   When it is unset, DeepSeek reasons over the Responses API (its default) and does not over Chat Completions; `off` turns reasoning off on both.
 - `UAGENT_VLLM_THINKING_TOKEN_BUDGET`: Optional positive integer hard ceiling for vLLM Chat Completions reasoning tokens on models with explicit llmcapa `thinking_token_budget` support; overrides budgets derived from `UAGENT_REASONING` for llmcapa-verified budget-style models (no simultaneous effort parameter); auto transport selects Chat Completions, explicit Responses is rejected. When an output-token cap is active, the reasoning budget is reduced as needed to reserve 1,024 tokens for the final answer. If the model's verified minimum budget cannot fit, the numeric reasoning budget is omitted with a warning.
-- `UAGENT_REASONING_EFFORT`: Reasoning effort level for Grok / xAI models (`none`, `low`, `medium`, `high`).
+- `UAGENT_REASONING_EFFORT`: Reasoning effort level for Grok / xAI models (`none`, `low`, `medium`, `high`, `xhigh`). Used when `UAGENT_REASONING` is unset.
 - `UAGENT_DEBUG_OPENAI_RUNTIME`: Set to `1` to log OpenAI-compatible runtime metadata. For Sarashina it also reports request field names, message roles/field names/content types, tool names/count, and per-tool schema keyword names, never prompt, response, API-key, or tool-argument values. For Foundry Local it includes request tool names/count and response finish/tool-call counts, but not prompt, response, or tool-argument contents.
 
 ### 5. Built-in Web Search
