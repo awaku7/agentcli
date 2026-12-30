@@ -29,6 +29,7 @@ uagent/scheck が使用する状態ディレクトリ（ログ、キャッシュ
 from __future__ import annotations
 
 import os
+import re
 from ..env_utils import env_get
 from pathlib import Path
 
@@ -46,6 +47,20 @@ def _expand(p: str) -> Path:
     """
 
     return Path(os.path.expanduser(p)).absolute()
+
+
+def safe_file_name(name: str, *, default: str = "file") -> str:
+    """Reduce ``name`` to ``A-Za-z0-9._-`` and keep its extension.
+
+    A name without any of these characters before the extension, such as one
+    written in Japanese, becomes ``default`` plus the extension. The extension
+    tells readers of the file what it contains.
+    """
+    stem, dot, extension = name.rpartition(".")
+    if not dot or not re.fullmatch(r"[A-Za-z0-9]{1,16}", extension):
+        stem, extension = name, ""
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("._") or default
+    return f"{stem}.{extension}" if extension else stem
 
 
 def get_state_dir() -> Path:

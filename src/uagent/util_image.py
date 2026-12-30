@@ -28,6 +28,19 @@ _IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", "
 _VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".mpeg", ".mpg"}
 
 
+def _image_type_of(data: bytes) -> str | None:
+    """The media type of the common Web image formats, from the content."""
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
 def is_valid_image_file(path: str) -> bool:
     """Return True only for an existing file with a matching image signature."""
     try:
@@ -285,9 +298,10 @@ def image_file_to_data_url(path: str, *, max_bytes: int = 10_000_000) -> str:
         )
 
     mt, mime_subtype = mimetypes.guess_type(str(p))
-    mime_type = mt or "application/octet-stream"
-
     data = p.read_bytes()
+    # The content decides: a file can have a wrong extension or none, and
+    # providers refuse an image that is sent under another type.
+    mime_type = _image_type_of(data) or mt or "application/octet-stream"
     b64 = base64.b64encode(data).decode("ascii")
     return f"data:{mime_type};base64,{b64}"
 

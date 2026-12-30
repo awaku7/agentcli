@@ -19,6 +19,7 @@ from ..runtime.identity_context import (
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from ..i18n import _
 from .. import util_tools as tools_util
+from ..utils.paths import safe_file_name
 from .app import STATIC_DIR, app
 from .rooms import web_manager
 from .upload_staging import is_own_upload, remember_upload_dir
@@ -109,9 +110,7 @@ async def upload_files(
             original_name = os.path.basename(
                 str(getattr(upload, "filename", "") or "upload")
             )
-            safe_name = (
-                re.sub(r"[^A-Za-z0-9._-]+", "_", original_name).strip("._") or "upload"
-            )
+            safe_name = safe_file_name(original_name, default="upload")
             stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
             dst_path = os.path.join(upload_root, f"{stamp}_{safe_name}")
             with open(dst_path, "wb") as out_f:

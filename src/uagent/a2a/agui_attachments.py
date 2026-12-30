@@ -45,6 +45,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Callable
 
+from ..utils.paths import safe_file_name
+
 # Defaults of the configurable caps (runtime/attachment_settings.py;
 # --attachment-max-count / --attachment-max-total-bytes /
 # --attachment-inline-max-chars on the entry points).
@@ -62,7 +64,6 @@ _WORKSPACE_PATH_RE = re.compile(
 )
 ORPHAN_MIN_AGE_SECONDS = 600.0
 _TASK_DIR_RE = re.compile(r"^[A-Za-z0-9-]{1,64}$")
-_UNSAFE_NAME_CHARS = re.compile(r"[^A-Za-z0-9._-]+")
 
 # ASCII only: the media type becomes a Content-Type header on download.
 _MEDIA_TYPE_RE = re.compile(r"^[A-Za-z0-9][\w.+-]*/[A-Za-z0-9][\w.+-]*$", re.ASCII)
@@ -258,8 +259,11 @@ def save_attachments(
     saved: list[Attachment] = []
     try:
         for index, item in enumerate(items, start=1):
-            safe = _UNSAFE_NAME_CHARS.sub("_", item.name).strip("._") or "attachment"
-            file_name = f"{index:02d}_{safe[:120]}"
+            safe = safe_file_name(item.name, default="attachment")
+            if len(safe) > 120:
+                suffix = Path(safe).suffix
+                safe = safe[: 120 - len(suffix)] + suffix
+            file_name = f"{index:02d}_{safe}"
             with open(task_dir / file_name, "xb") as handle:
                 handle.write(item.data)
             saved.append(
