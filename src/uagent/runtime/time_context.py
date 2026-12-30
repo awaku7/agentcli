@@ -184,6 +184,18 @@ def add_time_guidance(projected: list[dict[str, Any]]) -> None:
             return
 
 
+def with_time_guidance(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The messages as requests explain them, for a cache made from a history."""
+    if not any(time_text(message) for message in messages):
+        return messages
+    explained = [
+        dict(message) if message.get("role") == "system" else message
+        for message in messages
+    ]
+    add_time_guidance(explained)
+    return explained
+
+
 __all__ = [
     "GUIDANCE",
     "TIME_KEY",
@@ -194,5 +206,6 @@ __all__ = [
     "stamp_user_time",
     "time_context_enabled",
     "time_text",
+    "with_time_guidance",
     "with_time_text",
 ]

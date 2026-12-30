@@ -52,8 +52,11 @@ def _init_gemini_cache(
                 pass
         try:
             from .runtime.nested_instructions import without_later_workdir_records
+            from .runtime.time_context import with_time_guidance
 
-            messages = without_later_workdir_records(messages)
+            # A request with cached content cannot carry a system prompt, so
+            # what requests add to it has to be in the cache.
+            messages = with_time_guidance(without_later_workdir_records(messages))
             system_instruction = "\n".join(
                 [_message_content_text(m) for m in messages if m["role"] == "system"]
             )

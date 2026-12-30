@@ -22,6 +22,7 @@ from uagent.runtime.time_context import (
     stamp_turn_message,
     stamp_user_time,
     time_text,
+    with_time_guidance,
 )
 
 _NOW = datetime(2026, 12, 30, 0, 15, tzinfo=timezone.utc)
@@ -135,6 +136,29 @@ def test_earlier_messages_are_sent_unchanged_later():
     assert _sent(history)[: len(sent_first)] == sent_first
     # Projecting a request copy once more adds nothing.
     assert _sent(_sent(history)) == _sent(history)
+
+
+def test_cache_made_from_the_history_has_the_same_system_prompt(monkeypatch):
+    history = [{"role": "system", "content": "rules"}, _stamped()]
+    before = copy.deepcopy(history)
+    assert with_time_guidance(history)[0] == _sent(history)[0]
+    assert history == before
+    monkeypatch.setenv("UAGENT_TIME_CONTEXT", "0")
+    assert with_time_guidance(history) is history
+
+
+@pytest.mark.parametrize("provider", ["openai", "claude", "gemini", "deepseek"])
+def test_request_prefix_never_changes(provider):
+    core, now, previous = _core(), _NOW, []
+    history = [{"role": "system", "content": "rules"}]
+    for turn in range(10):
+        history.append(_stamped(core, f"question {turn}", now=now))
+        sent = project_messages_for_provider(history, provider=provider)
+        assert sent[: len(previous)] == previous
+        previous = sent
+        history.append({"role": "assistant", "content": f"answer {turn}"})
+        note_turn_ended(core, now=now.timestamp() + 30)
+        now += timedelta(minutes=1 + 37 * turn)
 
 
 def test_message_with_an_image_gets_a_text_part():
