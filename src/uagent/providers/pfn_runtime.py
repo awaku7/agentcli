@@ -145,14 +145,8 @@ class PfnProviderRuntime(OpenAICompatibleRuntime):
                     for index, call in enumerate(calls)
                 }
                 for index, call in normalized.items():
-                    yield self._event(
-                        "ToolCallDelta",
-                        {
-                            "index": index,
-                            "tool_call_id": str(call["id"] or index),
-                            "name_fragment": call["name"],
-                            "arguments_fragment": call["arguments"],
-                        },
+                    yield from self._tool_delta(
+                        index, call, call["name"], call["arguments"]
                     )
                 yield from self._complete_tools(normalized)
             terminal_data = {"usage": measured_usage} if measured_usage else {}

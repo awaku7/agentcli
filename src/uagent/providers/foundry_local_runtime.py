@@ -86,20 +86,13 @@ class FoundryLocalRuntime(OpenAICompatibleRuntime):
             if isinstance(arguments, dict):
                 arguments = json.dumps(arguments, ensure_ascii=False)
             arguments = str(arguments or "")
-            tool_calls[index] = {
-                "id": call_id,
+            call = {
+                "id": self._unused_call_id(call_id, tool_calls),
                 "name": name,
                 "arguments": arguments,
             }
-            yield self._event(
-                "ToolCallDelta",
-                {
-                    "index": index,
-                    "tool_call_id": call_id,
-                    "name_fragment": name,
-                    "arguments_fragment": arguments,
-                },
-            )
+            tool_calls[index] = call
+            yield from self._tool_delta(index, call, name, arguments)
         yield from self._complete_tools(tool_calls)
         yield self._event(
             "ResponseCompleted",
@@ -173,7 +166,7 @@ class FoundryLocalRuntime(OpenAICompatibleRuntime):
                 )
                 item_id = _mapping_value(item, "id")
                 if isinstance(item_id, str) and item_id and not call["id"]:
-                    call["id"] = item_id
+                    call["id"] = self._unused_call_id(item_id, tool_calls)
                 call["id"] = call["id"] or f"openai-tool-{index}"
                 function = _mapping_value(item, "function")
                 name = _mapping_value(function, "name") if function else ""
@@ -182,15 +175,7 @@ class FoundryLocalRuntime(OpenAICompatibleRuntime):
                 arguments = arguments if isinstance(arguments, str) else ""
                 call["name"] += name
                 call["arguments"] += arguments
-                yield self._event(
-                    "ToolCallDelta",
-                    {
-                        "index": index,
-                        "tool_call_id": call["id"],
-                        "name_fragment": name,
-                        "arguments_fragment": arguments,
-                    },
-                )
+                yield from self._tool_delta(index, call, name, arguments)
 
         if marker_tail:
             yield self._event(

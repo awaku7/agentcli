@@ -103,6 +103,9 @@ def inception_stream_events(
                 arguments_fragment = arguments if isinstance(arguments, str) else ""
                 acc["name"] += name_fragment
                 acc["arguments"] += arguments_fragment
+                if not acc["name"]:
+                    # Only a call with a name can be completed.
+                    continue
                 yield emit(
                     "ToolCallDelta",
                     {
@@ -114,6 +117,8 @@ def inception_stream_events(
                 )
 
         for index, call in sorted(tool_calls_acc.items()):
+            if not call["name"]:
+                continue
             arguments: Any = call["arguments"]
             try:
                 validated_arguments: Any = json.loads(arguments)
