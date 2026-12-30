@@ -199,31 +199,12 @@ _WINDOWS_START_WINDOW = timedelta(days=7)
 # registration finishes.
 _WINDOWS_MIN_LEAD = timedelta(seconds=5)
 
-
-def _windows_task_xml(argv: list[str], at_dt: datetime) -> str:
-    """Build the definition of a one-shot task.
-
-    The schtasks options cannot express this timer: ``/z`` needs an end
-    time, an end time brings a repetition of at least one minute and ten by
-    default, ``/sd`` takes the date in the format of the user's region, and
-    ``/st`` drops the seconds. They also leave out running a missed task
-    later and running on battery power.
-    """
-
-    def boundary(value: datetime) -> str:
-        return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-    start = max(at_dt, datetime.now(timezone.utc) + _WINDOWS_MIN_LEAD)
-    # argv contains only the interpreter, fixed module/flag names, and a
-    # validated opaque payload ID (never the prompt or workdir).
-    command = escape(argv[0])
-    arguments = escape(subprocess.list2cmdline(argv[1:]))
-    return f"""<?xml version="1.0" encoding="UTF-16"?>
+_WINDOWS_TASK_XML = """<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <Triggers>
     <TimeTrigger>
-      <StartBoundary>{boundary(start)}</StartBoundary>
-      <EndBoundary>{boundary(start + _WINDOWS_START_WINDOW)}</EndBoundary>
+      <StartBoundary>{start}</StartBoundary>
+      <EndBoundary>{end}</EndBoundary>
       <Enabled>true</Enabled>
     </TimeTrigger>
   </Triggers>
@@ -247,6 +228,32 @@ def _windows_task_xml(argv: list[str], at_dt: datetime) -> str:
   </Actions>
 </Task>
 """
+
+
+def _windows_task_xml(argv: list[str], at_dt: datetime) -> str:
+    """Build the definition of a one-shot task.
+
+    The schtasks options cannot express this timer: ``/z`` needs an end
+    time, an end time brings a repetition of at least one minute and ten by
+    default, ``/sd`` takes the date in the format of the user's region, and
+    ``/st`` drops the seconds. They also leave out running a missed task
+    later and running on battery power.
+    """
+
+    def boundary(value: datetime) -> str:
+        return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    start = max(at_dt, datetime.now(timezone.utc) + _WINDOWS_MIN_LEAD)
+    # argv contains only the interpreter, fixed module/flag names, and a
+    # validated opaque payload ID (never the prompt or workdir).
+    command = escape(argv[0])
+    arguments = escape(subprocess.list2cmdline(argv[1:]))
+    return _WINDOWS_TASK_XML.format(
+        start=boundary(start),
+        end=boundary(start + _WINDOWS_START_WINDOW),
+        command=command,
+        arguments=arguments,
+    )
 
 
 def _create_windows_schedule(
