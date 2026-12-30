@@ -720,6 +720,8 @@ def run_cli_startup(
     if inject_message and scheduled_timer:
         from .scheduler.os_timer import os_timer_turn_text, resume_timer_conversation
 
+        if scheduled_timer.get("cwd"):
+            os.chdir(scheduled_timer["cwd"])
         resumed = resume_timer_conversation(
             core, session_store, messages, scheduled_timer.get("session_id") or ""
         )

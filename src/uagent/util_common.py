@@ -388,15 +388,17 @@ def parse_startup_args() -> tuple[dict[str, Any], list[str]]:
         args.enable_tools = payload["enable_tools"]
         args.non_interactive = True
         args.scheduled_timer = {
-            name: payload[name] for name in ("session_id", "created_at", "due_at")
+            name: payload[name] for name in ("session_id", "created_at", "due_at", "cwd")
         }
-        if args.workdir and not os.path.isdir(args.workdir):
-            # Startup would create it, and the timer would run in an empty folder.
-            print(
-                _("[FATAL] Failed to set workdir: %(err)s") % {"err": args.workdir},
-                file=sys.stderr,
-            )
-            raise SystemExit(1)
+        for folder in (args.workdir, payload["cwd"]):
+            if folder and not os.path.isdir(folder):
+                # Startup would create the workdir, and the timer would run in an
+                # empty folder.
+                print(
+                    _("[FATAL] Failed to set workdir: %(err)s") % {"err": folder},
+                    file=sys.stderr,
+                )
+                raise SystemExit(1)
     if args.inject_message_auto is not None:
         args.non_interactive = True
     if args.enable_tools:

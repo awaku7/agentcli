@@ -61,6 +61,13 @@ def deliver_to_open_conversation(
     session_id = str(timer.get("session_id") or "").strip()
     if not session_id or not prompt.strip():
         return False
+    if timer.get("cwd"):
+        # That process stays where the user has moved it since.
+        prompt += (
+            f"\n\nThis timer was set in the folder {timer['cwd']}. Relative paths in "
+            "the request are relative to that folder, also when the current folder "
+            "is another one now."
+        )
     try:
         owner = _open_conversation_owner(session_id)
         if not owner:

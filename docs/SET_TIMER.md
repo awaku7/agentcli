@@ -37,7 +37,8 @@ timer within 10 seconds, the run uses a new one. `:load` and
 `:cont` do not open a conversation while a timer runs in it, and `:cont` does not pick a
 conversation that holds only a timer run. A timer waits, for up to 10 minutes, while another
 timer runs in its conversation. The timer runs in the folder it was set in, and does not
-run if that folder is gone.
+run if that folder is gone. A process that has the conversation open stays in its current folder,
+and the LLM is told in which folder the timer was set.
 
 ## Direct tool execution
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import queue
 
 import pytest
@@ -59,6 +60,21 @@ def test_open_process_receives_the_timer_as_its_own(schedules, tmp_path, monkeyp
     assert run.metadata["required_tools"] == ["read_file"]
 
 
+def test_receiving_process_is_told_the_folder(schedules, monkeypatch):
+    prompts = []
+
+    def take():
+        for item in schedules.list_items():
+            prompts.append(item.llm_prompt)
+            schedules.delete_item(item.id)
+
+    _on_poll(monkeypatch, take)
+    timer = {**_TIMER, "cwd": "/work/project-a"}
+    assert os_timer.deliver_to_open_conversation(timer, "read notes.txt")
+    assert prompts[0].startswith("read notes.txt\n")
+    assert "/work/project-a" in prompts[0]
+
+
 def test_timer_nobody_takes_is_taken_back(schedules, monkeypatch):
     monkeypatch.setattr(os_timer, "_DELIVERY_WAIT_SEC", 0.0)
     assert not os_timer.deliver_to_open_conversation(_TIMER, "check")
@@ -100,8 +116,6 @@ def test_nothing_is_stored_without_an_open_conversation(schedules, monkeypatch):
 
 
 def test_owner_of_a_running_process(tmp_path, monkeypatch):
-    import os
-
     from uagent.scheduler import scheduler_instance_id
 
     monkeypatch.setattr(process_registry, "get_state_dir", lambda: tmp_path)
@@ -132,3 +146,19 @@ def test_load_tells_how_many_timers_ran(capsys):
         prefix="[load]",
     )
     assert capsys.readouterr().out.rstrip().endswith("2")
+
+
+def test_set_timer_records_where_the_user_is(tmp_path, monkeypatch):
+    from uagent.tools import set_timer_tool
+
+    seen = {}
+    monkeypatch.setenv("UAGENT_WORKDIR", str(tmp_path / "configured"))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        set_timer_tool,
+        "create_os_schedule",
+        lambda **kwargs: seen.update(kwargs) or {"ok": True, "job_name": "job"},
+    )
+    set_timer_tool._run_create_os(60, "m", "check", [])
+    assert os.path.samefile(seen["cwd"], tmp_path)
+    assert seen["workdir"] == str(tmp_path / "configured")

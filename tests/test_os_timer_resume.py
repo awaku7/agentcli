@@ -273,12 +273,13 @@ def test_payload_of_an_earlier_version_is_read(tmp_path, monkeypatch):
         create_scheduled_payload({"message": "m", "session_id": 1})
 
 
-def test_missing_workdir_stops_the_run(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize("name", ["workdir", "cwd"])
+def test_missing_folder_stops_the_run(tmp_path, monkeypatch, capsys, name):
     from uagent.util_common import parse_startup_args
 
     monkeypatch.setenv("UAGENT_STATE_DIR", str(tmp_path / "state"))
     gone = tmp_path / "gone"
-    payload_id = create_scheduled_payload({"message": "m", "workdir": str(gone)})
+    payload_id = create_scheduled_payload({"message": "m", name: str(gone)})
     monkeypatch.setattr(sys, "argv", ["uag", "--scheduled-payload-id", payload_id])
     with pytest.raises(SystemExit):
         parse_startup_args()
