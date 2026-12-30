@@ -7120,3 +7120,7 @@ msgstr "Файлыг уншиж эсвэл бичиж чадсангүй: %(reas
 #, python-format
 msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
 msgstr "[timer] Өөр харилцан ярианд зориулж хүлээлгэсэн. Ажиллуулахын тулд тэр яриаг :load %(session)s-ээр нээнэ үү"
+
+#: src/uagent/util_cmd_session.py (timer running in the conversation)
+msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
+msgstr "[load] Энэ харилцан ярианд таймер ажиллаж байна. Дууссаны дараа дахин нээнэ үү."

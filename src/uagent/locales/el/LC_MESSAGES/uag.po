@@ -7180,3 +7180,7 @@ msgstr "Δεν ήταν δυνατή η ανάγνωση ή η εγγραφή ε
 #, python-format
 msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
 msgstr "[timer] Κρατείται για άλλη συνομιλία. Για να εκτελεστεί, ανοίξτε εκείνη τη συνομιλία με :load %(session)s"
+
+#: src/uagent/util_cmd_session.py (timer running in the conversation)
+msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
+msgstr "[load] Εκτελείται χρονόμετρο σε αυτή τη συνομιλία. Ανοίξτε την ξανά όταν τελειώσει."

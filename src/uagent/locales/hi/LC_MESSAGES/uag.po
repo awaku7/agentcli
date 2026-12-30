@@ -7063,3 +7063,7 @@ msgstr "फ़ाइल पढ़ी या लिखी नहीं जा स
 #, python-format
 msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
 msgstr "[timer] दूसरी बातचीत के लिए रोका गया है। इसे चलाने के लिए वह बातचीत :load %(session)s से खोलें"
+
+#: src/uagent/util_cmd_session.py (timer running in the conversation)
+msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
+msgstr "[load] इस बातचीत में एक टाइमर चल रहा है। टाइमर पूरा होने पर इसे फिर खोलें।"

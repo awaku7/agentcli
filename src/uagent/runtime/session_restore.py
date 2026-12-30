@@ -18,6 +18,9 @@ def bind_session(
     """Bind a loaded session to core and optional tool callbacks."""
     core.session_id = session_id
     core._session_store_active_id = session_id
+    note_open_session = getattr(store, "note_open_session", None)
+    if callable(note_open_session):
+        note_open_session(session_id)
     try:
         if callbacks_factory is None:
             from ..tools.context import get_callbacks

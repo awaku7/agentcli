@@ -6935,3 +6935,7 @@ msgstr "File tidak dapat dibaca atau ditulis: %(reason)s"
 #, python-format
 msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
 msgstr "[timer] Ditahan untuk percakapan lain. Untuk menjalankannya, buka percakapan itu dengan :load %(session)s"
+
+#: src/uagent/util_cmd_session.py (timer running in the conversation)
+msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
+msgstr "[load] Timer sedang berjalan di percakapan ini. Buka lagi setelah timer selesai."

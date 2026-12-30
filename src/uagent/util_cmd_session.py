@@ -378,6 +378,44 @@ def _consolidate_outgoing_session(
     )
 
 
+def _holds_only_a_timer_run(row: dict[str, Any]) -> bool:
+    """Whether a session was made by an OS timer and never continued."""
+    from .scheduler.delivery import TIMER_TEXT_PREFIX
+
+    first = str(row.get("first_message") or "")
+    return first.startswith(TIMER_TEXT_PREFIX) and first == row.get("last_message")
+
+
+def _refuse_session_of_running_timer(store: Any, session_id: str) -> bool:
+    """Tell the user when a timer is adding to a session right now.
+
+    Otherwise the session is taken for this process before its history is
+    read, so a timer that fires meanwhile does not use it. The caller hands it
+    back with ``_note_open_session`` in case it does not open it after all.
+    """
+    try:
+        if store.claim_session_for_user(session_id):
+            return False
+    except Exception:
+        # A failing check must not keep the user out of a conversation.
+        return False
+    print(
+        _(
+            "[load] A timer is running in this conversation. Open it again when "
+            "the timer has finished."
+        )
+    )
+    return True
+
+
+def _note_open_session(store: Any, *, core: Any) -> None:
+    """Record the session that is open after an attempt to load another one."""
+    note = getattr(store, "note_open_session", None)
+    current = getattr(core, "session_id", None)
+    if callable(note) and current:
+        note(current)
+
+
 def _restore_sqlite_session_context(
     target: str, loaded: list[dict[str, Any]], *, core: Any, store: Any
 ) -> list[dict[str, Any]] | None:
@@ -2479,6 +2517,8 @@ def _handle_cmd_sessions(
         if target == session_id:
             print(_("[sessions] Session is already active."))
             return True
+        if _refuse_session_of_running_timer(store, target):
+            return True
         # Snapshot the outgoing conversation before the restore below
         # rebinds the session id and workdir to the destination.
         outgoing = _capture_outgoing_session(messages_ref, core=core)
@@ -2513,6 +2553,8 @@ def _handle_cmd_sessions(
             )
         except Exception as exc:
             print(_("[sessions] Load failed: " + str(exc)))
+        finally:
+            _note_open_session(store, core=core)
         return True
     if command == "pdf":
         if store is None:
@@ -2707,6 +2749,8 @@ def _handle_cmd_load(
                 )
                 if row["session_id"]
                 != getattr(_session_selection_owner(core), "session_id", None)
+                # :cont goes back to what the user was doing.
+                and not (workdir is not None and _holds_only_a_timer_run(row))
             ]
         except Exception as exc:
             print(
@@ -2751,6 +2795,8 @@ def _handle_cmd_load(
         if target == getattr(_session_selection_owner(core), "session_id", None):
             print("[load] Session is already active.")
             return True
+        if _refuse_session_of_running_timer(store, target):
+            return True
         # Snapshot the outgoing conversation before the restore below
         # rebinds the session id and workdir to the destination.
         outgoing = _capture_outgoing_session(messages_ref, core=core)
@@ -2785,6 +2831,8 @@ def _handle_cmd_load(
             )
         except Exception as exc:
             print("[load error] Failed: " + str(exc))
+        finally:
+            _note_open_session(store, core=core)
         return True
 
     if not arg:

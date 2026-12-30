@@ -707,7 +707,7 @@ PDF・スクリーンショット・MCP バイナリのインラインデータ�
 1. `set_timer(os_persist=True, seconds=..., message=..., on_timeout_prompt=...)` を呼びます。
 1. `tools/os_scheduler_helper.py` がOSのスケジューラーにジョブを登録します。
 1. 予定の時刻に、OSが `python -m uagent --scheduled-payload-id <id> --scheduled-payload-dir <dir>` を実行します。プロンプトと作業ディレクトリはこのファイルから読み、コマンド行には出しません。
-1. uagは非対話モードで起動し、メッセージを利用者のメッセージとして入れ、LLMのラウンドを1回実行して終了します。
+1. uagは非対話モードで起動し、予約した会話の続きとして動きます。別のプロセスがその会話を開いているとき（`runtime/session_store_presence.py`）と、復元できないとき（`scheduler/os_timer.py`）は、新しい会話で動きます。メッセージをタイマーとしてLLMに渡し、1ターン実行して終了します。
 
 **操作:**
 

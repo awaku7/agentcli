@@ -35,6 +35,7 @@ def test_os_schedule_keeps_prompt_and_workdir_out_of_command(monkeypatch, tmp_pa
         on_timeout_prompt=prompt,
         workdir=workdir,
         enable_tools=["calculator"],
+        session_id="session-1",
     )
 
     command_text = " ".join(captured["argv"])
@@ -52,6 +53,8 @@ def test_os_schedule_keeps_prompt_and_workdir_out_of_command(monkeypatch, tmp_pa
     assert payload["message"] == "private notice"
     assert payload["workdir"] == workdir
     assert payload["enable_tools"] == ["calculator"]
+    assert payload["session_id"] == "session-1"
+    assert payload["created_at"] < payload["due_at"]
     with pytest.raises(ValueError, match="missing or already consumed"):
         consume_scheduled_payload(
             result["payload_id"], str(scheduled_payload_directory())

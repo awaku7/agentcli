@@ -18,6 +18,9 @@ _held: list[dict[str, Any]] = []
 _held_lock = threading.Lock()
 
 
+TIMER_TEXT_PREFIX = "[Timer]"
+
+
 def is_timer_event(event: Any) -> bool:
     """Whether a queue event is a fired timer that runs an LLM turn.
 
@@ -70,8 +73,8 @@ def timer_line(event: dict[str, Any]) -> str:
 def timer_turn_text(event: dict[str, Any]) -> str:
     """The turn input for a fired timer, told apart from what the user types."""
     lines = [
-        "[Timer] A timer set earlier with set_timer has fired. This is not a new "
-        "message from the user."
+        f"{TIMER_TEXT_PREFIX} A timer set earlier with set_timer has fired. This is "
+        "not a new message from the user."
     ]
     times = [
         f"{name}: {when}"
@@ -146,6 +149,7 @@ def discard_held_timers() -> list[dict[str, Any]]:
 
 
 __all__ = [
+    "TIMER_TEXT_PREFIX",
     "discard_held_timers",
     "hold_timer_for_other_session",
     "is_timer_event",

@@ -375,6 +375,9 @@ def attach_opt_in_session_store(
     atexit.register(detach_opt_in_session_store, core)
     store.kick_keyword_refresh()
     core.session_id = session.session_id
+    # A Web or A2A process serves many conversations at once.
+    if entry_point in {"cli", "gui"}:
+        store.publish_open_session(session.session_id)
     try:
         from .memory_consolidation import run_startup_consolidation
 

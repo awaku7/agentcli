@@ -7055,3 +7055,7 @@ msgstr "En fil kunne ikke leses eller skrives: %(reason)s"
 #, python-format
 msgid "[timer] Held for another conversation. To run it, open that conversation with :load %(session)s"
 msgstr "[timer] Holdt tilbake for en annen samtale. Åpne den samtalen med :load %(session)s for å kjøre den"
+
+#: src/uagent/util_cmd_session.py (timer running in the conversation)
+msgid "[load] A timer is running in this conversation. Open it again when the timer has finished."
+msgstr "[load] En tidtaker kjører i denne samtalen. Åpne den igjen når den er ferdig."
