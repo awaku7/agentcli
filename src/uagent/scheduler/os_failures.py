@@ -15,8 +15,10 @@ from pathlib import Path
 from .models import parse_iso_datetime, utc_now
 from .os_payload import scheduled_payload_directory
 
-# A payload still there this long after its time belongs to a job that never
-# started: the OS gives up on a missed start after seven days.
+# On Windows, a payload still there this long after its time belongs to a job
+# that never started: its task gives up on a missed start after seven days.
+# Other systems may start a missed job at any later time.
+_MISSED_STARTS_EXPIRE = os.name == "nt"
 _NEVER_STARTED_AFTER = timedelta(days=8)
 _MAX_RECORD_BYTES = 1_000_000
 
@@ -95,7 +97,9 @@ def take_failed_timer_lines() -> list[str]:
             # The run stopped before it took the payload, which nobody needs now.
             path.with_suffix(".json").unlink(missing_ok=True)
             lines.append(_line(record, _reason(record)))
-        elif name.endswith(".json") and _never_started(path):
+        elif (
+            _MISSED_STARTS_EXPIRE and name.endswith(".json") and _never_started(path)
+        ):
             record = _take(path)
             if record is not None:
                 lines.append(_line(record, "the OS never started it"))

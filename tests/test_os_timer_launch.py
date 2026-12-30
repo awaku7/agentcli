@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 import uagent
-from uagent.scheduler import SchedulerService, SchedulerStore, utc_now
+from uagent.scheduler import SchedulerService, SchedulerStore, os_failures, utc_now
 from uagent.scheduler.os_failures import take_failed_timer_lines
 from uagent.scheduler.os_payload import (
     create_scheduled_payload,
@@ -125,7 +125,7 @@ def test_open_uag_shows_the_failure(tmp_path, payloads):
     assert "boom" in event["text"]
 
 
-def test_only_long_overdue_payloads_count_as_never_started(payloads):
+def test_only_long_overdue_payloads_count_as_never_started(payloads, monkeypatch):
     def add(payload_id, due_at):
         create_scheduled_payload(
             {"on_timeout_prompt": payload_id[0], "due_at": due_at},
@@ -137,6 +137,10 @@ def test_only_long_overdue_payloads_count_as_never_started(payloads):
     add("b", (utc_now() - timedelta(days=6)).isoformat())
     add("c", (utc_now() - timedelta(days=9)).isoformat())
     add("d", "")
+    # A job of ``at`` still runs when its daemon comes back.
+    monkeypatch.setattr(os_failures, "_MISSED_STARTS_EXPIRE", False)
+    assert take_failed_timer_lines() == []
+    monkeypatch.setattr(os_failures, "_MISSED_STARTS_EXPIRE", True)
     lines = take_failed_timer_lines()
     assert len(lines) == 1
     assert ": c (" in lines[0]
