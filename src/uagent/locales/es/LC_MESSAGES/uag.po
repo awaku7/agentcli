@@ -7174,3 +7174,8 @@ msgstr "[load] Hay un temporizador ejecutándose en esta conversación. Ábrala 
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  temporizadores ejecutados desde su último mensaje: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] No se pudo ejecutar un temporizador: %(label)s (%(error)s)"

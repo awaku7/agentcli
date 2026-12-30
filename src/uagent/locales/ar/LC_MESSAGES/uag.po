@@ -7027,3 +7027,8 @@ msgstr "[load] يعمل مؤقت في هذه المحادثة الآن. افتح
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  المؤقتات التي عملت منذ رسالتك الأخيرة: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] تعذر تشغيل مؤقت: %(label)s (%(error)s)"

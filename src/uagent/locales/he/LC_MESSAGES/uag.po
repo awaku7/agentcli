@@ -6980,3 +6980,8 @@ msgstr "[load] טיימר פועל כעת בשיחה הזו. פתחו אותה �
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  טיימרים שפעלו מאז ההודעה האחרונה שלך: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] לא ניתן היה להפעיל טיימר: %(label)s (%(error)s)"

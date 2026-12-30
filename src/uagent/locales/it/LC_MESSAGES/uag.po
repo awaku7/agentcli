@@ -7166,3 +7166,8 @@ msgstr "[load] In questa conversazione è in esecuzione un timer. Riaprila quand
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  timer eseguiti dal tuo ultimo messaggio: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] Impossibile eseguire un timer: %(label)s (%(error)s)"

@@ -7074,3 +7074,8 @@ msgstr "[load] En timer körs i den här konversationen. Öppna den igen när ti
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  timers som körts sedan ditt senaste meddelande: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] En timer kunde inte köras: %(label)s (%(error)s)"

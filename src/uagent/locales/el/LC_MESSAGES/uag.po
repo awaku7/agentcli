@@ -7189,3 +7189,8 @@ msgstr "[load] Εκτελείται χρονόμετρο σε αυτή τη συ
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  χρονόμετρα που εκτελέστηκαν μετά το τελευταίο σας μήνυμα: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] Δεν ήταν δυνατή η εκτέλεση ενός χρονομέτρου: %(label)s (%(error)s)"

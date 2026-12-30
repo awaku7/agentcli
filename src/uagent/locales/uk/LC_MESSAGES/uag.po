@@ -7149,3 +7149,8 @@ msgstr "[load] У цій розмові зараз працює таймер. В
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  таймерів спрацювало після вашого останнього повідомлення: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] Не вдалося виконати таймер: %(label)s (%(error)s)"

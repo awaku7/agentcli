@@ -7028,3 +7028,8 @@ msgstr "[load] یک تایمر در این گفت‌وگو در حال اجرا�
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  تایمرهای اجراشده پس از آخرین پیام شما: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] یک تایمر اجرا نشد: %(label)s (%(error)s)"

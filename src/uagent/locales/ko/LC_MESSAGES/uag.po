@@ -6886,3 +6886,8 @@ msgstr "[load] 이 대화에서 타이머가 실행 중입니다. 끝난 뒤 다
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  마지막 메시지 이후 실행된 타이머: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] 타이머를 실행하지 못했습니다: %(label)s (%(error)s)"

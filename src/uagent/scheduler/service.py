@@ -15,6 +15,7 @@ from .models import (
     parse_iso_datetime,
     utc_now,
 )
+from .os_failures import take_failed_timer_lines
 from .store import SchedulerStore
 from .run_store import SchedulerRunStore
 from .identity import scheduler_instance_id
@@ -25,6 +26,7 @@ _DISPATCH_EVENT_ID = "_uag_scheduler_event_id"
 _DISPATCH_EVENT_OWNER = "_uag_scheduler_event_owner"
 _DISPATCH_LEASE_SECONDS = 300.0
 _HISTORY_PRUNE_INTERVAL_SEC = 3600.0
+_OS_FAILURE_CHECK_SEC = 5.0
 _DEFAULT_SCHEDULER_RETENTION_DAYS = 30
 
 
@@ -71,6 +73,7 @@ class SchedulerService:
         self._queued_event_ids: set[int] = set()
         self._queued_event_lock = threading.Lock()
         self._last_history_prune_at: float | None = None
+        self._last_os_failure_check_at: float | None = None
         self._install_sink_ack_hook()
 
     def _install_sink_ack_hook(self) -> None:
@@ -154,7 +157,20 @@ class SchedulerService:
                 self._fire_due_items()
             except Exception:
                 pass
+            try:
+                self._show_failed_os_timers()
+            except Exception:
+                pass
             self._stop.wait(self._poll_interval_s)
+
+    def _show_failed_os_timers(self) -> None:
+        now = time.monotonic()
+        checked_at = self._last_os_failure_check_at
+        if checked_at is not None and now - checked_at < _OS_FAILURE_CHECK_SEC:
+            return
+        self._last_os_failure_check_at = now
+        for line in take_failed_timer_lines():
+            self._sink.put({"kind": "schedule_notice", "text": line})
 
     def _dispatch_pending_events(self) -> None:
         # A live queue may hold events beyond the normal claim lease. Renew

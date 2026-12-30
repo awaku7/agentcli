@@ -7129,3 +7129,8 @@ msgstr "[load] Энэ харилцан ярианд таймер ажиллаж 
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  таны сүүлийн мессежээс хойш ажилласан таймер: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] Таймер ажиллаж чадсангүй: %(label)s (%(error)s)"

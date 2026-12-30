@@ -7109,3 +7109,8 @@ msgstr "[load] V této konverzaci právě běží časovač. Otevřete ji znovu,
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  časovače spuštěné od vaší poslední zprávy: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] Časovač se nepodařilo spustit: %(label)s (%(error)s)"

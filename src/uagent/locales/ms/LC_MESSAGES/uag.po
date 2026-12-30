@@ -6807,3 +6807,8 @@ msgstr "[load] Pemasa sedang berjalan dalam perbualan ini. Buka semula selepas p
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  pemasa yang berjalan sejak mesej terakhir anda: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] Pemasa tidak dapat dijalankan: %(label)s (%(error)s)"

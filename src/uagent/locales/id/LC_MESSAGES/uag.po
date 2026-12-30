@@ -6944,3 +6944,8 @@ msgstr "[load] Timer sedang berjalan di percakapan ini. Buka lagi setelah timer 
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr "%(prefix)s  timer yang berjalan sejak pesan terakhir Anda: %(count)d"
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr "[timer] Sebuah timer tidak dapat dijalankan: %(label)s (%(error)s)"

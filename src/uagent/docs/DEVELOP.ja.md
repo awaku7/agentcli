@@ -706,7 +706,7 @@ PDF・スクリーンショット・MCP バイナリのインラインデータ�
 
 1. `set_timer(os_persist=True, seconds=..., message=..., on_timeout_prompt=...)` を呼びます。
 1. `tools/os_scheduler_helper.py` がOSのスケジューラーにジョブを登録します。
-1. 予定の時刻に、OSが `python -m uagent --scheduled-payload-id <id> --scheduled-payload-dir <dir>` を実行します。プロンプトと作業ディレクトリはこのファイルから読み、コマンド行には出しません。
+1. 予定の時刻に、OSが `python <パッケージ>/scheduled_launch.py --scheduled-payload-id <id> --scheduled-payload-dir <dir>` を実行します。ファイルのパスで起動するので、インストールせずにソースのフォルダから動かしているUAGでも使えます。失敗したら記録を残し、動いているCLIかGUIが表示します（`scheduler/os_failures.py`）。プロンプトと作業ディレクトリはこのファイルから読み、コマンド行には出しません。
 1. 予約した会話を別のプロセスが開いていれば（`runtime/session_store_presence.py`）、uagはタイマーをそのプロセスの期限の来たタイマーとして保存し、受け取られたら終了します。開いていなければ、非対話モードでその会話の続きとして動きます。復元できないときは、新しい会話で動きます（`scheduler/os_timer.py`）。メッセージをタイマーとしてLLMに渡し、1ターン実行して終了します。
 
 **操作:**

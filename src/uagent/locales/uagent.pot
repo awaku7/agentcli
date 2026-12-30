@@ -6691,3 +6691,8 @@ msgstr ""
 #, python-format
 msgid "%(prefix)s  timers run since your last message: %(count)d"
 msgstr ""
+
+#: src/uagent/scheduler/os_failures.py (failed OS timer)
+#, python-format
+msgid "[timer] A timer could not run: %(label)s (%(error)s)"
+msgstr ""
