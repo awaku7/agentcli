@@ -49,6 +49,25 @@ UAGENT_SESSION_TERMS=1
 UAGENT_PROFILE_ON_EXIT=0
 ```
 
+### Time and breaks
+
+```env
+# Tell the LLM when each message was sent and how long after the previous turn (default: 0)
+UAGENT_TIME_CONTEXT=0
+```
+
+When on, the LLM gets this line before each user message. It does not appear on the screen or in
+search, memory and exports.
+
+```text
+[time] 2026-12-30 09:15 +09:00 (Wed); 14h 32m since the previous turn ended
+```
+
+The break is given from 5 minutes on. Messages from remote peers, such as A2A clients and paired
+devices, are given in UTC, so this computer's time zone is not disclosed. The time is fixed when
+the message is sent and never changes, so prompt caches keep working. Messages from before you
+turned it on have no time. When you turn it off again, recorded times are not sent either.
+
 ### Memory projection and evaluation (default-on)
 
 Turn projection is enabled by default. Strict scope is disabled by default, so

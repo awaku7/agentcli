@@ -731,7 +731,10 @@ def run_cli_startup(
         print(shown)
 
     if inject_message:
+        from .runtime.time_context import stamp_user_time
+
         inject_msg = {"role": "user", "content": str(inject_message)}
+        stamp_user_time(inject_msg, core)
         messages.append(inject_msg)
         core.log_message(inject_msg)
         _run_cli_startup_turn(

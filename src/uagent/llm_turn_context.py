@@ -539,6 +539,9 @@ def _run_idle_gap_consolidation_step(messages: list[dict[str, Any]], core: Any) 
 
 def _prepare_turn_context(messages: list[dict[str, Any]], core: Any) -> None:
     """Prepare per-user-turn context. Order matters; each step is isolated."""
+    from .runtime.time_context import stamp_turn_message
+
+    _run_turn_prep_step("user_time", stamp_turn_message, messages, core)
     raw_context_chars = _message_content_chars(messages)
     # An idle-separated previous span is consolidated before this
     # turn's own work begins; the pass is asynchronous and never

@@ -28,6 +28,7 @@ from ..runtime.local_messaging import (
     start_host_local_messaging,
     stop_host_local_messaging,
 )
+from ..runtime.time_context import stamp_user_time
 from ..runtime.token_ledger import TokenUsage
 from ..runtime.usage_report import UsageReport, bind_usage_report
 from ..runtime.turn_context_runtime import (
@@ -710,6 +711,7 @@ class ScheckWorker(QtCore.QObject):
                                 or "Run the loaded skill."
                             )
                             m = {"role": "user", "content": prompt}
+                            stamp_user_time(m, core, remote=ev.get("src") == "bitchat")
                             self.messages.append(m)
                             core.log_message(m)
                             self.image_session = build_image_session_message(
@@ -961,6 +963,7 @@ class ScheckWorker(QtCore.QObject):
                                 prov,
                                 None,
                             )
+                            stamp_user_time(m, core, remote=ev.get("src") == "bitchat")
                             self.messages.append(m)
                             _log_gui_user_message(
                                 m, attachment_derived=attachment_derived
@@ -1023,6 +1026,7 @@ class ScheckWorker(QtCore.QObject):
                             # routing predicts the round's (an automatic
                             # Responses selection included).
                             self._attach_native_files(m, files, prov, None)
+                            stamp_user_time(m, core, remote=ev.get("src") == "bitchat")
                             self.messages.append(m)
                             _log_gui_user_message(
                                 m, attachment_derived=attachment_derived

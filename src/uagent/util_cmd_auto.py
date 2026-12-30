@@ -23,6 +23,7 @@ from .runtime.observability.auto_pilot import (
     record_auto_pilot_run_finished,
 )
 from .runtime.agent_loop import AgentLoopJudgment, run_agent_loop
+from .runtime.time_context import last_user_message_is_remote, stamp_user_time
 from .util_common import CommandResult, append_result_to_outfile
 from .util_image import try_open_images_from_text
 from .utils.secret_mask import _mask_inline_secrets, mask_message
@@ -820,6 +821,7 @@ def _run_auto_pilot_loop(
             )
 
         user_msg = {"role": "user", "content": next_prompt}
+        stamp_user_time(user_msg, core, remote=last_user_message_is_remote(messages))
         messages.append(user_msg)
         core.log_message(user_msg)
 
