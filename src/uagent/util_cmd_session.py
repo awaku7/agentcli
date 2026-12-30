@@ -387,10 +387,17 @@ def _holds_only_a_timer_run(row: dict[str, Any]) -> bool:
 
 
 def _refuse_session_of_running_timer(store: Any, session_id: str) -> bool:
-    """Tell the user when a timer is adding to a session right now."""
-    from .runtime.session_store_presence import timer_runs_in_session
+    """Tell the user when a timer is adding to a session right now.
 
-    if not timer_runs_in_session(store, session_id):
+    Otherwise the session is taken for this process before its history is
+    read, so a timer that fires meanwhile does not use it. The caller hands it
+    back with ``_note_open_session`` in case it does not open it after all.
+    """
+    try:
+        if store.claim_session_for_user(session_id):
+            return False
+    except Exception:
+        # A failing check must not keep the user out of a conversation.
         return False
     print(
         _(
@@ -399,6 +406,14 @@ def _refuse_session_of_running_timer(store: Any, session_id: str) -> bool:
         )
     )
     return True
+
+
+def _note_open_session(store: Any, *, core: Any) -> None:
+    """Record the session that is open after an attempt to load another one."""
+    note = getattr(store, "note_open_session", None)
+    current = getattr(core, "session_id", None)
+    if callable(note) and current:
+        note(current)
 
 
 def _restore_sqlite_session_context(
@@ -2538,6 +2553,8 @@ def _handle_cmd_sessions(
             )
         except Exception as exc:
             print(_("[sessions] Load failed: " + str(exc)))
+        finally:
+            _note_open_session(store, core=core)
         return True
     if command == "pdf":
         if store is None:
@@ -2814,6 +2831,8 @@ def _handle_cmd_load(
             )
         except Exception as exc:
             print("[load error] Failed: " + str(exc))
+        finally:
+            _note_open_session(store, core=core)
         return True
 
     if not arg:

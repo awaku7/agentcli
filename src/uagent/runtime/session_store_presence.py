@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import os
 import sqlite3
-from typing import Any
 
 import psutil
 
@@ -83,21 +82,35 @@ class _SessionPresenceMixin:
             is not False
         }
 
-    @_db_locked
-    def claim_session_for_timer(self, session_id: str) -> bool:
-        """Take a conversation for a timer run unless a process has it open."""
+    def _claim(self, session_id: str, kind: str | None, blocked_by: set[str]) -> bool:
+        """Check the holders and record this process in one transaction."""
         self._connection.execute("BEGIN IMMEDIATE")
         try:
-            free = not self.open_session_kinds(session_id)
-            if free:
-                self._write_open_session(session_id, KIND_TIMER)
+            free = not self.open_session_kinds(session_id) & blocked_by
+            if free and kind is not None:
+                self._write_open_session(session_id, kind)
             self._connection.execute("COMMIT")
         except BaseException:
             self._connection.execute("ROLLBACK")
             raise
+        return free
+
+    @_db_locked
+    def claim_session_for_timer(self, session_id: str) -> bool:
+        """Take a conversation for a timer run unless a process has it open."""
+        free = self._claim(session_id, KIND_TIMER, {KIND_INTERACTIVE, KIND_TIMER})
         if free:
             self._presence_kind = KIND_TIMER
         return free
+
+    @_db_locked
+    def claim_session_for_user(self, session_id: str) -> bool:
+        """Take a conversation the user opens unless a timer runs in it.
+
+        Two people-driven processes may open the same one, as before. A host
+        that does not record its conversation (Web) only gets the check.
+        """
+        return self._claim(session_id, self._presence_kind, {KIND_TIMER})
 
     @_db_locked
     def release_open_session(self) -> None:
@@ -110,17 +123,8 @@ class _SessionPresenceMixin:
             pass
 
 
-def timer_runs_in_session(store: Any, session_id: str) -> bool:
-    """Whether a timer run is using a conversation in another process."""
-    try:
-        return KIND_TIMER in store.open_session_kinds(session_id)
-    except Exception:
-        return False
-
-
 __all__ = [
     "KIND_INTERACTIVE",
     "KIND_TIMER",
     "OPEN_SESSIONS_DDL",
-    "timer_runs_in_session",
 ]

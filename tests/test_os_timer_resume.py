@@ -203,6 +203,37 @@ def test_load_is_refused_while_a_timer_runs(store, conversation, other_process, 
     assert "[load]" in capsys.readouterr().out
 
 
+def test_opening_a_conversation_keeps_timers_out_before_it_is_read(
+    store, tmp_path, conversation, other_process
+):
+    current = _session(store, tmp_path)
+    core = _core(current)
+    store.publish_open_session(current)
+    assert not util_cmd_session._refuse_session_of_running_timer(store, conversation)
+
+    # What the process of a timer that fires now would find.
+    pid, create_time = other_process
+    store._execute(
+        "UPDATE open_sessions SET pid = ?, create_time = ?, start_key = ''",
+        (pid, create_time),
+    )
+    assert store.open_session_kinds(conversation) == {"interactive"}
+
+    # Not opened after all: the conversation is free again.
+    store._execute("DELETE FROM open_sessions")
+    util_cmd_session._note_open_session(store, core=core)
+    rows = store._execute("SELECT session_id FROM open_sessions").fetchall()
+    assert [row["session_id"] for row in rows] == [current]
+
+
+def test_web_host_checks_without_recording(store, conversation, other_process):
+    assert store.claim_session_for_user(conversation)
+    assert not store._execute("SELECT * FROM open_sessions").fetchall()
+    pid, create_time = other_process
+    _hold_open(store, conversation, pid=pid, create_time=create_time, kind="timer")
+    assert not store.claim_session_for_user(conversation)
+
+
 def test_cont_skips_a_conversation_made_by_a_timer(store, tmp_path, conversation):
     _, text = os_timer_turn_text({}, "check the build", resumed=False)
     timer_only = _session(store, tmp_path, ("user", text), ("assistant", "done"))
