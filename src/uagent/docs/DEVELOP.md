@@ -871,6 +871,19 @@ Key modules:
   `session_store_index.py` (term index, search, summaries). Shared definitions are in
   `session_store_common.py`; attach/detach in `session_store_attach.py`. Import
   everything from `session_store`, which re-exports the public names.
+  `session_store_storage.py` keeps the file small. A row of `messages` with
+  `compact > 0` has its text once: the payload omits `content`, inline media is in
+  `message_media` as bytes, the search index `message_index` reads the text from
+  `messages`, and `tool_calls.result_message_id` names the message with the result.
+  Read content and payload through `_expand_row()`, not from the columns. Rows with
+  `compact = 0` (0.8.49 and earlier) are converted by a background thread in small
+  transactions, each row compared after reading it back. A trigger keeps the index
+  and the tool results right when messages are deleted. When a quarter of the file
+  (at least 100 MB) is unused, the CLI shrinks it at exit; this needs the file for
+  itself, and a process that starts meanwhile waits (`<store>.shrinking`).
+  `:sessions compact` does all of it at once and `:sessions size` shows the contents.
+  0.8.49 and earlier can open a converted store, but show compact tool calls and
+  results without their text.
   A message made of parts (text and images) is stored as its string form.
   `list_messages()` and `list_indexed_messages()` return a user message's original
   parts; show content with `content_text()` from `runtime/message_text.py`. On

@@ -6881,3 +6881,29 @@ msgstr "%(prefix)s  mga timer na tumakbo mula sa huli mong mensahe: %(count)d"
 #, python-format
 msgid "[timer] A timer could not run: %(label)s (%(error)s)"
 msgstr "[timer] Hindi mapatakbo ang isang timer: %(label)s (%(error)s)"
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Waiting while another UAG makes the conversation store smaller."
+msgstr "[sessions] Pinaliliit ng ibang UAG ang imbakan ng usapan; naghihintay."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Making the conversation store smaller. This can take several minutes. Ctrl+C stops it, and no conversation is lost."
+msgstr "[sessions] Pinaliliit ang imbakan ng usapan. Maaaring abutin ito ng ilang minuto. Ititigil ito ng Ctrl+C, at walang usapang mawawala."
+
+#: src/uagent/runtime/session_store_storage.py
+#, python-format
+msgid "[sessions] The conversation store went from %(before)d MB to %(after)d MB."
+msgstr "[sessions] Ang imbakan ng usapan ay lumiit mula %(before)d MB hanggang %(after)d MB."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] The conversation store was not made smaller: it was stopped, another UAG is running, or the disk is too full."
+msgstr "[sessions] Hindi lumiit ang imbakan ng usapan: itinigil ito, may ibang UAG na tumatakbo, o masyadong puno ang disk."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[sessions] Conversation store: %(size)d MB, unused: %(unused)d MB, messages in the old form: %(old)d"
+msgstr "[sessions] Imbakan ng usapan: %(size)d MB, hindi gamit: %(unused)d MB, mga mensaheng nasa lumang anyo: %(old)d"
+
+#: src/uagent/util_help.py
+msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
+msgstr "\n:sessions size             Ipinapakita ang laman ng imbakan ng usapan.\n:sessions compact          Pinaliliit ang imbakan nang hindi nagbubura ng usapan."

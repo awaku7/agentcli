@@ -1795,6 +1795,40 @@ def _sweep_short_session_logs(
     return deleted, failed
 
 
+def _print_storage_sizes(store: Any, *, details: bool = False) -> None:
+    size, unused = store.storage_sizes()
+    print(
+        _(
+            "[sessions] Conversation store: %(size)d MB, unused: %(unused)d MB, messages in the old form: %(old)d"
+        )
+        % {
+            "size": size // 1_000_000,
+            "unused": unused // 1_000_000,
+            "old": store.old_message_count(),
+        },
+        flush=True,
+    )
+    if details:
+        for used, rows, name in store.storage_report()[:15]:
+            print(f"  {used / 1_000_000:9.1f} MB  {name}  ({rows})")
+
+
+def _compact_storage(store: Any) -> None:
+    """Do at once what otherwise happens in the background and at exit."""
+    _print_storage_sizes(store)
+    try:
+        shown = time.monotonic()
+        while store.convert_old_messages():
+            if time.monotonic() - shown >= 10:
+                _print_storage_sizes(store)
+                shown = time.monotonic()
+    except KeyboardInterrupt:
+        # What was converted so far stays converted.
+        _print_storage_sizes(store)
+        return
+    store.shrink_with_messages()
+
+
 def _handle_sqlite_clean(*, core: Any, threshold: int) -> bool:
     """Clean short SQLite sessions while preserving the active session."""
     store = getattr(core, "session_store", None)
@@ -2669,9 +2703,21 @@ def _handle_cmd_sessions(
         except Exception as exc:
             print(_("[sessions] Vacuum failed: " + str(exc)))
         return True
+    if command in {"size", "compact"}:
+        if store is None:
+            print(_("[sessions] Session store is not enabled."))
+            return True
+        try:
+            if command == "size":
+                _print_storage_sizes(store, details=True)
+            else:
+                _compact_storage(store)
+        except Exception as exc:
+            print(f"[sessions] {command}: {exc}")
+        return True
     if command != "search":
         print(
-            ":sessions list [--verbose] | new | load [<index|session_id>] | search <query> | delete <session_id> --yes | vacuum | pdf <session_id> [output.pdf] [--max N|all] [--full] | import <jsonl_path>"
+            ":sessions list [--verbose] | new | load [<index|session_id>] | search <query> | delete <session_id> --yes | vacuum | size | compact | pdf <session_id> [output.pdf] [--max N|all] [--full] | import <jsonl_path>"
         )
         return True
     query_parts = parts[1:]

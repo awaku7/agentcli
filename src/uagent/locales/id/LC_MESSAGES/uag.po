@@ -6949,3 +6949,29 @@ msgstr "%(prefix)s  timer yang berjalan sejak pesan terakhir Anda: %(count)d"
 #, python-format
 msgid "[timer] A timer could not run: %(label)s (%(error)s)"
 msgstr "[timer] Sebuah timer tidak dapat dijalankan: %(label)s (%(error)s)"
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Waiting while another UAG makes the conversation store smaller."
+msgstr "[sessions] UAG lain sedang memperkecil penyimpanan percakapan; menunggu."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Making the conversation store smaller. This can take several minutes. Ctrl+C stops it, and no conversation is lost."
+msgstr "[sessions] Memperkecil penyimpanan percakapan. Ini bisa memakan waktu beberapa menit. Ctrl+C menghentikannya, dan tidak ada percakapan yang hilang."
+
+#: src/uagent/runtime/session_store_storage.py
+#, python-format
+msgid "[sessions] The conversation store went from %(before)d MB to %(after)d MB."
+msgstr "[sessions] Penyimpanan percakapan berkurang dari %(before)d MB menjadi %(after)d MB."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] The conversation store was not made smaller: it was stopped, another UAG is running, or the disk is too full."
+msgstr "[sessions] Penyimpanan percakapan tidak diperkecil: dihentikan, UAG lain sedang berjalan, atau disk terlalu penuh."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[sessions] Conversation store: %(size)d MB, unused: %(unused)d MB, messages in the old form: %(old)d"
+msgstr "[sessions] Penyimpanan percakapan: %(size)d MB, tidak terpakai: %(unused)d MB, pesan dalam bentuk lama: %(old)d"
+
+#: src/uagent/util_help.py
+msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
+msgstr "\n:sessions size             Menampilkan isi penyimpanan percakapan.\n:sessions compact          Memperkecil penyimpanan tanpa menghapus percakapan."

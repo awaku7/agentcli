@@ -7179,3 +7179,29 @@ msgstr "%(prefix)s  minuteurs exécutés depuis votre dernier message: %(count)d
 #, python-format
 msgid "[timer] A timer could not run: %(label)s (%(error)s)"
 msgstr "[timer] Un minuteur n'a pas pu s'exécuter: %(label)s (%(error)s)"
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Waiting while another UAG makes the conversation store smaller."
+msgstr "[sessions] Un autre UAG réduit le stockage des conversations ; attente en cours."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Making the conversation store smaller. This can take several minutes. Ctrl+C stops it, and no conversation is lost."
+msgstr "[sessions] Réduction du stockage des conversations. Cela peut prendre plusieurs minutes. Ctrl+C l’arrête, et aucune conversation n’est perdue."
+
+#: src/uagent/runtime/session_store_storage.py
+#, python-format
+msgid "[sessions] The conversation store went from %(before)d MB to %(after)d MB."
+msgstr "[sessions] Le stockage des conversations est passé de %(before)d Mo à %(after)d Mo."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] The conversation store was not made smaller: it was stopped, another UAG is running, or the disk is too full."
+msgstr "[sessions] Le stockage des conversations n’a pas été réduit : opération arrêtée, autre UAG en cours d’exécution ou disque trop plein."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[sessions] Conversation store: %(size)d MB, unused: %(unused)d MB, messages in the old form: %(old)d"
+msgstr "[sessions] Stockage des conversations : %(size)d Mo, inutilisé : %(unused)d Mo, messages à l’ancien format : %(old)d"
+
+#: src/uagent/util_help.py
+msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
+msgstr "\n:sessions size             Affiche le contenu du stockage des conversations.\n:sessions compact          Réduit le stockage sans supprimer de conversations."

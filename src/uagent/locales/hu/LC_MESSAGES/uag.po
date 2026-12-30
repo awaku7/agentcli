@@ -7151,3 +7151,29 @@ msgstr "%(prefix)s  az utolsó üzenete óta lefutott időzítők: %(count)d"
 #, python-format
 msgid "[timer] A timer could not run: %(label)s (%(error)s)"
 msgstr "[timer] Egy időzítő nem tudott lefutni: %(label)s (%(error)s)"
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Waiting while another UAG makes the conversation store smaller."
+msgstr "[sessions] Egy másik UAG éppen kisebbíti a beszélgetéstárolót; várakozás."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Making the conversation store smaller. This can take several minutes. Ctrl+C stops it, and no conversation is lost."
+msgstr "[sessions] A beszélgetéstároló kisebbítése folyik. Ez több percig is tarthat. A Ctrl+C leállítja, és egyetlen beszélgetés sem vész el."
+
+#: src/uagent/runtime/session_store_storage.py
+#, python-format
+msgid "[sessions] The conversation store went from %(before)d MB to %(after)d MB."
+msgstr "[sessions] A beszélgetéstároló mérete %(before)d MB-ról %(after)d MB-ra csökkent."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] The conversation store was not made smaller: it was stopped, another UAG is running, or the disk is too full."
+msgstr "[sessions] A beszélgetéstároló nem lett kisebb: leállították, másik UAG fut, vagy túl kevés a szabad lemezterület."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[sessions] Conversation store: %(size)d MB, unused: %(unused)d MB, messages in the old form: %(old)d"
+msgstr "[sessions] Beszélgetéstároló: %(size)d MB, kihasználatlan: %(unused)d MB, régi formájú üzenetek: %(old)d"
+
+#: src/uagent/util_help.py
+msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
+msgstr "\n:sessions size             Megmutatja, mit tartalmaz a beszélgetéstároló.\n:sessions compact          Beszélgetések törlése nélkül kisebbíti a tárolót."

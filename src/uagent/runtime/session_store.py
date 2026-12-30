@@ -54,6 +54,7 @@ from .session_store_server_compaction import (
 )
 from .session_store_index import _SearchIndexMixin
 from .session_store_keywords import _SessionKeywordsMixin
+from .session_store_storage import _CompactStorageMixin, wait_for_shrink
 from .session_store_presence import OPEN_SESSIONS_DDL, _SessionPresenceMixin
 from .session_store_turns import TURN_ENDS_DDL, _TurnEndsMixin
 
@@ -124,6 +125,7 @@ class SessionStore(
     _SessionKeywordsMixin,
     _SessionPresenceMixin,
     _TurnEndsMixin,
+    _CompactStorageMixin,
 ):
     """Small repository for durable session data.
 
@@ -134,6 +136,7 @@ class SessionStore(
     def __init__(self, path: str | Path, *, busy_timeout_ms: int = 5000):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        wait_for_shrink(self.path)
         self._db_lock = threading.RLock()
         self._memory_notices: list[tuple[tuple[str, str, str], str]] = []
         # The store is shared across rooms in one process: queue updates
@@ -539,6 +542,7 @@ class SessionStore(
                 "ON checkpoints(session_id, created_at, checkpoint_id)"
             )
             self._migrate_schema()
+            self._initialize_storage()
             self._migrate_claude_compaction_states()
             self._backfill_session_items()
         except sqlite3.Error as exc:
@@ -1215,15 +1219,8 @@ class SessionStore(
                 safe_payload = _safe_json_dumps(
                     {"role": role, "content": safe_content}, ensure_ascii=False
                 )
-        cursor = self._execute(
-            "INSERT INTO messages(session_id, role, content, payload_json) "
-            "VALUES (?, ?, ?, ?)",
-            (session_id, role, safe_content, safe_payload),
-        )
-        message_id = int(cursor.lastrowid)
-        self._execute(
-            "INSERT INTO message_search(content, session_id, message_id) VALUES (?, ?, ?)",
-            (safe_content, session_id, message_id),
+        message_id = self._write_message_unlocked(
+            session_id, role, safe_content, safe_payload
         )
         self._index_message_terms_unlocked(message_id, safe_content)
         self._record_session_item_unlocked(
@@ -1703,26 +1700,17 @@ class SessionStore(
     def list_messages(self, session_id: str) -> list[dict[str, Any]]:
         self._require_session(session_id)
         rows = self._execute(
-            "SELECT message_id, session_id, role, content, payload_json, created_at "
+            "SELECT message_id, role, content, payload_json, compact "
             "FROM messages WHERE session_id = ? ORDER BY message_id",
             (session_id,),
         ).fetchall()
         messages: list[dict[str, Any]] = []
         for row in rows:
-            item = dict(row)
-            payload_json = item.pop("payload_json", None)
-            if payload_json:
-                try:
-                    payload = json.loads(payload_json)
-                except (TypeError, ValueError):
-                    payload = None
-                if isinstance(payload, dict):
-                    payload.setdefault("role", item["role"])
-                    messages.append(_restore_message(payload))
-                    continue
-            messages.append(
-                _restore_message({"role": item["role"], "content": item["content"]})
-            )
+            content, payload = self._expand_row(row)
+            if payload is None:
+                payload = {"content": content}
+            payload.setdefault("role", row["role"])
+            messages.append(_restore_message(payload))
         return messages
 
     @_db_locked
@@ -1769,7 +1757,8 @@ class SessionStore(
         self._require_session(session_id)
         rows = self._execute(
             "SELECT si.session_seq, si.item_id AS ref_id, si.ordering_quality, "
-            "si.availability, m.message_id, m.role, m.content, m.payload_json "
+            "si.availability, m.message_id, m.role, m.content, m.payload_json, "
+            "m.compact "
             "FROM session_items AS si LEFT JOIN messages AS m "
             "ON m.session_id = si.session_id "
             "AND CAST(m.message_id AS TEXT) = si.item_id "
@@ -1780,17 +1769,9 @@ class SessionStore(
         result: list[dict[str, Any]] = []
         for row in rows:
             item = dict(row)
-            payload_json = item.pop("payload_json", None)
-            if payload_json:
-                try:
-                    payload = json.loads(payload_json)
-                except (TypeError, ValueError):
-                    payload = None
-            else:
-                payload = None
-            item["payload"] = (
-                _restore_message(payload) if isinstance(payload, dict) else None
-            )
+            del item["payload_json"], item["compact"]
+            item["content"], payload = self._expand_row(row)
+            item["payload"] = None if payload is None else _restore_message(payload)
             result.append(item)
         return result
 

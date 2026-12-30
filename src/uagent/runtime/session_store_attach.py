@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 import atexit
 import os
 import re
+import sys
 
 from ..i18n import _
 from .session_store_common import (
@@ -374,6 +375,14 @@ def attach_opt_in_session_store(
         pass
     atexit.register(detach_opt_in_session_store, core)
     store.kick_keyword_refresh()
+    store.kick_storage_compaction()
+    # Only a person at a terminal sees why the exit takes longer.
+    store.shrink_on_close = (
+        entry_point == "cli"
+        and sys.stdin is not None
+        and sys.stdin.isatty()
+        and sys.stdout.isatty()
+    )
     core.session_id = session.session_id
     # A Web or A2A process serves many conversations at once.
     if entry_point in {"cli", "gui"}:
@@ -392,6 +401,7 @@ def detach_opt_in_session_store(core: Any) -> None:
     store = getattr(core, "session_store", None)
     try:
         if store is not None:
+            store.shrink_before_close()
             store.close()
     finally:
         original = getattr(core, "_session_store_original_log_message", None)

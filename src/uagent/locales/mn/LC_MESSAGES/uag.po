@@ -7134,3 +7134,29 @@ msgstr "%(prefix)s  таны сүүлийн мессежээс хойш ажил
 #, python-format
 msgid "[timer] A timer could not run: %(label)s (%(error)s)"
 msgstr "[timer] Таймер ажиллаж чадсангүй: %(label)s (%(error)s)"
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Waiting while another UAG makes the conversation store smaller."
+msgstr "[sessions] Өөр UAG ярианы санг багасгаж байгаа тул хүлээж байна."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Making the conversation store smaller. This can take several minutes. Ctrl+C stops it, and no conversation is lost."
+msgstr "[sessions] Ярианы санг багасгаж байна. Хэдэн минут болж магадгүй. Ctrl+C дарж зогсооно, ямар ч яриа алдагдахгүй."
+
+#: src/uagent/runtime/session_store_storage.py
+#, python-format
+msgid "[sessions] The conversation store went from %(before)d MB to %(after)d MB."
+msgstr "[sessions] Ярианы сан %(before)d MB-аас %(after)d MB болж багаслаа."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] The conversation store was not made smaller: it was stopped, another UAG is running, or the disk is too full."
+msgstr "[sessions] Ярианы сан багассангүй: зогсоосон, өөр UAG ажиллаж байгаа эсвэл диск хэт дүүрсэн."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[sessions] Conversation store: %(size)d MB, unused: %(unused)d MB, messages in the old form: %(old)d"
+msgstr "[sessions] Ярианы сан: %(size)d MB, ашиглаагүй: %(unused)d MB, хуучин хэлбэрийн мессеж: %(old)d"
+
+#: src/uagent/util_help.py
+msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
+msgstr "\n:sessions size             Ярианы санд юу байгааг харуулна.\n:sessions compact          Яриаг устгахгүйгээр санг багасгана."
