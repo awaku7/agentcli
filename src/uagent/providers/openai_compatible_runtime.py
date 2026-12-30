@@ -49,6 +49,7 @@ from ..runtime.round_contracts import (
     StreamEvent,
 )
 from ..runtime.round_identity import canonical_json
+from ..runtime.tool_discovery import note_client_tool_search
 
 
 def _debug_enabled() -> bool:
@@ -762,6 +763,7 @@ class OpenAICompatibleRuntime:
                 if isinstance(arguments, dict):
                     arguments = json.dumps(arguments, ensure_ascii=False)
                 if call_id:
+                    note_client_tool_search(call_id)
                     tool_calls[call_id] = {
                         "id": call_id,
                         "name": "tool_catalog",
@@ -966,6 +968,8 @@ class OpenAICompatibleRuntime:
             if not call_id:
                 return None
             call = bind_item(item_id, call_id) if item_id else ensure_call(call_id)
+            if client_search_call:
+                note_client_tool_search(call_id)
             name = (
                 "tool_catalog"
                 if client_search_call

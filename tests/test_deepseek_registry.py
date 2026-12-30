@@ -252,6 +252,78 @@ def test_a_found_tool_reaches_the_model(monkeypatch, turn, streaming):
     assert [tool["name"] for tool in replayed[2]["tools"]] == ["read_file"]
 
 
+def test_a_tool_found_twice_is_sent_once(monkeypatch, turn, streaming, capsys):
+    """DeepSeek answers 400 "Tool names must be unique" otherwise."""
+    monkeypatch.setenv("UAGENT_DEEPSEEK_TOOL_SEARCH", "native")
+    monkeypatch.setenv("UAGENT_SHOW_TOOL_RESULTS", "2")
+    monkeypatch.setattr(
+        "uagent.runtime.tool_discovery.deepseek_responses_tool_search_enabled",
+        lambda *_args, **_kwargs: True,
+    )
+    names = ["python_exec", "git_ops", "cmd_exec_json", "mcp_ext_mine"]
+    specs = [
+        {**copy.deepcopy(SPEC), "function": {**SPEC["function"], "name": name}}
+        for name in names
+    ]
+    monkeypatch.setattr(tools, "get_tool_specs", lambda: copy.deepcopy(specs))
+    monkeypatch.setattr(
+        "uagent.runtime.identity_context.EXTERNAL_TOOL_PREFIX", "mcp_ext_"
+    )
+    found = {"git": ["git_ops", "mcp_ext_mine"], "shell": ["git_ops", "cmd_exec_json"]}
+    monkeypatch.setattr(
+        tools,
+        "get_tool_catalog",
+        lambda *, query, **_kwargs: [{"name": name} for name in found[query]],
+    )
+
+    def search(number, query):
+        item = _item(
+            type="tool_search_call",
+            id=f"ts_{number}",
+            call_id=f"twice_{number}",
+            execution="client",
+            arguments={"query": query},
+        )
+        return _response(_reasoning(), item)
+
+    result = turn(
+        search(1, "git"),
+        search(2, "shell"),
+        search(3, "git"),
+        model="deepseek-flash",
+    )
+
+    request = result.calls[3]
+    outputs = [
+        [tool["name"] for tool in item["tools"]]
+        for item in request["input"]
+        if item.get("type") == "tool_search_output"
+    ]
+    # Earlier results never change, so the prompt cache stays valid.
+    assert outputs == [["git_ops"], ["cmd_exec_json"], []]
+    defined = [tool["name"] for tool in request["tools"] if tool.get("name")]
+    defined += [name for output in outputs for name in output]
+    assert len(defined) == len(set(defined))
+    assert set(names) <= set(defined)
+    # The console names the tool that the model used.
+    shown = capsys.readouterr()
+    assert "tool_search" in shown.out + shown.err
+    assert "tool_catalog" not in shown.out + shown.err
+
+
+def test_only_the_search_of_the_model_is_shown_as_tool_search():
+    from uagent.runtime.tool_discovery import (
+        displayed_tool_name,
+        note_client_tool_search,
+    )
+
+    note_client_tool_search("shown_1")
+    assert displayed_tool_name("tool_catalog", "shown_1") == "tool_search"
+    assert displayed_tool_name("tool_catalog", "shown_2") == "tool_catalog"
+    assert displayed_tool_name("tool_catalog", None) == "tool_catalog"
+    assert displayed_tool_name("git_ops", "shown_1") == "git_ops"
+
+
 def test_output_items_are_replayed_only_with_all_their_calls():
     call = {"type": "function_call", "call_id": "call_1"}
     reasoning = {"type": "reasoning"}

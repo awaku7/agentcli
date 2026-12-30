@@ -1101,7 +1101,10 @@ def emit_tool_result_tree_line(
             if nest:
                 _emit_trace_line(f"  └ {text}", kind)
             else:
-                _emit_trace_line(f"└ {name}: {text}", kind)
+                from ..runtime.tool_discovery import displayed_tool_name
+
+                shown_name = displayed_tool_name(name, call_id)
+                _emit_trace_line(f"└ {shown_name}: {text}", kind)
     except Exception:
         return
 
@@ -1281,7 +1284,9 @@ def _emit_tool_trace(
     try:
         args = _args_for_display(args)
         localized = _localized_tool_action(name, args)
-        body = _tool_trace_body(name, args)
+        from ..runtime.tool_discovery import displayed_tool_name
+
+        body = _tool_trace_body(displayed_tool_name(name, call_id), args)
         # A describer may add extra lines after the action sentence
         # (derived details); they are inserted as their own lines
         # under the action line. Warning lines come from the tool's
