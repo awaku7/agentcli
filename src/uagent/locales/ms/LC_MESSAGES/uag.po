@@ -1239,6 +1239,18 @@ msgstr ""
 msgid "[Warning] Failed to process chunk (%(step)s): %(err)s"
 msgstr "[Amaran] Gagal memproses bahagian (%(step)s): %(err)s"
 
+#: src/uagent/runtime/verbosity.py
+msgid "Verbosity=low: be concise; avoid extra explanation unless asked."
+msgstr "Verbosity=low: jawab dengan ringkas; elakkan penjelasan tambahan melainkan diminta."
+
+#: src/uagent/runtime/verbosity.py
+msgid "Verbosity=medium: normal level of detail; include key steps."
+msgstr "Verbosity=medium: tahap perincian biasa; sertakan langkah utama."
+
+#: src/uagent/runtime/verbosity.py
+msgid "Verbosity=high: be detailed; explain reasoning at a high level; include important edge cases."
+msgstr "Verbosity=high: jawab dengan terperinci; terangkan penaakulan secara garis besar; sertakan kes khas yang penting."
+
 #: src/uagent/llm_registry_round.py
 #, python-format
 msgid "[WARN] The model returned an empty reply (%(reason)s). Asking again."

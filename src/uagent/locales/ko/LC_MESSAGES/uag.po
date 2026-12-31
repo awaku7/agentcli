@@ -1246,6 +1246,18 @@ msgstr ""
 msgid "[Warning] Failed to process chunk (%(step)s): %(err)s"
 msgstr "[경고] 청크 처리 실패(%(step)s): %(err)s"
 
+#: src/uagent/runtime/verbosity.py
+msgid "Verbosity=low: be concise; avoid extra explanation unless asked."
+msgstr "Verbosity=low: 간결하게 답하고, 요청받지 않은 추가 설명은 피하세요."
+
+#: src/uagent/runtime/verbosity.py
+msgid "Verbosity=medium: normal level of detail; include key steps."
+msgstr "Verbosity=medium: 보통 수준으로 자세히 답하고, 주요 단계를 포함하세요."
+
+#: src/uagent/runtime/verbosity.py
+msgid "Verbosity=high: be detailed; explain reasoning at a high level; include important edge cases."
+msgstr "Verbosity=high: 자세히 답하고, 추론을 개략적으로 설명하며, 중요한 예외 상황을 포함하세요."
+
 #: src/uagent/llm_registry_round.py
 #, python-format
 msgid "[WARN] The model returned an empty reply (%(reason)s). Asking again."

@@ -1310,6 +1310,18 @@ msgstr ""
 msgid "[Warning] Failed to process chunk (%(step)s): %(err)s"
 msgstr "[Ostrzeżenie] Nie udało się przetworzyć fragmentu (%(step)s): %(err)s"
 
+#: src/uagent/runtime/verbosity.py
+msgid "Verbosity=low: be concise; avoid extra explanation unless asked."
+msgstr "Verbosity=low: odpowiadaj zwięźle; unikaj dodatkowych wyjaśnień, o ile nie są wymagane."
+
+#: src/uagent/runtime/verbosity.py
+msgid "Verbosity=medium: normal level of detail; include key steps."
+msgstr "Verbosity=medium: zwykły poziom szczegółowości; podaj kluczowe kroki."
+
+#: src/uagent/runtime/verbosity.py
+msgid "Verbosity=high: be detailed; explain reasoning at a high level; include important edge cases."
+msgstr "Verbosity=high: odpowiadaj szczegółowo; wyjaśnij rozumowanie w ogólnym zarysie; podaj ważne przypadki brzegowe."
+
 #: src/uagent/llm_registry_round.py
 #, python-format
 msgid "[WARN] The model returned an empty reply (%(reason)s). Asking again."

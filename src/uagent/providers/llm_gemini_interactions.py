@@ -680,16 +680,15 @@ def gemini_interactions_chat_with_tools(
             {"type": "user_input", "content": [{"type": "text", "text": "Continue."}]}
         ]
 
-    from .llm_gemini import _extract_latest_user_text, _verbosity_to_max_output_tokens
+    from .llm_gemini import _extract_latest_user_text, _resolve_gemini_max_output_tokens
 
     latest_user = _extract_latest_user_text(messages)
     reasoning_level = _reasoning_level(model_name, latest_user, force_thinking_level)
     generation_config: dict[str, Any] = {}
-    verbosity = (env_get("UAGENT_VERBOSITY", "") or "").strip().lower()
     from ..llmcapa_util import current_provider
 
-    max_output_tokens = _verbosity_to_max_output_tokens(
-        verbosity, model_name, current_provider() or provider
+    max_output_tokens = _resolve_gemini_max_output_tokens(
+        model_name, current_provider() or provider
     )
     if isinstance(max_output_tokens, int) and max_output_tokens > 0:
         generation_config["max_output_tokens"] = max_output_tokens
@@ -713,6 +712,11 @@ def gemini_interactions_chat_with_tools(
         # or tool results in Google's Interaction history by default.
         "store": False,
     }
+    from ..runtime.verbosity import verbosity_instruction
+
+    system_instruction = "\n\n".join(
+        part for part in (system_instruction, verbosity_instruction()) if part
+    )
     if system_instruction:
         request["system_instruction"] = system_instruction
     if tools_list:

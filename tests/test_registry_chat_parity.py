@@ -666,3 +666,21 @@ def test_a_history_without_reasoning_is_continued_without_it(
         "disabled",
         "disabled",
     ]
+
+
+def test_a_history_shortened_in_the_round_keeps_the_verbosity(monkeypatch, turn):
+    monkeypatch.setenv("UAGENT_VERBOSITY", "low")
+    monkeypatch.setattr(
+        "uagent.uagent_llm.build_auto_shrink_projection",
+        lambda **_kwargs: SimpleNamespace(
+            changed=True,
+            cache_name=None,
+            messages=[{"role": "user", "content": "short"}],
+        ),
+    )
+
+    current = turn(PROVIDERS[0], messages=MESSAGES["plain"])
+
+    sent = str(_plain(current.calls)[0]["messages"])
+    assert "short" in sent
+    assert "Verbosity=low" in sent

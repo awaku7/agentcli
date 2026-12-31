@@ -871,6 +871,15 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
         preserve_responses_output_items=_preserve_output_items,
         use_responses_api=bool(ctx.use_responses_api),
     )
+    # Last, as the steps above can rebuild the messages from the history.
+    if not ctx.judgment_mode:
+        from .runtime.verbosity import with_verbosity_instruction
+
+        call_messages = with_verbosity_instruction(
+            call_messages,
+            provider=ctx.provider,
+            use_responses_api=bool(ctx.use_responses_api),
+        )
 
     _begin_responses_runtime(
         core=ctx.core,

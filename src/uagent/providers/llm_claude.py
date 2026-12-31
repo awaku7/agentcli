@@ -1397,8 +1397,7 @@ def claude_chat_with_tools(
         or "fable" in model_name.lower()
     )
 
-    # Preserve the model/thinking default while applying the shared verbosity
-    # budget and treating explicit token settings as ceilings when verbosity is on.
+    # The API requires a limit; an explicit token setting replaces the default.
     default_max_tokens = 8192 if is_modern_claude or out_cfg is not None else 4096
     try:
         from uagent.llmcapa_util import current_provider, resolve_max_output_tokens

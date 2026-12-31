@@ -229,7 +229,10 @@ def test_interactions_request_is_stateless_and_normalizes_response(monkeypatch) 
     request = api.requests[0]
     assert request["model"] == "gemini-4-hydrogen"
     assert request["store"] is False
-    assert request["system_instruction"] == "Be concise."
+    assert request["system_instruction"] == (
+        "Be concise.\n\n"
+        "Verbosity=low: be concise; avoid extra explanation unless asked."
+    )
     assert request["input"] == [
         {
             "type": "user_input",
@@ -249,7 +252,7 @@ def test_interactions_request_is_stateless_and_normalizes_response(monkeypatch) 
         }
     ]
     assert request["generation_config"]["thinking_summaries"] == "none"
-    assert request["generation_config"]["max_output_tokens"] == 2048
+    assert request["generation_config"]["max_output_tokens"] == 65536
     assert request["extra_body"]["generation_config"]["temperature"] == 0.6
     assert request["extra_body"]["generation_config"]["thinking_summaries"] == "none"
     assert request["safety_settings"][0] == {

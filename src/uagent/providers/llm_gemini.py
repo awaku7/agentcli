@@ -820,12 +820,10 @@ def _build_thinking_config(
     )
 
 
-def _verbosity_to_max_output_tokens(
-    verbosity_mode: str,
-    model_id: str | None = None,
-    provider: str = "gemini",
+def _resolve_gemini_max_output_tokens(
+    model_id: str | None = None, provider: str = "gemini"
 ) -> int | None:
-    """Resolve Gemini's model-clamped cap using the shared verbosity policy."""
+    """Resolve Gemini's model-clamped output limit."""
     from ..llmcapa_util import resolve_max_output_tokens
 
     return resolve_max_output_tokens(
@@ -833,23 +831,7 @@ def _verbosity_to_max_output_tokens(
         provider,
         default=65536,
         provider_env_names=("UAGENT_GEMINI_MAX_OUTPUT_TOKENS",),
-        verbosity=verbosity_mode,
     )
-
-
-def _verbosity_to_instruction(verbosity_mode: str) -> str | None:
-    vm = (verbosity_mode or "").strip().lower()
-    if not vm or vm == "off":
-        return None
-
-    if vm == "low":
-        return "Verbosity=low: be concise; avoid extra explanation unless asked."
-    if vm == "medium":
-        return "Verbosity=medium: normal level of detail; include key steps."
-    if vm == "high":
-        return "Verbosity=high: be detailed; explain reasoning at a high level; include important edge cases."
-
-    return None
 
 
 def client_has_vertexai_interactions_path(client: Any) -> bool:
@@ -1270,10 +1252,10 @@ def gemini_chat_with_tools(
             _append("model", gemini_types.Part(text=f"{role}:\n{content}"))
 
     # Apply reasoning/verbosity controls from env.
-    reasoning_mode = _normalize_reasoning_env(env_get("UAGENT_REASONING"))
-    verbosity_mode = (env_get("UAGENT_VERBOSITY", "") or "").strip().lower()
+    from ..runtime.verbosity import verbosity_instruction
 
-    verbosity_instr = _verbosity_to_instruction(verbosity_mode)
+    reasoning_mode = _normalize_reasoning_env(env_get("UAGENT_REASONING"))
+    verbosity_instr = verbosity_instruction()
     if verbosity_instr:
         if cached_content:
             # NOTE: GenerateContent requests using cached_content cannot set system_instruction.
@@ -1311,8 +1293,8 @@ def gemini_chat_with_tools(
         user_text_for_auto=_auto_user_text,
     )
 
-    max_output_tokens = _verbosity_to_max_output_tokens(
-        verbosity_mode, model_name, provider or "gemini"
+    max_output_tokens = _resolve_gemini_max_output_tokens(
+        model_name, provider or "gemini"
     )
 
     system_instruction = (

@@ -306,6 +306,24 @@ def test_an_empty_reply_with_a_response_id_does_not_end_the_turn(turn, capsys):
     assert "completed without text" in capsys.readouterr().out
 
 
+def test_an_empty_reply_says_what_it_consisted_of(turn, monkeypatch, capsys):
+    monkeypatch.setenv("UAGENT_MAX_TOKENS", "4096")
+    reply = _early_end()
+    reply.output = [
+        SimpleNamespace(type="reasoning", summary=[], content=[]),
+        SimpleNamespace(type="compaction"),
+    ]
+    reply.usage = SimpleNamespace(
+        input_tokens=10, output_tokens=4096, total_tokens=4106
+    )
+    turn(reply)
+
+    assert (
+        "max_output_tokens; output: reasoning, compaction; "
+        "output tokens: 4096, limit: 4096"
+    ) in capsys.readouterr().out
+
+
 def test_a_lasting_empty_reply_is_reported_with_its_reason(turn, capsys):
     result = turn(*[_early_end(reason="content_filter") for _ in range(20)])
 

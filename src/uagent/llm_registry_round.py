@@ -267,6 +267,29 @@ class _RegistryAttempt:
         return _RegistryAttempt(**values)
 
 
+def _empty_reply_reason(
+    incomplete: str, metadata: Mapping[str, Any], summary: Any, options: Any
+) -> str:
+    """What is known about an empty reply, to tell its possible causes apart."""
+    parts = [incomplete or "completed without text"]
+    kinds = metadata.get("output_types")
+    if kinds:
+        parts.append("output: " + ", ".join(map(str, kinds)))
+    usage = getattr(summary, "usage_delta", None)
+    used = usage.get("output_tokens_delta") if isinstance(usage, Mapping) else None
+    if used:
+        limit = next(
+            (
+                options[key]
+                for key in ("max_output_tokens", "max_completion_tokens", "max_tokens")
+                if isinstance(options, Mapping) and options.get(key)
+            ),
+            "none",
+        )
+        parts.append(f"output tokens: {used}, limit: {limit}")
+    return "; ".join(parts)
+
+
 def _attempt_failure(
     attempt: _RegistryAttempt, runtime: Any, *, status: str, error: Any = None
 ) -> None:
@@ -935,7 +958,9 @@ def _registry_attempt(
         incomplete = str(metadata.get("incomplete_reason") or "")
         if not result.tool_calls and _effectively_empty_text(result.assistant_text):
             attempt.empty = True
-            attempt.empty_reason = incomplete or "completed without text"
+            attempt.empty_reason = _empty_reply_reason(
+                incomplete, metadata, getattr(result, "summary", None), options
+            )
             attempt.reasoning_text = str(result.reasoning_text or "")
             return None
         if incomplete:
