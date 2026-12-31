@@ -56,6 +56,11 @@ events SUBAGENT_STARTED / SUBAGENT_FINISHED / SUBAGENT_ERROR,
 because the sub-agent tool attaches the call's identity (a fresh
 ``subagentRunId`` and the agent's name, plus the outcome at stop
 time) to its SubagentStart / SubagentStop observer notifications.
+Background sub-agent jobs publish the same dedicated events from
+the job manager's lifecycle notices, which the A2A server routes
+to the run that owns the job (:meth:`AguiRun.emit_subagent_job_notice`);
+there the job id itself is the ``subagentRunId``, so a client can
+correlate the events with the id ``spawn_sub_agent`` returned.
 
 The terminal events carry the run's token usage in the upstream
 AG-UI shape: a list of ``TokenUsage`` entries.  UAG's ledger keeps
@@ -123,6 +128,12 @@ _USAGE_TOTAL_KEYS = {
 # Sub-agent result statuses that mean the call failed; they mirror
 # the set sub_agent_tool itself treats as a failed call.
 _SUBAGENT_ERROR_STATUSES = frozenset({"error", "blocked", "failed"})
+
+# Terminal background-job states that did not complete.  Upstream
+# AG-UI has no outcome for them (SubagentOutcome is success /
+# suspended, and a job in one of these states is over, not paused),
+# so they are published as SUBAGENT_ERROR with the state as ``code``.
+_SUBAGENT_JOB_ERROR_STATES = frozenset({"blocked", "failed", "cancelled", "timed_out"})
 
 
 def _token_usage_entries(
@@ -498,6 +509,84 @@ class AguiRun:
                 if isinstance(result, dict):
                     event["result"] = result
                 self._emit(event)
+
+    def emit_subagent_job_notice(
+        self,
+        notice: dict[str, Any],
+        *,
+        result_text: str | None = None,
+        error_text: str | None = None,
+    ) -> None:
+        """Publish one background sub-agent job's lifecycle step.
+
+        The job manager reports a job's start and its terminal
+        transition as notices (the same notices the CLI / Web hosts
+        print); the A2A server routes the notices of a task's jobs
+        to that task's run.  The job id is the ``subagentRunId`` --
+        it is the id ``spawn_sub_agent`` returned, so clients
+        correlate the events with the job they already know.
+
+        A completed job is SUBAGENT_FINISHED with a success
+        outcome, carrying the job's result object when the stored
+        result text is a JSON object (the shape the synchronous
+        sub-agent tool returns).  Every other terminal state is
+        SUBAGENT_ERROR with the state as ``code``: the upstream
+        outcome vocabulary (success / suspended) has no entry for
+        a job that failed, was blocked, ran out of time or was
+        cancelled, and a cancelled job in particular is over, not
+        suspended -- it never resumes.  Nothing is published once
+        the run itself has finished: no event may follow the
+        terminal one.
+        """
+        if self.finished:
+            return
+        job_id = str(notice.get("job_id") or "")
+        if not job_id:
+            return
+        event_kind = str(notice.get("event") or "")
+        if event_kind == "started":
+            self._emit(
+                {
+                    "type": "SUBAGENT_STARTED",
+                    "subagentRunId": job_id,
+                    "name": str(notice.get("agent_name") or "sub_agent"),
+                }
+            )
+            return
+        if event_kind != "finished":
+            return
+        state = str(notice.get("state") or "")
+        if state == "completed":
+            event: dict[str, Any] = {
+                "type": "SUBAGENT_FINISHED",
+                "subagentRunId": job_id,
+                "outcome": {"type": "success"},
+            }
+            if result_text:
+                try:
+                    parsed = json.loads(result_text)
+                except (ValueError, TypeError):
+                    parsed = None
+                if isinstance(parsed, dict):
+                    event["result"] = parsed
+            self._emit(event)
+            return
+        if state not in _SUBAGENT_JOB_ERROR_STATES:
+            return
+        message = error_text or str(notice.get("reason") or "")
+        text = (
+            bound_display_text(message, max_chars=500)
+            if message
+            else f"sub-agent job ended with state {state}"
+        )
+        self._emit(
+            {
+                "type": "SUBAGENT_ERROR",
+                "subagentRunId": job_id,
+                "message": text,
+                "code": state,
+            }
+        )
 
     def emit_attachment_delivery(self, report: list[dict[str, Any]]) -> None:
         """Tell the client how each attachment reached the model.
@@ -1209,6 +1298,25 @@ def register_run(run: AguiRun) -> AguiRun:
 def get_run(run_id: str) -> AguiRun | None:
     with _RUNS_LOCK:
         return _RUNS.get(run_id)
+
+
+def active_run_for_task(task_id: str) -> AguiRun | None:
+    """The still-running run executing ``task_id``, if any.
+
+    Background-job notices are routed by owning task: the run
+    registered for the task receives them while it is active.
+    When one task somehow has more than one such run, the most
+    recently registered one wins (the same rule
+    :func:`active_runs_by_thread` applies per thread).
+    """
+    if not task_id:
+        return None
+    with _RUNS_LOCK:
+        found: AguiRun | None = None
+        for run in _RUNS.values():  # registration order
+            if run.task_id == task_id and not run.finished:
+                found = run
+        return found
 
 
 def active_runs_by_thread() -> dict[str, str]:

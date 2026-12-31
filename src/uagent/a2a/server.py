@@ -76,6 +76,7 @@ from .agui_shared_memories import register_agui_shared_memories_routes
 from .agui import (
     AguiRun,
     HumanAskWatcher,
+    active_run_for_task as _agui_active_run_for_task,
     active_runs_by_thread as _agui_active_runs_by_thread,
     get_run as _agui_get_run,
     pump_display_channel as _agui_pump_channel,
@@ -722,9 +723,53 @@ def build_app(
                 result_max_bytes=min(settings.result_max_bytes, 65_536),
                 shared_store_max_bytes=min(settings.shared_store_max_bytes, 1_048_576),
             )
-            job_manager = SubAgentJobManager(settings)
+            job_manager = SubAgentJobManager(
+                settings, notice_callback=_route_sub_agent_job_notice
+            )
             app.state.sub_agent_job_manager = job_manager
         return job_manager
+
+    def _route_sub_agent_job_notice(notice: dict[str, Any]) -> None:
+        """Route one background-job lifecycle notice to its AG-UI run.
+
+        The job manager's notices are how every host learns that a
+        job started or reached a terminal state (the CLI prints
+        them).  Here they additionally become the dedicated AG-UI
+        sub-agent events on the run executing the owning task; a
+        task with no active AG-UI run (a plain A2A task) has no
+        stream to publish to, so its notices go nowhere, exactly
+        as before.  For a finished job the stored snapshot is
+        fetched back so the run can name the result / error text;
+        the notice itself carries only the state and reason.
+        """
+        owner_info = notice.get("owner")
+        if not isinstance(owner_info, dict):
+            return
+        task_id = str(owner_info.get("a2a_task_id") or "")
+        if not task_id:
+            return
+        run = _agui_active_run_for_task(task_id)
+        if run is None:
+            return
+        result_text: Any = None
+        error_text: Any = None
+        if notice.get("event") == "finished":
+            owner = SubAgentJobOwner(
+                entry_point=str(owner_info.get("entry_point") or "a2a"),
+                session_id=str(owner_info.get("session_id") or task_id),
+                room_id=owner_info.get("room_id"),
+                principal_id=owner_info.get("principal_id"),
+                a2a_task_id=task_id,
+            )
+            snapshot = _get_job_manager().get(
+                owner=owner, job_id=str(notice.get("job_id") or "")
+            )
+            if snapshot.get("reason") != "not_found":
+                result_text = snapshot.get("result")
+                error_text = snapshot.get("error")
+        run.emit_subagent_job_notice(
+            notice, result_text=result_text, error_text=error_text
+        )
 
     conversation_commands = ConversationCommands()
 

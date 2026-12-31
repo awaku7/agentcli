@@ -685,7 +685,7 @@
       "type": "object"
     },
     "SubagentStartedEvent": {
-      "$comment": "One synchronous sub-agent call (the run_sub_agent tool) started. subagentRunId identifies the call; name is the agent role it runs as. The same moment is also mirrored as a hook_event CUSTOM event (SubagentStart).",
+      "$comment": "One sub-agent run started: a synchronous call (the run_sub_agent tool), whose subagentRunId is a fresh id per call, or a background sub-agent job, whose subagentRunId is the job id spawn_sub_agent returned. name is the agent role it runs as. The synchronous call's start is also mirrored as a hook_event CUSTOM event (SubagentStart).",
       "additionalProperties": false,
       "properties": {
         "description": {
@@ -726,7 +726,7 @@
       "type": "object"
     },
     "SubagentFinishedEvent": {
-      "$comment": "One synchronous sub-agent call ended without a failure status. result is the call's parsed result object when it returned one. The same moment is also mirrored as a hook_event CUSTOM event (SubagentStop).",
+      "$comment": "One sub-agent run ended without a failure status: a synchronous call, or a background sub-agent job that completed (subagentRunId is the job id). result is the run's parsed result object when it returned one. The synchronous call's stop is also mirrored as a hook_event CUSTOM event (SubagentStop).",
       "additionalProperties": false,
       "properties": {
         "metadata": {
@@ -755,7 +755,7 @@
       "type": "object"
     },
     "SubagentErrorEvent": {
-      "$comment": "One synchronous sub-agent call ended with a failure status (error / blocked / failed) or raised. The same moment is also mirrored as a hook_event CUSTOM event (SubagentStop).",
+      "$comment": "One sub-agent run ended with a failure: a synchronous call whose result status was error / blocked / failed, or a call that raised; or a background sub-agent job that reached a non-completed terminal state (blocked / failed / cancelled / timed_out), with that state as code -- the outcome vocabulary has no entry for it, and a cancelled job is over, not suspended. The synchronous call's stop is also mirrored as a hook_event CUSTOM event (SubagentStop).",
       "additionalProperties": false,
       "properties": {
         "code": {

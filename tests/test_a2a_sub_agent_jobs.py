@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import threading
 import time
@@ -250,6 +251,98 @@ def test_a2a_task_cancel_cancels_jobs_owned_by_that_task(monkeypatch):
             task="should not be admitted",
             worker=lambda _context: "unreachable",
         ) == {"status": "rejected", "reason": "owner_transition"}
+
+
+def _collect_agui_stream(monkeypatch, fake_run_once) -> list:
+    monkeypatch.setenv("UAGENT_A2A_AGUI_ENABLED", "1")
+    monkeypatch.setattr(server, "require_bearer_auth", _allow_auth)
+    monkeypatch.setattr(server, "_build_task_store", InMemoryTaskStore)
+    monkeypatch.setattr(server, "run_once", fake_run_once)
+    app = server.build_app(credential_store=object(), sandbox_required=False)
+    client = TestClient(app)
+
+    events = []
+    with client.stream(
+        "POST",
+        "/agui/run",
+        json={
+            "threadId": "thread-jobs",
+            "runId": "run-jobs",
+            "messages": [{"role": "user", "content": "delegate"}],
+        },
+    ) as resp:
+        assert resp.status_code == 200
+        for line in resp.iter_lines():
+            if not line.startswith("data: "):
+                continue
+            event = json.loads(line[len("data: ") :])
+            events.append(event)
+            if event["type"] in ("RUN_FINISHED", "RUN_ERROR"):
+                break
+    return events
+
+
+def _spawn_in_fake_run_once(monkeypatch, worker) -> dict:
+    spawned: dict = {}
+
+    def fake_run_once(*, user_text: str, task_id: str, history=None):
+        with resolved_turn_context(entry_point="a2a", project_path=os.getcwd()):
+            runtime = get_job_runtime_context()
+            assert runtime is not None
+            manager, owner = runtime
+            spawned.update(
+                manager.spawn(
+                    owner=owner,
+                    agent_name="planner",
+                    task="child task",
+                    worker=worker,
+                    timeout=5,
+                )
+            )
+        return {"role": "assistant", "content": "parent result"}, None
+
+    return _collect_agui_stream(monkeypatch, fake_run_once), spawned
+
+
+def test_agui_stream_carries_background_job_lifecycle(monkeypatch):
+    events, spawned = _spawn_in_fake_run_once(
+        monkeypatch,
+        lambda _ctx: '{"status": "completed", "summary": "child done"}',
+    )
+    assert spawned["status"] == "accepted"
+    job_id = spawned["job_id"]
+
+    started = [e for e in events if e["type"] == "SUBAGENT_STARTED"]
+    finished = [e for e in events if e["type"] == "SUBAGENT_FINISHED"]
+    assert len(started) == 1
+    assert started[0]["subagentRunId"] == job_id
+    assert started[0]["name"] == "planner"
+    assert len(finished) == 1
+    assert finished[0]["subagentRunId"] == job_id
+    assert finished[0]["outcome"] == {"type": "success"}
+    assert finished[0]["result"] == {"status": "completed", "summary": "child done"}
+    assert events.index(started[0]) < events.index(finished[0])
+    assert events[-1]["type"] == "RUN_FINISHED"
+
+
+def test_agui_stream_carries_background_job_failure(monkeypatch):
+    def worker(_ctx):
+        raise RuntimeError("boom")
+
+    events, spawned = _spawn_in_fake_run_once(monkeypatch, worker)
+    assert spawned["status"] == "accepted"
+    job_id = spawned["job_id"]
+
+    started = [e for e in events if e["type"] == "SUBAGENT_STARTED"]
+    errors = [e for e in events if e["type"] == "SUBAGENT_ERROR"]
+    assert len(started) == 1
+    assert started[0]["subagentRunId"] == job_id
+    assert len(errors) == 1
+    assert errors[0]["subagentRunId"] == job_id
+    assert errors[0]["code"] == "failed"
+    assert "boom" in errors[0]["message"]
+    assert not [e for e in events if e["type"] == "SUBAGENT_FINISHED"]
+    assert events[-1]["type"] == "RUN_FINISHED"
 
 
 def test_a2a_stream_route_registers_runtime_and_completes(monkeypatch):
