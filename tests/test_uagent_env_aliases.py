@@ -46,6 +46,17 @@ def test_setup_takes_the_region_of_an_entered_profile(aws_config) -> None:
     assert missing({"UAGENT_BEDROCK_PROFILE": "other"}) == ["UAGENT_BEDROCK_REGION"]
 
 
+def test_setup_ignores_the_region_of_a_replaced_profile(
+    aws_config, monkeypatch
+) -> None:
+    monkeypatch.setenv("AWS_PROFILE", "a")
+    missing = setup_cli.missing_bedrock_fields
+    assert missing({}) == []
+    assert missing({"UAGENT_BEDROCK_PROFILE": "new"}) == ["UAGENT_BEDROCK_REGION"]
+    monkeypatch.setenv("AWS_REGION", "us-east-1")
+    assert missing({"UAGENT_BEDROCK_PROFILE": "new"}) == []
+
+
 @pytest.mark.parametrize(
     "api_key, expected", [(None, {"profile_name": "b"}), ("k", {})]
 )

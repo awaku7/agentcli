@@ -1016,18 +1016,13 @@ def bedrock_setup_route(values: Mapping[str, str]) -> str:
 
 def missing_bedrock_fields(values: Mapping[str, str]) -> list[str]:
     """Return the fields that startup would report as missing for the route."""
-    from .providers.bedrock_api_mode import (
-        _GATEWAY_API_VALUES,
-        _profile_region,
-        bedrock_region,
-    )
+    from .providers.bedrock_api_mode import _GATEWAY_API_VALUES, bedrock_region
 
+    profile = str(values.get("UAGENT_BEDROCK_PROFILE", "") or "").strip()
     if bedrock_setup_route(values) in _GATEWAY_API_VALUES:
         needed = ["UAGENT_BEDROCK_BASE_URL", "UAGENT_BEDROCK_API_KEY"]
-    elif bedrock_region() or _profile_region(
-        str(values.get("UAGENT_BEDROCK_PROFILE", "") or "").strip()
-    ):
-        # The AWS variables or the active profile already supply a region.
+    elif bedrock_region(profile):
+        # The AWS variables or the selected profile already supply a region.
         needed = []
     else:
         needed = ["UAGENT_BEDROCK_REGION"]

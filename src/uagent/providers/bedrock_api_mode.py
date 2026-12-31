@@ -52,7 +52,7 @@ def bedrock_profile() -> str:
     return (env_get("UAGENT_BEDROCK_PROFILE") or "").strip()
 
 
-def bedrock_region() -> str:
+def bedrock_region(profile: str = "") -> str:
     """Resolve the AWS region for Bedrock's AWS-native routes.
 
     Used by the Converse route (boto3) and the InvokeModel (Messages)
@@ -63,12 +63,14 @@ def bedrock_region() -> str:
     shared AWS config/credentials files directly, so startup validation
     also works before the SDK dependencies are installed). An empty
     result means no region was configured anywhere the SDK would look.
+    ``profile`` replaces the active profile, so setup can check a profile
+    that is not saved yet.
     """
     for name in _REGION_ENV_NAMES:
         value = (env_get(name) or "").strip()
         if value:
             return value
-    return _profile_region()
+    return _profile_region(profile)
 
 
 def _profile_region(profile: str = "") -> str:
