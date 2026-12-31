@@ -45,6 +45,42 @@ def test_fetch_url_fallback_latin1_decode(monkeypatch: pytest.MonkeyPatch) -> No
     assert json.loads(out)["d"]["content"] == "ÿ"
 
 
+def test_fetch_url_json_parse_failure_reports_truncation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import fetch_url_tool
+
+    body = json.dumps({"info": {"description": "x" * 500}}).encode()
+
+    class StreamResp:
+        def __init__(self) -> None:
+            self._buf = body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def read(self, n: int = -1) -> bytes:
+            if n is None or n < 0:
+                chunk, self._buf = self._buf, b""
+                return chunk
+            chunk, self._buf = self._buf[:n], self._buf[n:]
+            return chunk
+
+    monkeypatch.setattr(fetch_url_tool, "urlopen", lambda _req: StreamResp())
+
+    out = fetch_url_tool.run_tool(
+        {"url": "https://example.com/x.json", "extract": "json", "maxb": 100}
+    )
+    payload = json.loads(out)
+    assert payload["ok"] is False
+    assert "json parse failed" in payload["msg"]
+    assert "received 100 bytes" in payload["msg"]
+    assert "truncated=yes" in payload["msg"]
+
+
 def test_fetch_url_returns_json_error_on_exception(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
