@@ -305,15 +305,33 @@ class AguiEventBuffer:
 
     def append(self, event: dict[str, Any]) -> dict[str, Any]:
         with self._cond:
-            metadata = dict(event.get("metadata") or {})
-            metadata["seq"] = self._next_seq
-            event["metadata"] = metadata
-            self._next_seq += 1
-            self._events.append(event)
-            if event.get("type") in TERMINAL_EVENT_TYPES:
-                self._finished = True
-            self._cond.notify_all()
-            return event
+            return self._append_locked(event)
+
+    def append_if_not_finished(self, event: dict[str, Any]) -> dict[str, Any] | None:
+        """Append ``event`` unless a terminal event already landed.
+
+        The finished check and the append happen under the same
+        lock, so a caller that prepared the event while its run was
+        still open (a background job notice, say, whose result had
+        to be parsed and masked first) cannot publish past the
+        terminal event when termination wins that race: the event
+        is dropped and ``None`` is returned instead.
+        """
+        with self._cond:
+            if self._finished:
+                return None
+            return self._append_locked(event)
+
+    def _append_locked(self, event: dict[str, Any]) -> dict[str, Any]:
+        metadata = dict(event.get("metadata") or {})
+        metadata["seq"] = self._next_seq
+        event["metadata"] = metadata
+        self._next_seq += 1
+        self._events.append(event)
+        if event.get("type") in TERMINAL_EVENT_TYPES:
+            self._finished = True
+        self._cond.notify_all()
+        return event
 
     @property
     def finished(self) -> bool:
@@ -437,6 +455,10 @@ class AguiRun:
         event.setdefault("timestamp", _now_ms())
         return self.buffer.append(event)
 
+    def _emit_if_not_finished(self, event: dict[str, Any]) -> dict[str, Any] | None:
+        event.setdefault("timestamp", _now_ms())
+        return self.buffer.append_if_not_finished(event)
+
     def emit_run_started(self) -> None:
         self._emit(
             {
@@ -553,7 +575,12 @@ class AguiRun:
         cancelled, and a cancelled job in particular is over, not
         suspended -- it never resumes.  Nothing is published once
         the run itself has finished: no event may follow the
-        terminal one.
+        terminal one.  The notices arrive on a manager thread while
+        the run's own thread may be finishing it, so each publish
+        goes through the buffer's atomic check-and-append: the
+        early ``finished`` check below only skips the preparation
+        work, the publish itself drops the event if termination
+        won the race during it (parsing / masking the result).
         """
         if self.finished:
             return
@@ -562,7 +589,7 @@ class AguiRun:
             return
         event_kind = str(notice.get("event") or "")
         if event_kind == "started":
-            self._emit(
+            self._emit_if_not_finished(
                 {
                     "type": "SUBAGENT_STARTED",
                     "subagentRunId": job_id,
@@ -586,7 +613,7 @@ class AguiRun:
                     parsed = None
                 if isinstance(parsed, dict):
                     event["result"] = _masked_subagent_result(parsed)
-            self._emit(event)
+            self._emit_if_not_finished(event)
             return
         if state not in _SUBAGENT_JOB_ERROR_STATES:
             return
@@ -596,7 +623,7 @@ class AguiRun:
             if message
             else f"sub-agent job ended with state {state}"
         )
-        self._emit(
+        self._emit_if_not_finished(
             {
                 "type": "SUBAGENT_ERROR",
                 "subagentRunId": job_id,

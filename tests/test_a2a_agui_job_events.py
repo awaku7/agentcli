@@ -170,6 +170,26 @@ def test_job_notice_after_the_run_finished_is_ignored():
     assert [e["type"] for e in _events(run)] == ["RUN_FINISHED"]
 
 
+def test_job_notice_racing_run_termination_is_dropped(monkeypatch):
+    # The job callback runs on a manager thread: it passes the
+    # initial finished check, then the run finishes while the
+    # result is being masked.  The notice must not land after
+    # RUN_FINISHED in the buffer.
+    run = _run()
+    original_mask = agui._masked_subagent_result
+
+    def mask_and_finish(result):
+        run.emit_run_finished(outcome="success")
+        return original_mask(result)
+
+    monkeypatch.setattr(agui, "_masked_subagent_result", mask_and_finish)
+    run.emit_subagent_job_notice(
+        _notice("finished", "completed"),
+        result_text='{"status": "completed", "summary": "done"}',
+    )
+    assert [e["type"] for e in _events(run)] == ["RUN_FINISHED"]
+
+
 # -- routing lookup -----------------------------------------------------------
 
 
