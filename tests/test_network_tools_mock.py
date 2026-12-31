@@ -126,6 +126,40 @@ def test_fetch_url_no_truncation_probe_outside_json_parse_failure(
     assert json_resp.reads == [100]
 
 
+def test_fetch_url_json_default_maxb_reads_past_4000_bytes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uagent.tools import fetch_url_tool
+
+    body = json.dumps({"info": {"version": "1.2.3", "pad": "x" * 6000}}).encode()
+
+    class StreamResp:
+        def __init__(self) -> None:
+            self._buf = body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def read(self, n: int = -1) -> bytes:
+            if n is None or n < 0:
+                chunk, self._buf = self._buf, b""
+                return chunk
+            chunk, self._buf = self._buf[:n], self._buf[n:]
+            return chunk
+
+    monkeypatch.setattr(fetch_url_tool, "urlopen", lambda _req: StreamResp())
+
+    out = fetch_url_tool.run_tool(
+        {"url": "https://example.com/x.json", "extract": "json", "ptr": "/info/version"}
+    )
+    payload = json.loads(out)
+    assert payload["ok"] is True
+    assert payload["d"]["content"] == '"1.2.3"'
+
+
 def test_fetch_url_returns_json_error_on_exception(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
