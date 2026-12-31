@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 
 from uagent.runtime.session_store import SessionStore
+from uagent.runtime.session_store_storage import unpack_text
 
 
 def test_tool_result_record_is_persisted_and_decoded(tmp_path) -> None:
@@ -188,10 +189,10 @@ def test_tool_result_persistence_redacts_nested_secrets_in_database(tmp_path) ->
             (session.session_id, "result-redaction"),
         ).fetchone()
         assert raw is not None
-        raw_text = " ".join(str(value) for value in raw)
+        raw_text = " ".join(str(unpack_text(value)) for value in raw)
         assert all(secret not in raw_text for secret in secrets)
         metadata = json.loads(raw["metadata_json"])
-        persistent = json.loads(raw["persistent_json"])
+        persistent = json.loads(unpack_text(raw["persistent_json"]))
         result = store.get_tool_result(session.session_id, "result-redaction")
 
     assert metadata["tool_call_id"] == "call-redaction"
@@ -252,7 +253,8 @@ def test_tool_result_persistence_enforces_utf8_record_byte_budget(tmp_path) -> N
             (session.session_id, "result-byte-limit"),
         ).fetchone()
         assert raw is not None
-        stored_bytes = sum(len(str(value).encode("utf-8")) for value in raw)
+        raw = {**raw, "persistent_json": unpack_text(raw["persistent_json"])}
+        stored_bytes = sum(len(str(value).encode("utf-8")) for value in raw.values())
         metadata = json.loads(raw["metadata_json"])
         persisted = json.loads(raw["persistent_json"])
         result = store.get_tool_result(session.session_id, "result-byte-limit")
