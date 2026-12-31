@@ -395,7 +395,11 @@ def _translate_openai_compat(
             except Exception:
                 pass
 
-            resp = client.chat.completions.create(
+            from .providers.simple_chat import create_simple_chat
+
+            resp = create_simple_chat(
+                client,
+                provider=cfg.provider,
                 model=cfg.depname,
                 messages=request_messages,
                 temperature=0,

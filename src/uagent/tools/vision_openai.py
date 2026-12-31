@@ -249,7 +249,11 @@ def analyze_image_openai(
         max_tokens = 1024
 
     try:
-        resp = client.chat.completions.create(
+        from uagent.providers.simple_chat import create_simple_chat
+
+        resp = create_simple_chat(
+            client,
+            provider=provider,
             model=model,
             messages=[
                 {

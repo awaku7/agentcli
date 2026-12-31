@@ -138,3 +138,70 @@ def test_the_answer_of_a_thinking_messages_model_is_read(monkeypatch) -> None:
         user_prompt="",
     )
     assert text == "answer"
+
+
+class _StrictOpenAI:
+    """Refuses what a current OpenAI reasoning model refuses."""
+
+    def __init__(self) -> None:
+        self.requests: list[dict] = []
+        self.chat = SimpleNamespace(completions=self)
+
+    def create(self, **request):
+        self.requests.append(request)
+        if "max_tokens" in request:
+            raise RuntimeError(
+                "Error code: 400 - Unsupported parameter: 'max_tokens' is not supported "
+                "with this model. Use 'max_completion_tokens' instead."
+            )
+        if "temperature" in request:
+            raise RuntimeError(
+                "Error code: 400 - Unsupported value: 'temperature' does not support "
+                "0.0 with this model. Only the default (1) value is supported."
+            )
+        message = SimpleNamespace(content="answer")
+        return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+
+
+@pytest.mark.parametrize(
+    ("provider", "model", "count"),
+    [("openai", "gpt-5", 1), ("azure", "my-deployment", 3), ("other", "new", 3)],
+)
+def test_a_model_without_max_tokens_and_temperature_answers(
+    provider, model, count
+) -> None:
+    client = _StrictOpenAI()
+    text = profile_manager._llm_simple_text(
+        provider=provider,
+        client=client,
+        model_name=model,
+        system_prompt="",
+        user_prompt="",
+        max_tokens=128,
+    )
+
+    assert text == "answer"
+    assert len(client.requests) == count
+    # The limit also covers the reasoning, so a small one is raised.
+    assert client.requests[-1]["max_completion_tokens"] > 128
+
+
+def test_any_other_error_is_not_retried() -> None:
+    calls = []
+
+    def create(**request):
+        calls.append(request)
+        raise RuntimeError("401 invalid key; max_tokens")
+
+    client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create))
+    )
+    with pytest.raises(RuntimeError, match="401"):
+        profile_manager._llm_simple_text(
+            provider="openai",
+            client=client,
+            model_name="gpt-4o",
+            system_prompt="",
+            user_prompt="",
+        )
+    assert len(calls) == 1
