@@ -1,3 +1,15 @@
+## [0.8.50] - 2026-12-31
+
+### Changed
+
+- Store each session message once, remove unused records and convert and shrink existing stores once at startup, reducing duplication and store growth.
+- Use the browser's time zone for Web turn time context and local times for past sessions in prompts. Measure elapsed session age in UTC for consistent results across time-zone changes.
+
+### Fixed
+
+- Keep the existing profile and report the error when a profile rebuild fails; make rebuild errors visible in the profile UI.
+- Send the token-limit parameter accepted by newer OpenAI models.
+
 ## [0.8.49] - 2026-12-31
 
 ### Fixed
