@@ -1246,6 +1246,11 @@ msgstr ""
 msgid "[Warning] Failed to process chunk (%(step)s): %(err)s"
 msgstr "[경고] 청크 처리 실패(%(step)s): %(err)s"
 
+#: src/uagent/profile_manager.py
+#, python-format
+msgid "The profile was not changed: the model returned no usable answer (%(err)s)."
+msgstr "프로필을 변경하지 않았습니다. 모델이 사용할 수 있는 답변을 반환하지 않았습니다(%(err)s)."
+
 #: src/uagent/profile_manager.py:861
 #, python-format
 msgid "Processing chunk up to %(step)s (messages: %(n)d)..."

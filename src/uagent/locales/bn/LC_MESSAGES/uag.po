@@ -1306,6 +1306,11 @@ msgstr ""
 msgid "[Warning] Failed to process chunk (%(step)s): %(err)s"
 msgstr "[সতর্কতা] খণ্ড প্রক্রিয়া করতে ব্যর্থ হয়েছে (%(step)s): %(err)s"
 
+#: src/uagent/profile_manager.py
+#, python-format
+msgid "The profile was not changed: the model returned no usable answer (%(err)s)."
+msgstr "প্রোফাইল পরিবর্তন করা হয়নি: মডেল ব্যবহারযোগ্য কোনো উত্তর দেয়নি (%(err)s)।"
+
 #: src/uagent/profile_manager.py:861
 #, python-format
 msgid "Processing chunk up to %(step)s (messages: %(n)d)..."

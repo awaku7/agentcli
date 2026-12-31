@@ -1234,6 +1234,11 @@ msgstr ""
 msgid "[Warning] Failed to process chunk (%(step)s): %(err)s"
 msgstr "[Advarsel] Kunne ikke behandle del (%(step)s): %(err)s"
 
+#: src/uagent/profile_manager.py
+#, python-format
+msgid "The profile was not changed: the model returned no usable answer (%(err)s)."
+msgstr "Profilen vart ikkje endra: modellen gav ikkje noko brukbart svar (%(err)s)."
+
 #: src/uagent/profile_manager.py:861
 msgid "Processing chunk up to %(step)s (messages: %(n)d)..."
 msgstr "Behandler del opp til %(step)s (meldingar: %(n)d)..."

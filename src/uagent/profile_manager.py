@@ -26,6 +26,12 @@ PROFILE_SUMMARY_TRIGGER_CHARS = _get_profile_int_env(
     "UAGENT_PROFILE_SUMMARY_TRIGGER_CHARS", 160
 )
 PROFILE_ENV_KEYS = ("os", "shell", "editor")
+# A thinking model spends part of this on its reasoning before the answer.
+_PROFILE_ANSWER_TOKENS = 8000
+# One rebuild request: enough for many turns, within a small context window.
+_REBUILD_CHUNK_CHARS = 60_000
+_REBUILD_USER_CHARS = 2_000
+_REBUILD_REPLY_CHARS = 300
 
 
 # Environment variable to control the profiling feature
@@ -352,8 +358,13 @@ def _llm_simple_text(
         if accepts_temperature:
             messages_kwargs["temperature"] = temperature
         response = client.messages.create(**messages_kwargs)
+        # A thinking model puts its reasoning in front of the text blocks.
         try:
-            return response.content[0].text or ""
+            return "".join(
+                text
+                for block in response.content
+                if isinstance(text := getattr(block, "text", None), str)
+            )
         except Exception:
             return ""
 
@@ -375,11 +386,17 @@ def _llm_simple_text(
 
     # OpenAI-compatible clients (incl. Grok fallback)
     if hasattr(client, "chat") and hasattr(client.chat, "completions"):
+        chat_kwargs: dict[str, Any] = {}
+        if provider == "deepseek":
+            # Thinking is on by default there and counts against max_tokens: it
+            # could use all of them and leave an empty answer.
+            chat_kwargs["extra_body"] = {"thinking": {"type": "disabled"}}
         response = client.chat.completions.create(
             model=model_name,
             messages=messages,
             temperature=temperature,
             max_tokens=max_tokens,
+            **chat_kwargs,
         )
         try:
             return response.choices[0].message.content or ""
@@ -811,7 +828,7 @@ def _profile_worker(
             model_name=model_name,
             system_prompt=system_prompt,
             user_prompt=user_prompt,
-            max_tokens=2000,
+            max_tokens=_PROFILE_ANSWER_TOKENS,
             temperature=0.0,
         )
 
@@ -853,6 +870,47 @@ def _profile_worker(
         pass
 
 
+def _profiling_turns(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The user's messages, each after the start of the reply it answers.
+
+    Tool results and long replies say little about the user, and made one
+    request millions of characters long.
+    """
+
+    def clip(message: dict[str, Any], limit: int) -> dict[str, Any]:
+        content = message.get("content")
+        if isinstance(content, list):
+            # Attached images and files are not text about the user.
+            content = "\n".join(
+                part["text"]
+                for part in content
+                if isinstance(part, dict) and isinstance(part.get("text"), str)
+            )
+        text = content if isinstance(content, str) else ""
+        return {
+            "role": message["role"],
+            "content": text if len(text) <= limit else text[:limit] + "…",
+        }
+
+    turns: list[dict[str, Any]] = []
+    reply: dict[str, Any] | None = None
+    for message in messages:
+        role = message.get("role")
+        if role == "assistant":
+            clipped = clip(message, _REBUILD_REPLY_CHARS)
+            if clipped["content"].strip():
+                reply = clipped
+        elif role == "user":
+            clipped = clip(message, _REBUILD_USER_CHARS)
+            if not clipped["content"].strip():
+                continue
+            if reply is not None:
+                turns.append(reply)
+                reply = None
+            turns.append(clipped)
+    return turns
+
+
 def profile_from_logs(
     core: Any,
     max_log_files: int | None = None,
@@ -875,7 +933,8 @@ def profile_from_logs(
     if use_sqlite:
         store = core.session_store
         list_kwargs = {"principal_id": principal_id} if principal_id else {}
-        for row in reversed(store.list_sessions(**list_kwargs)):
+        # Newest first, so that only the sessions in use are read.
+        for row in store.list_sessions(**list_kwargs):
             # Child objectives and generated findings are not user preferences.
             # Exclude them before retrieval and the max_log_files selection.
             if row.get("entry_point") == "sub-agent":
@@ -889,10 +948,12 @@ def profile_from_logs(
                     if message.get("role") != "user"
                     or message.get("actor_id") == principal_id
                 ]
+            messages = _profiling_turns(messages)
             if messages:
                 sqlite_sources.append((session_id, messages))
-        if max_log_files is not None and max_log_files > 0:
-            sqlite_sources = sqlite_sources[-max_log_files:]
+                if len(sqlite_sources) == max_log_files:
+                    break
+        sqlite_sources.reverse()
         if not sqlite_sources:
             return None
     else:
@@ -928,8 +989,9 @@ def profile_from_logs(
     )
 
     current_profile = {"environment": {}, "preferences": [], "constraints": []}
-    message_buffer = []
-    chunk_size_limit = 500  # Process up to 500 messages per LLM call
+    message_buffer: list[dict[str, Any]] = []
+    answered = False
+    last_error = ""
 
     system_prompt = _(
         "You are a user profiling agent. Analyze the conversation log and extract:\n"
@@ -958,6 +1020,7 @@ def profile_from_logs(
     def process_chunk(
         messages_chunk: list[dict[str, Any]], step_info: str
     ) -> dict[str, Any] | None:
+        nonlocal last_error
         if not messages_chunk:
             return None
         sanitized_log = _sanitize_log_for_profiling(messages_chunk)
@@ -971,11 +1034,13 @@ def profile_from_logs(
                 model_name=model_name,
                 system_prompt=system_prompt,
                 user_prompt=user_prompt,
-                max_tokens=2000,
+                max_tokens=_PROFILE_ANSWER_TOKENS,
                 temperature=0.0,
             )
 
             cleaned = raw_response.strip()
+            if not cleaned:
+                raise ValueError("empty answer")
             if cleaned.startswith("```"):
                 lines = cleaned.splitlines()
                 if lines[0].startswith("```"):
@@ -987,13 +1052,39 @@ def profile_from_logs(
             new_prof = json.loads(cleaned)
             if isinstance(new_prof, dict):
                 return new_prof
+            raise ValueError("not a JSON object")
         except Exception as e:
+            last_error = f"{type(e).__name__}: {e}"
             print(
                 "  "
                 + _("[Warning] Failed to process chunk (%(step)s): %(err)s")
                 % {"step": step_info, "err": e}
             )
         return None
+
+    def process_buffer(idx: int) -> None:
+        nonlocal answered, current_profile, message_buffer
+        if not message_buffer:
+            return
+        progress = int((idx + 1) / total_files * 100)
+        step_info = f"File {idx + 1}/{total_files} ({progress}%)"
+        print(
+            _("Processing chunk up to %(step)s (messages: %(n)d)...")
+            % {"step": step_info, "n": len(message_buffer)}
+        )
+        extracted_prof = process_chunk(message_buffer, step_info)
+        message_buffer = []
+        if extracted_prof is None:
+            return
+        answered = True
+        current_profile = smart_merge_profiles(
+            current_profile,
+            extracted_prof,
+            provider=provider,
+            client=client,
+            model_name=model_name,
+            skip_llm_dedup=True,
+        )
 
     # Iterate through all files in chronological order
     sources = sqlite_sources if use_sqlite else [(lf, None) for lf in log_files]
@@ -1015,30 +1106,32 @@ def profile_from_logs(
             except Exception:
                 continue
 
-        message_buffer.extend(file_messages)
+            file_messages = _profiling_turns(file_messages)
 
-        # If buffer exceeds limit, or we are at the last file, process the chunk
-        if len(message_buffer) >= chunk_size_limit or idx == total_files - 1:
-            progress = int((idx + 1) / total_files * 100)
-            step_info = f"File {idx + 1}/{total_files} ({progress}%)"
-            print(
-                _("Processing chunk up to %(step)s (messages: %(n)d)...")
-                % {"step": step_info, "n": len(message_buffer)}
+        for position, message in enumerate(file_messages):
+            message_buffer.append(message)
+            size = sum(len(item["content"]) for item in message_buffer)
+            if size >= _REBUILD_CHUNK_CHARS and position < len(file_messages) - 1:
+                process_buffer(idx)
+        # Sessions share a request until it is full, or the last one is reached.
+        if idx == total_files - 1 or (
+            sum(len(item["content"]) for item in message_buffer) >= _REBUILD_CHUNK_CHARS
+        ):
+            process_buffer(idx)
+
+    # A failed rebuild must not replace the profile with an empty one.
+    if not answered or not any(current_profile.values()):
+        raise RuntimeError(
+            _(
+                "The profile was not changed: the model returned no usable answer (%(err)s)."
             )
-
-            extracted_prof = process_chunk(message_buffer, step_info)
-            if extracted_prof:
-                current_profile = smart_merge_profiles(
-                    current_profile,
-                    extracted_prof,
-                    provider=provider,
-                    client=client,
-                    model_name=model_name,
-                    skip_llm_dedup=True,
-                )
-
-            # Clear buffer
-            message_buffer = []
+            % {"err": last_error or "empty profile"}
+        )
+    # What the logs do not show does not replace a known value.
+    current_profile["environment"] = {
+        **load_profile(principal_id)["environment"],
+        **current_profile["environment"],
+    }
 
     # Final LLM dedup: run once on the complete merged profile
     if provider and client is not None and model_name:
