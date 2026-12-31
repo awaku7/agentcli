@@ -116,3 +116,15 @@ def test_ucp_settings(monkeypatch, name, read) -> None:
     assert read() == "old"
     monkeypatch.setenv(f"UAGENT_{name}", "new")
     assert read() == "new"
+
+
+def test_ucp_cache_ttl(monkeypatch) -> None:
+    monkeypatch.delenv("UAGENT_UCP_CACHE_TTL", raising=False)
+    monkeypatch.delenv("UCP_CACHE_TTL", raising=False)
+    assert ucp_shared._cache_ttl() == 300
+    monkeypatch.setenv("UCP_CACHE_TTL", "60")
+    assert ucp_shared._cache_ttl() == 60
+    monkeypatch.setenv("UAGENT_UCP_CACHE_TTL", "10")
+    assert ucp_shared._cache_ttl() == 10
+    monkeypatch.setenv("UAGENT_UCP_CACHE_TTL", "invalid")
+    assert ucp_shared._cache_ttl() == 300

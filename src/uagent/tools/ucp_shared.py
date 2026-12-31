@@ -22,7 +22,6 @@ from .i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 
 _CACHE: dict[str, tuple[Any, float]] = {}
-_CACHE_TTL = int(os.getenv("UAGENT_UCP_CACHE_TTL") or os.getenv("UCP_CACHE_TTL", "300"))
 
 
 # ---------------------------------------------------------------------------
@@ -397,8 +396,17 @@ def _cache_get(key: str) -> Any | None:
     return value
 
 
+def _cache_ttl() -> int:
+    """Return the cache lifetime in seconds; an invalid setting means 300."""
+    raw = os.getenv("UAGENT_UCP_CACHE_TTL") or os.getenv("UCP_CACHE_TTL") or ""
+    try:
+        return int(raw)
+    except ValueError:
+        return 300
+
+
 def _cache_set(key: str, value: Any, ttl: int | None = None) -> None:
-    _CACHE[key] = (value, time.monotonic() + (ttl or _CACHE_TTL))
+    _CACHE[key] = (value, time.monotonic() + (ttl or _cache_ttl()))
 
 
 # ---------------------------------------------------------------------------
