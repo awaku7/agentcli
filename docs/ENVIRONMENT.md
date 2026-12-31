@@ -448,7 +448,7 @@ If no location is explicitly configured, a 404 from the default Vertex AI locati
 triggers retries in the other locations listed for the model by llmcapa. A
 successful fallback location is remembered for that model for the current
 process. Explicitly setting a location disables this automatic fallback.
-API-key-only Express mode leaves the location unset.
+API-key-only Express mode leaves the location unset, even when one is configured.
 
 The API-mode setting applies to the main Gemini/Vertex chat and tool-call path.
 When it is unset, llmcapa's `interactions_api` capability for the exact model

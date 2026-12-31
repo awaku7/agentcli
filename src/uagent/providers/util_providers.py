@@ -695,12 +695,12 @@ def make_vertexai_client(
     explicit_location = _vertexai_explicit_location()
     if location_override:
         location = location_override
+    elif api_key and not project:
+        # API-key-only Vertex AI Express mode must not use a location, even an
+        # explicit one: the SDK would build the path "projects/None/...".
+        location = None
     elif explicit_location:
         location = explicit_location
-    elif api_key and not project:
-        # API-key-only Vertex AI Express mode must not use a
-        # project-scoped location with an empty project.
-        location = None
     else:
         location = _vertexai_cached_location(core, model_name) or "global"
 
