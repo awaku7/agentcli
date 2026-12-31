@@ -802,6 +802,9 @@ def _handle_openai_empty_no_tool(
             "empty_no_tool_rounds": empty_no_tool_rounds,
             "empty_no_tool_max": empty_no_tool_max,
         }
+        reason = str(getattr(core, "_registry_empty_reason", "") or "")
+        if reason:
+            warn_text += f"\nreason={reason}"
         # Keep WARN out of model-visible history. Print for CLI; log a UI-only
         # assistant message so Web/GUI can show it without poisoning the prompt.
         try:

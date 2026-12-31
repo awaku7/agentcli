@@ -130,12 +130,24 @@ def _extract_response_text(response: Any) -> str:
         if _mapping_value(item, "type") != "message":
             continue
         for content in _mapping_value(item, "content") or ():
-            if _mapping_value(content, "type") != "output_text":
+            # A refusal is an answer as well: without it the turn ends in silence.
+            field = {"output_text": "text", "refusal": "refusal"}.get(
+                str(_mapping_value(content, "type") or "")
+            )
+            if field is None:
                 continue
-            text = _mapping_value(content, "text")
+            text = _mapping_value(content, field)
             if isinstance(text, str) and text:
                 parts.append(text)
     return "".join(parts)
+
+
+def _incomplete_data(response: Any) -> dict[str, str]:
+    """Why the provider ended a reply early, as terminal event data."""
+    if _mapping_value(response, "status") != "incomplete":
+        return {}
+    reason = _mapping_value(_mapping_value(response, "incomplete_details"), "reason")
+    return {"incomplete_reason": str(reason or "incomplete")}
 
 
 def _serializable_responses_output_items(response: Any) -> list[dict[str, Any]] | None:
@@ -807,6 +819,7 @@ class OpenAICompatibleRuntime:
         yield from self._complete_tools(tool_calls)
         response_id = getattr(response, "id", None)
         data = {"response_id": str(response_id)} if response_id else {}
+        data.update(_incomplete_data(response))
         data.update(
             _terminal_usage(
                 _mapping_value(response, "usage"),
@@ -1118,7 +1131,7 @@ class OpenAICompatibleRuntime:
                 arguments = getattr(event, "arguments", None)
                 if call_id and isinstance(arguments, str):
                     ensure_call(call_id)["arguments"] = arguments
-            elif event_type == "response.completed":
+            elif event_type in {"response.completed", "response.incomplete"}:
                 response = getattr(event, "response", None)
                 response_output = _mapping_value(response, "output") or ()
                 final_reasoning_text: list[str] = []
@@ -1172,6 +1185,7 @@ class OpenAICompatibleRuntime:
                 yield from self._complete_tools({**ordered_calls, **tool_calls})
                 response_id = getattr(response, "id", None) if response else None
                 data = {"response_id": str(response_id)} if response_id else {}
+                data.update(_incomplete_data(response))
                 data.update(
                     _terminal_usage(
                         _mapping_value(response, "usage"),

@@ -247,6 +247,11 @@ class RoundOrchestrator:
             reasoning_text=rendered.reasoning_text,
             tool_calls=rendered.tool_calls,
             continuation_update=continuation_update,
+            provider_metadata=(
+                {"incomplete_reason": terminal.data["incomplete_reason"]}
+                if terminal.data.get("incomplete_reason")
+                else {}
+            ),
             error=dict(terminal.data) if status == "failed" else None,
             recovery_hint=recovery_hint,
             summary=summary,

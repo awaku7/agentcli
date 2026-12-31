@@ -274,6 +274,86 @@ def test_an_empty_reply_is_repeated_and_then_handed_to_the_round_loop(turn):
     assert "previous assistant reply was empty" in str(result.messages[-2])
 
 
+def _early_end(text: str = "", reason: str = "max_output_tokens"):
+    reply = _reply(text)
+    reply.status = "incomplete"
+    reply.incomplete_details = SimpleNamespace(reason=reason)
+    return reply
+
+
+def test_an_empty_reply_with_a_response_id_does_not_end_the_turn(turn, capsys):
+    messages = [
+        {"role": "user", "content": "first"},
+        {"role": "assistant", "content": "reply"},
+        {"role": "user", "content": "second"},
+    ]
+    thinking_only = SimpleNamespace(
+        id="resp_empty",
+        status="completed",
+        output_text="",
+        output=[SimpleNamespace(type="reasoning", summary=[], content=[])],
+    )
+    result = turn(
+        thinking_only, state={"previous_response_id": "resp_old"}, messages=messages
+    )
+
+    assert len(result.calls) == 2
+    # The empty response is not continued; the history is sent again.
+    assert "previous_response_id" not in result.calls[1]
+    assert "first" in str(result.calls[1]["input"])
+    assert result.messages[-1]["content"] == OK
+    assert result.state["previous_response_id"] == "resp_new"
+    assert "completed without text" in capsys.readouterr().out
+
+
+def test_a_lasting_empty_reply_is_reported_with_its_reason(turn, capsys):
+    result = turn(*[_early_end(reason="content_filter") for _ in range(20)])
+
+    # Two requests in each of the three rounds.
+    assert len(result.calls) == 6
+    shown = capsys.readouterr()
+    assert "empty assistant message" in shown.err
+    assert "content_filter" in shown.err
+
+
+@pytest.mark.parametrize("streaming", ["0", "1"])
+def test_a_cut_off_reply_is_shown_and_marked(turn, monkeypatch, capsys, streaming):
+    monkeypatch.setenv("UAGENT_STREAMING", streaming)
+    reply = _early_end("the beginning")
+    if streaming == "1":
+        reply = iter(
+            [
+                SimpleNamespace(
+                    type="response.output_text.delta", delta="the beginning"
+                ),
+                SimpleNamespace(type="response.incomplete", response=reply),
+            ]
+        )
+    result = turn(reply)
+
+    assert len(result.calls) == 1
+    assert result.messages[-1]["content"] == "the beginning"
+    assert "max_output_tokens" in capsys.readouterr().out
+
+
+def test_a_refusal_is_shown_as_the_answer(turn):
+    refusal = SimpleNamespace(
+        id="resp_no",
+        status="completed",
+        output_text="",
+        output=[
+            SimpleNamespace(
+                type="message",
+                content=[SimpleNamespace(type="refusal", refusal="I can't do that.")],
+            )
+        ],
+    )
+    result = turn(refusal)
+
+    assert len(result.calls) == 1
+    assert result.messages[-1]["content"] == "I can't do that."
+
+
 def test_a_failure_inside_the_stream_is_repeated(turn, monkeypatch):
     monkeypatch.setenv("UAGENT_STREAMING", "1")
     failed = SimpleNamespace(

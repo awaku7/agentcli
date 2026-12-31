@@ -1112,6 +1112,16 @@ msgstr ""
 msgid "[Warning] Failed to process chunk (%(step)s): %(err)s"
 msgstr "[警告] チャンク (%(step)s) の処理に失敗しました: %(err)s"
 
+#: src/uagent/llm_registry_round.py
+#, python-format
+msgid "[WARN] The model returned an empty reply (%(reason)s). Asking again."
+msgstr "[警告] モデルの返事が空でした（%(reason)s）。もう一度聞きます。"
+
+#: src/uagent/llm_registry_round.py
+#, python-format
+msgid "[WARN] The reply was cut off (%(reason)s)."
+msgstr "[警告] 返事が途中で切れました（%(reason)s）。"
+
 #: src/uagent/profile_manager.py
 #, python-format
 msgid "The profile was not changed: the model returned no usable answer (%(err)s)."

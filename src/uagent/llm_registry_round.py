@@ -8,7 +8,12 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 import os
 
-from .llm_helpers import _auto_low_quality, _bump_effort
+from .i18n import _
+from .llm_helpers import (
+    _auto_low_quality,
+    _bump_effort,
+    _effectively_empty_text,
+)
 from .llm_message_helpers import _get_shrink_max_tokens
 from .providers.gemini_round import GEMINI_PROVIDERS, GeminiRoundState
 from .providers.provider_caps import COLLECTED_CHAT_PROVIDERS, REASONING_CHAT_PROVIDERS
@@ -244,6 +249,7 @@ class _RegistryAttempt:
     # Outcome, valid when the attempt returned None.
     error: Exception | None = None
     empty: bool = False
+    empty_reason: str = ""
     reasoning_text: str = ""
     resend: bool = False
     effort_used: str | None = None
@@ -366,6 +372,7 @@ def _try_registry_simple_chat_round(
         use_responses_api = selection.use_responses_api
     try:
         core._registry_empty_reply = False
+        core._registry_empty_reason = ""
     except Exception:
         pass
     # A model that has refused reasoning is not asked again in this session.
@@ -436,11 +443,20 @@ def _try_registry_simple_chat_round(
                     and recovery.authorize("transport", "empty reply")
                 ):
                     empty_retried = True
+                    # Each of these requests can take a minute.
+                    print(
+                        _(
+                            "[WARN] The model returned an empty reply (%(reason)s). Asking again."
+                        )
+                        % {"reason": attempt.empty_reason}
+                    )
                     _prepare_retry(core)
                     attempt = attempt.next()
                     continue
                 # The round loop decides what an empty reply means for the turn.
+                _prepare_retry(core)
                 core._registry_empty_reply = True
+                core._registry_empty_reason = attempt.empty_reason
                 return True, "", attempt.reasoning_text, []
             if attempt.error is None:
                 return None
@@ -913,16 +929,19 @@ def _registry_attempt(
                 )
 
         # A completed registry response without text or tool calls is not a
-        # usable assistant turn. Let the caller retry it rather than treating
-        # an empty response as a successful final answer.
-        if (
-            not result.assistant_text
-            and not result.tool_calls
-            and not result.continuation_update
-        ):
+        # usable assistant turn, also when it has a response ID. Let the caller
+        # retry it rather than treating it as a successful final answer.
+        metadata = getattr(result, "provider_metadata", None) or {}
+        incomplete = str(metadata.get("incomplete_reason") or "")
+        if not result.tool_calls and _effectively_empty_text(result.assistant_text):
             attempt.empty = True
+            attempt.empty_reason = incomplete or "completed without text"
             attempt.reasoning_text = str(result.reasoning_text or "")
             return None
+        if incomplete:
+            print(
+                _("[WARN] The reply was cut off (%(reason)s).") % {"reason": incomplete}
+            )
         if video_files:
             # The files are deleted right after this round, so no later request
             # can continue this response.

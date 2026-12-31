@@ -1292,6 +1292,16 @@ msgstr ""
 msgid "[Warning] Failed to process chunk (%(step)s): %(err)s"
 msgstr "[चेतावणी] भागावर प्रक्रिया करण्यात अयशस्वी (%(step)s): %(err)s"
 
+#: src/uagent/llm_registry_round.py
+#, python-format
+msgid "[WARN] The model returned an empty reply (%(reason)s). Asking again."
+msgstr "[इशारा] मॉडेलने रिकामे उत्तर दिले (%(reason)s). पुन्हा विचारत आहे."
+
+#: src/uagent/llm_registry_round.py
+#, python-format
+msgid "[WARN] The reply was cut off (%(reason)s)."
+msgstr "[इशारा] उत्तर मध्येच तुटले (%(reason)s)."
+
 #: src/uagent/profile_manager.py
 #, python-format
 msgid "The profile was not changed: the model returned no usable answer (%(err)s)."
