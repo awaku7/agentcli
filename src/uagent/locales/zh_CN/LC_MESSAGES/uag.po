@@ -1238,6 +1238,16 @@ msgstr ""
 msgid "[Warning] Failed to process chunk (%(step)s): %(err)s"
 msgstr "[警告] 无法处理块（%(step)s）：%(err)s"
 
+#: src/uagent/llm_registry_round.py
+#, python-format
+msgid "[WARN] The model returned an empty reply (%(reason)s). Asking again."
+msgstr "[警告] 模型返回了空回答（%(reason)s）。正在重新询问。"
+
+#: src/uagent/llm_registry_round.py
+#, python-format
+msgid "[WARN] The reply was cut off (%(reason)s)."
+msgstr "[警告] 回答中途被截断（%(reason)s）。"
+
 #: src/uagent/profile_manager.py
 #, python-format
 msgid "The profile was not changed: the model returned no usable answer (%(err)s)."

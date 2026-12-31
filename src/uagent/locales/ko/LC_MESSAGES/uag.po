@@ -1246,6 +1246,16 @@ msgstr ""
 msgid "[Warning] Failed to process chunk (%(step)s): %(err)s"
 msgstr "[경고] 청크 처리 실패(%(step)s): %(err)s"
 
+#: src/uagent/llm_registry_round.py
+#, python-format
+msgid "[WARN] The model returned an empty reply (%(reason)s). Asking again."
+msgstr "[경고] 모델이 빈 답변을 반환했습니다(%(reason)s). 다시 묻습니다."
+
+#: src/uagent/llm_registry_round.py
+#, python-format
+msgid "[WARN] The reply was cut off (%(reason)s)."
+msgstr "[경고] 답변이 중간에 끊겼습니다(%(reason)s)."
+
 #: src/uagent/profile_manager.py
 #, python-format
 msgid "The profile was not changed: the model returned no usable answer (%(err)s)."
