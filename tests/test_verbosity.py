@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import pytest
 
+from uagent.i18n import reset_contextvar_locale, set_contextvar_locale
 from uagent.providers.openai_projection_policy import build_openai_projection
-from uagent.runtime.verbosity import with_verbosity_instruction
+from uagent.runtime.verbosity import verbosity_instruction, with_verbosity_instruction
 
 LOW = "Verbosity=low: be concise; avoid extra explanation unless asked."
 MESSAGES = [{"role": "system", "content": "rules"}, {"role": "user", "content": "hi"}]
@@ -13,8 +14,11 @@ MESSAGES = [{"role": "system", "content": "rules"}, {"role": "user", "content": 
 
 @pytest.fixture(autouse=True)
 def _low(monkeypatch):
+    token = set_contextvar_locale("en")
     monkeypatch.setenv("UAGENT_VERBOSITY", "low")
     monkeypatch.delenv("UAGENT_MAX_TOKENS", raising=False)
+    yield
+    reset_contextvar_locale(token)
 
 
 @pytest.mark.parametrize("transport", ["responses", "chat_completions"])
@@ -66,3 +70,14 @@ def test_it_needs_no_system_prompt_and_can_be_off(monkeypatch) -> None:
         with_verbosity_instruction(user, provider="claude", use_responses_api=False)
         is user
     )
+
+
+def test_the_instruction_is_in_the_users_language() -> None:
+    token = set_contextvar_locale("ja")
+    try:
+        text = verbosity_instruction()
+    finally:
+        reset_contextvar_locale(token)
+
+    assert text.startswith("Verbosity=low: ")
+    assert "簡潔に" in text

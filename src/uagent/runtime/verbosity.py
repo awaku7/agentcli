@@ -10,18 +10,21 @@ from __future__ import annotations
 from typing import Any
 
 from ..env_utils import env_get
-
-_INSTRUCTIONS = {
-    "low": "Verbosity=low: be concise; avoid extra explanation unless asked.",
-    "medium": "Verbosity=medium: normal level of detail; include key steps.",
-    "high": "Verbosity=high: be detailed; explain reasoning at a high level; include important edge cases.",
-}
+from ..i18n import _
 
 
 def verbosity_instruction() -> str:
-    """The text for the configured level, or "" when it is off."""
+    """The text for the configured level in the user's language, "" when off."""
     level = (env_get("UAGENT_VERBOSITY", "") or "").strip().lower()
-    return _INSTRUCTIONS.get(level, "")
+    if level == "low":
+        return _("Verbosity=low: be concise; avoid extra explanation unless asked.")
+    if level == "medium":
+        return _("Verbosity=medium: normal level of detail; include key steps.")
+    if level == "high":
+        return _(
+            "Verbosity=high: be detailed; explain reasoning at a high level; include important edge cases."
+        )
+    return ""
 
 
 def with_verbosity_instruction(
