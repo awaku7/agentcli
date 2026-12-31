@@ -3161,6 +3161,14 @@ def _fire_subagent_lifecycle(
     to publish the dedicated AG-UI sub-agent lifecycle events, plus
     the outcome at stop time.  Fires even with an empty registry so
     the observer sees the lifecycle event.
+
+    Inside a background Sub-Agent Job the identity is withheld: the
+    job worker inherits the parent run's observer through the
+    context snapshot captured at spawn time, so attaching a fresh
+    id here would publish a second, unrelated lifecycle alongside
+    the job-id lifecycle the job manager already reports.  The
+    hook itself still fires, without an identity, exactly as it
+    did before the dedicated events existed.
     """
     try:
         from uagent.hooks_engine import (
@@ -3170,10 +3178,10 @@ def _fire_subagent_lifecycle(
         )
 
         hooks = load_hooks_registry(get_default_registry_path())
-        extra: Dict[str, Any] = {
-            "subagentRunId": subagent_run_id,
-            "agentName": str(agent_name),
-        }
+        extra: Dict[str, Any] = {}
+        if current_sub_agent_job_mode() != "background":
+            extra["subagentRunId"] = subagent_run_id
+            extra["agentName"] = str(agent_name)
         if status:
             extra["status"] = status
         if message:

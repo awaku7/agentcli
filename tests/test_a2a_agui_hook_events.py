@@ -132,6 +132,36 @@ def test_sub_agent_tool_notifies_with_empty_registry(monkeypatch):
     }
 
 
+def test_sub_agent_tool_in_background_job_carries_no_identity(monkeypatch):
+    # A background job's worker calls run_tool with the parent run's
+    # observer still bound (the manager runs the context snapshot
+    # captured at spawn time).  Attaching a fresh identity there
+    # would publish a second sub-agent lifecycle next to the one the
+    # job manager reports under the job id, so the notifications
+    # fire without an identity; the outcome still rides along.
+    sub_agent_tool = _stub_sub_agent_tool(
+        monkeypatch, {"status": "completed", "role": "general", "summary": "ok"}
+    )
+    from uagent.runtime.sub_agent_jobs import CURRENT_SUB_AGENT_JOB_MODE
+
+    seen, observer = _collect()
+    token = CURRENT_SUB_AGENT_JOB_MODE.set("background")
+    try:
+        with hooks_engine.bind_hook_event_observer(observer):
+            sub_agent_tool.run_tool({"agent_name": "general", "task": "hi"})
+    finally:
+        CURRENT_SUB_AGENT_JOB_MODE.reset(token)
+    assert [name for name, _tool, _extra in seen] == [
+        "SubagentStart",
+        "SubagentStop",
+    ]
+    for _name, _tool, extra in seen:
+        assert "subagentRunId" not in extra
+        assert "agentName" not in extra
+    assert seen[1][2]["status"] == "completed"
+    assert seen[1][2]["message"] == "ok"
+
+
 # -- PreCompact ------------------------------------------------------------
 
 
