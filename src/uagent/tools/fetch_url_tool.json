@@ -14,7 +14,7 @@
     "param.extract.description": "抽出モード。head=レスポンス先頭を返す / text=HTML から本文テキストを抽出 / html=HTML 断片を抽出 / json=JSON を解析（必要に応じて json_pointer を適用） / markdown=HTML から簡易的な Markdown を抽出。",
     "param.user_agent.description": "任意の User-Agent ヘッダー値。",
     "param.timeout.description": "リクエストのタイムアウト（秒）。",
-    "param.maxb.description": "レスポンスから読み込む最大バイト数。save_as 指定時はデフォルト 10MB。",
+    "param.maxb.description": "レスポンスから読み込む最大バイト数（デフォルト1MB）。save_as 指定時はデフォルト 10MB。",
     "param.maxc.description": "返却する最大文字数（デコード/抽出後に適用）。",
     "param.ssl.description": "SSL 証明書を検証するかどうか。",
     "param.ptr.description": "extract=json の場合に使用されるオプションの RFC 6901 JSON ポインター (例: /items/0/title)。",

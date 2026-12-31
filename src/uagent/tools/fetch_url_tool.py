@@ -158,10 +158,10 @@ TOOL_SPEC: dict[str, Any] = {
                 },
                 "maxb": {
                     "type": "integer",
-                    "default": 4000,
+                    "default": 1000000,
                     "description": _(
                         "param.maxb.description",
-                        default="Maximum bytes to read from the response. Default 10MB when save_as is set.",
+                        default="Maximum bytes to read from the response (default 1MB). Default 10MB when save_as is set.",
                     ),
                 },
                 "maxc": {
@@ -401,7 +401,7 @@ def run_tool(args: dict[str, Any]) -> str:
     selector = str(args.get("selector") or "") or None
     json_pointer = str(args.get("json_pointer") or args.get("ptr") or "") or None
 
-    max_bytes = int(args.get("maxb") or 4000)
+    max_bytes = int(args.get("maxb") or 1_000_000)
     max_chars = int(args.get("maxc") or 8000)
 
     if save_as:
