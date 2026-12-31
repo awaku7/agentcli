@@ -381,7 +381,9 @@ def run_brokered_tool(tool_name: str) -> str:
         raise ValueError("unsupported broker operation")
     from datetime import datetime, timezone
 
-    local_now = datetime.now().astimezone()
+    from .turn_time_zone import turn_now
+
+    local_now = turn_now()
     utc_now = datetime.now(timezone.utc)
     lines = [
         "[get_current_time]",

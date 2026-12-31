@@ -12,6 +12,7 @@ from abc import ABC, abstractmethod
 from contextlib import contextmanager
 from contextvars import ContextVar, copy_context
 from dataclasses import dataclass, field
+from datetime import tzinfo
 from typing import Any, Callable, Iterator, TypeVar
 from uuid import uuid4
 
@@ -90,6 +91,8 @@ class TurnContext:
     groups: tuple[str, ...] = ()
     private_session: bool = False
     server_bound_project: bool = False
+    # How the person reads times; it is not part of the identity boundary.
+    time_zone: tzinfo | None = field(default=None, compare=False)
 
     def __post_init__(self) -> None:
         principal_id = str(self.principal_id or "").strip()
@@ -132,6 +135,7 @@ class TurnContext:
         entry_point: str,
         private_session: bool = False,
         server_bound_project: bool = False,
+        time_zone: tzinfo | None = None,
     ) -> "TurnContext":
         return cls(
             principal_id=identity.principal_id,
@@ -144,6 +148,7 @@ class TurnContext:
             groups=identity.groups,
             private_session=private_session,
             server_bound_project=server_bound_project,
+            time_zone=time_zone,
         )
 
 

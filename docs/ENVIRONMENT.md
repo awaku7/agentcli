@@ -64,7 +64,8 @@ search, memory and exports.
 ```
 
 The break is given from 5 minutes on. Messages from remote peers, such as A2A clients and paired
-devices, are given in UTC, so this computer's time zone is not disclosed. The time is fixed when
+devices, are given in UTC, so this computer's time zone is not disclosed. On the Web, the time is
+that of the sender's browser. The time is fixed when
 the message is sent and never changes, so prompt caches keep working. Messages from before you
 turned it on have no time. When you turn it off again, recorded times are not sent either.
 

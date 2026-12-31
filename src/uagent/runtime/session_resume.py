@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Iterable
 
+from .turn_time_zone import as_turn_time, turn_now
+
 
 @dataclass(frozen=True)
 class SessionResumeRequest:
@@ -49,7 +51,7 @@ def _parse_created_at(value: Any) -> datetime | None:
 
 
 def local_timestamp(value: Any) -> str:
-    """Return a stored UTC time in local time with its offset, for the model.
+    """Return a stored UTC time in the user's zone with its offset, for the model.
 
     The model repeats the time as it reads it, so a bare UTC value was shown
     to the user as if it were local. An unreadable value is returned as is.
@@ -58,7 +60,7 @@ def local_timestamp(value: Any) -> str:
     if parsed is None:
         return str(value or "")
     try:
-        return parsed.astimezone().isoformat(sep=" ", timespec="seconds")
+        return as_turn_time(parsed).isoformat(sep=" ", timespec="seconds")
     except (OSError, OverflowError, ValueError):
         return str(value or "")
 
@@ -128,7 +130,9 @@ def _session_in_window(
             request.date_end,
         )
     ):
-        age = local_now - local_created
+        # In UTC: two times of one zone subtract as wall-clock times, which is
+        # an hour off across a daylight-saving change.
+        age = local_now.astimezone(timezone.utc) - created_at.astimezone(timezone.utc)
         return timedelta(0) <= age <= timedelta(hours=6)
 
     window = _date_window(request, local_now)
@@ -151,7 +155,7 @@ def list_session_resume_candidates(
     Newest first, or most relevant first when ``relevance`` scores are given.
     """
 
-    local_now = now or datetime.now().astimezone()
+    local_now = now or turn_now()
     if local_now.tzinfo is None:
         local_now = local_now.astimezone()
 

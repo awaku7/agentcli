@@ -14,6 +14,7 @@ from ..scheduler import (
     utc_now,
     scheduler_instance_id,
 )
+from ..runtime.turn_time_zone import as_turn_time
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 from .os_scheduler_helper import (
@@ -279,7 +280,7 @@ def _run_create(args: dict[str, Any]) -> str:
 
 def _local_time(when: datetime) -> str:
     """A time as the user reads it; times are stored in UTC."""
-    return when.astimezone().isoformat(sep=" ", timespec="seconds")
+    return as_turn_time(when).isoformat(sep=" ", timespec="seconds")
 
 
 def _current_session_id() -> str:
