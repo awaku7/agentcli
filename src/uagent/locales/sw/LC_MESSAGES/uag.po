@@ -6663,6 +6663,20 @@ msgid "The session will open when the current response finishes."
 msgstr "Kipindi kitafunguka jibu la sasa litakapokamilika."
 
 #: src/uagent/scheckgui_impl
+#, python-format
+msgid "%(command)s runs after you have answered the question."
+msgstr "%(command)s itaendeshwa baada ya kujibu swali."
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "%(command)s runs as soon as the agent is free."
+msgstr "%(command)s itaendeshwa mara wakala atakapokuwa huru."
+
+#: src/uagent/scheckgui_impl
+msgid "[ERROR] The agent is not running. Fix the error above and restart UAG."
+msgstr "[HITILAFU] Wakala haendeshwi. Rekebisha hitilafu iliyo juu na uanzishe upya UAG."
+
+#: src/uagent/scheckgui_impl
 msgid "Creating the PDF..."
 msgstr "Inaunda PDF..."
 

@@ -430,6 +430,67 @@ def test_command_and_auto_pilot_dialogs(app, window) -> None:
     assert auto.command() == ":auto tidy up --max-rounds 10"
 
 
+def _button(window, text):
+    return next(
+        button
+        for button in window._sidebar.findChildren(QtWidgets.QPushButton)
+        if button.text() == text
+    )
+
+
+@pytest.mark.parametrize(
+    ("asking", "notice"),
+    [
+        (False, ":profile runs as soon as the agent is free."),
+        (True, ":profile runs after you have answered the question."),
+    ],
+)
+def test_a_command_that_has_to_wait_says_so(
+    app, window, monkeypatch, asking, notice
+) -> None:
+    monkeypatch.setattr(core, "status_busy", not asking)
+    monkeypatch.setattr(core, "human_ask_active", asking)
+    _button(window, "Profile").click()
+
+    event = core.event_queue.get_nowait()
+    assert event == {"kind": "command", "text": ":profile", "echo": True}
+    assert window.statusBar().currentMessage() == notice
+    window._update_ui_from_log()
+    assert window.statusBar().currentMessage() == notice
+
+    event["started"] = True  # as the worker does
+    window._update_ui_from_log()
+    assert window.statusBar().currentMessage() == ""
+
+
+def test_a_command_that_runs_at_once_shows_no_notice(app, window, monkeypatch) -> None:
+    monkeypatch.setattr(core, "status_busy", False)
+    _button(window, "Memory").click()
+    event = core.event_queue.get_nowait()
+    assert window.statusBar().currentMessage() == ""
+
+    # Still not taken after a moment, as during the startup.
+    window._show_command_waits(event)
+    assert "as soon as the agent is free" in window.statusBar().currentMessage()
+
+
+def test_after_a_failed_start_nothing_is_queued_in_silence(
+    app, window, monkeypatch
+) -> None:
+    monkeypatch.setattr("sys.stdout", mainwindow_redirect())
+    window._worker.sig_finished.emit()
+    app.processEvents()
+
+    _button(window, "Profile").click()
+    window._input.setPlainText("hello")
+    window._on_send()
+    window._update_ui_from_log()
+
+    assert core.event_queue.empty()
+    shown = window._output.toPlainText()
+    assert shown.count("The agent is not running") == 2
+
+
 def test_status_and_attachment_strip(app, window, monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(core, "status_busy", True)
     monkeypatch.setattr(core, "status_label", "LLM")

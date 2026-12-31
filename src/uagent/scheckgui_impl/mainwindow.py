@@ -815,6 +815,9 @@ class MainWindow(QtWidgets.QMainWindow):
             _("Profile"), lambda: self._run_command(":profile")
         )
         self._job_confirmation_dialogs: dict[str, tuple[Any, Any]] = {}
+        self._worker_finished = False
+        # The last command given, until the worker takes it.
+        self._waiting_command: dict[str, Any] | None = None
 
         self._monitor_timer = QtCore.QTimer(self)
         self._monitor_timer.timeout.connect(self._update_ui_from_log)
@@ -827,6 +830,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._worker = ScheckWorker(cfg)
         self._worker.moveToThread(self._thread)
         self._worker.sig_finished.connect(self._thread.quit)
+        self._worker.sig_finished.connect(self._on_worker_finished)
         self._worker.sig_history_bootstrap.connect(self._on_history_bootstrap)
         self._worker.sig_image_event.connect(self._on_image_event)
         self._worker.sig_job_notice.connect(self._on_sub_agent_job_notice)
@@ -1203,6 +1207,7 @@ class MainWindow(QtWidgets.QMainWindow):
             except Exception:
                 pass
 
+            self._clear_command_waits()
             keep_leaving(core)
             with core.human_ask_lock:
                 active = core.human_ask_active
@@ -1305,7 +1310,50 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _run_command(self, command: str) -> None:
         self._scroll_output_to_end()
-        core.event_queue.put({"kind": "command", "text": command})
+        self._queue_command({"kind": "command", "text": command, "echo": True})
+
+    def _queue_command(self, event: dict[str, Any]) -> None:
+        """Give the worker a command, and say so if it cannot run at once.
+
+        The worker handles one event at a time, so a command waits for the end
+        of a response, for an answer to a question and for the startup.
+        """
+        if self._tell_if_not_running():
+            return
+        core.event_queue.put(event)
+        self._waiting_command = event
+        if getattr(core, "status_busy", False) or core.human_ask_active:
+            self._show_command_waits(event)
+        else:
+            QtCore.QTimer.singleShot(1000, lambda: self._show_command_waits(event))
+
+    def _show_command_waits(self, event: dict[str, Any]) -> None:
+        if event is not self._waiting_command or event.get("started"):
+            return
+        text = (
+            _("%(command)s runs after you have answered the question.")
+            if core.human_ask_active
+            else _("%(command)s runs as soon as the agent is free.")
+        )
+        self.statusBar().showMessage(text % {"command": event["text"]})
+
+    def _clear_command_waits(self) -> None:
+        event = self._waiting_command
+        if event is not None and event.get("started"):
+            self._waiting_command = None
+            self.statusBar().clearMessage()
+
+    def _on_worker_finished(self) -> None:
+        self._worker_finished = True
+
+    def _tell_if_not_running(self) -> bool:
+        """After a failed start nothing reads the queue any more."""
+        if not self._worker_finished:
+            return False
+        print(
+            _("[ERROR] The agent is not running. Fix the error above and restart UAG.")
+        )
+        return True
 
     def _choose_command(self) -> None:
         dialog = CommandDialog(self)
@@ -1328,7 +1376,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self._switch_session(f":sessions load {session_id}")
 
     def _switch_session(self, command: str) -> None:
-        self._run_command(command)
+        self._scroll_output_to_end()
+        if self._tell_if_not_running():
+            return
+        core.event_queue.put({"kind": "command", "text": command})
         if leave_turn_if_asking(core):
             print("\n[INTERRUPT] " + _("Stop requested by user."))
         elif getattr(core, "status_busy", False):
@@ -2181,8 +2232,8 @@ class MainWindow(QtWidgets.QMainWindow):
                 and not self._attached_images
                 and not self._attached_files
             ):
-                core.event_queue.put({"kind": "command", "text": text.strip()})
-            else:
+                self._queue_command({"kind": "command", "text": text.strip()})
+            elif not self._tell_if_not_running():
                 forward_to_mesh(text)
                 core.event_queue.put(
                     {

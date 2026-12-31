@@ -6806,6 +6806,20 @@ msgid "The session will open when the current response finishes."
 msgstr "Одоогийн хариулт дуусахад сесс нээгдэнэ."
 
 #: src/uagent/scheckgui_impl
+#, python-format
+msgid "%(command)s runs after you have answered the question."
+msgstr "Асуултад хариулсны дараа %(command)s ажиллана."
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "%(command)s runs as soon as the agent is free."
+msgstr "Агент чөлөөлөгдмөгц %(command)s ажиллана."
+
+#: src/uagent/scheckgui_impl
+msgid "[ERROR] The agent is not running. Fix the error above and restart UAG."
+msgstr "[АЛДАА] Агент ажиллахгүй байна. Дээрх алдааг засаад UAG-г дахин эхлүүлнэ үү."
+
+#: src/uagent/scheckgui_impl
 msgid "Creating the PDF..."
 msgstr "PDF үүсгэж байна..."
 

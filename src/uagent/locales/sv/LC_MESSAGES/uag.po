@@ -6751,6 +6751,20 @@ msgid "The session will open when the current response finishes."
 msgstr "Sessionen öppnas när det aktuella svaret är klart."
 
 #: src/uagent/scheckgui_impl
+#, python-format
+msgid "%(command)s runs after you have answered the question."
+msgstr "%(command)s körs när du har besvarat frågan."
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "%(command)s runs as soon as the agent is free."
+msgstr "%(command)s körs så snart agenten är ledig."
+
+#: src/uagent/scheckgui_impl
+msgid "[ERROR] The agent is not running. Fix the error above and restart UAG."
+msgstr "[FEL] Agenten körs inte. Åtgärda felet ovan och starta om UAG."
+
+#: src/uagent/scheckgui_impl
 msgid "Creating the PDF..."
 msgstr "Skapar PDF..."
 
