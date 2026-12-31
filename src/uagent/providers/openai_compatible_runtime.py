@@ -142,12 +142,20 @@ def _extract_response_text(response: Any) -> str:
     return "".join(parts)
 
 
-def _incomplete_data(response: Any) -> dict[str, str]:
-    """Why the provider ended a reply early, as terminal event data."""
-    if _mapping_value(response, "status") != "incomplete":
-        return {}
-    reason = _mapping_value(_mapping_value(response, "incomplete_details"), "reason")
-    return {"incomplete_reason": str(reason or "incomplete")}
+def _reply_facts(response: Any) -> dict[str, Any]:
+    """What a reply consisted of and why it ended early, as terminal event data."""
+    facts: dict[str, Any] = {}
+    kinds = [
+        str(_mapping_value(item, "type") or "unknown")
+        for item in _mapping_value(response, "output") or ()
+    ]
+    if kinds:
+        facts["output_types"] = list(dict.fromkeys(kinds))
+    if _mapping_value(response, "status") == "incomplete":
+        details = _mapping_value(response, "incomplete_details")
+        reason = _mapping_value(details, "reason")
+        facts["incomplete_reason"] = str(reason or "incomplete")
+    return facts
 
 
 def _serializable_responses_output_items(response: Any) -> list[dict[str, Any]] | None:
@@ -819,7 +827,7 @@ class OpenAICompatibleRuntime:
         yield from self._complete_tools(tool_calls)
         response_id = getattr(response, "id", None)
         data = {"response_id": str(response_id)} if response_id else {}
-        data.update(_incomplete_data(response))
+        data.update(_reply_facts(response))
         data.update(
             _terminal_usage(
                 _mapping_value(response, "usage"),
@@ -1185,7 +1193,7 @@ class OpenAICompatibleRuntime:
                 yield from self._complete_tools({**ordered_calls, **tool_calls})
                 response_id = getattr(response, "id", None) if response else None
                 data = {"response_id": str(response_id)} if response_id else {}
-                data.update(_incomplete_data(response))
+                data.update(_reply_facts(response))
                 data.update(
                     _terminal_usage(
                         _mapping_value(response, "usage"),
