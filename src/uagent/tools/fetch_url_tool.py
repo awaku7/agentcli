@@ -472,6 +472,19 @@ def run_tool(args: dict[str, Any]) -> str:
             except Exception:
                 declared = None
             content = resp.read(max_bytes)
+            truncated = False
+            if not save_as and extract == "json" and len(content) >= max_bytes > 0:
+                # Probe for truncation only when the JSON parse actually
+                # fails: an extra read can block until the socket timeout
+                # on a stalled response, so successful fetches and the
+                # non-JSON modes must not pay for this diagnostic.
+                try:
+                    json.loads(_decode_bytes(content, declared_charset=declared))
+                except Exception:
+                    try:
+                        truncated = bool(resp.read(1))
+                    except Exception:
+                        truncated = False
 
         # --- save_as mode ---
         if save_as:
@@ -511,9 +524,17 @@ def run_tool(args: dict[str, Any]) -> str:
             try:
                 doc = json.loads(text)
             except Exception as e:
-                return make_std_response(
-                    False, f"json parse failed: {type(e).__name__}: {e}"
+                detail = (
+                    f"json parse failed: {type(e).__name__}: {e} "
+                    f"(received {len(content)} bytes, maxb={max_bytes}, "
+                    f"truncated={'yes' if truncated else 'no'})"
                 )
+                if truncated:
+                    detail += (
+                        ".suggestion: The response was cut off at maxb, so the"
+                        " JSON is incomplete. Retry with a larger maxb."
+                    )
+                return make_std_response(False, detail)
 
             if json_pointer:
                 try:
