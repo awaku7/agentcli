@@ -140,6 +140,27 @@ def _provider_auth_method(provider: str, core: Any) -> str | None:
     return None
 
 
+def _vertexai_iam_configured() -> bool:
+    from ..providers.util_providers import vertexai_iam_configured
+
+    return vertexai_iam_configured()
+
+
+def _vertexai_target(core: Any) -> dict[str, str]:
+    """The project and location that Vertex AI requests really use."""
+    from ..providers.util_providers import (
+        _vertexai_explicit_location,
+        vertexai_express_mode,
+        vertexai_project,
+    )
+
+    if vertexai_express_mode(core):
+        location = "(not used)"
+    else:
+        location = _vertexai_explicit_location() or "global"
+    return {"project": vertexai_project() or "(not set)", "location": location}
+
+
 def _google_audio_credentials_present(provider: str, mode: str) -> bool:
     if mode == "speech":
         return bool(
@@ -148,7 +169,11 @@ def _google_audio_credentials_present(provider: str, mode: str) -> bool:
     if provider == "gemini":
         return bool(_env("UAGENT_GEMINI_API_KEY"))
     if provider == "vertexai":
-        return bool(_env("UAGENT_GEMINI_API_KEY") or _env("UAGENT_VERTEXAI_API_KEY"))
+        return bool(
+            _env("UAGENT_GEMINI_API_KEY")
+            or _env("UAGENT_VERTEXAI_API_KEY")
+            or _vertexai_iam_configured()
+        )
     return False
 
 
@@ -345,6 +370,7 @@ def _image_analysis_model_info() -> tuple[str, str] | None:
         if not (
             _img_env("vertexai", "analysis", "api_key")
             or _env("UAGENT_VERTEXAI_API_KEY")
+            or _vertexai_iam_configured()
         ):
             return None
 
@@ -615,10 +641,7 @@ def build_startup_banner(
     elif provider == "vertexai":
         lines.append(
             _("[INFO] vertexai = project=%(project)s, location=%(location)s")
-            % {
-                "project": env_get("UAGENT_VERTEXAI_PROJECT", "(not set)"),
-                "location": env_get("UAGENT_VERTEXAI_LOCATION", "(not set)"),
-            }
+            % _vertexai_target(core)
         )
     elif provider == "pfn":
         lines.append(

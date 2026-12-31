@@ -22,6 +22,7 @@ _BEDROCK_ENV = (
     "UAGENT_BEDROCK_API",
     "UAGENT_BEDROCK_TOOL_SEARCH",
     "UAGENT_BEDROCK_REGION",
+    "UAGENT_BEDROCK_PROFILE",
     "UAGENT_BEDROCK_BASE_URL",
     "UAGENT_BEDROCK_API_KEY",
     "UAGENT_BEDROCK_DEPNAME",
@@ -1553,6 +1554,7 @@ def test_make_client_bedrock_default_route_builds_converse(monkeypatch) -> None:
         lambda **kwargs: constructed.append(kwargs) or "converse-client",
     )
     monkeypatch.setenv("UAGENT_BEDROCK_REGION", "ap-northeast-1")
+    monkeypatch.setenv("UAGENT_BEDROCK_PROFILE", "dev")
     core = SimpleNamespace(
         get_env_url=lambda name, default=None: (
             "https://proxy.example/openai/v1"
@@ -1573,6 +1575,7 @@ def test_make_client_bedrock_default_route_builds_converse(monkeypatch) -> None:
             "region": "ap-northeast-1",
             "endpoint_url": "https://proxy.example/openai/v1",
             "api_key": "key-9",
+            "profile": "dev",
         }
     ]
 

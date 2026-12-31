@@ -22,7 +22,6 @@ from .i18n_helper import make_tool_translator
 _ = make_tool_translator(__file__)
 
 _CACHE: dict[str, tuple[Any, float]] = {}
-_CACHE_TTL = int(os.getenv("UCP_CACHE_TTL", "300"))
 
 
 # ---------------------------------------------------------------------------
@@ -53,7 +52,11 @@ def _load_ap2_keys():
     if _AP2_PRIVATE_KEY is not None:
         return
 
-    key_file = os.getenv("UCP_AP2_KEY_FILE") or os.getenv("UCP_DEFAULT_KEY_FILE")
+    key_file = (
+        os.getenv("UAGENT_UCP_AP2_KEY_FILE")
+        or os.getenv("UCP_AP2_KEY_FILE")
+        or _get_key_file()
+    )
     if key_file and os.path.isfile(key_file):
         from cryptography.hazmat.primitives import serialization
 
@@ -393,8 +396,17 @@ def _cache_get(key: str) -> Any | None:
     return value
 
 
+def _cache_ttl() -> int:
+    """Return the cache lifetime in seconds; an invalid setting means 300."""
+    raw = os.getenv("UAGENT_UCP_CACHE_TTL") or os.getenv("UCP_CACHE_TTL") or ""
+    try:
+        return int(raw)
+    except ValueError:
+        return 300
+
+
 def _cache_set(key: str, value: Any, ttl: int | None = None) -> None:
-    _CACHE[key] = (value, time.monotonic() + (ttl or _CACHE_TTL))
+    _CACHE[key] = (value, time.monotonic() + (ttl or _cache_ttl()))
 
 
 # ---------------------------------------------------------------------------
@@ -403,7 +415,7 @@ def _cache_set(key: str, value: Any, ttl: int | None = None) -> None:
 
 
 def _get_key_file() -> str | None:
-    return os.getenv("UCP_DEFAULT_KEY_FILE")
+    return os.getenv("UAGENT_UCP_DEFAULT_KEY_FILE") or os.getenv("UCP_DEFAULT_KEY_FILE")
 
 
 def _url_origin(url: str) -> tuple[str, str, int | None]:
@@ -429,9 +441,14 @@ def _get_agent_profile_url() -> str | None:
     (``invalid_profile_url`` / ``profile_unreachable``), not a graceful
     fallback. There is therefore no placeholder default — the operator
     must configure a publicly reachable URL hosting the platform
-    profile via ``UCP_AGENT_PROFILE_URL``.
+    profile via ``UAGENT_UCP_AGENT_PROFILE_URL`` (``UCP_AGENT_PROFILE_URL``
+    is also accepted).
     """
-    return os.getenv("UCP_AGENT_PROFILE_URL") or None
+    return (
+        os.getenv("UAGENT_UCP_AGENT_PROFILE_URL")
+        or os.getenv("UCP_AGENT_PROFILE_URL")
+        or None
+    )
 
 
 def require_agent_profile_url() -> str:
@@ -476,11 +493,15 @@ def _get_payment_credential_token() -> str | None:
     """Return the configured payment credential token, if any.
 
     Real payment credentials must not travel through the LLM context,
-    so the token is read from ``UCP_PAYMENT_CREDENTIAL_TOKEN`` (kept
-    in .env.sec). A caller may still pass a token explicitly for
+    so the token is read from ``UAGENT_UCP_PAYMENT_CREDENTIAL_TOKEN`` or
+    ``UCP_PAYMENT_CREDENTIAL_TOKEN`` (kept in .env.sec). A caller may still pass a token explicitly for
     non-secret tokens (e.g. a test business's ``success_token``).
     """
-    return os.getenv("UCP_PAYMENT_CREDENTIAL_TOKEN") or None
+    return (
+        os.getenv("UAGENT_UCP_PAYMENT_CREDENTIAL_TOKEN")
+        or os.getenv("UCP_PAYMENT_CREDENTIAL_TOKEN")
+        or None
+    )
 
 
 def build_payment_instrument(

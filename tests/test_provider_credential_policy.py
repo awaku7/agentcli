@@ -200,7 +200,7 @@ def test_vertexai_transcription_without_a_key_keeps_cloud_login(
 ) -> None:
     set_policy("provider/vertexai")
     result = transcribe("vertexai")
-    assert "'vertexai': True" in result and "'api_key': None" in result
+    assert "'vertexai': True" in result and "api_key" not in result
 
     monkeypatch.setenv("UAGENT_VERTEXAI_API_KEY", "key")
     assert "denies the credential" in transcribe("vertexai")

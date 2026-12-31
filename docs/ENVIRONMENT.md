@@ -289,7 +289,7 @@ ______________________________________________________________________
 ### 1. Provider selection
 
 - `UAGENT_PROVIDER` (required): LLM provider name.
-  Supported values: `azure`, `openai`, `pfn`, `bedrock`, `openrouter`, `perplexity`, `ollama`, `llama_cpp`, `vllm`, `muse_inference`, `gemini`, `vertexai`, `claude`, `grok`, `nvidia`, `deepseek`, `zai`, `alibaba`, `moonshot`, `mimo`, `lmstudio`, `minimax`, `hf`, `novita`, `sakana`, `sakura`, `together`, `inception`, `vercel`.
+  Supported values: `azure`, `openai`, `pfn`, `bedrock`, `openrouter`, `perplexity`, `ollama`, `llama_cpp`, `vllm`, `muse_inference`, `gemini`, `vertexai`, `claude`, `grok`, `nvidia`, `deepseek`, `zai`, `alibaba`, `moonshot`, `mimo`, `lmstudio`, `minimax`, `hf`, `novita`, `sakana`, `sakura`, `together`, `inception`, `vercel`, `meta`, `foundry_local`, `sarashina`.
 - `UAGENT_USE_TOOL`: Set to `0`, `false`, `no`, or `off` to disable tool sending to LLM.
 
 #### Azure OpenAI
@@ -307,7 +307,7 @@ Required if `UAGENT_PROVIDER=openai`:
 
 - `UAGENT_OPENAI_API_KEY` (required)
 - `UAGENT_OPENAI_BASE_URL` (optional, default: `https://api.openai.com/v1`)
-- `UAGENT_OPENAI_DEPNAME` (optional, default: `gpt-5.4-nano`)
+- `UAGENT_OPENAI_DEPNAME` (optional, default: `gpt-6-luna`)
 
 ##### PFN (Preferred Networks / PLaMo)
 
@@ -331,6 +331,7 @@ Used if `UAGENT_PROVIDER=bedrock`. Bedrock has three routes selected by `UAGENT_
 - `UAGENT_BEDROCK_DEPNAME` (optional, default: `global.openai.gpt-6-luna`): model ID, e.g. `us.anthropic.claude-sonnet-4-20250514`.
 - `UAGENT_BEDROCK_API_KEY` (optional on the Converse and Messages routes; required on the gateway route): Bedrock API key, sent as a bearer token. On the AWS-native routes it is used instead of AWS credentials; there is no need to set `AWS_BEARER_TOKEN_BEDROCK` manually.
 - `UAGENT_BEDROCK_REGION` (required on the Converse and Messages routes unless a region resolves elsewhere): falls back to `AWS_REGION`, `AWS_DEFAULT_REGION`, then the active AWS profile's region. Without an API key, credentials come from the standard AWS credential chain.
+- `UAGENT_BEDROCK_PROFILE` (optional): AWS profile for the Converse and Messages routes, used instead of `AWS_PROFILE`. Not used with an API key.
 - `UAGENT_BEDROCK_BASE_URL` (optional; required on the gateway route): endpoint override. On the Converse route it becomes the bedrock-runtime endpoint (VPC endpoints, proxies); it is not used on the Messages route.
 
 #### OpenRouter
@@ -338,7 +339,11 @@ Used if `UAGENT_PROVIDER=bedrock`. Bedrock has three routes selected by `UAGENT_
 Required if `UAGENT_PROVIDER=openrouter`:
 
 - `UAGENT_OPENROUTER_API_KEY` (required)
-- `UAGENT_OPENROUTER_DEPNAME` (optional, default: `gpt-5.4-nano`)
+- `UAGENT_OPENROUTER_DEPNAME` (optional, default: `openai/gpt-6-luna`)
+- `UAGENT_OPENROUTER_BASE_URL` (optional, default: `https://openrouter.ai/api/v1`)
+- `UAGENT_OPENROUTER_FALLBACK_MODELS` (optional): comma-separated models, used only when the model is `openrouter/auto`.
+- `UAGENT_OPENROUTER_API` (optional): `messages` selects the Anthropic Messages API.
+- `UAGENT_OPENROUTER_MESSAGES_BASE_URL` (optional, default: `https://openrouter.ai/api`): base URL of that route.
 
 #### Perplexity Orchestrator API
 
@@ -356,7 +361,7 @@ Required if `UAGENT_PROVIDER=inception`:
 
 - `UAGENT_INCEPTION_API_KEY` or `INCEPTION_API_KEY` (required)
 - `UAGENT_INCEPTION_BASE_URL` (optional, default: `https://api.inceptionlabs.ai/v1`)
-- `UAGENT_INCEPTION_DEPNAME` (optional, default: `mercury-2.5`)
+- `UAGENT_INCEPTION_DEPNAME` (optional, default: `mercury-3`)
 - `UAGENT_INCEPTION_TEMPERATURE` (optional, clamped to `0.5..1.0`)
 - `UAGENT_INCEPTION_DIFFUSING` (optional: `1` enables diffusion snapshots; default: `1` for Inception)
 
@@ -366,8 +371,16 @@ Inception uses the OpenAI-compatible Chat Completions API. The model-specific re
 
 Required if `UAGENT_PROVIDER=ollama`:
 
-- `UAGENT_OLLAMA_DEPNAME` (required)
+- `UAGENT_OLLAMA_DEPNAME` (optional, default: `llama3.3`)
 - `UAGENT_OLLAMA_BASE_URL` (optional, default: `http://localhost:11434/v1`)
+- `UAGENT_OLLAMA_API_KEY` (optional, default: `dummy`)
+- `UAGENT_OLLAMA_TIMEOUT_SEC` (optional, default: `60`)
+- `UAGENT_OLLAMA_TEMPERATURE` (optional, default: `0.7`): when unset, `UAGENT_TEMPERATURE` is tried before this default.
+- `UAGENT_OLLAMA_TOP_P` (optional, default: `0.9`): when unset, `UAGENT_TOP_P` is tried before this default.
+- `UAGENT_OLLAMA_TOP_K` (optional, default: `40`)
+- `UAGENT_OLLAMA_REPEAT_PENALTY` (optional, default: `1.1`)
+- `UAGENT_OLLAMA_KEEP_ALIVE` (optional, default: `5m`)
+- `UAGENT_OLLAMA_NUM_CTX` (optional, default: `8192`)
 
 #### llama.cpp / llama-server
 
@@ -426,7 +439,7 @@ UAG uses Chat Completions; the server has no Responses API and no JSON output mo
 Required if `UAGENT_PROVIDER=gemini`:
 
 - `UAGENT_GEMINI_API_KEY` (required)
-- `UAGENT_GEMINI_DEPNAME` (optional, default: `gemini-3.8-flash`)
+- `UAGENT_GEMINI_DEPNAME` (optional, default: `gemini-4-hydrogen`)
 - `UAGENT_GEMINI_API_MODE` (optional): override transport with `generate_content` or `interactions`. If unset, llmcapa selects Interactions only when it marks the configured model/provider as supported; otherwise GenerateContent is used.
 
 #### Google Vertex AI
@@ -444,11 +457,17 @@ When `UAGENT_PROVIDER=vertexai`:
   supported.
 - `UAGENT_GEMINI_API_MODE` (optional): override transport with `generate_content` or `interactions`. If unset, llmcapa selects Interactions only when it marks the configured model/provider as supported; otherwise GenerateContent is used. In Vertex AI Express mode (API key without a project), GenerateContent is always used, because the Interactions API needs a project.
 
+Image analysis, image generation and editing, transcription and embeddings use
+the same project, location and credentials when no API key is set. Embeddings
+need `UAGENT_VERTEXAI_PROJECT` or a credentials file; a `gcloud` login alone is
+not detected for them. The startup line shows the project and location in use;
+with an API key only, the location is shown as `(not used)`.
+
 If no location is explicitly configured, a 404 from the default Vertex AI location
 triggers retries in the other locations listed for the model by llmcapa. A
 successful fallback location is remembered for that model for the current
 process. Explicitly setting a location disables this automatic fallback.
-API-key-only Express mode leaves the location unset.
+API-key-only Express mode leaves the location unset, even when one is configured.
 
 The API-mode setting applies to the main Gemini/Vertex chat and tool-call path.
 When it is unset, llmcapa's `interactions_api` capability for the exact model
@@ -470,21 +489,23 @@ their own configured API paths.
 Required if `UAGENT_PROVIDER=claude`:
 
 - `UAGENT_CLAUDE_API_KEY` (required)
-- `UAGENT_CLAUDE_DEPNAME` (optional, default: `claude-sonnet-4-6`)
+- `UAGENT_CLAUDE_DEPNAME` (optional, default: `claude-sonnet-5-5`)
 
 #### Grok
 
 Required if `UAGENT_PROVIDER=grok`:
 
 - `UAGENT_GROK_API_KEY` (required)
-- `UAGENT_GROK_DEPNAME` (optional)
+- `UAGENT_GROK_BASE_URL` (optional, default: `https://api.x.ai/v1`)
+- `UAGENT_GROK_DEPNAME` (optional, default: `grok-4.7`)
 
 #### NVIDIA
 
 Required if `UAGENT_PROVIDER=nvidia`:
 
 - `UAGENT_NVIDIA_API_KEY` (required)
-- `UAGENT_NVIDIA_DEPNAME` (optional)
+- `UAGENT_NVIDIA_BASE_URL` (optional, default: `https://integrate.api.nvidia.com/v1`)
+- `UAGENT_NVIDIA_DEPNAME` (optional, default: `nvidia/nemotron-3-nano-30b-a3b`)
 
 #### DeepSeek
 
@@ -493,6 +514,14 @@ Required if `UAGENT_PROVIDER=deepseek`:
 - `UAGENT_DEEPSEEK_API_KEY` (required)
 - `UAGENT_DEEPSEEK_BASE_URL` (optional, default: `https://api.deepseek.com`)
 - `UAGENT_DEEPSEEK_DEPNAME` (optional, default: `deepseek-flash`)
+- `UAGENT_DEEPSEEK_API` (optional): `messages` selects the Anthropic Messages API.
+- `UAGENT_DEEPSEEK_MESSAGES_BASE_URL` (optional, default: `https://api.deepseek.com/anthropic`): base URL of that route.
+- `UAGENT_DEEPSEEK_TEMPERATURE` (optional, default: `0.2`)
+- `UAGENT_DEEPSEEK_TOP_P` (optional, default: `1.0`)
+- `UAGENT_DEEPSEEK_PRESENCE_PENALTY` (optional, default: `0.0`)
+- `UAGENT_DEEPSEEK_FREQUENCY_PENALTY` (optional, default: `0.0`)
+
+The four sampling settings are sent only when thinking is disabled.
 
 #### Z.AI (Zhipu AI)
 
@@ -500,7 +529,7 @@ Required if `UAGENT_PROVIDER=zai`:
 
 - `UAGENT_ZAI_API_KEY` (required): Zhipu AI API key.
 - `UAGENT_ZAI_BASE_URL` (optional, default: `https://api.z.ai/api/paas/v4/`).
-- `UAGENT_ZAI_DEPNAME` (optional, default: `glm-5.2`).
+- `UAGENT_ZAI_DEPNAME` (optional, default: `glm-5.3`).
 
 #### Alibaba Cloud (Qwen)
 
@@ -508,14 +537,15 @@ Required if `UAGENT_PROVIDER=alibaba`:
 
 - `UAGENT_ALIBABA_API_KEY` (required)
 - `UAGENT_ALIBABA_BASE_URL` (optional)
-- `UAGENT_ALIBABA_DEPNAME` (optional, default: `qwen3.5-plus`)
+- `UAGENT_ALIBABA_DEPNAME` (optional, default: `qwen3.7-plus`)
 
 #### Moonshot (KIMI)
 
 Required if `UAGENT_PROVIDER=moonshot`:
 
 - `UAGENT_MOONSHOT_API_KEY` (required)
-- `UAGENT_MOONSHOT_DEPNAME` (optional, default: `kimi-k2`)
+- `UAGENT_MOONSHOT_BASE_URL` (optional, default: `https://api.moonshot.cn/v1`)
+- `UAGENT_MOONSHOT_DEPNAME` (optional, default: `kimi-k3.1-pro`)
 
 #### Xiaomi MiMo
 
@@ -523,7 +553,7 @@ Required if `UAGENT_PROVIDER=mimo`:
 
 - `UAGENT_MIMO_API_KEY` (required)
 - `UAGENT_MIMO_BASE_URL` (optional)
-- `UAGENT_MIMO_DEPNAME` (optional, default: `mimo-v2.5-pro`)
+- `UAGENT_MIMO_DEPNAME` (optional, default: `mimo-v2.6-pro`)
 
 #### LM Studio
 
@@ -589,6 +619,16 @@ Azure tool (`azure_api`):
 
 If the Azure service-principal values are incomplete, Azure CLI authentication via `az login` is used. Write APIs execute only when `confirm_write=true` is explicitly provided.
 
+#### Web search and UCP tools
+
+- `UAGENT_DDG_SSL_VERIFY` (optional, default: on): `0` turns off TLS certificate checks in `search_web`. Tampering is then not detected, so use it only when needed.
+- `UAGENT_UCP_AGENT_PROFILE_URL` (required for UCP requests): public URL of your platform profile.
+- `UAGENT_UCP_PAYMENT_CREDENTIAL_TOKEN` (optional): token used to complete a payment. Keep it in `.env.sec`.
+- `UAGENT_UCP_AP2_KEY_FILE` (optional): private key (PEM) for AP2 signing; `UAGENT_UCP_DEFAULT_KEY_FILE` is used when it is unset.
+- `UAGENT_UCP_CACHE_TTL` (optional, default: `300`): cache lifetime in seconds.
+
+The earlier names without `UAGENT_` still work. The `UAGENT_` name wins when both are set.
+
 #### MiniMax
 
 Required if `UAGENT_PROVIDER=minimax`:
@@ -613,7 +653,8 @@ Required if `UAGENT_PROVIDER=novita`:
 
 - `UAGENT_NOVITA_API_KEY` (required): Novita AI API key.
 - `UAGENT_NOVITA_BASE_URL` (optional, default: `https://api.novita.ai/openai`).
-- `UAGENT_NOVITA_DEPNAME` (optional, default: `tensent/hy3`).
+- `UAGENT_NOVITA_DEPNAME` (optional, default: `tencent/hy3`).
+- `UAGENT_NOVITA_TEMPERATURE` (optional)
 
 #### Sakana AI (Fugu)
 
@@ -638,8 +679,44 @@ Required if `UAGENT_PROVIDER=sarashina`:
 
 - `UAGENT_SARASHINA_API_KEY` (required; `SARASHINA_API_KEY` is also accepted).
 - `UAGENT_SARASHINA_BASE_URL` (optional, default: `https://api.sarashina.ai/v1`).
-- `UAGENT_SARASHINA_DEPNAME` (optional, default: `sarashina3-mini`; `sarashina3-nano` is also a chat model. `sarashina3-guard` is moderation-only, not a general chat model).
+- `UAGENT_SARASHINA_DEPNAME` (optional, default: `sarashina3.2-mini-thinking`; `sarashina3-nano` is also a chat model. `sarashina3-guard` is moderation-only, not a general chat model).
 - `UAGENT_SARASHINA_TEMPERATURE` (optional): Sampling temperature.
+
+#### Meta Model API
+
+Required if `UAGENT_PROVIDER=meta`:
+
+- `UAGENT_META_API_KEY` (required)
+- `UAGENT_META_BASE_URL` (optional, default: `https://api.meta.ai/v1`)
+- `UAGENT_META_DEPNAME` (optional, default: `muse-spark-1.3`)
+
+#### Together AI
+
+Required if `UAGENT_PROVIDER=together`:
+
+- `UAGENT_TOGETHER_API_KEY` (required)
+- `UAGENT_TOGETHER_BASE_URL` (optional, default: `https://api.together.ai/v1`)
+- `UAGENT_TOGETHER_DEPNAME` (optional, default: `MiniMaxAI/MiniMax-M3`)
+- `UAGENT_TOGETHER_TEMPERATURE` (optional)
+
+#### Vercel AI Gateway
+
+Required if `UAGENT_PROVIDER=vercel`:
+
+- `UAGENT_VERCEL_API_KEY` (required)
+- `UAGENT_VERCEL_BASE_URL` (optional, default: `https://gateway.vercel.ai/v1`)
+- `UAGENT_VERCEL_DEPNAME` (optional, default: `openai/gpt-6-luna`)
+- `UAGENT_VERCEL_TEMPERATURE` (optional)
+
+#### Microsoft Foundry Local
+
+Required if `UAGENT_PROVIDER=foundry_local`:
+
+- `UAGENT_FOUNDRY_LOCAL_BASE_URL` (required): endpoint on this machine, e.g. `http://localhost:<port>/v1`. Other hosts are refused.
+- `UAGENT_FOUNDRY_LOCAL_API_KEY` (optional, default: `dummy`)
+- `UAGENT_FOUNDRY_LOCAL_DEPNAME` (optional, default: `phi-4-mini`)
+
+See the [Foundry Local guide](FOUNDRY_LOCAL.md).
 
 ### Decision Provider
 
@@ -766,10 +843,13 @@ Configuration settings for built-in web search (grounding) features provided dir
 
 ## Realtime Audio
 
-- `UAGENT_AUDIO_REALTIME_PROVIDER`: Provider override (`openai`, `grok`, `xai`, `google`, `gemini`, `vertexai`).
+- `UAGENT_AUDIO_REALTIME_PROVIDER`: Provider override (`openai`, `azure`, `bedrock`, `grok`, `xai`, `google`, `gemini`, `vertexai`).
 - `UAGENT_GEMINI_API_KEY` / `UAGENT_GOOGLE_API_KEY` / `GEMINI_API_KEY` / `GOOGLE_API_KEY`: API key for Gemini Realtime.
 - `UAGENT_GEMINI_REALTIME_DEPNAME` / `UAGENT_GOOGLE_REALTIME_DEPNAME`: Realtime model deployment name (default `gemini-3.1-flash-live-preview`).
 - `UAGENT_GEMINI_REALTIME_VOICE` / `UAGENT_GOOGLE_REALTIME_VOICE`: Prebuilt voice name (default `Puck`).
+- `UAGENT_AZURE_REALTIME_DEPNAME`: Azure Realtime deployment name (falls back to `UAGENT_AZURE_DEPNAME`). The endpoint, key and API version come from `UAGENT_AZURE_BASE_URL`, `UAGENT_AZURE_API_KEY` and `UAGENT_AZURE_API_VERSION`.
+- `UAGENT_BEDROCK_REALTIME_DEPNAME` (default `amazon.nova-sonic-v1:0`), `UAGENT_BEDROCK_REALTIME_VOICE` (default `matthew`).
+- `UAGENT_BEDROCK_REALTIME_REGION`: Region for Bedrock Realtime; falls back to `UAGENT_BEDROCK_REGION`, `AWS_REGION`, `AWS_DEFAULT_REGION`, then `us-east-1`. See the [Bedrock guide](BEDROCK.md#realtime-voice) for credentials.
 
 ## envsec key storage
 

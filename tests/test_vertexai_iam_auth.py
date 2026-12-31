@@ -131,6 +131,44 @@ def test_make_client_vertexai_with_project_and_adc(
     ]
 
 
+@pytest.mark.parametrize(
+    "location_env",
+    ["UAGENT_VERTEXAI_LOCATION", "UAGENT_GOOGLE_LOCATION", "GOOGLE_CLOUD_LOCATION"],
+)
+@pytest.mark.parametrize("project", [None, "my-gcp-project"])
+def test_make_vertexai_client_api_key_uses_location_only_with_project(
+    clean_vertex_env,
+    monkeypatch: pytest.MonkeyPatch,
+    location_env: str,
+    project: str | None,
+) -> None:
+    monkeypatch.setenv(location_env, "global")
+    if project:
+        monkeypatch.setenv("UAGENT_VERTEXAI_PROJECT", project)
+    monkeypatch.setattr(util_providers, "_provider_api_key", lambda *_args: "key")
+    monkeypatch.setattr(util_providers, "make_httpx_client", lambda: None)
+
+    captured: list[dict] = []
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            captured.append(kwargs)
+
+    fake_google = types.ModuleType("google")
+    fake_genai = types.ModuleType("google.genai")
+    fake_genai.Client = FakeClient
+    fake_google.genai = fake_genai
+    monkeypatch.setitem(__import__("sys").modules, "google", fake_google)
+    monkeypatch.setitem(__import__("sys").modules, "google.genai", fake_genai)
+
+    util_providers.make_vertexai_client(SimpleNamespace(), "gemini-2.5-flash")
+
+    expected = {"vertexai": True, "api_key": "key"}
+    if project:
+        expected.update(project=project, location="global")
+    assert captured == [expected]
+
+
 def test_make_client_gemini_tool_retrieval_uses_v1beta_and_httpx(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

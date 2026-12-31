@@ -1931,8 +1931,8 @@ msgid "DeepSeek model name (optional, default: deepseek-flash)"
 msgstr "DeepSeek मॉडल नाम (वैकल्पिक, डिफ़ॉल्ट: deepseek-flash)"
 
 #: src/uagent/setup_cli.py:266
-msgid "DeepSeek temperature (default: 0.0)"
-msgstr "DeepSeek temperature (डिफ़ॉल्ट: 0.0)"
+msgid "DeepSeek temperature (default: 0.2)"
+msgstr "DeepSeek temperature (डिफ़ॉल्ट: 0.2)"
 
 #: src/uagent/setup_cli.py:268
 msgid "DeepSeek top_p (default: 1.0)"

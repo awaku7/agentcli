@@ -42,7 +42,7 @@ set UAGENT_BEDROCK_DEPNAME=us.anthropic.claude-sonnet-4-20250514
 
 ## クイックスタート: AWS の資格情報チェーン
 
-`UAGENT_BEDROCK_API_KEY` が無い場合、Converse 経路と Messages 経路は AWS の標準の資格情報チェーンで署名します。環境変数（`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`）、共有の設定ファイルと資格情報ファイル（`~/.aws/config`、`~/.aws/credentials`）、`AWS_PROFILE` / `AWS_DEFAULT_PROFILE` で指定したプロファイル、SSO のセッション、インスタンスやタスクのロールが対象です。`aws configure` で設定しておけば、UAG は同じファイルを読みます。
+`UAGENT_BEDROCK_API_KEY` が無い場合、Converse 経路と Messages 経路は AWS の標準の資格情報チェーンで署名します。環境変数（`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`）、共有の設定ファイルと資格情報ファイル（`~/.aws/config`、`~/.aws/credentials`）、`UAGENT_BEDROCK_PROFILE` / `AWS_PROFILE` / `AWS_DEFAULT_PROFILE` で指定したプロファイル、SSO のセッション、インスタンスやタスクのロールが対象です。`aws configure` で設定しておけば、UAG は同じファイルを読みます。
 
 ```
 set UAGENT_PROVIDER=bedrock
@@ -74,6 +74,10 @@ set UAGENT_BEDROCK_API_KEY=<ゲートウェイの API キー>
 ```
 
 AWS のリージョンも資格情報も関係しません。UAG はそのキーでエンドポイントへ HTTPS で送ります。ベース URL が AWS 自身の bedrock-runtime ホストを指す場合、ホストだけの指定には `/openai/v1` のパスが自動で付き、AWS のドキュメントからコピーしたリクエスト URL はベースの形に直ります。パスを明示したベース URL はそのまま使われ、それ以外のホスト（プロキシや他社のゲートウェイ）は手を加えずに渡ります。
+
+## セットアップ
+
+`uag setup` と `uag setup --cli` で3つの経路をすべて設定できます。経路の欄が `UAGENT_BEDROCK_API` になります。空欄の場合は、ベース URL があれば `gateway`、無ければ `converse` を書き込みます。ゲートウェイ経路ではベース URL と API キーが必須です。ほかの経路では、AWS の設定からリージョンが決まる場合を除いてリージョンが必須です。
 
 ## リージョン
 
@@ -137,12 +141,14 @@ AWS ネイティブの経路は Converse API を呼びます。AWS では通常�
 
 ## リアルタイム音声
 
-リアルタイム音声は、任意パッケージ `aws_sdk_bedrock_runtime` を使って Amazon Nova Sonic につなぎます（別に入れてください。無い場合は UAG がその旨をエラーで知らせます）。資格情報は、ほかの経路と違い AWS の資格情報チェーンではなく環境変数からだけ取ります。そのため、上記のクイックスタートで設定した共有プロファイル、SSO のセッション、インスタンスやタスクのロールはここでは効きません。`AWS_ACCESS_KEY_ID` と `AWS_SECRET_ACCESS_KEY` を設定してください（一時的な資格情報の場合は `AWS_SESSION_TOKEN` も）。
+リアルタイム音声は、任意パッケージ `aws_sdk_bedrock_runtime` を使って Amazon Nova Sonic につなぎます（別に入れてください。無い場合は UAG がその旨をエラーで知らせます）。資格情報は、ほかの経路と違い AWS の資格情報チェーンではなく環境変数からだけ取ります。そのため、上記のクイックスタートで設定した共有プロファイル、SSO のセッション、インスタンスやタスクのロールはここでは効きません。`AWS_ACCESS_KEY_ID` と `AWS_SECRET_ACCESS_KEY` を設定してください（一時的な資格情報の場合は `AWS_SESSION_TOKEN` も）。どちらかのキーが無ければ、`uag realtime` は起動時にその名前を表示して止まります。
 
 - `UAGENT_BEDROCK_REALTIME_DEPNAME`（省略可、既定: `amazon.nova-sonic-v1:0`）
 - `UAGENT_BEDROCK_REALTIME_VOICE`（省略可、既定: `matthew`）
 
-リアルタイムのリージョンは `AWS_REGION` / `AWS_DEFAULT_REGION` から取り、既定は `us-east-1` です。`UAGENT_BEDROCK_REGION` はここでは読まれません。
+- `UAGENT_BEDROCK_REALTIME_REGION`（省略可）: リアルタイム音声だけに使うリージョン。チャットのモデルを使うリージョンで Nova Sonic が使えないときに設定します。
+
+リアルタイムのリージョンは、`UAGENT_BEDROCK_REALTIME_REGION`、`UAGENT_BEDROCK_REGION`、`AWS_REGION`、`AWS_DEFAULT_REGION`、`us-east-1` の順で決まります。
 
 ## 設定一覧
 
@@ -151,7 +157,8 @@ AWS ネイティブの経路は Converse API を呼びます。AWS では通常�
 | `UAGENT_BEDROCK_API` | 全部 | いいえ | `converse` |
 | `UAGENT_BEDROCK_DEPNAME` | 全部 | いいえ | `global.openai.gpt-6-luna` |
 | `UAGENT_BEDROCK_API_KEY` | 全部 | ゲートウェイ経路だけ | なし |
-| `UAGENT_BEDROCK_REGION` | converse、messages | どこかでリージョンが決まれば不要 | なし |
+| `UAGENT_BEDROCK_REGION` | converse、messages、リアルタイム | converse と messages では必須（どこかでリージョンが決まれば不要） | なし |
+| `UAGENT_BEDROCK_PROFILE` | converse、messages（API キーが無いとき） | いいえ | AWS の既定のプロファイル |
 | `UAGENT_BEDROCK_BASE_URL` | converse、gateway | ゲートウェイ経路だけ | なし |
 | `UAGENT_BEDROCK_OFFICIAL_ENDPOINT` | gateway | いいえ | 無効（ホストから判定） |
 | `UAGENT_BEDROCK_PROMPT_CACHE` | converse | いいえ | 有効 |
@@ -163,6 +170,7 @@ AWS ネイティブの経路は Converse API を呼びます。AWS では通常�
 | `UAGENT_BEDROCK_EMBEDDING_DEPNAME` | 埋め込み | 同じ条件で必須 | なし |
 | `UAGENT_BEDROCK_REALTIME_DEPNAME` | リアルタイム | いいえ | `amazon.nova-sonic-v1:0` |
 | `UAGENT_BEDROCK_REALTIME_VOICE` | リアルタイム | いいえ | `matthew` |
+| `UAGENT_BEDROCK_REALTIME_REGION` | リアルタイム | いいえ | `UAGENT_BEDROCK_REGION`、AWS の変数、`us-east-1` の順 |
 
 ## 困ったとき
 

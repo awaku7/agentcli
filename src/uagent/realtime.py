@@ -410,8 +410,16 @@ async def _run_gemini_session(websockets: Any, sd: Any, key: str) -> None:
 def run() -> int:
     """Run the realtime microphone/speaker loop."""
     provider = _provider()
-    key = ""  # Bedrock uses the AWS credential chain, not an API key.
-    if provider != "bedrock":
+    key = ""  # Bedrock signs with AWS keys from the environment instead.
+    if provider == "bedrock":
+        from .realtime_bedrock import missing_credentials
+
+        missing = missing_credentials()
+        if missing:
+            msg = _("%(env_names)s is required.") % {"env_names": ", ".join(missing)}
+            print(f"[ERROR] {msg}", file=sys.stderr)
+            return 2
+    else:
         try:
             key = _api_key()
         except CredentialDeniedError as exc:

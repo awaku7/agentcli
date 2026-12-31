@@ -1414,8 +1414,8 @@ msgstr "DeepSeek base URL (optional, default: https://api.deepseek.com)"
 msgid "DeepSeek model name (optional, default: deepseek-flash)"
 msgstr "DeepSeek model name (optional, default: deepseek-flash)"
 
-msgid "DeepSeek temperature (default: 0.0)"
-msgstr "DeepSeek temperature (default: 0.0)"
+msgid "DeepSeek temperature (default: 0.2)"
+msgstr "DeepSeek temperature (default: 0.2)"
 
 msgid "DeepSeek top_p (default: 1.0)"
 msgstr "DeepSeek top_p (default: 1.0)"

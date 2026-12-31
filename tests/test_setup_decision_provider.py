@@ -175,6 +175,87 @@ def test_setup_env_comments_bedrock_api_for_other_providers():
     assert "# UAGENT_BEDROCK_API=" in lines
 
 
+def _clear_aws(monkeypatch):
+    from uagent.providers import bedrock_api_mode
+
+    for name in (
+        "UAGENT_BEDROCK_REGION",
+        "UAGENT_BEDROCK_PROFILE",
+        "AWS_REGION",
+        "AWS_DEFAULT_REGION",
+        "AWS_PROFILE",
+        "AWS_DEFAULT_PROFILE",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(bedrock_api_mode, "_profile_region", lambda *_args: "")
+
+
+def test_setup_env_writes_converse_without_a_base_url():
+    state = _state("none")
+    state.provider = "bedrock"
+    state.values = {"UAGENT_BEDROCK_REGION": "us-west-2"}
+    lines = setup_cli._env_lines_from_state(state)
+
+    assert "UAGENT_BEDROCK_API=converse" in lines
+    assert "UAGENT_BEDROCK_REGION=us-west-2" in lines
+    assert sum(line.startswith("UAGENT_BEDROCK_API=") for line in lines) == 1
+
+
+def test_setup_keeps_an_explicit_converse_route_with_an_endpoint():
+    values = {
+        "UAGENT_BEDROCK_API": "converse",
+        "UAGENT_BEDROCK_BASE_URL": "https://vpce.example",
+    }
+    assert setup_cli.bedrock_setup_route(values) == "converse"
+
+
+def test_missing_bedrock_fields_follow_the_route(monkeypatch):
+    _clear_aws(monkeypatch)
+    missing = setup_cli.missing_bedrock_fields
+
+    assert missing({}) == ["UAGENT_BEDROCK_REGION"]
+    assert missing({"UAGENT_BEDROCK_REGION": "us-west-2"}) == []
+    assert missing({"UAGENT_BEDROCK_API": "gateway"}) == [
+        "UAGENT_BEDROCK_BASE_URL",
+        "UAGENT_BEDROCK_API_KEY",
+    ]
+    monkeypatch.setenv("AWS_REGION", "us-east-1")
+    assert missing({}) == []
+
+
+def _realtime_values(monkeypatch, provider, saved):
+    names = [name for name, _label in setup_cli.REALTIME_PROVIDERS]
+    choices = iter(["2", str(names.index(provider) + 1)])
+    monkeypatch.setattr(setup_cli, "_menu_choice", lambda *_a, **_k: next(choices))
+    monkeypatch.setattr(
+        setup_cli, "_ask_text", lambda _label, *, default, **_k: ("ok", default or "x")
+    )
+    state = _state("none")
+    state.values = saved
+    assert setup_cli._ask_realtime_values(state) == "ok"
+    return state.realtime_values
+
+
+def test_setup_azure_realtime_keeps_the_chat_deployment(monkeypatch):
+    values = _realtime_values(
+        monkeypatch,
+        "azure",
+        {
+            "UAGENT_AZURE_DEPNAME": "chat",
+            "UAGENT_AZURE_BASE_URL": "https://r.openai.azure.com/",
+        },
+    )
+    assert values["UAGENT_AZURE_REALTIME_DEPNAME"] == "x"
+    assert "UAGENT_AZURE_DEPNAME" not in values
+    assert values["UAGENT_AZURE_BASE_URL"] == "https://r.openai.azure.com/"
+
+
+def test_setup_bedrock_realtime_uses_uagent_region(monkeypatch):
+    values = _realtime_values(monkeypatch, "bedrock", {})
+    assert values["UAGENT_BEDROCK_REALTIME_REGION"] == "us-east-1"
+    assert "AWS_REGION" not in values
+
+
 def test_setup_env_emits_decision_provider_none():
     lines = setup_cli._env_lines_from_state(_state("none"))
     text = "\n".join(lines)

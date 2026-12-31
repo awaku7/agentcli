@@ -653,6 +653,68 @@ def _remember_vertexai_location(core: Any, model_name: str, location: str) -> No
         pass
 
 
+def vertexai_project() -> str | None:
+    """Return the configured Google Cloud project for Vertex AI."""
+    return env_get("UAGENT_VERTEXAI_PROJECT") or env_get("GOOGLE_CLOUD_PROJECT") or None
+
+
+def vertexai_iam_configured() -> bool:
+    """Return whether settings point to Vertex AI use without an API key.
+
+    A plain ``gcloud`` login is not detected, since that needs a lookup.
+    """
+    return bool(
+        vertexai_project()
+        or env_get("UAGENT_GOOGLE_CREDENTIALS")
+        or env_get("GOOGLE_APPLICATION_CREDENTIALS")
+    )
+
+
+def _vertexai_file_credentials() -> tuple[Any, str | None]:
+    """Load ``UAGENT_GOOGLE_CREDENTIALS``; return the credentials and project."""
+    path = env_get("UAGENT_GOOGLE_CREDENTIALS") or None
+    if not path:
+        return None, None
+    try:
+        import google.auth  # type: ignore[import-not-found]
+
+        credentials, project = google.auth.load_credentials_from_file(
+            path,
+            scopes=["https://www.googleapis.com/auth/cloud-platform"],
+        )
+    except Exception as exc:
+        raise RuntimeError(
+            "[FATAL] "
+            + _(
+                "Failed to load Vertex AI credentials file %(path)s: %(err)s",
+                default="Failed to load Vertex AI credentials file %(path)s: %(err)s",
+            )
+            % {"path": path, "err": str(exc)}
+        ) from exc
+    return credentials, project or None
+
+
+def vertexai_tool_client_kwargs(api_key: str | None) -> dict[str, Any]:
+    """Return ``genai.Client`` arguments for tools that call Vertex AI.
+
+    With an API key only the key is passed. Without one, the same project,
+    location and credentials settings as in the chat client apply.
+    """
+    if api_key:
+        return {"vertexai": True, "api_key": api_key}
+    credentials, detected_project = _vertexai_file_credentials()
+    kwargs: dict[str, Any] = {
+        "vertexai": True,
+        "location": _vertexai_explicit_location() or "global",
+    }
+    project = vertexai_project() or detected_project
+    if project:
+        kwargs["project"] = project
+    if credentials is not None:
+        kwargs["credentials"] = credentials
+    return kwargs
+
+
 def make_vertexai_client(
     core: Any,
     model_name: str,
@@ -667,40 +729,21 @@ def make_vertexai_client(
         raise RuntimeError("[FATAL] " + _("google-genai package is not installed."))
 
     api_key = _provider_api_key(core, "VERTEXAI")
-    project = (
-        env_get("UAGENT_VERTEXAI_PROJECT") or env_get("GOOGLE_CLOUD_PROJECT") or None
-    )
-    credentials_path = env_get("UAGENT_GOOGLE_CREDENTIALS") or None
+    project = vertexai_project()
     credentials = None
-    if credentials_path and not api_key:
-        try:
-            import google.auth  # type: ignore[import-not-found]
-
-            credentials, detected_project = google.auth.load_credentials_from_file(
-                credentials_path,
-                scopes=["https://www.googleapis.com/auth/cloud-platform"],
-            )
-            if not project and detected_project:
-                project = detected_project
-        except Exception as exc:
-            raise RuntimeError(
-                "[FATAL] "
-                + _(
-                    "Failed to load Vertex AI credentials file %(path)s: %(err)s",
-                    default="Failed to load Vertex AI credentials file %(path)s: %(err)s",
-                )
-                % {"path": credentials_path, "err": str(exc)}
-            ) from exc
+    if not api_key:
+        credentials, detected_project = _vertexai_file_credentials()
+        project = project or detected_project
 
     explicit_location = _vertexai_explicit_location()
     if location_override:
         location = location_override
+    elif api_key and not project:
+        # API-key-only Vertex AI Express mode must not use a location, even an
+        # explicit one: the SDK would build the path "projects/None/...".
+        location = None
     elif explicit_location:
         location = explicit_location
-    elif api_key and not project:
-        # API-key-only Vertex AI Express mode must not use a
-        # project-scoped location with an empty project.
-        location = None
     else:
         location = _vertexai_cached_location(core, model_name) or "global"
 
@@ -765,9 +808,7 @@ def vertexai_express_mode(core: Any = None) -> bool:
         api_key = _provider_api_key(core, "VERTEXAI")
     except Exception:
         api_key = None
-    project = (
-        env_get("UAGENT_VERTEXAI_PROJECT") or env_get("GOOGLE_CLOUD_PROJECT") or None
-    )
+    project = vertexai_project()
     return bool(api_key and not project)
 
 
@@ -998,10 +1039,11 @@ def _make_anthropic_bedrock_client(*, region: str, core: Any = None) -> Any:
     ``AWS_BEARER_TOKEN_BEDROCK`` from the environment itself). Without
     a key, credentials are left to the SDK's standard AWS chain
     (environment, shared config/credentials files, instance or task
-    role). Only the region is passed explicitly, and only when one was
-    resolved.
+    role), using the profile named by ``UAGENT_BEDROCK_PROFILE`` if set.
     """
     from anthropic import AnthropicBedrock
+
+    from .bedrock_api_mode import bedrock_profile
 
     kwargs: dict[str, Any] = {}
     if region:
@@ -1010,6 +1052,9 @@ def _make_anthropic_bedrock_client(*, region: str, core: Any = None) -> Any:
         api_key = _provider_api_key(core, "BEDROCK")
         if api_key:
             kwargs["api_key"] = api_key
+    profile = bedrock_profile()
+    if profile and "api_key" not in kwargs:
+        kwargs["aws_profile"] = profile
     return _construct_anthropic_client(AnthropicBedrock, **kwargs)
 
 
@@ -1199,13 +1244,14 @@ def _build_client(core: Any, model_override: str | None = None) -> tuple[str, An
             # Credentials come from the standard AWS chain unless a
             # Bedrock API key is configured; the gateway base URL, when
             # set, becomes the bedrock-runtime endpoint override.
-            from .bedrock_api_mode import bedrock_region
+            from .bedrock_api_mode import bedrock_profile, bedrock_region
             from .llm_bedrock_converse import make_bedrock_converse_client
 
             client = make_bedrock_converse_client(
                 region=bedrock_region(),
                 endpoint_url=core.get_env_url("UAGENT_BEDROCK_BASE_URL"),
                 api_key=_provider_api_key(core, "BEDROCK") or None,
+                profile=bedrock_profile() or None,
             )
             return provider, client, model_name
 

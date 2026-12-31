@@ -165,6 +165,7 @@ def make_bedrock_converse_client(
     region: str | None = None,
     endpoint_url: str | None = None,
     api_key: str | None = None,
+    profile: str | None = None,
 ) -> Any:
     """Create the boto3 bedrock-runtime client used by the Converse route.
 
@@ -174,14 +175,17 @@ def make_bedrock_converse_client(
     role) unless ``api_key`` carries a Bedrock API key, which is wired
     as bearer-token authentication on the session. ``endpoint_url``
     (from UAGENT_BEDROCK_BASE_URL) targets VPC endpoints or proxies.
-    Only the region is passed explicitly, and only when one was
-    resolved.
+    ``profile`` (from UAGENT_BEDROCK_PROFILE) selects an AWS profile; it
+    is not used with an API key, which replaces AWS credentials.
     """
     try:
         import boto3
     except ImportError as exc:
         raise RuntimeError(_("boto3 package is not installed.")) from exc
-    session = boto3.session.Session()
+    if profile and not api_key:
+        session = boto3.session.Session(profile_name=profile)
+    else:
+        session = boto3.session.Session()
     if api_key:
         _install_bedrock_api_key(session, api_key)
     kwargs: dict[str, Any] = {}

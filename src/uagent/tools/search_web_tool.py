@@ -65,7 +65,8 @@ DEFAULT_PROXIES: Optional[dict[str, str]] = None
 
 
 def _ssl_verify_setting() -> bool:
-    v = env_get("DDG_SSL_VERIFY", "").strip().lower()
+    v = env_get("UAGENT_DDG_SSL_VERIFY", "") or env_get("DDG_SSL_VERIFY", "")
+    v = v.strip().lower()
     if v in ("0", "false", "no", "off"):
         return False
     return True

@@ -47,6 +47,25 @@ def test_build_minimal_config_pins_bedrock_gateway_route():
     assert config["UAGENT_BEDROCK_API"] == "gateway"
 
 
+def test_build_minimal_config_supports_bedrock_converse():
+    config = setup_gui.build_minimal_config(
+        "bedrock", {"UAGENT_BEDROCK_REGION": "us-west-2"}
+    )
+
+    assert config == {
+        "UAGENT_PROVIDER": "bedrock",
+        "UAGENT_BEDROCK_API": "converse",
+        "UAGENT_BEDROCK_REGION": "us-west-2",
+    }
+
+
+def test_build_minimal_config_requires_bedrock_gateway_key():
+    with pytest.raises(ValueError, match="UAGENT_BEDROCK_API_KEY"):
+        setup_gui.build_minimal_config(
+            "bedrock", {"UAGENT_BEDROCK_BASE_URL": "https://gateway.example/v1"}
+        )
+
+
 def test_build_minimal_config_requires_provider_mandatory_values():
     with pytest.raises(ValueError, match="UAGENT_OPENAI_API_KEY"):
         setup_gui.build_minimal_config("openai", {})

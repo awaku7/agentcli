@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 from ..env_utils import env_get
 
 _REGION_ENV_NAMES = ("UAGENT_BEDROCK_REGION", "AWS_REGION", "AWS_DEFAULT_REGION")
-_PROFILE_ENV_NAMES = ("AWS_PROFILE", "AWS_DEFAULT_PROFILE")
+_PROFILE_ENV_NAMES = ("UAGENT_BEDROCK_PROFILE", "AWS_PROFILE", "AWS_DEFAULT_PROFILE")
 
 _MESSAGES_API_VALUES = frozenset({"messages", "anthropic", "anthropic_messages"})
 _GATEWAY_API_VALUES = frozenset(
@@ -44,7 +44,15 @@ def bedrock_api_mode() -> str:
     return "converse"
 
 
-def bedrock_region() -> str:
+def bedrock_profile() -> str:
+    """Return the AWS profile configured for Bedrock in UAG, or "".
+
+    ``AWS_PROFILE`` is not read here: the AWS SDKs apply it themselves.
+    """
+    return (env_get("UAGENT_BEDROCK_PROFILE") or "").strip()
+
+
+def bedrock_region(profile: str = "") -> str:
     """Resolve the AWS region for Bedrock's AWS-native routes.
 
     Used by the Converse route (boto3) and the InvokeModel (Messages)
@@ -55,33 +63,35 @@ def bedrock_region() -> str:
     shared AWS config/credentials files directly, so startup validation
     also works before the SDK dependencies are installed). An empty
     result means no region was configured anywhere the SDK would look.
+    ``profile`` replaces the active profile, so setup can check a profile
+    that is not saved yet.
     """
     for name in _REGION_ENV_NAMES:
         value = (env_get(name) or "").strip()
         if value:
             return value
-    return _profile_region()
+    return _profile_region(profile)
 
 
-def _profile_region() -> str:
+def _profile_region(profile: str = "") -> str:
+    profile = profile or bedrock_profile()
     try:
         import boto3
 
-        session = boto3.Session()
+        session = boto3.Session(profile_name=profile) if profile else boto3.Session()
         region = (session.region_name or "").strip()
         if region:
             return region
     except Exception:
         pass
-    return _shared_config_region()
+    return _shared_config_region(profile)
 
 
-def _shared_config_region() -> str:
-    profile = ""
+def _shared_config_region(profile: str = "") -> str:
     for name in _PROFILE_ENV_NAMES:
-        profile = (env_get(name) or "").strip()
         if profile:
             break
+        profile = (env_get(name) or "").strip()
     profile = profile or "default"
 
     config_file = os.path.expanduser(
@@ -197,6 +207,7 @@ __all__ = [
     "BEDROCK_API_KNOWN_VALUES",
     "bedrock_api_mode",
     "bedrock_official_responses_endpoint",
+    "bedrock_profile",
     "bedrock_region",
     "normalize_gateway_base_url",
 ]
