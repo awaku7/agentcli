@@ -414,7 +414,7 @@ PROVIDER_FIELDS: dict[str, list[tuple[str, bool, str]]] = {
         (
             "UAGENT_DEEPSEEK_TEMPERATURE",
             False,
-            _("DeepSeek temperature (default: 0.0)"),
+            _("DeepSeek temperature (default: 0.2)"),
         ),
         ("UAGENT_DEEPSEEK_TOP_P", False, _("DeepSeek top_p (default: 1.0)")),
         (
