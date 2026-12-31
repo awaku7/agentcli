@@ -255,7 +255,7 @@ ______________________________________________________________________
 ### 1. プロバイダの選択
 
 - `UAGENT_PROVIDER`（必須）: LLMプロバイダ名。
-  サポート値: `azure`, `openai`, `pfn`, `bedrock`, `openrouter`, `perplexity`, `ollama`, `llama_cpp`, `vllm`, `muse_inference`, `gemini`, `vertexai`, `claude`, `grok`, `nvidia`, `deepseek`, `zai`, `alibaba`, `moonshot`, `mimo`, `lmstudio`, `minimax`, `hf`, `novita`, `sakana`, `sakura`, `together`, `inception`, `vercel`。
+  サポート値: `azure`, `openai`, `pfn`, `bedrock`, `openrouter`, `perplexity`, `ollama`, `llama_cpp`, `vllm`, `muse_inference`, `gemini`, `vertexai`, `claude`, `grok`, `nvidia`, `deepseek`, `zai`, `alibaba`, `moonshot`, `mimo`, `lmstudio`, `minimax`, `hf`, `novita`, `sakana`, `sakura`, `together`, `inception`, `vercel`, `meta`, `foundry_local`, `sarashina`。
 - `UAGENT_USE_TOOL`: `0`, `false`, `no`, `off` に設定すると、LLMへのツール送信を無効化します。
 
 #### Azure OpenAI
@@ -273,7 +273,7 @@ ______________________________________________________________________
 
 - `UAGENT_OPENAI_API_KEY`（必須）
 - `UAGENT_OPENAI_BASE_URL`（省略可、既定: `https://api.openai.com/v1`）
-- `UAGENT_OPENAI_DEPNAME`（省略可、既定: `gpt-5.4-nano`）
+- `UAGENT_OPENAI_DEPNAME`（省略可、既定: `gpt-6-luna`）
 
 ##### PFN（Preferred Networks / PLaMo）
 
@@ -297,6 +297,7 @@ set UAGENT_RESPONSES=0
 - `UAGENT_BEDROCK_DEPNAME`（省略可、既定: `global.openai.gpt-6-luna`）: モデル ID。例: `us.anthropic.claude-sonnet-4-20250514`。
 - `UAGENT_BEDROCK_API_KEY`（Converse 経路と Messages 経路では省略可、ゲートウェイ経路では必須）: Bedrock API キー。Bearer トークンとして送ります。AWS ネイティブの経路では AWS の資格情報の代わりに使われます。`AWS_BEARER_TOKEN_BEDROCK` を自分で設定する必要はありません。
 - `UAGENT_BEDROCK_REGION`（Converse 経路と Messages 経路では、リージョンがどこかで決まる場合を除いて必須）: 無ければ `AWS_REGION`、`AWS_DEFAULT_REGION`、有効な AWS プロファイルのリージョンの順に見ます。API キーが無ければ、資格情報は AWS の標準の資格情報チェーンから取ります。
+- `UAGENT_BEDROCK_PROFILE`（省略可）: Converse 経路と Messages 経路で使う AWS プロファイル。`AWS_PROFILE` より優先します。API キーがあるときは使いません。
 - `UAGENT_BEDROCK_BASE_URL`（省略可、ゲートウェイ経路では必須）: エンドポイントの上書き。Converse 経路では bedrock-runtime のエンドポイントになります（VPC エンドポイントやプロキシ向け）。Messages 経路では使いません。
 
 #### OpenRouter
@@ -304,7 +305,11 @@ set UAGENT_RESPONSES=0
 `UAGENT_PROVIDER=openrouter` の場合に必要：
 
 - `UAGENT_OPENROUTER_API_KEY`（必須）
-- `UAGENT_OPENROUTER_DEPNAME`（省略可、既定: `gpt-5.4-nano`）
+- `UAGENT_OPENROUTER_DEPNAME`（省略可、既定: `openai/gpt-6-luna`）
+- `UAGENT_OPENROUTER_BASE_URL`（省略可、既定: `https://openrouter.ai/api/v1`）
+- `UAGENT_OPENROUTER_FALLBACK_MODELS`（省略可）: カンマ区切りのモデル。モデルが `openrouter/auto` のときだけ使います。
+- `UAGENT_OPENROUTER_API`（省略可）: `messages` で Anthropic Messages API を使います。
+- `UAGENT_OPENROUTER_MESSAGES_BASE_URL`（省略可、既定: `https://openrouter.ai/api`）: 上の経路のベース URL。
 
 #### Perplexity Orchestrator API
 
@@ -322,7 +327,7 @@ Orchestrator APIはOpenAI互換のChat CompletionsとResponsesに対応します
 
 - `UAGENT_INCEPTION_API_KEY` または `INCEPTION_API_KEY`（必須）
 - `UAGENT_INCEPTION_BASE_URL`（省略可、既定: `https://api.inceptionlabs.ai/v1`）
-- `UAGENT_INCEPTION_DEPNAME`（省略可、既定: `mercury-2.5`）
+- `UAGENT_INCEPTION_DEPNAME`（省略可、既定: `mercury-3`）
 - `UAGENT_INCEPTION_TEMPERATURE`（省略可、`0.5..1.0`に補正）
 - `UAGENT_INCEPTION_DIFFUSING`（省略可、既定値`1`で拡散表示を有効化）
 
@@ -332,8 +337,17 @@ InceptionはOpenAI互換のChat Completions APIを使用します。reasoningの
 
 `UAGENT_PROVIDER=ollama` の場合に必要：
 
-- `UAGENT_OLLAMA_DEPNAME`（必須）
+- `UAGENT_OLLAMA_DEPNAME`（省略可、既定: `llama3.3`）
 - `UAGENT_OLLAMA_BASE_URL`（省略可、既定: `http://localhost:11434/v1`）
+- `UAGENT_OLLAMA_API_KEY`（省略可、既定: `dummy`）
+- `UAGENT_OLLAMA_TIMEOUT_SEC`（省略可、既定: `60`）
+- `UAGENT_OLLAMA_TEMPERATURE`（省略可、既定: `0.7`）: 未設定なら `UAGENT_TEMPERATURE`、それもなければ既定値を使います。
+- `UAGENT_OLLAMA_TOP_P`（省略可、既定: `0.9`）: 未設定なら `UAGENT_TOP_P`、それもなければ既定値を使います。
+- `UAGENT_OLLAMA_TOP_K`（省略可、既定: `40`）
+- `UAGENT_OLLAMA_REPEAT_PENALTY`（省略可、既定: `1.1`）
+- `UAGENT_OLLAMA_KEEP_ALIVE`（省略可、既定: `5m`）
+- `UAGENT_OLLAMA_NUM_CTX`（省略可、既定: `8192`）
+- `UAGENT_OLLAMA_NUM_PREDICT`（省略可）: 出力トークンの上限。次に `UAGENT_MAX_TOKENS` を見ます。
 
 #### llama.cpp / llama-server
 
@@ -392,7 +406,7 @@ UAGはChat Completionsを使います。サーバーにResponses APIとJSON出�
 `UAGENT_PROVIDER=gemini` の場合に必要：
 
 - `UAGENT_GEMINI_API_KEY`（必須）
-- `UAGENT_GEMINI_DEPNAME`（省略可、既定: `gemini-3.8-flash`）
+- `UAGENT_GEMINI_DEPNAME`（省略可、既定: `gemini-4-hydrogen`）
 - `UAGENT_GEMINI_API_MODE`（省略可）: `generate_content`または`interactions`でAPIを明示指定します。未設定時は、llmcapaが該当モデル・プロバイダーのInteractions対応を確認できた場合のみInteractionsを選び、それ以外はGenerateContentを使います。
 
 #### Google Vertex AI
@@ -423,21 +437,23 @@ Interactions APIが`requires_continuation`を返した場合、返却された�
 `UAGENT_PROVIDER=claude` の場合に必要：
 
 - `UAGENT_CLAUDE_API_KEY`（必須）
-- `UAGENT_CLAUDE_DEPNAME`（省略可、既定: `claude-sonnet-4-6`）
+- `UAGENT_CLAUDE_DEPNAME`（省略可、既定: `claude-sonnet-5-5`）
 
 #### Grok
 
 `UAGENT_PROVIDER=grok` の場合に必要：
 
 - `UAGENT_GROK_API_KEY`（必須）
-- `UAGENT_GROK_DEPNAME`（省略可）
+- `UAGENT_GROK_BASE_URL`（省略可、既定: `https://api.x.ai/v1`）
+- `UAGENT_GROK_DEPNAME`（省略可、既定: `grok-4.7`）
 
 #### NVIDIA
 
 `UAGENT_PROVIDER=nvidia` の場合に必要：
 
 - `UAGENT_NVIDIA_API_KEY`（必須）
-- `UAGENT_NVIDIA_DEPNAME`（省略可）
+- `UAGENT_NVIDIA_BASE_URL`（省略可、既定: `https://integrate.api.nvidia.com/v1`）
+- `UAGENT_NVIDIA_DEPNAME`（省略可、既定: `nvidia/nemotron-3-nano-30b-a3b`）
 
 #### DeepSeek
 
@@ -446,6 +462,14 @@ Interactions APIが`requires_continuation`を返した場合、返却された�
 - `UAGENT_DEEPSEEK_API_KEY`（必須）
 - `UAGENT_DEEPSEEK_BASE_URL`（省略可、既定: `https://api.deepseek.com`）
 - `UAGENT_DEEPSEEK_DEPNAME`（省略可、既定: `deepseek-flash`）
+- `UAGENT_DEEPSEEK_API`（省略可）: `messages` で Anthropic Messages API を使います。
+- `UAGENT_DEEPSEEK_MESSAGES_BASE_URL`（省略可、既定: `https://api.deepseek.com/anthropic`）: 上の経路のベース URL。
+- `UAGENT_DEEPSEEK_TEMPERATURE`（省略可、既定: `0.2`）
+- `UAGENT_DEEPSEEK_TOP_P`（省略可、既定: `1.0`）
+- `UAGENT_DEEPSEEK_PRESENCE_PENALTY`（省略可、既定: `0.0`）
+- `UAGENT_DEEPSEEK_FREQUENCY_PENALTY`（省略可、既定: `0.0`）
+
+サンプリングの4項目は、思考（thinking）が無効のときだけ送ります。
 
 #### Z.AI (Zhipu AI)
 
@@ -453,7 +477,7 @@ Interactions APIが`requires_continuation`を返した場合、返却された�
 
 - `UAGENT_ZAI_API_KEY`（必須）: Zhipu AI API キー。
 - `UAGENT_ZAI_BASE_URL`（省略可、既定: `https://api.z.ai/api/paas/v4/`）。
-- `UAGENT_ZAI_DEPNAME`（省略可、既定: `glm-5.2`）。
+- `UAGENT_ZAI_DEPNAME`（省略可、既定: `glm-5.3`）。
 
 #### Alibaba Cloud (Qwen)
 
@@ -461,14 +485,15 @@ Interactions APIが`requires_continuation`を返した場合、返却された�
 
 - `UAGENT_ALIBABA_API_KEY`（必須）
 - `UAGENT_ALIBABA_BASE_URL`（省略可）
-- `UAGENT_ALIBABA_DEPNAME`（省略可、既定: `qwen3.5-plus`）
+- `UAGENT_ALIBABA_DEPNAME`（省略可、既定: `qwen3.7-plus`）
 
 #### Moonshot (KIMI)
 
 `UAGENT_PROVIDER=moonshot` の場合に必要：
 
 - `UAGENT_MOONSHOT_API_KEY`（必須）
-- `UAGENT_MOONSHOT_DEPNAME`（省略可、既定: `kimi-k2`）
+- `UAGENT_MOONSHOT_BASE_URL`（省略可、既定: `https://api.moonshot.cn/v1`）
+- `UAGENT_MOONSHOT_DEPNAME`（省略可、既定: `kimi-k3.1-pro`）
 
 #### Xiaomi MiMo
 
@@ -476,7 +501,7 @@ Interactions APIが`requires_continuation`を返した場合、返却された�
 
 - `UAGENT_MIMO_API_KEY`（必須）
 - `UAGENT_MIMO_BASE_URL`（省略可）
-- `UAGENT_MIMO_DEPNAME`（省略可、既定: `mimo-v2.5-pro`）
+- `UAGENT_MIMO_DEPNAME`（省略可、既定: `mimo-v2.6-pro`）
 
 #### LM Studio
 
@@ -543,6 +568,16 @@ Azureツール（`azure_api`）:
 
 Azureのサービスプリンシパル情報が揃っていない場合は、`az login` によるAzure CLI認証を使用します。書き込みAPIは `confirm_write=true` を明示した場合のみ実行されます。
 
+#### Web検索・UCPツール
+
+- `UAGENT_DDG_SSL_VERIFY`（省略可、既定: 有効）: `0` で `search_web` のTLS証明書の検証を無効にします。通信の改ざんを検出できなくなるため、必要な場合だけ使ってください。
+- `UAGENT_UCP_AGENT_PROFILE_URL`（UCPのリクエストに必須）: 公開しているプラットフォームプロファイルのURL。
+- `UAGENT_UCP_PAYMENT_CREDENTIAL_TOKEN`（省略可）: 決済の完了に使うトークン。`.env.sec` に保存してください。
+- `UAGENT_UCP_AP2_KEY_FILE`（省略可）: AP2署名用の秘密鍵（PEM）。未設定なら `UAGENT_UCP_DEFAULT_KEY_FILE` を使います。
+- `UAGENT_UCP_CACHE_TTL`（省略可、既定: `300`）: キャッシュの秒数。
+
+`UAGENT_` を除いた従来の名前も使えます。両方ある場合は `UAGENT_` 付きが優先です。
+
 #### MiniMax
 
 `UAGENT_PROVIDER=minimax` の場合に必要：
@@ -567,7 +602,8 @@ Azureのサービスプリンシパル情報が揃っていない場合は、`az
 
 - `UAGENT_NOVITA_API_KEY`（必須）: Novita AI API キー。
 - `UAGENT_NOVITA_BASE_URL`（省略可、既定: `https://api.novita.ai/openai`）。
-- `UAGENT_NOVITA_DEPNAME`（省略可、既定: `tensent/hy3`）。
+- `UAGENT_NOVITA_DEPNAME`（省略可、既定: `tencent/hy3`）。
+- `UAGENT_NOVITA_TEMPERATURE`（省略可）
 
 #### Sakana AI (Fugu)
 
@@ -592,8 +628,44 @@ Azureのサービスプリンシパル情報が揃っていない場合は、`az
 
 - `UAGENT_SARASHINA_API_KEY`（必須。`SARASHINA_API_KEY` も使用可）。
 - `UAGENT_SARASHINA_BASE_URL`（省略可、既定: `https://api.sarashina.ai/v1`）。
-- `UAGENT_SARASHINA_DEPNAME`（省略可、既定: `sarashina3-mini`。チャットモデルは `sarashina3-nano` も利用可。`sarashina3-guard` はモデレーション専用で、通常のチャットモデルではありません）。
+- `UAGENT_SARASHINA_DEPNAME`（省略可、既定: `sarashina3.2-mini-thinking`。チャットモデルは `sarashina3-nano` も利用可。`sarashina3-guard` はモデレーション専用で、通常のチャットモデルではありません）。
 - `UAGENT_SARASHINA_TEMPERATURE`（省略可）: サンプリング温度。
+
+#### Meta Model API
+
+`UAGENT_PROVIDER=meta` の場合に必要：
+
+- `UAGENT_META_API_KEY`（必須）
+- `UAGENT_META_BASE_URL`（省略可、既定: `https://api.meta.ai/v1`）
+- `UAGENT_META_DEPNAME`（省略可、既定: `muse-spark-1.3`）
+
+#### Together AI
+
+`UAGENT_PROVIDER=together` の場合に必要：
+
+- `UAGENT_TOGETHER_API_KEY`（必須）
+- `UAGENT_TOGETHER_BASE_URL`（省略可、既定: `https://api.together.ai/v1`）
+- `UAGENT_TOGETHER_DEPNAME`（省略可、既定: `MiniMaxAI/MiniMax-M3`）
+- `UAGENT_TOGETHER_TEMPERATURE`（省略可）
+
+#### Vercel AI Gateway
+
+`UAGENT_PROVIDER=vercel` の場合に必要：
+
+- `UAGENT_VERCEL_API_KEY`（必須）
+- `UAGENT_VERCEL_BASE_URL`（省略可、既定: `https://gateway.vercel.ai/v1`）
+- `UAGENT_VERCEL_DEPNAME`（省略可、既定: `openai/gpt-6-luna`）
+- `UAGENT_VERCEL_TEMPERATURE`（省略可）
+
+#### Microsoft Foundry Local
+
+`UAGENT_PROVIDER=foundry_local` の場合に必要：
+
+- `UAGENT_FOUNDRY_LOCAL_BASE_URL`（必須）: このPCのエンドポイント（例: `http://localhost:<port>/v1`）。ほかのホストは使えません。
+- `UAGENT_FOUNDRY_LOCAL_API_KEY`（省略可、既定: `dummy`）
+- `UAGENT_FOUNDRY_LOCAL_DEPNAME`（省略可、既定: `phi-4-mini`）
+
+詳しくは [Foundry Local ガイド](FOUNDRY_LOCAL.ja.md) を見てください。
 
 ### Decision Provider
 
@@ -719,10 +791,13 @@ LLM バックエンドが直接提供する組み込み Web 検索（グラウ�
 
 ## リアルタイム音声環境変数
 
-- `UAGENT_AUDIO_REALTIME_PROVIDER`: プロバイダーの上書き（`openai` / `grok` / `xai` / `google` / `gemini` / `vertexai`）。
+- `UAGENT_AUDIO_REALTIME_PROVIDER`: プロバイダーの上書き（`openai` / `azure` / `bedrock` / `grok` / `xai` / `google` / `gemini` / `vertexai`）。
 - `UAGENT_GEMINI_API_KEY` / `UAGENT_GOOGLE_API_KEY` / `GEMINI_API_KEY` / `GOOGLE_API_KEY`: Gemini Realtime用APIキー。
 - `UAGENT_GEMINI_REALTIME_DEPNAME` / `UAGENT_GOOGLE_REALTIME_DEPNAME`: Realtimeモデル名（既定: `gemini-3.1-flash-live-preview`）。
 - `UAGENT_GEMINI_REALTIME_VOICE` / `UAGENT_GOOGLE_REALTIME_VOICE`: プリセットボイス名（既定: `Puck`）。
+- `UAGENT_AZURE_REALTIME_DEPNAME`: Azure Realtimeのデプロイメント名（未設定なら `UAGENT_AZURE_DEPNAME`）。エンドポイント、キー、APIバージョンは `UAGENT_AZURE_BASE_URL`、`UAGENT_AZURE_API_KEY`、`UAGENT_AZURE_API_VERSION` を使います。
+- `UAGENT_BEDROCK_REALTIME_DEPNAME`（既定: `amazon.nova-sonic-v1:0`）、`UAGENT_BEDROCK_REALTIME_VOICE`（既定: `matthew`）。
+- `UAGENT_BEDROCK_REALTIME_REGION`: Bedrock Realtimeのリージョン。未設定なら `UAGENT_BEDROCK_REGION`、`AWS_REGION`、`AWS_DEFAULT_REGION`、`us-east-1` の順に使います。資格情報は [Bedrock ガイド](BEDROCK.ja.md) を見てください。
 
 ## 暗号化環境ファイルの鍵を待つ時間
 

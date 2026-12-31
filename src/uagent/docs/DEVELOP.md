@@ -1951,6 +1951,7 @@ code_mapの `format="mermaid"` で生成した現在のプロジェクト構造�
 ## Realtime Voice Architecture
 
 - Supports OpenAI Realtime, xAI Grok Voice API, and Google Gemini Multimodal Live API (`gemini-3.1-flash-live-preview`).
+- Azure OpenAI Realtime uses the same module. Amazon Nova Sonic runs in `src/uagent/realtime_bedrock.py`, where `_realtime_region()` resolves the region from `UAGENT_BEDROCK_REALTIME_REGION` first.
 - Kept strictly isolated in `src/uagent/realtime.py` to prevent side effects on standard text execution flows.
 
 ## Maintenance Notes (util_tools split and tests)

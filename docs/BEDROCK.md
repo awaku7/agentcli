@@ -63,7 +63,8 @@ Without `UAGENT_BEDROCK_API_KEY`, the Converse and Messages routes
 sign requests with the standard AWS credential chain: environment
 variables (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`), the shared
 config and credentials files (`~/.aws/config`, `~/.aws/credentials`),
-the profile named by `AWS_PROFILE` / `AWS_DEFAULT_PROFILE`, SSO
+the profile named by `UAGENT_BEDROCK_PROFILE`, `AWS_PROFILE` or
+`AWS_DEFAULT_PROFILE`, SSO
 sessions, and instance or task roles. Setting the chain up with
 `aws configure` is enough; UAG reads the same files.
 
@@ -108,6 +109,14 @@ copied from the AWS documentation is reduced to its base form. A base
 URL that already carries an explicit path is kept as is, and any
 other host (a proxy, a third-party gateway) is passed through
 unchanged.
+
+## Setup wizard
+
+`uag setup` and `uag setup --cli` cover all three routes. The route
+field sets `UAGENT_BEDROCK_API`. When it is left empty, setup writes
+`gateway` if a base URL is given and `converse` otherwise. The gateway
+route needs a base URL and an API key. The other routes need a region
+unless AWS settings already supply one.
 
 ## Region
 
@@ -241,9 +250,13 @@ carry over. Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` (and
   `amazon.nova-sonic-v1:0`)
 - `UAGENT_BEDROCK_REALTIME_VOICE` (optional, default: `matthew`)
 
-The realtime region comes from `AWS_REGION` / `AWS_DEFAULT_REGION`
-and defaults to `us-east-1`; `UAGENT_BEDROCK_REGION` is not read
-here.
+- `UAGENT_BEDROCK_REALTIME_REGION` (optional): region for realtime
+  voice only. Use it when Nova Sonic is not available in the region of
+  the chat model.
+
+The realtime region is resolved in this order:
+`UAGENT_BEDROCK_REALTIME_REGION`, `UAGENT_BEDROCK_REGION`,
+`AWS_REGION`, `AWS_DEFAULT_REGION`, then `us-east-1`.
 
 ## Settings reference
 
@@ -252,7 +265,8 @@ here.
 | `UAGENT_BEDROCK_API` | all | no | `converse` |
 | `UAGENT_BEDROCK_DEPNAME` | all | no | `global.openai.gpt-6-luna` |
 | `UAGENT_BEDROCK_API_KEY` | all | gateway route only | none |
-| `UAGENT_BEDROCK_REGION` | converse, messages | yes, unless a region resolves elsewhere | none |
+| `UAGENT_BEDROCK_REGION` | converse, messages, realtime | yes on converse and messages, unless a region resolves elsewhere | none |
+| `UAGENT_BEDROCK_PROFILE` | converse, messages (without an API key) | no | the AWS default profile |
 | `UAGENT_BEDROCK_BASE_URL` | converse, gateway | gateway route only | none |
 | `UAGENT_BEDROCK_OFFICIAL_ENDPOINT` | gateway | no | off (detected from the host) |
 | `UAGENT_BEDROCK_PROMPT_CACHE` | converse | no | on |
@@ -264,6 +278,7 @@ here.
 | `UAGENT_BEDROCK_EMBEDDING_DEPNAME` | embeddings | yes, same condition | none |
 | `UAGENT_BEDROCK_REALTIME_DEPNAME` | realtime | no | `amazon.nova-sonic-v1:0` |
 | `UAGENT_BEDROCK_REALTIME_VOICE` | realtime | no | `matthew` |
+| `UAGENT_BEDROCK_REALTIME_REGION` | realtime | no | `UAGENT_BEDROCK_REGION`, the AWS variables, then `us-east-1` |
 
 ## Troubleshooting
 

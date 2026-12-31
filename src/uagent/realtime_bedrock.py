@@ -23,6 +23,20 @@ CHANNELS = 1
 BLOCKSIZE = 1024
 
 
+def _realtime_region() -> str:
+    """Resolve the Nova Sonic region; it can differ from the chat region."""
+    for value in (
+        os.getenv("UAGENT_BEDROCK_REALTIME_REGION"),
+        os.getenv("UAGENT_BEDROCK_REGION"),
+        os.getenv("AWS_REGION"),
+        os.getenv("AWS_DEFAULT_REGION"),
+    ):
+        region = (value or "").strip()
+        if region:
+            return region
+    return "us-east-1"
+
+
 def _json_event(event: dict[str, Any]) -> str:
     return json.dumps({"event": event}, ensure_ascii=False)
 
@@ -47,9 +61,7 @@ async def run_session(sd: Any) -> None:
         )
         raise RuntimeError("Optional Bedrock realtime SDK is not installed") from exc
 
-    region = (
-        os.getenv("AWS_REGION") or os.getenv("AWS_DEFAULT_REGION") or "us-east-1"
-    ).strip()
+    region = _realtime_region()
     model = (
         os.getenv("UAGENT_BEDROCK_REALTIME_DEPNAME") or "amazon.nova-sonic-v1:0"
     ).strip()

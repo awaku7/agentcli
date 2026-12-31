@@ -21,6 +21,7 @@ import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Mapping
 
 from .envsec_util import encrypt_env_document
 from .i18n import _, detect_lang, set_thread_lang
@@ -74,7 +75,7 @@ PROVIDERS: list[tuple[str, str]] = [
     ("meta", "Meta Model API"),
     ("pfn", "PFN (Preferred Networks / PLaMo)"),
     ("azure", "Azure OpenAI"),
-    ("bedrock", "Bedrock OpenAI-compatible gateway"),
+    ("bedrock", "Amazon Bedrock"),
     ("openrouter", "OpenRouter"),
     ("perplexity", "Perplexity Orchestrator API"),
     ("gemini", "Gemini"),
@@ -146,22 +147,46 @@ PROVIDER_FIELDS: dict[str, list[tuple[str, bool, str]]] = {
         ("UAGENT_AZURE_API_KEY", True, _("Azure API key")),
         (
             "UAGENT_AZURE_API_VERSION",
-            False,
-            _("Azure API version (optional, e.g. 2024-05-01-preview)"),
+            True,
+            _("Azure API version (e.g. 2024-05-01-preview)"),
         ),
         ("UAGENT_AZURE_DEPNAME", True, _("Azure deployment name")),
     ],
     "bedrock": [
+        # The route decides which of these are needed; see
+        # missing_bedrock_fields().
+        (
+            "UAGENT_BEDROCK_API",
+            False,
+            _(
+                "Bedrock route: converse, messages, or gateway "
+                "(optional; default: gateway with a base URL, otherwise converse)"
+            ),
+        ),
         (
             "UAGENT_BEDROCK_BASE_URL",
-            True,
-            _("Bedrock gateway base URL (e.g. https://<gateway>/v1)"),
+            False,
+            _("Bedrock base URL (required for gateway, e.g. https://<gateway>/v1)"),
         ),
-        ("UAGENT_BEDROCK_API_KEY", True, _("Bedrock API key")),
+        (
+            "UAGENT_BEDROCK_API_KEY",
+            False,
+            _("Bedrock API key (required for gateway; otherwise AWS credentials work)"),
+        ),
+        (
+            "UAGENT_BEDROCK_PROFILE",
+            False,
+            _("AWS profile for converse / messages without an API key (optional)"),
+        ),
+        (
+            "UAGENT_BEDROCK_REGION",
+            False,
+            _("AWS region for converse / messages (e.g. us-west-2)"),
+        ),
         (
             "UAGENT_BEDROCK_DEPNAME",
-            True,
-            _("Bedrock model/deployment name (e.g. openai.gpt-oss-120b)"),
+            False,
+            _("Bedrock model name (optional, default: global.openai.gpt-6-luna)"),
         ),
     ],
     "openrouter": [
@@ -176,6 +201,11 @@ PROVIDER_FIELDS: dict[str, list[tuple[str, bool, str]]] = {
             "UAGENT_OPENROUTER_FALLBACK_MODELS",
             False,
             _("OpenRouter fallback models (optional, comma-separated)"),
+        ),
+        (
+            "UAGENT_OPENROUTER_API",
+            False,
+            _("OpenRouter API route (optional; messages = Anthropic Messages API)"),
         ),
     ],
     "perplexity": [
@@ -349,6 +379,11 @@ PROVIDER_FIELDS: dict[str, list[tuple[str, bool, str]]] = {
             _("muse-inference model name (optional, default: glimmer_1_5)"),
         ),
         (
+            "UAGENT_MUSE_INFERENCE_API_KEY",
+            False,
+            _("muse-inference API key (optional; only for a proxy that checks a key)"),
+        ),
+        (
             "UAGENT_MUSE_INFERENCE_TIMEOUT_SEC",
             False,
             _("muse-inference request timeout in seconds (default: 300)"),
@@ -370,6 +405,11 @@ PROVIDER_FIELDS: dict[str, list[tuple[str, bool, str]]] = {
             "UAGENT_DEEPSEEK_DEPNAME",
             False,
             _("DeepSeek model name (optional, default: deepseek-flash)"),
+        ),
+        (
+            "UAGENT_DEEPSEEK_API",
+            False,
+            _("DeepSeek API route (optional; messages = Anthropic Messages API)"),
         ),
         (
             "UAGENT_DEEPSEEK_TEMPERATURE",
@@ -958,6 +998,40 @@ class _WizardState:
     embedding_values: dict[str, str] | None = None
     audio_values: dict[str, str] | None = None
     realtime_values: dict[str, str] | None = None
+
+
+def bedrock_setup_route(values: Mapping[str, str]) -> str:
+    """Return the Bedrock route that setup writes to ``UAGENT_BEDROCK_API``.
+
+    A base URL without an explicit route has always meant the
+    OpenAI-compatible gateway in setup, so that meaning is kept.
+    """
+    route = str(values.get("UAGENT_BEDROCK_API", "") or "").strip().lower()
+    if route:
+        return route
+    if str(values.get("UAGENT_BEDROCK_BASE_URL", "") or "").strip():
+        return "gateway"
+    return "converse"
+
+
+def missing_bedrock_fields(values: Mapping[str, str]) -> list[str]:
+    """Return the fields that startup would report as missing for the route."""
+    from .providers.bedrock_api_mode import (
+        _GATEWAY_API_VALUES,
+        _profile_region,
+        bedrock_region,
+    )
+
+    if bedrock_setup_route(values) in _GATEWAY_API_VALUES:
+        needed = ["UAGENT_BEDROCK_BASE_URL", "UAGENT_BEDROCK_API_KEY"]
+    elif bedrock_region() or _profile_region(
+        str(values.get("UAGENT_BEDROCK_PROFILE", "") or "").strip()
+    ):
+        # The AWS variables or the active profile already supply a region.
+        needed = []
+    else:
+        needed = ["UAGENT_BEDROCK_REGION"]
+    return [key for key in needed if not str(values.get(key, "") or "").strip()]
 
 
 def _q_sh(value: str) -> str:
@@ -1581,11 +1655,21 @@ def _ask_realtime_values(st: _WizardState, *, allow_back: bool = True) -> str:
             ("UAGENT_AZURE_BASE_URL", "Azure Realtime base URL", True, ""),
             ("UAGENT_AZURE_API_KEY", "Azure Realtime API key", True, ""),
             ("UAGENT_AZURE_API_VERSION", "Azure Realtime API version", False, ""),
-            ("UAGENT_AZURE_DEPNAME", "Azure Realtime deployment name", True, ""),
+            (
+                "UAGENT_AZURE_REALTIME_DEPNAME",
+                "Azure Realtime deployment name",
+                True,
+                "",
+            ),
         ]
     elif provider == "bedrock":
         specs = [
-            ("AWS_REGION", "AWS region", False, "us-east-1"),
+            (
+                "UAGENT_BEDROCK_REALTIME_REGION",
+                "AWS region for Nova Sonic",
+                False,
+                "us-east-1",
+            ),
             (
                 "UAGENT_BEDROCK_REALTIME_DEPNAME",
                 "Bedrock Nova Sonic model ID",
@@ -1600,7 +1684,10 @@ def _ask_realtime_values(st: _WizardState, *, allow_back: bool = True) -> str:
 
     for key, label, required, default in specs:
         status, value = _ask_text(
-            label, default=default, required=required, allow_back=allow_back
+            label,
+            default=(st.values or {}).get(key, "") or default,
+            required=required,
+            allow_back=allow_back,
         )
         if status in {"__quit__", "__back__"}:
             return status
@@ -1850,6 +1937,9 @@ def _env_lines_from_state(st: _WizardState) -> list[str]:
     if st.values:
         values.update(st.values)
 
+    if st.provider == "bedrock":
+        values["UAGENT_BEDROCK_API"] = bedrock_setup_route(values)
+
     if st.responses_enabled:
         values["UAGENT_RESPONSES"] = "1"
         values["UAGENT_REASONING"] = st.reasoning
@@ -1893,15 +1983,6 @@ def _env_lines_from_state(st: _WizardState) -> list[str]:
                 out.append(f"{k}={v}")
             else:
                 out.append(f"# {k}=")
-        if prov == "bedrock":
-            # The wizard collects the OpenAI-compatible gateway settings
-            # above, so pin the gateway route explicitly: with the
-            # Converse route as the default, an unset UAGENT_BEDROCK_API
-            # would route this gateway configuration to Converse instead.
-            if prov == st.provider:
-                out.append("UAGENT_BEDROCK_API=gateway")
-            else:
-                out.append("# UAGENT_BEDROCK_API=")
         out.append("")
 
     section(_("Optional: Responses API (Azure/OpenAI/Bedrock)"))
@@ -2163,8 +2244,8 @@ def _env_lines_from_state(st: _WizardState) -> list[str]:
         out.append("# UAGENT_AZURE_BASE_URL=")
         out.append("# UAGENT_AZURE_API_KEY=")
         out.append("# UAGENT_AZURE_API_VERSION=")
-        out.append("# UAGENT_AZURE_DEPNAME=")
-        out.append("# AWS_REGION=")
+        out.append("# UAGENT_AZURE_REALTIME_DEPNAME=")
+        out.append("# UAGENT_BEDROCK_REALTIME_REGION=")
         out.append("# UAGENT_BEDROCK_REALTIME_DEPNAME=")
         out.append("# UAGENT_BEDROCK_REALTIME_VOICE=")
     out.append("")
@@ -2456,6 +2537,8 @@ def main() -> int:
 
             key, required, label = provider_fields[field_index]
             default = (st.values or {}).get(key, "")
+            if st.provider == "bedrock":
+                required = key in missing_bedrock_fields(st.values or {})
             status, value = _ask_text(
                 label, default=default, required=required, allow_back=True
             )

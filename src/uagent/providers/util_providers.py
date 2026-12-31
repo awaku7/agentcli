@@ -998,10 +998,11 @@ def _make_anthropic_bedrock_client(*, region: str, core: Any = None) -> Any:
     ``AWS_BEARER_TOKEN_BEDROCK`` from the environment itself). Without
     a key, credentials are left to the SDK's standard AWS chain
     (environment, shared config/credentials files, instance or task
-    role). Only the region is passed explicitly, and only when one was
-    resolved.
+    role), using the profile named by ``UAGENT_BEDROCK_PROFILE`` if set.
     """
     from anthropic import AnthropicBedrock
+
+    from .bedrock_api_mode import bedrock_profile
 
     kwargs: dict[str, Any] = {}
     if region:
@@ -1010,6 +1011,9 @@ def _make_anthropic_bedrock_client(*, region: str, core: Any = None) -> Any:
         api_key = _provider_api_key(core, "BEDROCK")
         if api_key:
             kwargs["api_key"] = api_key
+    profile = bedrock_profile()
+    if profile and "api_key" not in kwargs:
+        kwargs["aws_profile"] = profile
     return _construct_anthropic_client(AnthropicBedrock, **kwargs)
 
 
@@ -1199,13 +1203,14 @@ def _build_client(core: Any, model_override: str | None = None) -> tuple[str, An
             # Credentials come from the standard AWS chain unless a
             # Bedrock API key is configured; the gateway base URL, when
             # set, becomes the bedrock-runtime endpoint override.
-            from .bedrock_api_mode import bedrock_region
+            from .bedrock_api_mode import bedrock_profile, bedrock_region
             from .llm_bedrock_converse import make_bedrock_converse_client
 
             client = make_bedrock_converse_client(
                 region=bedrock_region(),
                 endpoint_url=core.get_env_url("UAGENT_BEDROCK_BASE_URL"),
                 api_key=_provider_api_key(core, "BEDROCK") or None,
+                profile=bedrock_profile() or None,
             )
             return provider, client, model_name
 

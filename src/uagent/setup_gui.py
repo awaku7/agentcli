@@ -14,7 +14,12 @@ from typing import Mapping
 from uag_envsec import DEFAULT_SEC_SUFFIX, decrypt_text, ensure_key_file
 
 from .envsec_util import encrypt_env_document
-from .setup_cli import PROVIDERS, PROVIDER_FIELDS
+from .setup_cli import (
+    PROVIDER_FIELDS,
+    PROVIDERS,
+    bedrock_setup_route,
+    missing_bedrock_fields,
+)
 
 
 def build_minimal_config(
@@ -44,15 +49,14 @@ def build_minimal_config(
         elif value:
             result[key] = value
 
+    if provider == "bedrock":
+        missing.extend(missing_bedrock_fields(result))
+
     if missing:
         raise ValueError("Required values are missing: " + ", ".join(missing))
 
     if provider == "bedrock":
-        # The setup form collects the OpenAI-compatible gateway settings,
-        # so pin the gateway route explicitly: with the Converse route as
-        # the default, an unset UAGENT_BEDROCK_API would route this
-        # gateway configuration to Converse instead.
-        result["UAGENT_BEDROCK_API"] = "gateway"
+        result["UAGENT_BEDROCK_API"] = bedrock_setup_route(result)
     return result
 
 
@@ -289,7 +293,9 @@ def main() -> int:
                 if not required
             )
             self.show_optional.blockSignals(True)
-            self.show_optional.setChecked(optional_is_set)
+            # Without required fields the form would otherwise be empty.
+            has_required = any(req for _k, req, _l in PROVIDER_FIELDS[provider])
+            self.show_optional.setChecked(optional_is_set or not has_required)
             self.show_optional.blockSignals(False)
             self._render_fields()
 

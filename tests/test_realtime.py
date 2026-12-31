@@ -80,3 +80,20 @@ class TestRealtimeConfig:
         assert ("You are a helpful voice assistant." in text) or (
             "あなたは役に立つ音声アシスタントです。" in text
         )
+
+
+def test_bedrock_realtime_region_order(monkeypatch) -> None:
+    from uagent.realtime_bedrock import _realtime_region
+
+    names = (
+        "UAGENT_BEDROCK_REALTIME_REGION",
+        "UAGENT_BEDROCK_REGION",
+        "AWS_REGION",
+        "AWS_DEFAULT_REGION",
+    )
+    for name in names:
+        monkeypatch.delenv(name, raising=False)
+    assert _realtime_region() == "us-east-1"
+    for name in reversed(names):
+        monkeypatch.setenv(name, name.lower())
+        assert _realtime_region() == name.lower()
