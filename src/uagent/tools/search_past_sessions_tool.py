@@ -7,6 +7,7 @@ from typing import Any
 
 from ..runtime import text_terms
 from ..runtime.identity_context import current_turn_is_local
+from ..runtime.session_resume import local_timestamp
 from . import long_memory
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
@@ -267,7 +268,7 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
                 "session_id": entry["session_id"],
                 "project": entry["project"],
                 "matches": entry["matches"],
-                "latest_match_at": entry["latest_at"],
+                "latest_match_at": local_timestamp(entry["latest_at"]),
                 "excerpts": entry["excerpts"],
             }
             for entry in ranked

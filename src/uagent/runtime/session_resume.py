@@ -48,6 +48,21 @@ def _parse_created_at(value: Any) -> datetime | None:
     return parsed.astimezone(timezone.utc)
 
 
+def local_timestamp(value: Any) -> str:
+    """Return a stored UTC time in local time with its offset, for the model.
+
+    The model repeats the time as it reads it, so a bare UTC value was shown
+    to the user as if it were local. An unreadable value is returned as is.
+    """
+    parsed = _parse_created_at(value)
+    if parsed is None:
+        return str(value or "")
+    try:
+        return parsed.astimezone().isoformat(sep=" ", timespec="seconds")
+    except (OSError, OverflowError, ValueError):
+        return str(value or "")
+
+
 def _parse_local_date(value: str) -> date | None:
     text = str(value or "").strip()
     if not text:
@@ -208,5 +223,6 @@ __all__ = [
     "SessionResumeCandidate",
     "SessionResumeRequest",
     "list_session_resume_candidates",
+    "local_timestamp",
     "select_session_resume_candidate",
 ]

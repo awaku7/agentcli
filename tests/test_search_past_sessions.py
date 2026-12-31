@@ -1,13 +1,17 @@
 from __future__ import annotations
 
 import json
+import time
+from datetime import datetime, timezone
 from typing import Any
 
 import pytest
 
 from uagent.runtime import memory_store
+from uagent.runtime.session_resume import SessionResumeCandidate
 from uagent.tools import long_memory
 from uagent.tools import search_past_sessions_tool as tool
+from uagent.tools import session_resume_tool
 from uagent.tools.context import ToolCallbacks, init_callbacks
 
 
@@ -293,3 +297,39 @@ def test_limit_caps_sessions_and_excerpts_are_clipped() -> None:
     text = result["sessions"][0]["excerpts"][0]["text"]
     assert len(text) == 200
     assert text.endswith("…")
+
+
+def test_session_tools_report_stored_utc_times_with_the_local_offset() -> None:
+    stored = "2026-12-30 12:36:05.123"
+    instant = datetime(2026, 12, 30, 12, 36, 5, tzinfo=timezone.utc)
+
+    found = _run(
+        _FakeStore([_hit("old", "合言葉", created_at=stored)]), {"query": "合言葉"}
+    )
+    resumed = session_resume_tool._candidate_payload(
+        SessionResumeCandidate("old", created_at=stored, last_activity_at=stored), 1
+    )
+
+    for value in (
+        found["sessions"][0]["latest_match_at"],
+        resumed["created_at"],
+        resumed["last_activity_at"],
+    ):
+        parsed = datetime.fromisoformat(value)
+        assert parsed == instant
+        assert parsed.utcoffset() == instant.astimezone().utcoffset()
+
+
+@pytest.mark.skipif(not hasattr(time, "tzset"), reason="needs time.tzset")
+def test_past_session_time_is_shown_in_japan_time(monkeypatch) -> None:
+    monkeypatch.setenv("TZ", "JST-9")
+    time.tzset()
+    try:
+        found = _run(
+            _FakeStore([_hit("old", "合言葉", created_at="2026-12-30 12:36:05")]),
+            {"query": "合言葉"},
+        )
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+    assert found["sessions"][0]["latest_match_at"] == "2026-12-30 21:36:05+09:00"

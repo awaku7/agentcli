@@ -9,6 +9,7 @@ from ..runtime.session_resume import (
     SessionResumeCandidate,
     SessionResumeRequest,
     list_session_resume_candidates,
+    local_timestamp,
 )
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
@@ -255,8 +256,8 @@ def _candidate_payload(candidate: SessionResumeCandidate, index: int) -> dict[st
     return {
         "index": index,
         "session_id": candidate.session_id,
-        "created_at": candidate.created_at,
-        "last_activity_at": candidate.last_activity_at,
+        "created_at": local_timestamp(candidate.created_at),
+        "last_activity_at": local_timestamp(candidate.last_activity_at),
         "project": candidate.project,
         "summary": _clip(candidate.summary),
         "keywords": candidate.keywords,
