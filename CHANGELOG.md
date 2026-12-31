@@ -1,3 +1,20 @@
+## [0.8.51] - 2026-12-31
+
+### Added
+
+- Extend `UAGENT_` environment variable aliases and setup options across provider and tool settings. Use Vertex AI project credentials for tools that do not have their own API key.
+- Explain empty or truncated model replies, including which output limit was reached, instead of silently ending the turn.
+
+### Changed
+
+- Keep the output token budget independent of verbosity and retain the verbosity instruction across compacted rounds.
+- Update third-party license notices.
+
+### Fixed
+
+- Validate the region entered for a Bedrock profile, show the actual DeepSeek temperature default, and ignore Vertex AI location when API-key authentication is used without a project.
+- Read the UCP cache lifetime only when the cache is used.
+
 ## [0.8.50] - 2026-12-31
 
 ### Changed
