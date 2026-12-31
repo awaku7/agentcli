@@ -42,7 +42,7 @@ def test_ollama_extra_params_reasoning(monkeypatch):
     assert params["options"]["think"] is True
 
 
-def test_ollama_output_limit_obeys_shared_verbosity(monkeypatch):
+def test_ollama_output_limit_ignores_verbosity(monkeypatch):
     import uagent.llmcapa_util as util
 
     monkeypatch.setenv("UAGENT_VERBOSITY", "low")
@@ -51,7 +51,7 @@ def test_ollama_output_limit_obeys_shared_verbosity(monkeypatch):
     monkeypatch.setattr(util, "get_max_output_tokens", lambda *_: 10000)
     monkeypatch.setattr(util, "clamp_max_tokens", lambda value, *_: value)
 
-    assert _resolve_ollama_max_tokens("test-model") == 2048
+    assert _resolve_ollama_max_tokens("test-model") == 4096
 
 
 def test_ollama_extra_body_is_provider_gated(monkeypatch):

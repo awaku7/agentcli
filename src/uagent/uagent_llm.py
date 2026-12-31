@@ -672,6 +672,15 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
         depname=ctx.depname,
     )
 
+    if not ctx.judgment_mode:
+        from .runtime.verbosity import with_verbosity_instruction
+
+        call_messages = with_verbosity_instruction(
+            call_messages,
+            provider=ctx.provider,
+            use_responses_api=bool(ctx.use_responses_api),
+        )
+
     transport_selection = RoundTransportSelection.from_flags(
         use_responses_api=ctx.use_responses_api,
         stream_responses=ctx.stream_responses,

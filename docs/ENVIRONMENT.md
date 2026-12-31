@@ -678,7 +678,7 @@ not the normal chat-completions endpoint.
 - `UAGENT_BROWSER_COOKIE_SECURE`: `1`/`true` forces Secure; `0`/`false` disables it. If unset, Secure is used for HTTPS/WSS requests.
 - `UAGENT_WEB_ALLOWED_ORIGINS`: Comma-separated exact browser origins allowed to open `/ws` (for example `https://uag.example.com`). Non-local identity modes require this setting for network-exposed WebSocket access. Browser and local modes default only to loopback origins (`http://localhost:8000`, `http://127.0.0.1:8000`, `http://[::1]:8000`, and Vite `http://localhost:5173`). Wildcards are not accepted.
 - `UAGENT_STREAMING`: Enable/disable streaming LLM responses (`1`: Enabled(default), `0`: Disabled).
-- `UAGENT_VERBOSITY`: Output verbosity level (`off`, `low`, `medium`, `high`). `low`, `medium`, and `high` also apply shared output-token ceilings of 2,048, 4,096, and 8,192 tokens across the main chat providers. vLLM receives the token ceiling, but not the unverified Responses API `text.verbosity` field. `off` or unset leaves provider defaults and explicit token limits in effect. These are hard API output caps, not just style hints; providers may count hidden reasoning against the cap, and long replies or tool calls can be truncated.
+- `UAGENT_VERBOSITY`: How detailed the answers should be (`off`, `low`, `medium`, `high`). It is an instruction to the model about style and does not limit the output tokens; use `UAGENT_MAX_TOKENS` for a limit. `off` or unset leaves the model's own style.
 - `UAGENT_PARALLEL_WORKERS`: Number of threads for parallel tool execution (default: `8`). Increase for more concurrency on I/O-bound tasks.
 - `UAGENT_AUTO_UNLOAD_ROUNDS`: Automatically unload tools that haven't been used for this many LLM rounds (default: `10`). Set to `0` to disable auto-unload.
 - `UAGENT_AUTO_SENTINEL`: Set to `1` to use single-LLM auto-pilot sentinel mode. `<AUTO_CONTINUE>` continues and `<AUTO_COMPLETE>` finishes; capitalization, surrounding whitespace, and optional angle brackets are accepted. A missing or malformed marker still stops safely.
@@ -737,9 +737,9 @@ Instruction files tell the model how to work for you and in a project. They are 
 
 Optional parameters passed directly to the LLM API.
 
-- `UAGENT_MAX_TOKENS`: Optional maximum number of output tokens. When `UAGENT_VERBOSITY` is `low`, `medium`, or `high`, this is an additional ceiling and cannot raise the shared verbosity budget.
-- `UAGENT_GEMINI_MAX_OUTPUT_TOKENS`: Optional Gemini output-token ceiling; with verbosity enabled, it cannot raise the shared budget.
-- `UAGENT_OLLAMA_NUM_PREDICT`: Optional Ollama output-token ceiling; with verbosity enabled, it cannot raise the shared budget.
+- `UAGENT_MAX_TOKENS`: Optional maximum number of output tokens. Providers count reasoning and tool calls as well, so a small limit can end a reply before its text begins.
+- `UAGENT_GEMINI_MAX_OUTPUT_TOKENS`: Optional Gemini output-token limit; it replaces `UAGENT_MAX_TOKENS`.
+- `UAGENT_OLLAMA_NUM_PREDICT`: Optional Ollama output-token limit; it replaces `UAGENT_MAX_TOKENS`.
 - `UAGENT_TOP_P`: Nucleus sampling parameter (e.g. `0.9`).
 - `UAGENT_STOP` (Grok only): Comma-separated stop sequences (e.g. `stop,because`).
 - `UAGENT_SEED` (Grok only): Random seed for reproducible generation.

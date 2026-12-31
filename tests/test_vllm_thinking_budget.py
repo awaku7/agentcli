@@ -61,9 +61,8 @@ def test_vllm_budget_uses_extra_body_only_for_verified_chat_model(monkeypatch):
     assert "extra_body" not in other.options
 
 
-def test_verbosity_cap_reduces_vllm_reasoning_budget(monkeypatch):
-    monkeypatch.setenv("UAGENT_VERBOSITY", "low")
-    monkeypatch.delenv("UAGENT_MAX_TOKENS", raising=False)
+def test_output_cap_reduces_vllm_reasoning_budget(monkeypatch):
+    monkeypatch.setenv("UAGENT_MAX_TOKENS", "2048")
     monkeypatch.setenv("UAGENT_VLLM_THINKING_TOKEN_BUDGET", "4096")
     monkeypatch.setattr(
         "uagent.providers.openai_projection_policy.llmcapa_util.get_capability",
@@ -87,9 +86,8 @@ def test_verbosity_cap_reduces_vllm_reasoning_budget(monkeypatch):
     assert projection.options["extra_body"] == {"thinking_token_budget": 1024}
 
 
-def test_verbosity_cap_reduces_reasoning_level_derived_budget(monkeypatch):
-    monkeypatch.setenv("UAGENT_VERBOSITY", "low")
-    monkeypatch.delenv("UAGENT_MAX_TOKENS", raising=False)
+def test_output_cap_reduces_reasoning_level_derived_budget(monkeypatch):
+    monkeypatch.setenv("UAGENT_MAX_TOKENS", "2048")
     monkeypatch.delenv("UAGENT_VLLM_THINKING_TOKEN_BUDGET", raising=False)
     monkeypatch.setenv("UAGENT_REASONING", "high")
     monkeypatch.setattr(
@@ -139,9 +137,8 @@ def test_global_output_cap_also_reserves_space_for_vllm_reasoning(monkeypatch):
     assert projection.options["extra_body"] == {"thinking_token_budget": 512}
 
 
-def test_verbosity_cap_omits_vllm_reasoning_budget_below_model_minimum(monkeypatch):
-    monkeypatch.setenv("UAGENT_VERBOSITY", "low")
-    monkeypatch.delenv("UAGENT_MAX_TOKENS", raising=False)
+def test_output_cap_omits_vllm_reasoning_budget_below_model_minimum(monkeypatch):
+    monkeypatch.setenv("UAGENT_MAX_TOKENS", "2048")
     monkeypatch.setenv("UAGENT_VLLM_THINKING_TOKEN_BUDGET", "4096")
     monkeypatch.setattr(
         "uagent.providers.openai_projection_policy.llmcapa_util.get_capability",
@@ -165,7 +162,7 @@ def test_verbosity_cap_omits_vllm_reasoning_budget_below_model_minimum(monkeypat
     assert "extra_body" not in projection.options
 
 
-def test_vllm_responses_omits_unverified_text_verbosity_but_keeps_token_cap(
+def test_vllm_responses_omits_unverified_text_verbosity_and_adds_no_token_cap(
     monkeypatch,
 ):
     monkeypatch.setenv("UAGENT_VERBOSITY", "low")
@@ -174,7 +171,7 @@ def test_vllm_responses_omits_unverified_text_verbosity_but_keeps_token_cap(
 
     projection = _project(transport="responses")
 
-    assert projection.options["max_output_tokens"] == 2048
+    assert "max_output_tokens" not in projection.options
     assert projection.options.get("text", {}).get("verbosity") is None
 
 

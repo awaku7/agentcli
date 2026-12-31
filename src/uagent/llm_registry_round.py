@@ -286,11 +286,6 @@ def _empty_reply_reason(
             ),
             "none",
         )
-        from .llmcapa_util import verbosity_output_token_budget
-
-        if limit == verbosity_output_token_budget():
-            # Easily missed: the setting reads like one for the style.
-            limit = f"{limit} from UAGENT_VERBOSITY"
         parts.append(f"output tokens: {used}, limit: {limit}")
     return "; ".join(parts)
 

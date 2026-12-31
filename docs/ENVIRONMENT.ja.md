@@ -634,7 +634,7 @@ Decisions API（`/api/alpha/decisions`）を使用します。
 - `UAGENT_ROLE_FILE`: CLI の起動時に読み込むタスク固有の役割文ファイル。`--role-file` が指定されている場合は CLI オプションが優先されます。相対パスは `uag` の起動ディレクトリから解決されます。詳細は `USAGE.ja.md` の `--role-file` を参照してください。
 - `UAGENT_WEB_HOST`: Web サーバーのバインドアドレス（既定: `127.0.0.1`）。外部アクセスを許可するには `0.0.0.0` に設定します。
 - `UAGENT_STREAMING`: LLM 応答のストリーミング表示の有効/無効（`1`: 有効（既定）、`0`: 無効）。
-- `UAGENT_VERBOSITY`: ログ出力の冗長性（`off`, `low`, `medium`, `high`）。
+- `UAGENT_VERBOSITY`: 回答の詳しさ（`off`, `low`, `medium`, `high`）。モデルへの書き方の指示で、出力トークン数は制限しません。制限するには `UAGENT_MAX_TOKENS` を使います。
 - `UAGENT_PARALLEL_WORKERS`: 並列ツール実行のスレッド数（既定: `8`）。I/O バウンドなタスクが多い場合は増やしてください。
 - `UAGENT_AUTO_UNLOAD_ROUNDS`: 指定されたラウンド数だけ使用されなかったツールを自動的にアンロードします（既定: `10`）。`0` に設定すると自動アンロードが無効になります。
 - `UAGENT_CONSECUTIVE_TOOL_CALL_LIMIT`: 隣接するLLMラウンドが同じtool名だけを使う場合の上限です。引数は問いません。tool名が混在するラウンドでリセットされます（既定: `50`）。
@@ -692,7 +692,7 @@ Decisions API（`/api/alpha/decisions`）を使用します。
 
 LLM API に直接渡されるオプションパラメータです。
 
-- `UAGENT_MAX_TOKENS`: 応答の最大トークン数。
+- `UAGENT_MAX_TOKENS`: 応答の最大トークン数（任意）。思考やツール呼び出しの分も数えられるため、小さすぎると本文の前に打ち切られることがあります。
 - `UAGENT_TOP_P`: Nucleus サンプリングパラメータ（例: `0.9`）。
 - `UAGENT_STOP`（Grokのみ）: カンマ区切りの停止シーケンス（例: `stop,because`）。
 - `UAGENT_SEED`（Grokのみ）: 再現性のある生成のための乱数シード。

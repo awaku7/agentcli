@@ -1503,7 +1503,7 @@ def apply_shared_max_tokens(
     provider: str | None,
     key: str = "max_tokens",
 ) -> dict[str, Any]:
-    """Apply shared/provider ceilings and the common verbosity output budget."""
+    """Apply the shared and provider-specific output token limits."""
     limit = resolve_max_output_tokens(
         model_id,
         provider,
@@ -1512,27 +1512,6 @@ def apply_shared_max_tokens(
     if limit is not None:
         kwargs[key] = limit
     return kwargs
-
-
-_VERBOSITY_OUTPUT_TOKEN_BUDGETS = {
-    "low": 2048,
-    "medium": 4096,
-    "high": 8192,
-}
-
-
-def verbosity_output_token_budget(verbosity: str | None = None) -> int | None:
-    """Return the shared hard output budget for a configured verbosity level."""
-    mode = (
-        (
-            str(verbosity)
-            if verbosity is not None
-            else str(env_get("UAGENT_VERBOSITY", "") or "")
-        )
-        .strip()
-        .lower()
-    )
-    return _VERBOSITY_OUTPUT_TOKEN_BUDGETS.get(mode)
 
 
 def _positive_token_setting(name: str) -> int | None:
@@ -1552,14 +1531,10 @@ def resolve_max_output_tokens(
     *,
     default: int | None = None,
     provider_env_names: tuple[str, ...] = (),
-    verbosity: str | None = None,
 ) -> int | None:
-    """Resolve a model-clamped output limit, with verbosity as a shared cap.
+    """Resolve a model-clamped output limit: provider setting, shared, default.
 
-    Provider-specific and global token settings remain usable. When a low,
-    medium, or high verbosity is selected, those settings act as upper bounds
-    rather than overriding the shared verbosity budget. With verbosity off or
-    unset, the existing provider/global/default precedence is preserved.
+    ``UAGENT_VERBOSITY`` has no part in it (see ``runtime/verbosity.py``).
     """
     provider_limit = next(
         (
@@ -1570,7 +1545,6 @@ def resolve_max_output_tokens(
         None,
     )
     global_limit = _positive_token_setting("UAGENT_MAX_TOKENS")
-    verbosity_limit = verbosity_output_token_budget(verbosity)
 
     try:
         default_limit = int(default) if default is not None else None
@@ -1579,17 +1553,7 @@ def resolve_max_output_tokens(
     if default_limit is not None and default_limit <= 0:
         default_limit = None
 
-    if verbosity_limit is not None:
-        limits = [verbosity_limit]
-        limits.extend(
-            limit
-            for limit in (default_limit, provider_limit, global_limit)
-            if limit is not None
-        )
-        requested = min(limits)
-    else:
-        requested = provider_limit or global_limit or default_limit
-
+    requested = provider_limit or global_limit or default_limit
     if requested is None:
         return None
     return clamp_max_tokens(requested, model_id, provider)

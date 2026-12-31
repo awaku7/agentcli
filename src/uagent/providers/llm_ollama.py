@@ -32,10 +32,8 @@ def _parse_int_env(*names: str, default: int) -> int:
 def _resolve_ollama_max_tokens(model: str | None = None) -> int | None:
     """Resolve an output-token limit for Ollama.
 
-    With verbosity enabled, the shared verbosity budget and configured token
-    limits act as ceilings. Otherwise, ``UAGENT_OLLAMA_NUM_PREDICT`` and
-    ``UAGENT_MAX_TOKENS`` retain precedence over the model capability. Returns
-    ``None`` when no limit is known.
+    ``UAGENT_OLLAMA_NUM_PREDICT`` and then ``UAGENT_MAX_TOKENS`` take precedence
+    over the model capability. Returns ``None`` when no limit is known.
     """
     try:
         from uagent.llmcapa_util import (
