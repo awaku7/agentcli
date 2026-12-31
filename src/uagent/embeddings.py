@@ -141,8 +141,13 @@ def _resolve_embedding_config(provider: str | None) -> dict[str, Any]:
     if provider in {"gemini", "vertexai"}:
         api_key = _embedding_env(provider, "api_key")
         depname = _embedding_env(provider, "depname")
-        if not (api_key and depname):
+        if not depname:
             return {}
+        if not api_key:
+            from .providers.util_providers import vertexai_iam_configured
+
+            if provider != "vertexai" or not vertexai_iam_configured():
+                return {}
         cfg.update({"api_key": api_key, "depname": depname})
         return cfg
 
@@ -270,7 +275,9 @@ def _gemini_embedder(cfg: dict[str, Any]) -> Callable[[list[str]], list[list[flo
             "google-genai package is required for gemini/vertexai embeddings"
         ) from None
     if cfg["provider"] == "vertexai":
-        client = genai.Client(api_key=cfg["api_key"], vertexai=True)
+        from .providers.util_providers import vertexai_tool_client_kwargs
+
+        client = genai.Client(**vertexai_tool_client_kwargs(cfg["api_key"]))
     else:
         client = genai.Client(api_key=cfg["api_key"])
 

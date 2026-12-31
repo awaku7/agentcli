@@ -141,7 +141,7 @@ AWS ネイティブの経路は Converse API を呼びます。AWS では通常�
 
 ## リアルタイム音声
 
-リアルタイム音声は、任意パッケージ `aws_sdk_bedrock_runtime` を使って Amazon Nova Sonic につなぎます（別に入れてください。無い場合は UAG がその旨をエラーで知らせます）。資格情報は、ほかの経路と違い AWS の資格情報チェーンではなく環境変数からだけ取ります。そのため、上記のクイックスタートで設定した共有プロファイル、SSO のセッション、インスタンスやタスクのロールはここでは効きません。`AWS_ACCESS_KEY_ID` と `AWS_SECRET_ACCESS_KEY` を設定してください（一時的な資格情報の場合は `AWS_SESSION_TOKEN` も）。
+リアルタイム音声は、任意パッケージ `aws_sdk_bedrock_runtime` を使って Amazon Nova Sonic につなぎます（別に入れてください。無い場合は UAG がその旨をエラーで知らせます）。資格情報は、ほかの経路と違い AWS の資格情報チェーンではなく環境変数からだけ取ります。そのため、上記のクイックスタートで設定した共有プロファイル、SSO のセッション、インスタンスやタスクのロールはここでは効きません。`AWS_ACCESS_KEY_ID` と `AWS_SECRET_ACCESS_KEY` を設定してください（一時的な資格情報の場合は `AWS_SESSION_TOKEN` も）。どちらかのキーが無ければ、`uag realtime` は起動時にその名前を表示して止まります。
 
 - `UAGENT_BEDROCK_REALTIME_DEPNAME`（省略可、既定: `amazon.nova-sonic-v1:0`）
 - `UAGENT_BEDROCK_REALTIME_VOICE`（省略可、既定: `matthew`）

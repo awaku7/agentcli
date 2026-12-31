@@ -37,6 +37,18 @@ def _realtime_region() -> str:
     return "us-east-1"
 
 
+def missing_credentials() -> list[str]:
+    """Return the AWS variables that realtime needs but are not set.
+
+    The realtime SDK reads credentials from the environment only.
+    """
+    return [
+        name
+        for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY")
+        if not (os.getenv(name) or "").strip()
+    ]
+
+
 def _json_event(event: dict[str, Any]) -> str:
     return json.dumps({"event": event}, ensure_ascii=False)
 

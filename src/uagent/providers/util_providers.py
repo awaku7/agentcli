@@ -653,6 +653,68 @@ def _remember_vertexai_location(core: Any, model_name: str, location: str) -> No
         pass
 
 
+def vertexai_project() -> str | None:
+    """Return the configured Google Cloud project for Vertex AI."""
+    return env_get("UAGENT_VERTEXAI_PROJECT") or env_get("GOOGLE_CLOUD_PROJECT") or None
+
+
+def vertexai_iam_configured() -> bool:
+    """Return whether settings point to Vertex AI use without an API key.
+
+    A plain ``gcloud`` login is not detected, since that needs a lookup.
+    """
+    return bool(
+        vertexai_project()
+        or env_get("UAGENT_GOOGLE_CREDENTIALS")
+        or env_get("GOOGLE_APPLICATION_CREDENTIALS")
+    )
+
+
+def _vertexai_file_credentials() -> tuple[Any, str | None]:
+    """Load ``UAGENT_GOOGLE_CREDENTIALS``; return the credentials and project."""
+    path = env_get("UAGENT_GOOGLE_CREDENTIALS") or None
+    if not path:
+        return None, None
+    try:
+        import google.auth  # type: ignore[import-not-found]
+
+        credentials, project = google.auth.load_credentials_from_file(
+            path,
+            scopes=["https://www.googleapis.com/auth/cloud-platform"],
+        )
+    except Exception as exc:
+        raise RuntimeError(
+            "[FATAL] "
+            + _(
+                "Failed to load Vertex AI credentials file %(path)s: %(err)s",
+                default="Failed to load Vertex AI credentials file %(path)s: %(err)s",
+            )
+            % {"path": path, "err": str(exc)}
+        ) from exc
+    return credentials, project or None
+
+
+def vertexai_tool_client_kwargs(api_key: str | None) -> dict[str, Any]:
+    """Return ``genai.Client`` arguments for tools that call Vertex AI.
+
+    With an API key only the key is passed. Without one, the same project,
+    location and credentials settings as in the chat client apply.
+    """
+    if api_key:
+        return {"vertexai": True, "api_key": api_key}
+    credentials, detected_project = _vertexai_file_credentials()
+    kwargs: dict[str, Any] = {
+        "vertexai": True,
+        "location": _vertexai_explicit_location() or "global",
+    }
+    project = vertexai_project() or detected_project
+    if project:
+        kwargs["project"] = project
+    if credentials is not None:
+        kwargs["credentials"] = credentials
+    return kwargs
+
+
 def make_vertexai_client(
     core: Any,
     model_name: str,
@@ -667,30 +729,11 @@ def make_vertexai_client(
         raise RuntimeError("[FATAL] " + _("google-genai package is not installed."))
 
     api_key = _provider_api_key(core, "VERTEXAI")
-    project = (
-        env_get("UAGENT_VERTEXAI_PROJECT") or env_get("GOOGLE_CLOUD_PROJECT") or None
-    )
-    credentials_path = env_get("UAGENT_GOOGLE_CREDENTIALS") or None
+    project = vertexai_project()
     credentials = None
-    if credentials_path and not api_key:
-        try:
-            import google.auth  # type: ignore[import-not-found]
-
-            credentials, detected_project = google.auth.load_credentials_from_file(
-                credentials_path,
-                scopes=["https://www.googleapis.com/auth/cloud-platform"],
-            )
-            if not project and detected_project:
-                project = detected_project
-        except Exception as exc:
-            raise RuntimeError(
-                "[FATAL] "
-                + _(
-                    "Failed to load Vertex AI credentials file %(path)s: %(err)s",
-                    default="Failed to load Vertex AI credentials file %(path)s: %(err)s",
-                )
-                % {"path": credentials_path, "err": str(exc)}
-            ) from exc
+    if not api_key:
+        credentials, detected_project = _vertexai_file_credentials()
+        project = project or detected_project
 
     explicit_location = _vertexai_explicit_location()
     if location_override:
@@ -765,9 +808,7 @@ def vertexai_express_mode(core: Any = None) -> bool:
         api_key = _provider_api_key(core, "VERTEXAI")
     except Exception:
         api_key = None
-    project = (
-        env_get("UAGENT_VERTEXAI_PROJECT") or env_get("GOOGLE_CLOUD_PROJECT") or None
-    )
+    project = vertexai_project()
     return bool(api_key and not project)
 
 

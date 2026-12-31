@@ -457,6 +457,12 @@ When `UAGENT_PROVIDER=vertexai`:
   supported.
 - `UAGENT_GEMINI_API_MODE` (optional): override transport with `generate_content` or `interactions`. If unset, llmcapa selects Interactions only when it marks the configured model/provider as supported; otherwise GenerateContent is used. In Vertex AI Express mode (API key without a project), GenerateContent is always used, because the Interactions API needs a project.
 
+Image analysis, image generation and editing, transcription and embeddings use
+the same project, location and credentials when no API key is set. Embeddings
+need `UAGENT_VERTEXAI_PROJECT` or a credentials file; a `gcloud` login alone is
+not detected for them. The startup line shows the project and location in use;
+with an API key only, the location is shown as `(not used)`.
+
 If no location is explicitly configured, a 404 from the default Vertex AI location
 triggers retries in the other locations listed for the model by llmcapa. A
 successful fallback location is remembered for that model for the current

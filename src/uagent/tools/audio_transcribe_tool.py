@@ -706,8 +706,12 @@ def _run(
                     # Without a key the SDK uses the cloud login.
                     require_env_key_allowed(key_name)
                 # When using Gemini API Key, we should NOT set vertexai=True
-                use_vertex = env_get("UAGENT_GEMINI_API_KEY") is None
-                client = genai.Client(vertexai=use_vertex, api_key=api_key)
+                if key_name == "UAGENT_GEMINI_API_KEY":
+                    client = genai.Client(vertexai=False, api_key=api_key)
+                else:
+                    from ..providers.util_providers import vertexai_tool_client_kwargs
+
+                    client = genai.Client(**vertexai_tool_client_kwargs(api_key))
             else:
                 # Raises for a refused key, including the generic variables
                 # the SDK would otherwise read itself.

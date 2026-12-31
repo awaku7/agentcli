@@ -84,7 +84,9 @@ def analyze_image_gemini(
     # Initialize client
     try:
         if provider == "vertexai":
-            client = genai.Client(vertexai=True, api_key=api_key)
+            from ..providers.util_providers import vertexai_tool_client_kwargs
+
+            client = genai.Client(**vertexai_tool_client_kwargs(api_key))
         else:
             client = genai.Client(api_key=api_key)
     except Exception as e:

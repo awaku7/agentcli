@@ -423,6 +423,11 @@ UAGはChat Completionsを使います。サーバーにResponses APIとJSON出�
   `GOOGLE_APPLICATION_CREDENTIALS` と gcloud ADC も利用できます。
 - `UAGENT_GEMINI_API_MODE`（省略可）: `generate_content`または`interactions`でAPIを明示指定します。未設定時は、llmcapaが該当モデル・プロバイダーのInteractions対応を確認できた場合のみInteractionsを選び、それ以外はGenerateContentを使います。Vertex AI の Express モード（APIキーのみでプロジェクトなし）では、Interactions API にプロジェクトが必要なため、常にGenerateContentを使います。
 
+APIキーがない場合、画像解析、画像生成・編集、文字起こし、埋め込みも、同じプロジェクト、ロケーション、
+資格情報を使います。埋め込みには `UAGENT_VERTEXAI_PROJECT` か資格情報ファイルの設定が必要です
+（`gcloud` のログインだけでは検出しません）。起動時の表示には、実際に使うプロジェクトとロケーションが出ます。
+APIキーのみの場合、ロケーションは `(not used)` と表示します。
+
 リージョンを明示指定していない場合、既定のVertex AIロケーションで404になると、
 llmcapaがそのモデルに示す他のロケーションを使って再試行します。成功した代替ロケーションは、
 プロセスの終了までモデルごとに記憶されます。ロケーションを明示設定すると自動切替は無効になります。

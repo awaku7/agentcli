@@ -245,6 +245,7 @@ from environment variables only, so a shared profile, an SSO session,
 or an instance/task role set up for the quick start above does not
 carry over. Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` (and
 `AWS_SESSION_TOKEN` as well when the credentials are temporary).
+`uag realtime` stops with a message when either key is missing.
 
 - `UAGENT_BEDROCK_REALTIME_DEPNAME` (optional, default:
   `amazon.nova-sonic-v1:0`)

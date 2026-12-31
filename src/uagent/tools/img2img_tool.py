@@ -427,7 +427,9 @@ def _make_gemini_client(provider: str):
 
     if provider == "vertexai":
         api_key = _img_env("vertexai", "edit", "api_key", required=False)
-        return genai.Client(vertexai=True, api_key=api_key, **kwargs)
+        from ..providers.util_providers import vertexai_tool_client_kwargs
+
+        return genai.Client(**vertexai_tool_client_kwargs(api_key), **kwargs)
 
     api_key = _img_env("gemini", "edit", "api_key", required=True)
     return genai.Client(api_key=api_key, **kwargs)
