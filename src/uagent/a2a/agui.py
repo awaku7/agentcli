@@ -50,7 +50,19 @@ turn: engine events fired while the turn runs (SubagentStart /
 SubagentStop, PreCompact, Notification, the tool events, ...) are
 mirrored as CUSTOM events named ``hook_event``.  They are
 observations only -- the engine's plugin hooks and the AG-UI
-PreToolUse decision round trip are separate mechanisms.
+PreToolUse decision round trip are separate mechanisms.  The
+sub-agent lifecycle additionally goes out as the dedicated AG-UI
+events SUBAGENT_STARTED / SUBAGENT_FINISHED / SUBAGENT_ERROR,
+because the sub-agent tool attaches the call's identity (a fresh
+``subagentRunId`` and the agent's name, plus the outcome at stop
+time) to its SubagentStart / SubagentStop observer notifications.
+
+The terminal events carry the run's token usage in the upstream
+AG-UI shape: a list of ``TokenUsage`` entries.  UAG's ledger keeps
+run-wide totals only, so the list holds a single entry naming the
+run's effective provider and model (recorded on the run scope when
+the engine built the turn's client).  RUN_ERROR carries the same
+list when the failed turn had already accumulated totals.
 
 Image generation progress rides the same scope-callback pattern as
 the attachment delivery report: the image tools report streamed
@@ -96,6 +108,51 @@ _ARGS_MAX_ITEMS = 50
 _ARGS_MAX_DEPTH = 4
 
 TERMINAL_EVENT_TYPES = frozenset({"RUN_FINISHED", "RUN_ERROR"})
+
+# The run scope's flat usage totals under their AG-UI TokenUsage
+# names.  reasoningTokens has no counterpart in the totals (the
+# ledger never accumulates it), so it is never sent.
+_USAGE_TOTAL_KEYS = {
+    "input_tokens": "inputTokens",
+    "output_tokens": "outputTokens",
+    "total_tokens": "totalTokens",
+    "cache_read_input_tokens": "cachedInputTokens",
+    "cache_write_input_tokens": "cacheWriteInputTokens",
+}
+
+# Sub-agent result statuses that mean the call failed; they mirror
+# the set sub_agent_tool itself treats as a failed call.
+_SUBAGENT_ERROR_STATUSES = frozenset({"error", "blocked", "failed"})
+
+
+def _token_usage_entries(
+    totals: Any,
+    *,
+    provider: str = "",
+    model: str = "",
+) -> list[dict[str, Any]]:
+    """The run's flat usage totals as an AG-UI ``usage`` list.
+
+    The ledger keeps run-wide totals only (no per-provider or
+    per-model split), so the list holds a single entry naming the
+    run's effective provider and model.  Counts a provider never
+    reported stay absent rather than reading as zero, and totals
+    with nothing countable yield no entry at all.
+    """
+    if not isinstance(totals, dict) or not totals:
+        return []
+    entry: dict[str, Any] = {}
+    if provider:
+        entry["provider"] = provider
+    if model:
+        entry["model"] = model
+    for flat, camel in _USAGE_TOTAL_KEYS.items():
+        value = totals.get(flat)
+        if isinstance(value, int) and not isinstance(value, bool):
+            entry[camel] = value
+    if not any(key in entry for key in _USAGE_TOTAL_KEYS.values()):
+        return []
+    return [entry]
 
 
 def _now_ms() -> int:
@@ -386,6 +443,61 @@ class AguiRun:
             if isinstance(message, str) and message:
                 value["message"] = bound_display_text(message, max_chars=500)
         self._emit({"type": "CUSTOM", "name": "hook_event", "value": value})
+        if isinstance(extra, dict):
+            self._emit_subagent_event(str(event_name), extra)
+
+    def _emit_subagent_event(self, event_name: str, extra: dict[str, Any]) -> None:
+        """Publish one sub-agent lifecycle event in its dedicated form.
+
+        The sub-agent tool attaches the call's identity to its
+        SubagentStart / SubagentStop observer notifications (a fresh
+        ``subagentRunId`` and the agent's name; the stop adds the
+        outcome).  Upstream AG-UI has dedicated event types for this
+        lifecycle, so the run publishes those alongside the generic
+        ``hook_event`` mirror above.  A stop whose status reports a
+        failure becomes SUBAGENT_ERROR; any other stop is
+        SUBAGENT_FINISHED with a success outcome and, when the call
+        returned a result object, that object as ``result``.
+        Notifications without an identity (anything fired outside
+        the sub-agent tool) publish nothing here.
+        """
+        run_id = extra.get("subagentRunId")
+        if not isinstance(run_id, str) or not run_id:
+            return
+        if event_name == "SubagentStart":
+            self._emit(
+                {
+                    "type": "SUBAGENT_STARTED",
+                    "subagentRunId": run_id,
+                    "name": str(extra.get("agentName") or "sub_agent"),
+                }
+            )
+        elif event_name == "SubagentStop":
+            status = str(extra.get("status") or "")
+            if status in _SUBAGENT_ERROR_STATUSES:
+                message = extra.get("message")
+                text = (
+                    bound_display_text(message, max_chars=500)
+                    if isinstance(message, str) and message
+                    else f"sub-agent run ended with status {status}"
+                )
+                self._emit(
+                    {
+                        "type": "SUBAGENT_ERROR",
+                        "subagentRunId": run_id,
+                        "message": text,
+                    }
+                )
+            else:
+                event: dict[str, Any] = {
+                    "type": "SUBAGENT_FINISHED",
+                    "subagentRunId": run_id,
+                    "outcome": {"type": "success"},
+                }
+                result = extra.get("result")
+                if isinstance(result, dict):
+                    event["result"] = result
+                self._emit(event)
 
     def emit_attachment_delivery(self, report: list[dict[str, Any]]) -> None:
         """Tell the client how each attachment reached the model.
@@ -493,6 +605,17 @@ class AguiRun:
             }
         )
 
+    def _usage_entries(self) -> list[dict[str, Any]]:
+        """The run's accumulated usage totals in the AG-UI list shape."""
+        scope = self.run_scope
+        if scope is None:
+            return []
+        return _token_usage_entries(
+            getattr(scope, "usage_totals", None),
+            provider=str(getattr(scope, "effective_provider", "") or ""),
+            model=str(getattr(scope, "effective_model", "") or ""),
+        )
+
     def emit_run_finished(self, *, outcome: str, result: str = "") -> None:
         self.close_open_message()
         event: dict[str, Any] = {
@@ -507,8 +630,9 @@ class AguiRun:
         # the providers reported any.  Fields a provider never
         # reported stay absent rather than reading as zero.
         scope = self.run_scope
-        if scope is not None and getattr(scope, "usage_totals", None):
-            event["usage"] = dict(scope.usage_totals)
+        usage = self._usage_entries()
+        if usage:
+            event["usage"] = usage
         # How full the model's window was after the last model call.
         if self._context_usage:
             event["context"] = dict(self._context_usage)
@@ -534,7 +658,14 @@ class AguiRun:
 
     def emit_run_error(self, *, code: str, message: str) -> None:
         self.close_open_message()
-        self._emit({"type": "RUN_ERROR", "code": code, "message": message})
+        event: dict[str, Any] = {"type": "RUN_ERROR", "code": code, "message": message}
+        # Usage the failed turn had already accumulated, in the same
+        # shape RUN_FINISHED carries; absent when nothing was
+        # reported before the failure.
+        usage = self._usage_entries()
+        if usage:
+            event["usage"] = usage
+        self._emit(event)
 
     # -- streamed text / reasoning deltas --------------------------------
 

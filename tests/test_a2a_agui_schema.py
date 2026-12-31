@@ -53,10 +53,15 @@ def test_recorded_fixture_events_conform():
 
 def test_emitted_terminal_and_interrupt_events_conform():
     from uagent.a2a.agui import AguiRun
+    from uagent.runtime.identity_context import RunScope
 
     validator = _validator()
 
-    error_run = AguiRun(run_id="r-err", thread_id="t", task_id="task")
+    error_scope = RunScope(effective_provider="openai", effective_model="gpt-6-luna")
+    error_scope.usage_totals = {"input_tokens": 7, "output_tokens": 1}
+    error_run = AguiRun(
+        run_id="r-err", thread_id="t", task_id="task", run_scope=error_scope
+    )
     error_run.emit_run_started()
     error_run.emit_run_error(code="run_failed", message="boom")
     _assert_conforms(validator, error_run.buffer.wait_events(0, timeout=0.1))
@@ -137,6 +142,48 @@ def test_emitted_bridged_hook_event_conforms():
     assert len(custom) == 6
     assert all(e["name"] == "hook_event" for e in custom)
     _assert_conforms(_validator(), custom)
+
+
+def test_emitted_subagent_events_conform():
+    from uagent.a2a import agui as agui_mod
+
+    run = agui_mod.AguiRun(
+        run_id="run-schema", thread_id="thread-schema", task_id="task-schema"
+    )
+    run.on_hook_event(
+        "SubagentStart",
+        None,
+        {"subagentRunId": "sub-1", "agentName": "general"},
+    )
+    run.on_hook_event(
+        "SubagentStop",
+        None,
+        {
+            "subagentRunId": "sub-1",
+            "agentName": "general",
+            "status": "completed",
+            "message": "ok",
+            "result": {"status": "completed", "summary": "ok"},
+        },
+    )
+    run.on_hook_event(
+        "SubagentStop",
+        None,
+        {
+            "subagentRunId": "sub-2",
+            "agentName": "general",
+            "status": "error",
+            "message": "boom",
+        },
+    )
+    events = run.buffer.wait_events(0, timeout=5.0)
+    dedicated = [e for e in events if e["type"].startswith("SUBAGENT_")]
+    assert [e["type"] for e in dedicated] == [
+        "SUBAGENT_STARTED",
+        "SUBAGENT_FINISHED",
+        "SUBAGENT_ERROR",
+    ]
+    _assert_conforms(_validator(), events)
 
 
 def test_live_endpoint_events_conform(monkeypatch: pytest.MonkeyPatch):

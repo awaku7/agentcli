@@ -18,6 +18,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from threading import Event, Lock
 from typing import Any, Dict, List, Optional
+from uuid import uuid4
 
 from .context import (
     get_callbacks,
@@ -3143,6 +3144,47 @@ def publish_shared_result(store_key: str, result: str) -> None:
     _runner.publish_shared_result(store_key, result)
 
 
+def _fire_subagent_lifecycle(
+    event_name: str,
+    *,
+    subagent_run_id: str,
+    agent_name: str,
+    status: str = "",
+    message: str = "",
+    result: Any = None,
+) -> None:
+    """Fire a SubagentStart / SubagentStop hook with the call's identity.
+
+    The identity rides ``observer_extra``: plugin hooks keep the
+    payload they have always had, while the bound event observer
+    (the AG-UI bridge) receives the call id and agent name it needs
+    to publish the dedicated AG-UI sub-agent lifecycle events, plus
+    the outcome at stop time.  Fires even with an empty registry so
+    the observer sees the lifecycle event.
+    """
+    try:
+        from uagent.hooks_engine import (
+            fire_event,
+            get_default_registry_path,
+            load_hooks_registry,
+        )
+
+        hooks = load_hooks_registry(get_default_registry_path())
+        extra: Dict[str, Any] = {
+            "subagentRunId": subagent_run_id,
+            "agentName": str(agent_name),
+        }
+        if status:
+            extra["status"] = status
+        if message:
+            extra["message"] = message
+        if isinstance(result, dict):
+            extra["result"] = result
+        fire_event(event_name, hooks, observer_extra=extra)
+    except Exception:
+        pass
+
+
 def run_editor(title: str, instructions: str, *, stop: Event) -> dict[str, Any]:
     """Run one task of ``parallel_edits`` in the worktree that is bound.
 
@@ -3172,6 +3214,10 @@ def run_tool(
 ) -> str:
     cb = get_callbacks()
     agent_name = args["agent_name"]
+    # One id per call, shared by the call's SubagentStart and
+    # SubagentStop observer notifications (the AG-UI bridge turns
+    # them into the dedicated sub-agent lifecycle events).
+    subagent_run_id = uuid4().hex
     task = args["task"]
     provider = args.get("provider")
     model_name = args.get("model")
@@ -3224,70 +3270,75 @@ def run_tool(
         _set_sub_agent_status(cb, label, entering=True)
 
         # Fire SubagentStart hook
-        try:
-            from uagent.hooks_engine import (
-                get_default_registry_path,
-                load_hooks_registry,
-                fire_event,
-            )
-
-            _hooks = load_hooks_registry(get_default_registry_path())
-            # Fire even with an empty registry so the bound event
-            # observer (the AG-UI bridge) sees the lifecycle event.
-            fire_event("SubagentStart", _hooks)
-        except Exception:
-            pass
-
-        result = _runner.run(
-            agent_name,
-            task,
-            provider=provider,
-            model_name=model_name,
-            current_file=current_file,
-            response_mode=response_mode,
-            response_schema=response_schema,
-            required_fields=required_fields,
-            strict_output=strict_output,
-            evidence_required=evidence_required,
-            evidence_min_items=evidence_min_items,
-            permission_level=permission_level,
-            cache_ttl=cache_ttl,
-            store_key=store_key,
-            load_keys=load_keys,
-            parent_goal=parent_goal,
-            timeout=timeout,
-            max_retries=max_retries,
-            max_tool_turns=max_tool_turns,
-            max_agent_rounds=max_agent_rounds,
-            completion_sentinel=completion_sentinel,
-            completion_regex=completion_regex,
-            shared_context=shared_context,
-            handoff_dispatch=handoff_dispatch,
+        _fire_subagent_lifecycle(
+            "SubagentStart",
+            subagent_run_id=subagent_run_id,
+            agent_name=agent_name,
         )
+
+        try:
+            result = _runner.run(
+                agent_name,
+                task,
+                provider=provider,
+                model_name=model_name,
+                current_file=current_file,
+                response_mode=response_mode,
+                response_schema=response_schema,
+                required_fields=required_fields,
+                strict_output=strict_output,
+                evidence_required=evidence_required,
+                evidence_min_items=evidence_min_items,
+                permission_level=permission_level,
+                cache_ttl=cache_ttl,
+                store_key=store_key,
+                load_keys=load_keys,
+                parent_goal=parent_goal,
+                timeout=timeout,
+                max_retries=max_retries,
+                max_tool_turns=max_tool_turns,
+                max_agent_rounds=max_agent_rounds,
+                completion_sentinel=completion_sentinel,
+                completion_regex=completion_regex,
+                shared_context=shared_context,
+                handoff_dispatch=handoff_dispatch,
+            )
+        except Exception as exc:
+            # The call raised instead of returning a result: the
+            # observer still gets its stop notification, as an error.
+            _fire_subagent_lifecycle(
+                "SubagentStop",
+                subagent_run_id=subagent_run_id,
+                agent_name=agent_name,
+                status="error",
+                message=str(exc),
+            )
+            raise
     finally:
         reset_active_sub_agent(sub_agent_token)
         _SUB_AGENT_REASONING_OVERRIDE.reset(reasoning_token)
         _set_sub_agent_status(cb, label, entering=False)
 
-    # Fire SubagentStop hook
-    try:
-        from uagent.hooks_engine import (
-            get_default_registry_path,
-            load_hooks_registry,
-            fire_event,
-        )
-
-        _hooks = load_hooks_registry(get_default_registry_path())
-        # Fire even with an empty registry so the bound event
-        # observer (the AG-UI bridge) sees the lifecycle event.
-        fire_event("SubagentStop", _hooks)
-    except Exception:
-        pass
-
     try:
         _obj = json.loads(result)
     except (ValueError, TypeError):
         _obj = None
+
+    # Fire SubagentStop hook, with the call's outcome for the bound
+    # event observer (the AG-UI bridge).
+    _status = str(_obj.get("status") or "") if isinstance(_obj, dict) else ""
+    _message = ""
+    if isinstance(_obj, dict):
+        _message = str(_obj.get("message") or _obj.get("summary") or "")
+    _fire_subagent_lifecycle(
+        "SubagentStop",
+        subagent_run_id=subagent_run_id,
+        agent_name=agent_name,
+        status=_status,
+        message=_message,
+        result=_obj,
+    )
+
     if isinstance(_obj, dict) and str(_obj.get("status") or "") in (
         "error",
         "blocked",

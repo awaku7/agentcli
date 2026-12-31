@@ -205,4 +205,10 @@ def test_agui_run_publishes_context_and_usage(monkeypatch) -> None:
     assert update["name"] == "token_usage"
     assert update["value"] == {"kind": "token_usage", **COUNTS}
     assert finished["context"] == COUNTS["context"]
-    assert finished["usage"] == USAGE
+    # The terminal event carries the totals in the AG-UI TokenUsage
+    # list shape (the live token_usage CUSTOM above keeps UAG's flat
+    # shape).  No effective provider / model was recorded on this
+    # scope, so the single entry names neither.
+    assert finished["usage"] == [
+        {"inputTokens": 1_000, "cachedInputTokens": 400, "outputTokens": 50}
+    ]

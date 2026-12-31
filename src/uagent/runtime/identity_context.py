@@ -527,6 +527,13 @@ class RunScope:
     # apart without either run knowing the other's identity.
     scope_id: str = field(default_factory=lambda: uuid4().hex)
     model: str | None = None
+    # The provider / model the hosting engine actually built for
+    # this run (the override above when one applies), recorded when
+    # the turn's client is constructed.  The AG-UI terminal usage
+    # entry names this pair; both stay empty for hosts that never
+    # record them.
+    effective_provider: str = ""
+    effective_model: str = ""
     system_prompt_append: str | None = None
     max_tool_rounds: int | None = None
     output_schema: dict[str, Any] | None = None
