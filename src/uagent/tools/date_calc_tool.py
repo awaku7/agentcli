@@ -6,6 +6,7 @@ import json
 from typing import Any, Optional
 
 from ..runtime.tool_execution_result import ToolExecutionText
+from ..runtime.turn_time_zone import turn_now
 from .context import get_callbacks
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
@@ -197,7 +198,8 @@ def _run_tool_impl(args: dict[str, Any]) -> str:
             else:
                 base_date = datetime.datetime.fromisoformat(str(base_date_str))
         else:
-            base_date = datetime.datetime.now()
+            # Today where the user is.
+            base_date = turn_now().replace(tzinfo=None)
     except Exception as e:
         msg = f"[date_calc]\nError parsing base_date: {e}"
         return _json_err(msg)

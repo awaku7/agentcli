@@ -87,7 +87,8 @@ def stamp_user_time(
 ) -> dict[str, Any]:
     """Record the time on a user message; call it before the message is logged.
 
-    A remote peer's message is recorded in UTC, so that this machine's time
+    A Web user's message is recorded in the zone of their browser. A remote
+    peer's message without one is recorded in UTC, so that this machine's time
     zone does not reach a conversation the peer can read. ``remote`` is for
     peers without an identity of their own; a turn that is bound to an identity
     other than the local user's is recognised here.
@@ -95,10 +96,13 @@ def stamp_user_time(
     if not time_context_enabled() or TIME_KEY in message:
         return message
     from .identity_context import current_turn_is_local
+    from .turn_time_zone import turn_time_zone
 
+    zone = turn_time_zone()
     remote = remote or not current_turn_is_local()
-    local = (now or datetime.now(timezone.utc)).astimezone()
-    offset = timedelta(0) if remote else (local.utcoffset() or timedelta(0))
+    local = (now or datetime.now(timezone.utc)).astimezone(zone)
+    hidden = remote and zone is None
+    offset = timedelta(0) if hidden else (local.utcoffset() or timedelta(0))
     ended_at = _last_turn_end(core)
     gap = None if ended_at is None else int(local.timestamp() - ended_at)
     message[TIME_KEY] = {

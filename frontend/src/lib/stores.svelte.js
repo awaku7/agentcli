@@ -109,7 +109,9 @@ function openRoomSocket(roomId) {
   history.replaceState(null, '', `/room/${encodeURIComponent(roomId)}`);
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const lang = document.documentElement.lang || 'en';
-  const qs = `?room=${encodeURIComponent(roomId)}&lang=${encodeURIComponent(lang)}`;
+  // The times the model reads and writes are those of this browser.
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  const qs = `?room=${encodeURIComponent(roomId)}&lang=${encodeURIComponent(lang)}&tz=${encodeURIComponent(tz)}&utc_offset=${-new Date().getTimezoneOffset()}`;
   const newWs = new WebSocket(`${protocol}//${window.location.host}/ws${qs}`);
   // Reserve CONNECTING sockets too; repeated connect() must not create another.
   _state.ws = newWs;
@@ -494,8 +496,11 @@ export async function fetchMemories() {
       data.memories = _state.privateMemoryItems.map((item) => ({
         ...item,
         idx: item.memory_id,
-        datetime: item.datetime || (item.ts ? new Date(item.ts * 1000).toLocaleString() : ''),
       }));
+    }
+    // The server's text is in the zone of its machine.
+    for (const item of data.memories || []) {
+      if (item.ts) item.datetime = new Date(item.ts * 1000).toLocaleString();
     }
     return data;
   } catch (_) { return { ok: false, error: String(_) }; }

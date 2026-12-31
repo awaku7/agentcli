@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # tools/get_current_time.py
+from ..runtime.turn_time_zone import turn_now
 from .i18n_helper import make_tool_translator
 from .response_util import make_std_response
 
@@ -111,8 +112,8 @@ def _get_os_ntp_info() -> str | None:
 
 
 def run_tool(args: dict[str, Any]) -> str:
-    # Get local time with timezone info
-    now = datetime.datetime.now().astimezone()
+    # The user's time: that of their browser on the Web, else this machine's.
+    now = turn_now()
     utc_now = datetime.datetime.now(datetime.timezone.utc)
 
     # Structured output for easier parsing

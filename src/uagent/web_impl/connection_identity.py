@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import tzinfo
 
 from ..runtime.identity_context import (
     IdentityContext,
@@ -12,6 +13,7 @@ from ..runtime.identity_context import (
     resolve_turn_context,
 )
 from ..runtime.session_store import project_id_from_path
+from ..runtime.turn_time_zone import browser_time_zone
 
 
 @dataclass(frozen=True)
@@ -25,6 +27,8 @@ class WebConnectionContext:
     private_session: bool = False
     session_id: str = ""
     oidc_session_token: str = field(default="", repr=False, compare=False)
+    # Reported by the browser; only used to write times.
+    time_zone: tzinfo | None = field(default=None, compare=False)
 
     def validate_authentication_configuration(self) -> None:
         """Reject every message from a connection bound to stale authentication."""
@@ -95,6 +99,7 @@ class WebConnectionContext:
             entry_point="web",
             private_session=self.private_session,
             server_bound_project=bool(self.project_id or current_project_id),
+            time_zone=self.time_zone,
         )
 
     def validate_room_access(self, *, touch_activity: bool = True) -> None:
@@ -195,6 +200,7 @@ def resolve_web_connection(websocket: object, room_id: str) -> WebConnectionCont
     if configuration_fingerprint != authentication_configuration_fingerprint():
         raise IdentityResolutionError("authentication configuration changed")
 
+    query = getattr(websocket, "query_params", None) or {}
     connection = WebConnectionContext(
         room_id=room_id,
         identity=identity,
@@ -203,6 +209,7 @@ def resolve_web_connection(websocket: object, room_id: str) -> WebConnectionCont
         private_session=private_session,
         session_id=private_session_id,
         oidc_session_token=oidc_session_token,
+        time_zone=browser_time_zone(query.get("tz"), query.get("utc_offset")),
     )
     connection.validate_room_access()
     return connection
