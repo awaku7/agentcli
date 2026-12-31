@@ -172,26 +172,11 @@ def _record_context_telemetry(
     return report
 
 
-def _persist_context_decision_log(active_context: Any, core: Any) -> bool:
-    """Persist one active-context decision log when session storage is active."""
-    store = getattr(core, "session_store", None)
-    session_id = getattr(core, "_session_store_active_id", None) or getattr(
-        core, "session_id", None
-    )
-    recorder = getattr(store, "record_context_decisions", None)
-    decisions = getattr(active_context, "decision_log", None)
-    if not decisions:
-        decisions = getattr(core, "context_tool_decisions", None)
-    if not callable(recorder) or not session_id or not decisions:
-        return False
-    normalized_decisions = [
-        item.to_dict() if hasattr(item, "to_dict") else item for item in decisions
-    ]
-    try:
-        recorder(str(session_id), normalized_decisions)
-        return True
-    except Exception:
-        return False
+def _report_context_decisions(active_context: Any) -> None:
+    """Report the counts of this round's context decisions to observability."""
+    from .runtime.observability.decision_log import record_decision_batch
+
+    record_decision_batch(getattr(active_context, "decision_log", None) or [])
 
 
 def _format_agent_state_context(

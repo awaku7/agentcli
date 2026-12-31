@@ -6873,3 +6873,29 @@ msgstr "%(prefix)s  您上次发言后运行的定时器: %(count)d"
 #, python-format
 msgid "[timer] A timer could not run: %(label)s (%(error)s)"
 msgstr "[timer] 有一个定时器未能运行: %(label)s (%(error)s)"
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Waiting while another UAG makes the conversation store smaller."
+msgstr "[sessions] 另一个 UAG 正在缩小会话存储，正在等待其完成。"
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Making the conversation store smaller. This can take several minutes. Ctrl+C stops it, and no conversation is lost."
+msgstr "[sessions] 正在缩小会话存储，可能需要几分钟。按 Ctrl+C 可停止，不会丢失任何会话。"
+
+#: src/uagent/runtime/session_store_storage.py
+#, python-format
+msgid "[sessions] The conversation store went from %(before)d MB to %(after)d MB."
+msgstr "[sessions] 会话存储已从 %(before)d MB 减小到 %(after)d MB。"
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] The conversation store was not made smaller: it was stopped, another UAG is running, or the disk is too full."
+msgstr "[sessions] 会话存储未缩小：操作已停止、另一个 UAG 正在运行，或磁盘空间不足。"
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[sessions] Conversation store: %(size)d MB, unused: %(unused)d MB, messages in the old form: %(old)d"
+msgstr "[sessions] 会话存储：%(size)d MB，未使用：%(unused)d MB，旧格式的消息：%(old)d"
+
+#: src/uagent/util_help.py
+msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
+msgstr "\n:sessions size             显示会话存储的内容构成。\n:sessions compact          在不删除会话的情况下缩小会话存储。"

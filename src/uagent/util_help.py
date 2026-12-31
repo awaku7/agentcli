@@ -269,6 +269,11 @@ def _static_help_catalog(*, tr: Any) -> dict[str, dict[str, Any]]:
                 ":sessions export <id> <file.uag>  Export an encrypted portable session.\n"
                 ":sessions import-uag <file.uag>  Import an encrypted portable session.\n"
                 ":sessions resume <id>      Continue an imported session."
+            )
+            + tr(
+                "\n"
+                ":sessions size             Show what the conversation store contains.\n"
+                ":sessions compact          Make the conversation store smaller without deleting conversations."
             ),
         ),
         "tools": e(

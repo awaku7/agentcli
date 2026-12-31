@@ -54,6 +54,7 @@ from .session_store_server_compaction import (
 )
 from .session_store_index import _SearchIndexMixin
 from .session_store_keywords import _SessionKeywordsMixin
+from .session_store_storage import _CompactStorageMixin, wait_for_shrink
 from .session_store_presence import OPEN_SESSIONS_DDL, _SessionPresenceMixin
 from .session_store_turns import TURN_ENDS_DDL, _TurnEndsMixin
 
@@ -124,6 +125,7 @@ class SessionStore(
     _SessionKeywordsMixin,
     _SessionPresenceMixin,
     _TurnEndsMixin,
+    _CompactStorageMixin,
 ):
     """Small repository for durable session data.
 
@@ -134,6 +136,7 @@ class SessionStore(
     def __init__(self, path: str | Path, *, busy_timeout_ms: int = 5000):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        wait_for_shrink(self.path)
         self._db_lock = threading.RLock()
         self._memory_notices: list[tuple[tuple[str, str, str], str]] = []
         # The store is shared across rooms in one process: queue updates
@@ -384,20 +387,6 @@ class SessionStore(
                     reason TEXT,
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
-                CREATE TABLE IF NOT EXISTS context_decisions (
-                    decision_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    session_id TEXT NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
-                    item_id TEXT NOT NULL,
-                    source TEXT NOT NULL,
-                    section TEXT NOT NULL,
-                    action TEXT NOT NULL,
-                    reason TEXT NOT NULL,
-                    importance REAL,
-                    original_chars INTEGER,
-                    projected_chars INTEGER,
-                    reference TEXT,
-                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-                );
                 CREATE TABLE IF NOT EXISTS llm_error_events (
                     event_id INTEGER PRIMARY KEY AUTOINCREMENT,
                     session_id TEXT NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
@@ -435,8 +424,6 @@ class SessionStore(
                     ON messages(session_id, role, message_id);
                 CREATE INDEX IF NOT EXISTS idx_policy_decisions_session_id
                     ON policy_decisions(session_id, decision_id);
-                CREATE INDEX IF NOT EXISTS idx_context_decisions_session_id
-                    ON context_decisions(session_id, decision_id);
                 CREATE INDEX IF NOT EXISTS idx_llm_error_events_session_id
                     ON llm_error_events(session_id, event_id);
                 """)
@@ -539,6 +526,7 @@ class SessionStore(
                 "ON checkpoints(session_id, created_at, checkpoint_id)"
             )
             self._migrate_schema()
+            self._initialize_storage()
             self._migrate_claude_compaction_states()
             self._backfill_session_items()
         except sqlite3.Error as exc:
@@ -1215,15 +1203,8 @@ class SessionStore(
                 safe_payload = _safe_json_dumps(
                     {"role": role, "content": safe_content}, ensure_ascii=False
                 )
-        cursor = self._execute(
-            "INSERT INTO messages(session_id, role, content, payload_json) "
-            "VALUES (?, ?, ?, ?)",
-            (session_id, role, safe_content, safe_payload),
-        )
-        message_id = int(cursor.lastrowid)
-        self._execute(
-            "INSERT INTO message_search(content, session_id, message_id) VALUES (?, ?, ?)",
-            (safe_content, session_id, message_id),
+        message_id = self._write_message_unlocked(
+            session_id, role, safe_content, safe_payload
         )
         self._index_message_terms_unlocked(message_id, safe_content)
         self._record_session_item_unlocked(
@@ -1703,26 +1684,17 @@ class SessionStore(
     def list_messages(self, session_id: str) -> list[dict[str, Any]]:
         self._require_session(session_id)
         rows = self._execute(
-            "SELECT message_id, session_id, role, content, payload_json, created_at "
+            "SELECT message_id, role, content, payload_json, compact "
             "FROM messages WHERE session_id = ? ORDER BY message_id",
             (session_id,),
         ).fetchall()
         messages: list[dict[str, Any]] = []
         for row in rows:
-            item = dict(row)
-            payload_json = item.pop("payload_json", None)
-            if payload_json:
-                try:
-                    payload = json.loads(payload_json)
-                except (TypeError, ValueError):
-                    payload = None
-                if isinstance(payload, dict):
-                    payload.setdefault("role", item["role"])
-                    messages.append(_restore_message(payload))
-                    continue
-            messages.append(
-                _restore_message({"role": item["role"], "content": item["content"]})
-            )
+            content, payload = self._expand_row(row)
+            if payload is None:
+                payload = {"content": content}
+            payload.setdefault("role", row["role"])
+            messages.append(_restore_message(payload))
         return messages
 
     @_db_locked
@@ -1769,7 +1741,8 @@ class SessionStore(
         self._require_session(session_id)
         rows = self._execute(
             "SELECT si.session_seq, si.item_id AS ref_id, si.ordering_quality, "
-            "si.availability, m.message_id, m.role, m.content, m.payload_json "
+            "si.availability, m.message_id, m.role, m.content, m.payload_json, "
+            "m.compact "
             "FROM session_items AS si LEFT JOIN messages AS m "
             "ON m.session_id = si.session_id "
             "AND CAST(m.message_id AS TEXT) = si.item_id "
@@ -1780,17 +1753,9 @@ class SessionStore(
         result: list[dict[str, Any]] = []
         for row in rows:
             item = dict(row)
-            payload_json = item.pop("payload_json", None)
-            if payload_json:
-                try:
-                    payload = json.loads(payload_json)
-                except (TypeError, ValueError):
-                    payload = None
-            else:
-                payload = None
-            item["payload"] = (
-                _restore_message(payload) if isinstance(payload, dict) else None
-            )
+            del item["payload_json"], item["compact"]
+            item["content"], payload = self._expand_row(row)
+            item["payload"] = None if payload is None else _restore_message(payload)
             result.append(item)
         return result
 
@@ -1832,6 +1797,12 @@ class SessionStore(
             "INSERT INTO response_states(session_id, provider, model, response_id, status) "
             "VALUES (?, ?, ?, ?, ?)",
             (session_id, provider, model, response_id, status),
+        )
+        # Only the newest state is ever read.
+        self._execute(
+            "DELETE FROM response_states WHERE session_id = ? AND state_id < "
+            "(SELECT MAX(state_id) FROM response_states WHERE session_id = ?)",
+            (session_id, session_id),
         )
 
     @_db_locked
@@ -1914,66 +1885,6 @@ class SessionStore(
                 item.pop("args_json", None)
             output.append(item)
         return output
-
-    @_db_locked
-    def record_context_decisions(
-        self,
-        session_id: str,
-        decisions: list[dict[str, Any]],
-    ) -> int:
-        """Persist redacted Active Context decisions for one LLM turn."""
-        self._require_session(session_id)
-        count = 0
-        for decision in decisions:
-            if not isinstance(decision, dict):
-                continue
-            try:
-                importance = (
-                    float(decision["importance"])
-                    if decision.get("importance") is not None
-                    else None
-                )
-            except (TypeError, ValueError):
-                importance = None
-            self._execute(
-                "INSERT INTO context_decisions "
-                "(session_id, item_id, source, section, action, reason, importance, "
-                "original_chars, projected_chars, reference) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    session_id,
-                    _sanitize_text(str(decision.get("item_id") or "")),
-                    _sanitize_text(str(decision.get("source") or "")),
-                    _sanitize_text(str(decision.get("section") or "")),
-                    _sanitize_text(str(decision.get("action") or "")),
-                    _sanitize_text(redact_sensitive(str(decision.get("reason") or ""))),
-                    importance,
-                    decision.get("original_chars"),
-                    decision.get("projected_chars"),
-                    _sanitize_text(
-                        redact_sensitive(str(decision.get("reference") or ""))
-                    )
-                    or None,
-                ),
-            )
-            count += 1
-        return count
-
-    @_db_locked
-    def list_context_decisions(
-        self, session_id: str, *, limit: int = 1000
-    ) -> list[dict[str, Any]]:
-        """Return persisted Active Context decisions, oldest first."""
-        self._require_session(session_id)
-        safe_limit = max(0, min(int(limit), 10_000))
-        rows = self._execute(
-            "SELECT decision_id, session_id, item_id, source, section, action, "
-            "reason, importance, original_chars, projected_chars, reference, "
-            "created_at FROM context_decisions "
-            "WHERE session_id = ? ORDER BY decision_id LIMIT ?",
-            (session_id, safe_limit),
-        ).fetchall()
-        return [dict(row) for row in rows]
 
 
 __all__ = [

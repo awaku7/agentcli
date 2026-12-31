@@ -6891,3 +6891,29 @@ msgstr "%(prefix)s  마지막 메시지 이후 실행된 타이머: %(count)d"
 #, python-format
 msgid "[timer] A timer could not run: %(label)s (%(error)s)"
 msgstr "[timer] 타이머를 실행하지 못했습니다: %(label)s (%(error)s)"
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Waiting while another UAG makes the conversation store smaller."
+msgstr "[sessions] 다른 UAG가 대화 저장소를 줄이는 중이므로 끝날 때까지 기다립니다."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Making the conversation store smaller. This can take several minutes. Ctrl+C stops it, and no conversation is lost."
+msgstr "[sessions] 대화 저장소를 줄이고 있습니다. 몇 분 걸릴 수 있습니다. Ctrl+C로 중지할 수 있으며 대화는 사라지지 않습니다."
+
+#: src/uagent/runtime/session_store_storage.py
+#, python-format
+msgid "[sessions] The conversation store went from %(before)d MB to %(after)d MB."
+msgstr "[sessions] 대화 저장소가 %(before)d MB에서 %(after)d MB로 줄었습니다."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] The conversation store was not made smaller: it was stopped, another UAG is running, or the disk is too full."
+msgstr "[sessions] 대화 저장소를 줄이지 못했습니다. 중지되었거나, 다른 UAG가 실행 중이거나, 디스크 공간이 부족합니다."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[sessions] Conversation store: %(size)d MB, unused: %(unused)d MB, messages in the old form: %(old)d"
+msgstr "[sessions] 대화 저장소: %(size)d MB, 미사용: %(unused)d MB, 이전 형식의 메시지: %(old)d"
+
+#: src/uagent/util_help.py
+msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
+msgstr "\n:sessions size             대화 저장소의 구성을 표시합니다.\n:sessions compact          대화를 삭제하지 않고 저장소를 줄입니다."

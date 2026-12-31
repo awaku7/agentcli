@@ -126,10 +126,14 @@ SQLite-onlyでは `:logs`、`:load`、`:cont`、`:clean` もSQLiteセッショ�
 :sessions import <jsonl_path-or-directory>
 :sessions delete <session_id> --yes
 :sessions vacuum
+:sessions size
+:sessions compact
 :sessions pdf <session_id> [output.pdf] [--max N|all] [--full]
 ```
 
 `:sessions pdf` は既定で読みやすい形式(Markdownを整形、システムプロンプトは省略、ツール結果は短縮)で最新500件を出力します。`--max N` で件数を指定、`--max all` で全件、`--full` で全メッセージを省略せずに出力します。
+
+`:sessions size` は、会話の記録の大きさと内訳を表示します。0.8.49以前の古い形式の記録は、CLIを起動したときに1回だけ、進み具合を表示しながら小さい形に変換します。会話は消えません。Ctrl+Cで止めると、次の起動で続きから行います。ほかのUAGが動いているとファイルを縮められないので、その場合は、ほかを終了してから `:sessions compact` を実行してください。変換したあとは、0.8.49以前のUAGで開くとツールの結果の本文が表示されません。
 
 既存JSONLを移行する場合は、SQLite-onlyへ切り替える前に `:sessions import` を実行してください。
 

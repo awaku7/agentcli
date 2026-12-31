@@ -167,7 +167,13 @@ class _SearchIndexMixin:
         query_like = f"%{escaped_query}%"
         fts_query = '"' + query.replace('"', '""') + '"'
         term_clause, term_parameters = self._term_match_clause(query)
-        parameters: list[Any] = [fts_query, query_like, query_like, *term_parameters]
+        parameters: list[Any] = [
+            fts_query,
+            fts_query,
+            query_like,
+            query_like,
+            *term_parameters,
+        ]
         project_clause = ""
         if project is not None:
             project_clause = " AND s.project = ?"
@@ -191,6 +197,9 @@ class _SearchIndexMixin:
                       m.message_id IN (
                           SELECT message_id FROM message_search
                           WHERE message_search MATCH ?
+                          UNION ALL
+                          SELECT rowid FROM message_index
+                          WHERE message_index MATCH ?
                       )
                       OR m.content LIKE ? ESCAPE '!'
                       OR m.payload_json LIKE ? ESCAPE '!'
@@ -278,6 +287,7 @@ class _SearchIndexMixin:
         term_clause, term_parameters = self._term_match_clause(query)
         parameters: list[Any] = [
             fts_query,
+            fts_query,
             query_like,
             query_like,
             *term_parameters,
@@ -296,6 +306,8 @@ class _SearchIndexMixin:
             WHERE (
                 m.message_id IN (
                     SELECT message_id FROM message_search WHERE message_search MATCH ?
+                    UNION ALL
+                    SELECT rowid FROM message_index WHERE message_index MATCH ?
                 ) OR m.content LIKE ? ESCAPE '!' OR m.payload_json LIKE ? ESCAPE '!'
             """
             + term_clause

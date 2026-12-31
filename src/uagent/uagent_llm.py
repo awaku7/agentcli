@@ -136,7 +136,7 @@ from .llm_turn_context import (  # noqa: F401
     _format_agent_state_context,
     _inject_agent_state_context,
     _inject_retrieved_tool_context,
-    _persist_context_decision_log,
+    _report_context_decisions,
     _prepare_turn_context,
     _record_context_telemetry,
     _refresh_context_tool_specs,
@@ -823,7 +823,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
             else:
                 active_context = build_message_context(call_messages)
             ctx.core.active_context = active_context
-            _persist_context_decision_log(active_context, ctx.core)
+            _report_context_decisions(active_context)
             call_messages = active_context.messages
     if not ctx.judgment_mode and not responses_search_history_locked:
         round_plan = _record_round_context_plan(

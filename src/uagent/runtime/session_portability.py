@@ -206,10 +206,6 @@ def snapshot(store, session_id: str) -> dict:
     refs = previous.get("references", {"memory": [], "artifacts": []})
     memory = set(refs["memory"])
     artifacts = set(refs["artifacts"])
-    for decision in store.list_context_decisions(session_id, limit=10000):
-        ref = str(decision.get("reference") or "")
-        if _REF.fullmatch(ref) and ref.startswith("memory:"):
-            memory.add(ref)
     for result in store.list_tool_results(session_id, limit=10000):
         ref = str(result.get("artifact_ref") or "")
         if _REF.fullmatch(ref) and ref.startswith("artifact://"):

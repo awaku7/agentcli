@@ -7157,3 +7157,29 @@ msgstr "%(prefix)s  temporizatoare rulate de la ultimul dvs. mesaj: %(count)d"
 #, python-format
 msgid "[timer] A timer could not run: %(label)s (%(error)s)"
 msgstr "[timer] Un temporizator nu a putut rula: %(label)s (%(error)s)"
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Waiting while another UAG makes the conversation store smaller."
+msgstr "[sessions] Alt UAG micșorează depozitul de conversații; se așteaptă."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Making the conversation store smaller. This can take several minutes. Ctrl+C stops it, and no conversation is lost."
+msgstr "[sessions] Se micșorează depozitul de conversații. Poate dura câteva minute. Ctrl+C oprește operația și nicio conversație nu se pierde."
+
+#: src/uagent/runtime/session_store_storage.py
+#, python-format
+msgid "[sessions] The conversation store went from %(before)d MB to %(after)d MB."
+msgstr "[sessions] Depozitul de conversații a trecut de la %(before)d MB la %(after)d MB."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] The conversation store was not made smaller: it was stopped, another UAG is running, or the disk is too full."
+msgstr "[sessions] Depozitul de conversații nu a fost micșorat: operația a fost oprită, rulează alt UAG sau discul este prea plin."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[sessions] Conversation store: %(size)d MB, unused: %(unused)d MB, messages in the old form: %(old)d"
+msgstr "[sessions] Depozit de conversații: %(size)d MB, neutilizat: %(unused)d MB, mesaje în forma veche: %(old)d"
+
+#: src/uagent/util_help.py
+msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
+msgstr "\n:sessions size             Arată ce conține depozitul de conversații.\n:sessions compact          Micșorează depozitul fără a șterge conversații."

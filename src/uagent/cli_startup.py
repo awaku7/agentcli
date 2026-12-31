@@ -424,6 +424,13 @@ def run_cli_startup(
                 )
                 if session_store is not None:
                     print("[INFO] Session store enabled.")
+                    # A timer or a script has nobody who would see the wait.
+                    if sys.stdin.isatty() and sys.stdout.isatty():
+                        try:
+                            session_store.compact_now()
+                        except Exception as e:
+                            # The store works either way; the next start goes on.
+                            print(f"[WARN] {e}", file=sys.stderr)
             except Exception as e:
                 session_store = None
                 session_id = None

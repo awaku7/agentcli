@@ -7161,3 +7161,29 @@ msgstr "%(prefix)s  timery uruchomione od Twojej ostatniej wiadomości: %(count)
 #, python-format
 msgid "[timer] A timer could not run: %(label)s (%(error)s)"
 msgstr "[timer] Nie można było uruchomić timera: %(label)s (%(error)s)"
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Waiting while another UAG makes the conversation store smaller."
+msgstr "[sessions] Inny UAG zmniejsza magazyn rozmów; trwa oczekiwanie."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Making the conversation store smaller. This can take several minutes. Ctrl+C stops it, and no conversation is lost."
+msgstr "[sessions] Zmniejszanie magazynu rozmów. Może to potrwać kilka minut. Ctrl+C przerywa, a żadna rozmowa nie zostanie utracona."
+
+#: src/uagent/runtime/session_store_storage.py
+#, python-format
+msgid "[sessions] The conversation store went from %(before)d MB to %(after)d MB."
+msgstr "[sessions] Magazyn rozmów zmniejszył się z %(before)d MB do %(after)d MB."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] The conversation store was not made smaller: it was stopped, another UAG is running, or the disk is too full."
+msgstr "[sessions] Magazyn rozmów nie został zmniejszony: przerwano, działa inny UAG lub na dysku jest za mało miejsca."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[sessions] Conversation store: %(size)d MB, unused: %(unused)d MB, messages in the old form: %(old)d"
+msgstr "[sessions] Magazyn rozmów: %(size)d MB, nieużywane: %(unused)d MB, wiadomości w starej postaci: %(old)d"
+
+#: src/uagent/util_help.py
+msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
+msgstr "\n:sessions size             Pokazuje, co zawiera magazyn rozmów.\n:sessions compact          Zmniejsza magazyn bez usuwania rozmów."

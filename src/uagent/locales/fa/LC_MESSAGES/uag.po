@@ -7033,3 +7033,29 @@ msgstr "%(prefix)s  تایمرهای اجراشده پس از آخرین پیا�
 #, python-format
 msgid "[timer] A timer could not run: %(label)s (%(error)s)"
 msgstr "[timer] یک تایمر اجرا نشد: %(label)s (%(error)s)"
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Waiting while another UAG makes the conversation store smaller."
+msgstr "[sessions] یک UAG دیگر در حال کوچک کردن مخزن گفتگوهاست؛ در انتظار پایان آن."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] Making the conversation store smaller. This can take several minutes. Ctrl+C stops it, and no conversation is lost."
+msgstr "[sessions] مخزن گفتگوها در حال کوچک شدن است. ممکن است چند دقیقه طول بکشد. Ctrl+C آن را متوقف می‌کند و هیچ گفتگویی از بین نمی‌رود."
+
+#: src/uagent/runtime/session_store_storage.py
+#, python-format
+msgid "[sessions] The conversation store went from %(before)d MB to %(after)d MB."
+msgstr "[sessions] مخزن گفتگوها از %(before)d MB به %(after)d MB رسید."
+
+#: src/uagent/runtime/session_store_storage.py
+msgid "[sessions] The conversation store was not made smaller: it was stopped, another UAG is running, or the disk is too full."
+msgstr "[sessions] مخزن گفتگوها کوچک نشد: متوقف شد، UAG دیگری در حال اجراست، یا دیسک بیش از حد پر است."
+
+#: src/uagent/util_cmd_session.py
+#, python-format
+msgid "[sessions] Conversation store: %(size)d MB, unused: %(unused)d MB, messages in the old form: %(old)d"
+msgstr "[sessions] مخزن گفتگوها: %(size)d MB، بدون استفاده: %(unused)d MB، پیام‌های قالب قدیمی: %(old)d"
+
+#: src/uagent/util_help.py
+msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
+msgstr "\n:sessions size             محتوای مخزن گفتگوها را نشان می‌دهد.\n:sessions compact          مخزن را بدون حذف گفتگوها کوچک می‌کند."

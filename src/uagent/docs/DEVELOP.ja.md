@@ -342,8 +342,13 @@ ______________________________________________________________________
     - `src/uagent/llm_computer_use_nav.py`: Computer Use の URL 直接ナビゲーション
   - リトライ / backoff ヘルパは `src/uagent/llm_errors.py`
 - **セッションストア（オプトイン、SQLite）**: `src/uagent/runtime/session_store.py`
-  - `SessionStore` は接続、スキーマ、セッション、メッセージ、判断ログを持つ。その他の領域は mixin に分かれている: `session_store_tools.py`（ツール呼び出し・結果・コンテキスト）、`session_store_agent_state.py`、`session_store_receipts.py`（サブエージェントの receipt）、`session_store_compaction.py`、`session_store_index.py`（語の索引、検索、要約）
+  - `SessionStore` は接続、スキーマ、セッション、メッセージ、ポリシーの判断ログを持つ。その他の領域は mixin に分かれている: `session_store_tools.py`（ツール呼び出し・結果・コンテキスト）、`session_store_agent_state.py`、`session_store_receipts.py`（サブエージェントの receipt）、`session_store_compaction.py`、`session_store_index.py`（語の索引、検索、要約）
   - 共通の定義は `session_store_common.py`、接続と切断は `session_store_attach.py`。import は `session_store` から行う（公開名を再エクスポートしている）
+  - `session_store_storage.py` はファイルを小さく保つ。`messages` の `compact > 0` の行は、文章を1回だけ持つ。payloadは `content` を省き、埋め込みの画像などは元のデータのまま `message_media` に置く。検索の索引 `message_index` は `messages` の文章を参照し、`tool_calls.result_message_id` は結果を持つメッセージを指す。contentとpayloadは、列から直接ではなく `_expand_row()` で読む
+  - `compact = 0` の行（0.8.49以前の形式）は、端末でCLIを起動したときに、進み具合を表示しながら変換する（`compact_now()`）。小さなトランザクションに分け、1行ごとに読み戻して比べてから書き換える。Ctrl+Cで止めると、次の起動で続きから行う。メッセージを消すときは、トリガーが索引とツールの結果を正しく保つ
+  - 長い `tool_results.persistent_json` は圧縮する。`unpack_text()` で読む。以前の版の表 `context_decisions` は空にしてから消し、`response_states` は会話ごとに最新の1行だけを残す
+  - ファイルの4分の1以上（かつ100MB以上）が空いていれば、同じ起動時に縮める。ほかに開いているプロセスがないときだけ行い、その間に起動したプロセスは待つ（`<store>.shrinking`）。`:sessions compact` はこれらを指示したときに行い、`:sessions size` は内訳を表示する
+  - 0.8.49以前でも変換後のストアは開けるが、ツールの呼び出しと結果の文章が表示されない
   - 部品（文章と画像）のリストでできたメッセージは、文字列にした形で保存される。`list_messages()` と `list_indexed_messages()` は、ユーザーのメッセージを元の部品に戻して返す。表示には `runtime/message_text.py` の `content_text()` を使う。再開したとき、今のモデルが画像を受け取れなければ、画像は文章の印に置き換わる
   - `last_used_at` は、セッションを再開したときと、system以外のメッセージを保存したときに進む。`:cont`、`:logs`、`:sessions prune` などの「新しい順」はこの列で決まる。起動しただけのセッションが先に来ないよう、systemメッセージでは進めない
 - 判定プロバイダーの中核: `src/uagent/decision/`

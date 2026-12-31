@@ -564,6 +564,8 @@ def _get_prompt_session(*, reply: bool = False) -> Any:
                                 "approve",
                                 "delete",
                                 "vacuum",
+                                "size",
+                                "compact",
                                 "artifact-cleanup",
                                 "artifacts",
                                 "pdf",

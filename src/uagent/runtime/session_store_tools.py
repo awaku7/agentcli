@@ -11,6 +11,7 @@ import uuid
 from ..utils.secret_mask import mask_args
 from .tool_result_persistence import bounded_persistent_json
 from .tool_result_persistence import sanitize_persistent_value
+from .session_store_storage import pack_text, unpack_text
 from .session_store_common import (
     SessionStoreError,
     _TOOL_RESULT_MAX_RECORD_BYTES,
@@ -203,7 +204,7 @@ class _ToolRecordsMixin:
                     importance,
                     1 if bool(record.get("evictable", True)) else 0,
                     metadata_json,
-                    persistent_json,
+                    pack_text(persistent_json),
                     created_at,
                 ),
             )
@@ -240,7 +241,9 @@ class _ToolRecordsMixin:
             except (TypeError, ValueError):
                 item["metadata"] = {}
             try:
-                item["persistent_history"] = json.loads(item.pop("persistent_json"))
+                item["persistent_history"] = json.loads(
+                    unpack_text(item.pop("persistent_json"))
+                )
             except (TypeError, ValueError):
                 item["persistent_history"] = None
             item["evictable"] = bool(item["evictable"])
@@ -317,7 +320,7 @@ class _ToolRecordsMixin:
             ("persistent_json", "persistent_history"),
         ):
             try:
-                item[output] = json.loads(item.pop(column))
+                item[output] = json.loads(unpack_text(item.pop(column)))
             except (TypeError, ValueError):
                 item[output] = {} if output == "metadata" else None
         item["evictable"] = bool(item["evictable"])
@@ -363,7 +366,7 @@ class _ToolRecordsMixin:
                 ("persistent_json", "persistent_history"),
             ):
                 try:
-                    item[output] = json.loads(item.pop(column))
+                    item[output] = json.loads(unpack_text(item.pop(column)))
                 except (TypeError, ValueError):
                     item[output] = {} if output == "metadata" else None
             item["evictable"] = bool(item["evictable"])
@@ -446,6 +449,16 @@ class _ToolRecordsMixin:
                 "INSERT INTO tool_calls(call_id, session_id, tool_name, args_json, result, status) VALUES (?, ?, ?, ?, ?, ?)",
                 (call_id, session_id, tool_name, args_json, safe_result, status),
             )
+            # The result is normally the content of the newest tool message.
+            newest = self._execute(
+                "SELECT message_id FROM messages WHERE session_id = ? "
+                "AND role = 'tool' ORDER BY message_id DESC LIMIT 1",
+                (session_id,),
+            ).fetchone()
+            if newest is not None:
+                self._link_tool_result_unlocked(
+                    session_id, call_id, int(newest["message_id"])
+                )
             self._record_session_item_unlocked(
                 session_id,
                 "tool_call",
@@ -465,7 +478,11 @@ class _ToolRecordsMixin:
     def list_tool_calls(self, session_id: str) -> list[dict[str, Any]]:
         self._require_session(session_id)
         rows = self._execute(
-            "SELECT call_id, session_id, tool_name, args_json, result, status, created_at FROM tool_calls WHERE session_id = ? ORDER BY created_at, rowid",
+            "SELECT t.call_id, t.session_id, t.tool_name, t.args_json, "
+            "COALESCE((SELECT m.content FROM messages m "
+            "WHERE m.message_id = t.result_message_id), t.result) AS result, "
+            "t.status, t.created_at FROM tool_calls t "
+            "WHERE t.session_id = ? ORDER BY t.created_at, t.rowid",
             (session_id,),
         ).fetchall()
         output = []
