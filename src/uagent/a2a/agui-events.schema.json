@@ -1,5 +1,5 @@
 {
-  "$comment": "The AG-UI event stream as emitted by UAG's A2A server (src/uagent/a2a/agui.py, PRs #629/#630), restricted to the events UAG actually sends, with UAG's extensions (protocolVersion on RUN_STARTED, metadata.seq on every event, the human_ask and image_progress CUSTOM values). This file is the schema's home of record (design memo section 13); the uag-sdk repository pins a copy for its type generation. tests/test_a2a_agui_schema.py validates the recorded fixtures and live endpoint output against it, so a server-side shape change fails there first. human_ask value.kind is optional because servers before PR #630 did not send it; consumers treat a missing kind as a question. The $defs RunAttachment, AttachmentMetadata, SessionListItem and AguiCapabilities describe request/response bodies of the run and session routes; they are not part of the event union (anyOf).",
+  "$comment": "The AG-UI event stream as emitted by UAG's A2A server (src/uagent/a2a/agui.py, PRs #629/#630), restricted to the events UAG actually sends, with UAG's extensions (protocolVersion on RUN_STARTED, metadata.seq on every event, the human_ask and image_progress CUSTOM values). The terminal events carry usage in the upstream AG-UI shape (a list of TokenUsage; UAG's ledger keeps run-wide totals only, so the list holds one entry naming the run's effective provider and model), and the sub-agent lifecycle also goes out as the dedicated SUBAGENT_STARTED / SUBAGENT_FINISHED / SUBAGENT_ERROR events, alongside the hook_event mirror. This file is the schema's home of record (design memo section 13); the uag-sdk repository pins a copy for its type generation. tests/test_a2a_agui_schema.py validates the recorded fixtures and live endpoint output against it, so a server-side shape change fails there first. human_ask value.kind is optional because servers before PR #630 did not send it; consumers treat a missing kind as a question. The $defs RunAttachment, AttachmentMetadata, SessionListItem and AguiCapabilities describe request/response bodies of the run and session routes; they are not part of the event union (anyOf).",
   "$defs": {
     "EventMetadata": {
       "additionalProperties": false,
@@ -557,6 +557,12 @@
         },
         "type": {
           "const": "RUN_ERROR"
+        },
+        "usage": {
+          "items": {
+            "$ref": "#/$defs/TokenUsage"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -630,25 +636,10 @@
           "const": "RUN_FINISHED"
         },
         "usage": {
-          "additionalProperties": false,
-          "properties": {
-            "cache_read_input_tokens": {
-              "type": "integer"
-            },
-            "cache_write_input_tokens": {
-              "type": "integer"
-            },
-            "input_tokens": {
-              "type": "integer"
-            },
-            "output_tokens": {
-              "type": "integer"
-            },
-            "total_tokens": {
-              "type": "integer"
-            }
+          "items": {
+            "$ref": "#/$defs/TokenUsage"
           },
-          "type": "object"
+          "type": "array"
         }
       },
       "required": [
@@ -690,6 +681,129 @@
         "protocolVersion",
         "timestamp",
         "metadata"
+      ],
+      "type": "object"
+    },
+    "SubagentStartedEvent": {
+      "$comment": "One sub-agent run started: a synchronous call (the run_sub_agent tool), whose subagentRunId is a fresh id per call, or a background sub-agent job, whose subagentRunId is the job id spawn_sub_agent returned. name is the agent role it runs as. The synchronous call's start is also mirrored as a hook_event CUSTOM event (SubagentStart).",
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "name": {
+          "type": "string"
+        },
+        "parentMessageId": {
+          "type": "string"
+        },
+        "parentSubagentRunId": {
+          "type": "string"
+        },
+        "parentToolCallId": {
+          "type": "string"
+        },
+        "subagentRunId": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "SUBAGENT_STARTED"
+        }
+      },
+      "required": [
+        "type",
+        "subagentRunId",
+        "name",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "SubagentFinishedEvent": {
+      "$comment": "One sub-agent run ended without a failure status: a synchronous call, or a background sub-agent job that completed (subagentRunId is the job id). result is the run's parsed result object when it returned one. The synchronous call's stop is also mirrored as a hook_event CUSTOM event (SubagentStop).",
+      "additionalProperties": false,
+      "properties": {
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "outcome": {
+          "$ref": "#/$defs/SubagentOutcome"
+        },
+        "result": {},
+        "subagentRunId": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "SUBAGENT_FINISHED"
+        }
+      },
+      "required": [
+        "type",
+        "subagentRunId",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "SubagentErrorEvent": {
+      "$comment": "One sub-agent run ended with a failure: a synchronous call whose result status was error / blocked / failed, or a call that raised; or a background sub-agent job that reached a non-completed terminal state (blocked / failed / cancelled / timed_out), with that state as code -- the outcome vocabulary has no entry for it, and a cancelled job is over, not suspended. The synchronous call's stop is also mirrored as a hook_event CUSTOM event (SubagentStop).",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/$defs/EventMetadata"
+        },
+        "subagentRunId": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "SUBAGENT_ERROR"
+        }
+      },
+      "required": [
+        "type",
+        "subagentRunId",
+        "message",
+        "timestamp",
+        "metadata"
+      ],
+      "type": "object"
+    },
+    "SubagentOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "interruptIds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "type": {
+          "enum": [
+            "success",
+            "suspended"
+          ]
+        }
+      },
+      "required": [
+        "type"
       ],
       "type": "object"
     },
@@ -1180,6 +1294,37 @@
       ],
       "type": "object"
     },
+    "TokenUsage": {
+      "$comment": "Token counts of one provider/model pair, the upstream AG-UI shape carried by the terminal events' usage list. Every field is optional; counts a provider never reported stay absent. UAG's ledger keeps run-wide totals only, so a run's list holds a single entry naming the run's effective provider and model. reasoningTokens has no counterpart in the ledger and is never sent.",
+      "additionalProperties": false,
+      "properties": {
+        "cacheWriteInputTokens": {
+          "type": "integer"
+        },
+        "cachedInputTokens": {
+          "type": "integer"
+        },
+        "inputTokens": {
+          "type": "integer"
+        },
+        "model": {
+          "type": "string"
+        },
+        "outputTokens": {
+          "type": "integer"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "reasoningTokens": {
+          "type": "integer"
+        },
+        "totalTokens": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
     "TokenUsageCustomEvent": {
       "additionalProperties": false,
       "properties": {
@@ -1340,6 +1485,15 @@
     },
     {
       "$ref": "#/$defs/RunErrorEvent"
+    },
+    {
+      "$ref": "#/$defs/SubagentStartedEvent"
+    },
+    {
+      "$ref": "#/$defs/SubagentFinishedEvent"
+    },
+    {
+      "$ref": "#/$defs/SubagentErrorEvent"
     },
     {
       "$ref": "#/$defs/TextMessageStartEvent"

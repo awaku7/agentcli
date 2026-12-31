@@ -50,7 +50,24 @@ turn: engine events fired while the turn runs (SubagentStart /
 SubagentStop, PreCompact, Notification, the tool events, ...) are
 mirrored as CUSTOM events named ``hook_event``.  They are
 observations only -- the engine's plugin hooks and the AG-UI
-PreToolUse decision round trip are separate mechanisms.
+PreToolUse decision round trip are separate mechanisms.  The
+sub-agent lifecycle additionally goes out as the dedicated AG-UI
+events SUBAGENT_STARTED / SUBAGENT_FINISHED / SUBAGENT_ERROR,
+because the sub-agent tool attaches the call's identity (a fresh
+``subagentRunId`` and the agent's name, plus the outcome at stop
+time) to its SubagentStart / SubagentStop observer notifications.
+Background sub-agent jobs publish the same dedicated events from
+the job manager's lifecycle notices, which the A2A server routes
+to the run that owns the job (:meth:`AguiRun.emit_subagent_job_notice`);
+there the job id itself is the ``subagentRunId``, so a client can
+correlate the events with the id ``spawn_sub_agent`` returned.
+
+The terminal events carry the run's token usage in the upstream
+AG-UI shape: a list of ``TokenUsage`` entries.  UAG's ledger keeps
+run-wide totals only, so the list holds a single entry naming the
+run's effective provider and model (recorded on the run scope when
+the engine built the turn's client).  RUN_ERROR carries the same
+list when the failed turn had already accumulated totals.
 
 Image generation progress rides the same scope-callback pattern as
 the attachment delivery report: the image tools report streamed
@@ -97,6 +114,57 @@ _ARGS_MAX_DEPTH = 4
 
 TERMINAL_EVENT_TYPES = frozenset({"RUN_FINISHED", "RUN_ERROR"})
 
+# The run scope's flat usage totals under their AG-UI TokenUsage
+# names.  reasoningTokens has no counterpart in the totals (the
+# ledger never accumulates it), so it is never sent.
+_USAGE_TOTAL_KEYS = {
+    "input_tokens": "inputTokens",
+    "output_tokens": "outputTokens",
+    "total_tokens": "totalTokens",
+    "cache_read_input_tokens": "cachedInputTokens",
+    "cache_write_input_tokens": "cacheWriteInputTokens",
+}
+
+# Sub-agent result statuses that mean the call failed; they mirror
+# the set sub_agent_tool itself treats as a failed call.
+_SUBAGENT_ERROR_STATUSES = frozenset({"error", "blocked", "failed"})
+
+# Terminal background-job states that did not complete.  Upstream
+# AG-UI has no outcome for them (SubagentOutcome is success /
+# suspended, and a job in one of these states is over, not paused),
+# so they are published as SUBAGENT_ERROR with the state as ``code``.
+_SUBAGENT_JOB_ERROR_STATES = frozenset({"blocked", "failed", "cancelled", "timed_out"})
+
+
+def _token_usage_entries(
+    totals: Any,
+    *,
+    provider: str = "",
+    model: str = "",
+) -> list[dict[str, Any]]:
+    """The run's flat usage totals as an AG-UI ``usage`` list.
+
+    The ledger keeps run-wide totals only (no per-provider or
+    per-model split), so the list holds a single entry naming the
+    run's effective provider and model.  Counts a provider never
+    reported stay absent rather than reading as zero, and totals
+    with nothing countable yield no entry at all.
+    """
+    if not isinstance(totals, dict) or not totals:
+        return []
+    entry: dict[str, Any] = {}
+    if provider:
+        entry["provider"] = provider
+    if model:
+        entry["model"] = model
+    for flat, camel in _USAGE_TOTAL_KEYS.items():
+        value = totals.get(flat)
+        if isinstance(value, int) and not isinstance(value, bool):
+            entry[camel] = value
+    if not any(key in entry for key in _USAGE_TOTAL_KEYS.values()):
+        return []
+    return [entry]
+
 
 def _now_ms() -> int:
     return int(time.time() * 1000)
@@ -116,6 +184,21 @@ def _bound_args(value: Any, *, depth: int = 0) -> Any:
     if isinstance(value, (list, tuple)):
         return [_bound_args(item, depth=depth + 1) for item in value[:_ARGS_MAX_ITEMS]]
     return value
+
+
+def _masked_subagent_result(result: dict[str, Any]) -> dict[str, Any]:
+    """A sub-agent result object with its secrets masked recursively.
+
+    The tool-result path publishes only a secret-masked summary, so
+    the dedicated sub-agent lifecycle events must not become a side
+    channel for the values that path redacts: secret-looking keys
+    lose their values and inline secrets in string values are
+    masked, at any nesting depth.  Lengths are left alone
+    (``truncate=False``): masking, not bounding, is this helper's
+    job.
+    """
+    masked = mask_args(result, truncate=False)
+    return masked if isinstance(masked, dict) else {}
 
 
 def _tool_attachment_bytes(entry: dict[str, Any]) -> bytes | None:
@@ -222,15 +305,33 @@ class AguiEventBuffer:
 
     def append(self, event: dict[str, Any]) -> dict[str, Any]:
         with self._cond:
-            metadata = dict(event.get("metadata") or {})
-            metadata["seq"] = self._next_seq
-            event["metadata"] = metadata
-            self._next_seq += 1
-            self._events.append(event)
-            if event.get("type") in TERMINAL_EVENT_TYPES:
-                self._finished = True
-            self._cond.notify_all()
-            return event
+            return self._append_locked(event)
+
+    def append_if_not_finished(self, event: dict[str, Any]) -> dict[str, Any] | None:
+        """Append ``event`` unless a terminal event already landed.
+
+        The finished check and the append happen under the same
+        lock, so a caller that prepared the event while its run was
+        still open (a background job notice, say, whose result had
+        to be parsed and masked first) cannot publish past the
+        terminal event when termination wins that race: the event
+        is dropped and ``None`` is returned instead.
+        """
+        with self._cond:
+            if self._finished:
+                return None
+            return self._append_locked(event)
+
+    def _append_locked(self, event: dict[str, Any]) -> dict[str, Any]:
+        metadata = dict(event.get("metadata") or {})
+        metadata["seq"] = self._next_seq
+        event["metadata"] = metadata
+        self._next_seq += 1
+        self._events.append(event)
+        if event.get("type") in TERMINAL_EVENT_TYPES:
+            self._finished = True
+        self._cond.notify_all()
+        return event
 
     @property
     def finished(self) -> bool:
@@ -354,6 +455,10 @@ class AguiRun:
         event.setdefault("timestamp", _now_ms())
         return self.buffer.append(event)
 
+    def _emit_if_not_finished(self, event: dict[str, Any]) -> dict[str, Any] | None:
+        event.setdefault("timestamp", _now_ms())
+        return self.buffer.append_if_not_finished(event)
+
     def emit_run_started(self) -> None:
         self._emit(
             {
@@ -386,6 +491,146 @@ class AguiRun:
             if isinstance(message, str) and message:
                 value["message"] = bound_display_text(message, max_chars=500)
         self._emit({"type": "CUSTOM", "name": "hook_event", "value": value})
+        if isinstance(extra, dict):
+            self._emit_subagent_event(str(event_name), extra)
+
+    def _emit_subagent_event(self, event_name: str, extra: dict[str, Any]) -> None:
+        """Publish one sub-agent lifecycle event in its dedicated form.
+
+        The sub-agent tool attaches the call's identity to its
+        SubagentStart / SubagentStop observer notifications (a fresh
+        ``subagentRunId`` and the agent's name; the stop adds the
+        outcome).  Upstream AG-UI has dedicated event types for this
+        lifecycle, so the run publishes those alongside the generic
+        ``hook_event`` mirror above.  A stop whose status reports a
+        failure becomes SUBAGENT_ERROR; any other stop is
+        SUBAGENT_FINISHED with a success outcome and, when the call
+        returned a result object, that object as ``result`` with
+        its secrets masked recursively.
+        Notifications without an identity (anything fired outside
+        the sub-agent tool) publish nothing here.
+        """
+        run_id = extra.get("subagentRunId")
+        if not isinstance(run_id, str) or not run_id:
+            return
+        if event_name == "SubagentStart":
+            self._emit(
+                {
+                    "type": "SUBAGENT_STARTED",
+                    "subagentRunId": run_id,
+                    "name": str(extra.get("agentName") or "sub_agent"),
+                }
+            )
+        elif event_name == "SubagentStop":
+            status = str(extra.get("status") or "")
+            if status in _SUBAGENT_ERROR_STATUSES:
+                message = extra.get("message")
+                text = (
+                    bound_display_text(message, max_chars=500)
+                    if isinstance(message, str) and message
+                    else f"sub-agent run ended with status {status}"
+                )
+                self._emit(
+                    {
+                        "type": "SUBAGENT_ERROR",
+                        "subagentRunId": run_id,
+                        "message": text,
+                    }
+                )
+            else:
+                event: dict[str, Any] = {
+                    "type": "SUBAGENT_FINISHED",
+                    "subagentRunId": run_id,
+                    "outcome": {"type": "success"},
+                }
+                result = extra.get("result")
+                if isinstance(result, dict):
+                    event["result"] = _masked_subagent_result(result)
+                self._emit(event)
+
+    def emit_subagent_job_notice(
+        self,
+        notice: dict[str, Any],
+        *,
+        result_text: str | None = None,
+        error_text: str | None = None,
+    ) -> None:
+        """Publish one background sub-agent job's lifecycle step.
+
+        The job manager reports a job's start and its terminal
+        transition as notices (the same notices the CLI / Web hosts
+        print); the A2A server routes the notices of a task's jobs
+        to that task's run.  The job id is the ``subagentRunId`` --
+        it is the id ``spawn_sub_agent`` returned, so clients
+        correlate the events with the job they already know.
+
+        A completed job is SUBAGENT_FINISHED with a success
+        outcome, carrying the job's result object (secrets masked
+        recursively, as on the synchronous path) when the stored
+        result text is a JSON object (the shape the synchronous
+        sub-agent tool returns).  Every other terminal state is
+        SUBAGENT_ERROR with the state as ``code``: the upstream
+        outcome vocabulary (success / suspended) has no entry for
+        a job that failed, was blocked, ran out of time or was
+        cancelled, and a cancelled job in particular is over, not
+        suspended -- it never resumes.  Nothing is published once
+        the run itself has finished: no event may follow the
+        terminal one.  The notices arrive on a manager thread while
+        the run's own thread may be finishing it, so each publish
+        goes through the buffer's atomic check-and-append: the
+        early ``finished`` check below only skips the preparation
+        work, the publish itself drops the event if termination
+        won the race during it (parsing / masking the result).
+        """
+        if self.finished:
+            return
+        job_id = str(notice.get("job_id") or "")
+        if not job_id:
+            return
+        event_kind = str(notice.get("event") or "")
+        if event_kind == "started":
+            self._emit_if_not_finished(
+                {
+                    "type": "SUBAGENT_STARTED",
+                    "subagentRunId": job_id,
+                    "name": str(notice.get("agent_name") or "sub_agent"),
+                }
+            )
+            return
+        if event_kind != "finished":
+            return
+        state = str(notice.get("state") or "")
+        if state == "completed":
+            event: dict[str, Any] = {
+                "type": "SUBAGENT_FINISHED",
+                "subagentRunId": job_id,
+                "outcome": {"type": "success"},
+            }
+            if result_text:
+                try:
+                    parsed = json.loads(result_text)
+                except (ValueError, TypeError):
+                    parsed = None
+                if isinstance(parsed, dict):
+                    event["result"] = _masked_subagent_result(parsed)
+            self._emit_if_not_finished(event)
+            return
+        if state not in _SUBAGENT_JOB_ERROR_STATES:
+            return
+        message = error_text or str(notice.get("reason") or "")
+        text = (
+            bound_display_text(message, max_chars=500)
+            if message
+            else f"sub-agent job ended with state {state}"
+        )
+        self._emit_if_not_finished(
+            {
+                "type": "SUBAGENT_ERROR",
+                "subagentRunId": job_id,
+                "message": text,
+                "code": state,
+            }
+        )
 
     def emit_attachment_delivery(self, report: list[dict[str, Any]]) -> None:
         """Tell the client how each attachment reached the model.
@@ -493,6 +738,17 @@ class AguiRun:
             }
         )
 
+    def _usage_entries(self) -> list[dict[str, Any]]:
+        """The run's accumulated usage totals in the AG-UI list shape."""
+        scope = self.run_scope
+        if scope is None:
+            return []
+        return _token_usage_entries(
+            getattr(scope, "usage_totals", None),
+            provider=str(getattr(scope, "effective_provider", "") or ""),
+            model=str(getattr(scope, "effective_model", "") or ""),
+        )
+
     def emit_run_finished(self, *, outcome: str, result: str = "") -> None:
         self.close_open_message()
         event: dict[str, Any] = {
@@ -507,8 +763,9 @@ class AguiRun:
         # the providers reported any.  Fields a provider never
         # reported stay absent rather than reading as zero.
         scope = self.run_scope
-        if scope is not None and getattr(scope, "usage_totals", None):
-            event["usage"] = dict(scope.usage_totals)
+        usage = self._usage_entries()
+        if usage:
+            event["usage"] = usage
         # How full the model's window was after the last model call.
         if self._context_usage:
             event["context"] = dict(self._context_usage)
@@ -534,7 +791,14 @@ class AguiRun:
 
     def emit_run_error(self, *, code: str, message: str) -> None:
         self.close_open_message()
-        self._emit({"type": "RUN_ERROR", "code": code, "message": message})
+        event: dict[str, Any] = {"type": "RUN_ERROR", "code": code, "message": message}
+        # Usage the failed turn had already accumulated, in the same
+        # shape RUN_FINISHED carries; absent when nothing was
+        # reported before the failure.
+        usage = self._usage_entries()
+        if usage:
+            event["usage"] = usage
+        self._emit(event)
 
     # -- streamed text / reasoning deltas --------------------------------
 
@@ -1078,6 +1342,25 @@ def register_run(run: AguiRun) -> AguiRun:
 def get_run(run_id: str) -> AguiRun | None:
     with _RUNS_LOCK:
         return _RUNS.get(run_id)
+
+
+def active_run_for_task(task_id: str) -> AguiRun | None:
+    """The still-running run executing ``task_id``, if any.
+
+    Background-job notices are routed by owning task: the run
+    registered for the task receives them while it is active.
+    When one task somehow has more than one such run, the most
+    recently registered one wins (the same rule
+    :func:`active_runs_by_thread` applies per thread).
+    """
+    if not task_id:
+        return None
+    with _RUNS_LOCK:
+        found: AguiRun | None = None
+        for run in _RUNS.values():  # registration order
+            if run.task_id == task_id and not run.finished:
+                found = run
+        return found
 
 
 def active_runs_by_thread() -> dict[str, str]:

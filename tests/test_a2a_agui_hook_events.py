@@ -4,7 +4,11 @@ Covers the engine-side observer tap (every fired event is reported,
 registered plugin hooks or not), the two new engine events
 (PreCompact fired by both compaction paths, Notification fired when
 human_ask starts waiting), and the AG-UI bridge that mirrors the
-events into a run's stream as ``hook_event`` CUSTOM events.
+events into a run's stream as ``hook_event`` CUSTOM events.  The
+sub-agent lifecycle additionally goes out as the dedicated
+SUBAGENT_STARTED / SUBAGENT_FINISHED / SUBAGENT_ERROR events, from
+the identity the sub-agent tool attaches to its observer
+notifications.
 """
 
 from __future__ import annotations
@@ -76,9 +80,8 @@ def test_production_tool_hook_path_notifies_with_empty_registry(monkeypatch):
     ]
 
 
-def test_sub_agent_tool_notifies_with_empty_registry(monkeypatch):
-    # Same for the SubagentStart/SubagentStop production caller in
-    # sub_agent_tool.run_tool.
+def _stub_sub_agent_tool(monkeypatch, result: dict):
+    """sub_agent_tool.run_tool with a scripted runner and no registry."""
     monkeypatch.setattr(hooks_engine, "get_default_registry_path", lambda: "unused")
     monkeypatch.setattr(hooks_engine, "load_hooks_registry", lambda _path=None: {})
     from uagent.tools import sub_agent_tool
@@ -91,12 +94,21 @@ def test_sub_agent_tool_notifies_with_empty_registry(monkeypatch):
     monkeypatch.setattr(
         sub_agent_tool._runner,
         "run",
-        lambda *_args, **_kwargs: json.dumps(
-            {"status": "completed", "role": "general", "summary": "ok"}
-        ),
+        lambda *_args, **_kwargs: json.dumps(result),
     )
     with sub_agent_tool._SUB_AGENT_STATUS_LOCK:
         sub_agent_tool._SUB_AGENT_ACTIVE_RUNS = 0
+    return sub_agent_tool
+
+
+def test_sub_agent_tool_notifies_with_empty_registry(monkeypatch):
+    # Same for the SubagentStart/SubagentStop production caller in
+    # sub_agent_tool.run_tool.  The notifications carry the call's
+    # identity in the observer extra: one fresh subagentRunId shared
+    # by the pair, the agent name, and the outcome at stop time.
+    sub_agent_tool = _stub_sub_agent_tool(
+        monkeypatch, {"status": "completed", "role": "general", "summary": "ok"}
+    )
 
     seen, observer = _collect()
     with hooks_engine.bind_hook_event_observer(observer):
@@ -105,6 +117,49 @@ def test_sub_agent_tool_notifies_with_empty_registry(monkeypatch):
         "SubagentStart",
         "SubagentStop",
     ]
+    start_extra = seen[0][2]
+    stop_extra = seen[1][2]
+    assert start_extra["agentName"] == "general"
+    assert start_extra["subagentRunId"]
+    assert stop_extra["subagentRunId"] == start_extra["subagentRunId"]
+    assert stop_extra["agentName"] == "general"
+    assert stop_extra["status"] == "completed"
+    assert stop_extra["message"] == "ok"
+    assert stop_extra["result"] == {
+        "status": "completed",
+        "role": "general",
+        "summary": "ok",
+    }
+
+
+def test_sub_agent_tool_in_background_job_carries_no_identity(monkeypatch):
+    # A background job's worker calls run_tool with the parent run's
+    # observer still bound (the manager runs the context snapshot
+    # captured at spawn time).  Attaching a fresh identity there
+    # would publish a second sub-agent lifecycle next to the one the
+    # job manager reports under the job id, so the notifications
+    # fire without an identity; the outcome still rides along.
+    sub_agent_tool = _stub_sub_agent_tool(
+        monkeypatch, {"status": "completed", "role": "general", "summary": "ok"}
+    )
+    from uagent.runtime.sub_agent_jobs import CURRENT_SUB_AGENT_JOB_MODE
+
+    seen, observer = _collect()
+    token = CURRENT_SUB_AGENT_JOB_MODE.set("background")
+    try:
+        with hooks_engine.bind_hook_event_observer(observer):
+            sub_agent_tool.run_tool({"agent_name": "general", "task": "hi"})
+    finally:
+        CURRENT_SUB_AGENT_JOB_MODE.reset(token)
+    assert [name for name, _tool, _extra in seen] == [
+        "SubagentStart",
+        "SubagentStop",
+    ]
+    for _name, _tool, extra in seen:
+        assert "subagentRunId" not in extra
+        assert "agentName" not in extra
+    assert seen[1][2]["status"] == "completed"
+    assert seen[1][2]["message"] == "ok"
 
 
 # -- PreCompact ------------------------------------------------------------
@@ -239,11 +294,11 @@ def _fake_run_once(*, user_text, task_id, history=None):
     return {"role": "assistant", "content": "done"}, None
 
 
-def test_hook_events_bridged_into_the_stream(monkeypatch):
+def _collect_stream(monkeypatch, fake_run_once) -> list:
     monkeypatch.setenv("UAGENT_A2A_AGUI_ENABLED", "1")
     monkeypatch.setattr(server, "require_bearer_auth", _allow_auth)
     monkeypatch.setattr(server, "_build_task_store", InMemoryTaskStore)
-    monkeypatch.setattr(server, "run_once", _fake_run_once)
+    monkeypatch.setattr(server, "run_once", fake_run_once)
     app = server.build_app(credential_store=object(), sandbox_required=False)
     client = TestClient(app)
 
@@ -265,6 +320,11 @@ def test_hook_events_bridged_into_the_stream(monkeypatch):
             events.append(event)
             if event["type"] in ("RUN_FINISHED", "RUN_ERROR"):
                 break
+    return events
+
+
+def test_hook_events_bridged_into_the_stream(monkeypatch):
+    events = _collect_stream(monkeypatch, _fake_run_once)
 
     bridged = [
         e["value"]
@@ -282,4 +342,92 @@ def test_hook_events_bridged_into_the_stream(monkeypatch):
         },
         {"kind": "hook_event", "event": "SubagentStop"},
     ]
+    # The bare fires above carry no sub-agent identity, so no
+    # dedicated lifecycle events are published for them.
+    assert not [e for e in events if e["type"].startswith("SUBAGENT_")]
+    assert events[-1]["type"] == "RUN_FINISHED"
+
+
+def test_sub_agent_lifecycle_bridged_as_dedicated_events(monkeypatch):
+    sub_agent_tool = _stub_sub_agent_tool(
+        monkeypatch, {"status": "completed", "role": "general", "summary": "ok"}
+    )
+
+    def fake_run_once(*, user_text, task_id, history=None):
+        sub_agent_tool.run_tool({"agent_name": "general", "task": "hi"})
+        return {"role": "assistant", "content": "done"}, None
+
+    events = _collect_stream(monkeypatch, fake_run_once)
+    started = [e for e in events if e["type"] == "SUBAGENT_STARTED"]
+    finished = [e for e in events if e["type"] == "SUBAGENT_FINISHED"]
+    assert len(started) == 1
+    assert len(finished) == 1
+    assert started[0]["name"] == "general"
+    assert started[0]["subagentRunId"]
+    assert finished[0]["subagentRunId"] == started[0]["subagentRunId"]
+    assert finished[0]["outcome"] == {"type": "success"}
+    assert finished[0]["result"] == {
+        "status": "completed",
+        "role": "general",
+        "summary": "ok",
+    }
+    # The generic hook_event mirror still goes out for both moments;
+    # the stop mirror now also carries the call's summary message.
+    bridged = [
+        e["value"]
+        for e in events
+        if e["type"] == "CUSTOM" and e.get("name") == "hook_event"
+    ]
+    assert bridged == [
+        {"kind": "hook_event", "event": "SubagentStart"},
+        {"kind": "hook_event", "event": "SubagentStop", "message": "ok"},
+    ]
+    assert events[-1]["type"] == "RUN_FINISHED"
+
+
+def test_sub_agent_result_secrets_are_masked_in_finished_event(monkeypatch):
+    sub_agent_tool = _stub_sub_agent_tool(
+        monkeypatch,
+        {
+            "status": "completed",
+            "summary": "password=hunter2 done",
+            "api_key": "sk-live-secret",
+            "nested": {"password": "hunter2", "count": 3},
+            "items": [{"token": "tok-secret"}],
+        },
+    )
+
+    def fake_run_once(*, user_text, task_id, history=None):
+        sub_agent_tool.run_tool({"agent_name": "general", "task": "hi"})
+        return {"role": "assistant", "content": "done"}, None
+
+    events = _collect_stream(monkeypatch, fake_run_once)
+    finished = [e for e in events if e["type"] == "SUBAGENT_FINISHED"]
+    assert len(finished) == 1
+    assert finished[0]["result"] == {
+        "status": "completed",
+        "summary": "password=******** done",
+        "api_key": "********",
+        "nested": {"password": "********", "count": 3},
+        "items": [{"token": "********"}],
+    }
+
+
+def test_sub_agent_failure_bridged_as_error_event(monkeypatch):
+    sub_agent_tool = _stub_sub_agent_tool(
+        monkeypatch, {"status": "error", "message": "model unavailable"}
+    )
+
+    def fake_run_once(*, user_text, task_id, history=None):
+        sub_agent_tool.run_tool({"agent_name": "general", "task": "hi"})
+        return {"role": "assistant", "content": "done"}, None
+
+    events = _collect_stream(monkeypatch, fake_run_once)
+    started = [e for e in events if e["type"] == "SUBAGENT_STARTED"]
+    errors = [e for e in events if e["type"] == "SUBAGENT_ERROR"]
+    assert len(started) == 1
+    assert len(errors) == 1
+    assert errors[0]["subagentRunId"] == started[0]["subagentRunId"]
+    assert errors[0]["message"] == "model unavailable"
+    assert not [e for e in events if e["type"] == "SUBAGENT_FINISHED"]
     assert events[-1]["type"] == "RUN_FINISHED"

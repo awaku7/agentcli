@@ -128,11 +128,12 @@ class TestUsageAndStopReason:
         events = _run(client, {**_BASE_PAYLOAD, "maxTurns": 2})
         finished = _finished(events)
         assert finished["outcome"] == {"type": "max_tool_rounds"}
-        assert finished["usage"] == {
-            "input_tokens": 125,
-            "output_tokens": 30,
-            "total_tokens": 150,
-        }
+        # The upstream AG-UI shape: a TokenUsage list.  The fake turn
+        # bypasses the engine, so no effective provider / model was
+        # recorded on the scope and the entry names neither.
+        assert finished["usage"] == [
+            {"inputTokens": 125, "outputTokens": 30, "totalTokens": 150}
+        ]
 
     def test_reporting_works_without_any_options(self, monkeypatch) -> None:
         # Usage and the limit outcome must not depend on the client
@@ -146,7 +147,7 @@ class TestUsageAndStopReason:
         events = _run(client, dict(_BASE_PAYLOAD))
         finished = _finished(events)
         assert finished["outcome"] == {"type": "max_tool_rounds"}
-        assert finished["usage"] == {"input_tokens": 10}
+        assert finished["usage"] == [{"inputTokens": 10}]
 
     def test_explicitly_reported_zero_usage_is_kept(self, monkeypatch) -> None:
         def fake_run_once(*, user_text, task_id, history=None):
@@ -157,10 +158,9 @@ class TestUsageAndStopReason:
 
         client = _serve(monkeypatch, fake_run_once)
         events = _run(client, dict(_BASE_PAYLOAD))
-        assert _finished(events)["usage"] == {
-            "cache_read_input_tokens": 0,
-            "output_tokens": 0,
-        }
+        assert _finished(events)["usage"] == [
+            {"cachedInputTokens": 0, "outputTokens": 0}
+        ]
 
     def test_other_stop_reasons_keep_success_outcome(self, monkeypatch) -> None:
         def fake_run_once(*, user_text, task_id, history=None):
@@ -170,6 +170,76 @@ class TestUsageAndStopReason:
         client = _serve(monkeypatch, fake_run_once)
         events = _run(client, {**_BASE_PAYLOAD, "maxTurns": 2})
         assert _finished(events)["outcome"] == {"type": "success"}
+
+
+class TestTerminalUsageShape:
+    """The terminal events' usage list, driven through AguiRun."""
+
+    def _run(self, scope: RunScope):
+        from uagent.a2a.agui import AguiRun
+
+        return AguiRun(run_id="r", thread_id="t", task_id="task", run_scope=scope)
+
+    def _terminal(self, run, event_type: str) -> dict:
+        events = run.buffer.wait_events(0, timeout=0.1)
+        (event,) = [e for e in events if e["type"] == event_type]
+        return event
+
+    def test_finished_entry_names_the_effective_pair(self) -> None:
+        scope = RunScope(effective_provider="openai", effective_model="gpt-6-luna")
+        scope.usage_totals = {
+            "input_tokens": 10,
+            "cache_read_input_tokens": 4,
+            "cache_write_input_tokens": 2,
+            "output_tokens": 3,
+            "total_tokens": 19,
+        }
+        run = self._run(scope)
+        run.emit_run_finished(outcome="success")
+        finished = self._terminal(run, "RUN_FINISHED")
+        assert finished["usage"] == [
+            {
+                "provider": "openai",
+                "model": "gpt-6-luna",
+                "inputTokens": 10,
+                "outputTokens": 3,
+                "totalTokens": 19,
+                "cachedInputTokens": 4,
+                "cacheWriteInputTokens": 2,
+            }
+        ]
+
+    def test_error_carries_usage_accumulated_before_the_failure(self) -> None:
+        scope = RunScope(effective_provider="openai", effective_model="gpt-6-luna")
+        scope.usage_totals = {"input_tokens": 7, "output_tokens": 1}
+        run = self._run(scope)
+        run.emit_run_error(code="run_failed", message="boom")
+        error = self._terminal(run, "RUN_ERROR")
+        assert error["usage"] == [
+            {
+                "provider": "openai",
+                "model": "gpt-6-luna",
+                "inputTokens": 7,
+                "outputTokens": 1,
+            }
+        ]
+
+    def test_error_without_totals_has_no_usage(self) -> None:
+        run = self._run(RunScope())
+        run.emit_run_error(code="run_failed", message="boom")
+        error = self._terminal(run, "RUN_ERROR")
+        assert "usage" not in error
+
+    def test_unmapped_total_fields_are_dropped(self) -> None:
+        # TokenUsage is a closed shape: a totals field with no
+        # TokenUsage counterpart cannot ride the entry, and an entry
+        # with no counts at all is not sent.
+        scope = RunScope()
+        scope.usage_totals = {"some_future_field": 5}
+        run = self._run(scope)
+        run.emit_run_finished(outcome="success")
+        finished = self._terminal(run, "RUN_FINISHED")
+        assert "usage" not in finished
 
 
 class TestRunOptionValidation:
@@ -349,6 +419,20 @@ class TestEngineAppliesRunScope:
         assert captured["messages"][:1] == [
             {"role": "system", "content": "base prompt"}
         ]
+
+    def test_engine_records_the_effective_pair_on_the_scope(self, monkeypatch) -> None:
+        # The terminal usage entry names the pair the turn ran on:
+        # the override when one was declared, the configured model
+        # otherwise.
+        scope = RunScope(model="override-model")
+        self._drive(monkeypatch, scope)
+        assert scope.effective_provider == "openai"
+        assert scope.effective_model == "override-model"
+
+        scope = RunScope()
+        self._drive(monkeypatch, scope)
+        assert scope.effective_provider == "openai"
+        assert scope.effective_model == "configured-model"
 
     def test_context_hooks_inject_in_order(self, monkeypatch) -> None:
         calls: list = []

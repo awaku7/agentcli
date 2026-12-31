@@ -551,6 +551,11 @@ def run_once_uag(
         return providers.make_client(core_obj)
 
     provider, client, depname = _make_client(core)
+    if run_scope is not None:
+        # The pair this turn actually runs on (the override when one
+        # was declared); the AG-UI terminal usage entry names it.
+        run_scope.effective_provider = str(provider or "")
+        run_scope.effective_model = str(depname or "")
     _SESSION_ATTACH_LOCK.acquire()
     if _a2a_task_cancelled_while_waiting():
         # Cancelled while blocked on the lock: do not attach a
