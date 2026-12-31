@@ -1,3 +1,17 @@
+## [0.8.52] - 2026-12-31
+
+### Added
+
+- Align AG-UI usage and sub-agent events with upstream, and publish background sub-agent job lifecycle events through AG-UI.
+
+### Changed
+
+- Show when GUI commands are waiting for the agent or for an answer to a question; explain when the agent is not running.
+
+### Fixed
+
+- Prevent duplicate or late sub-agent job notices after an AG-UI run ends, and mask secrets in sub-agent lifecycle results.
+
 ## [0.8.51] - 2026-12-31
 
 ### Added
