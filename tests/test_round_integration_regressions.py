@@ -330,10 +330,11 @@ def test_registry_responses_tool_round_continues_after_output(
                     ),
                 ],
                 [
+                    SimpleNamespace(type="response.output_text.delta", delta="done"),
                     SimpleNamespace(
                         type="response.completed",
                         response=SimpleNamespace(id="resp_2"),
-                    )
+                    ),
                 ],
             ]
 
@@ -391,7 +392,7 @@ def test_registry_responses_tool_round_continues_after_output(
         round_count=2,
     )
 
-    assert second == (True, "", "", [])
+    assert second == (True, "done", "", [])
     assert responses.calls[1]["previous_response_id"] == "resp_1"
     assert core.responses_state["previous_response_id"] == "resp_2"
     assert runtime.state == "Fresh"
