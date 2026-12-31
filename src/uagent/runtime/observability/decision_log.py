@@ -1,4 +1,4 @@
-"""Metadata-only observability linkage for persisted Context decision batches."""
+"""Metadata-only observability event for the Context decisions of a round."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ from typing import Any, Sequence
 from .bootstrap import get_observability_backend
 
 
-def record_persisted_decision_batch(decisions: Sequence[Any]) -> None:
-    """Correlate one persisted decision batch with the active trace safely."""
+def record_decision_batch(decisions: Sequence[Any]) -> None:
+    """Correlate one decision batch with the active trace safely."""
 
     backend = get_observability_backend()
-    if not backend.enabled:
+    if not backend.enabled or not decisions:
         return
     try:
         counts: Counter[str] = Counter()
@@ -36,9 +36,10 @@ def record_persisted_decision_batch(decisions: Sequence[Any]) -> None:
             attributes["uag.trace_id"] = trace_ids.trace_id
         if trace_ids.span_id:
             attributes["uag.span_id"] = trace_ids.span_id
+        # The name dates from when the batch was also written to the store.
         backend.record_event("uag.context.decision_batch.persisted", attributes)
     except Exception:
         pass
 
 
-__all__ = ["record_persisted_decision_batch"]
+__all__ = ["record_decision_batch"]

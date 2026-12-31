@@ -865,7 +865,7 @@ Key modules:
     - `src/uagent/llm_computer_use_nav.py`: Computer Use direct navigation
   - Retry / backoff helpers live in `src/uagent/llm_errors.py`
 - Opt-in SQLite session store: `src/uagent/runtime/session_store.py` (`SessionStore`:
-  connection, schema, sessions, messages, decision logs). Other areas are mixins:
+  connection, schema, sessions, messages, policy decisions). Other areas are mixins:
   `session_store_tools.py` (tool calls/results/context), `session_store_agent_state.py`,
   `session_store_receipts.py` (Sub-Agent receipts), `session_store_compaction.py`,
   `session_store_index.py` (term index, search, summaries). Shared definitions are in
@@ -876,12 +876,16 @@ Key modules:
   `message_media` as bytes, the search index `message_index` reads the text from
   `messages`, and `tool_calls.result_message_id` names the message with the result.
   Read content and payload through `_expand_row()`, not from the columns. Rows with
-  `compact = 0` (0.8.49 and earlier) are converted by a background thread in small
-  transactions, each row compared after reading it back. A trigger keeps the index
-  and the tool results right when messages are deleted. When a quarter of the file
-  (at least 100 MB) is unused, the CLI shrinks it at exit; this needs the file for
+  `compact = 0` (0.8.49 and earlier) are converted when the CLI starts at a
+  terminal (`compact_now()`), with the progress shown: small transactions, each row
+  compared after reading it back. Ctrl+C stops it and the next start goes on. A
+  trigger keeps the index and the tool results right when messages are deleted.
+  Long `tool_results.persistent_json` is compressed; read it with `unpack_text()`.
+  The table `context_decisions` of earlier versions is emptied and dropped, and
+  `response_states` keeps the newest row of a session. When a quarter of the file
+  (at least 100 MB) is unused, the same start shrinks it. This needs the file for
   itself, and a process that starts meanwhile waits (`<store>.shrinking`).
-  `:sessions compact` does all of it at once and `:sessions size` shows the contents.
+  `:sessions compact` does all of it on request and `:sessions size` shows the contents.
   0.8.49 and earlier can open a converted store, but show compact tool calls and
   results without their text.
   A message made of parts (text and images) is stored as its string form.

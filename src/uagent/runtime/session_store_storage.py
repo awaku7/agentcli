@@ -14,8 +14,13 @@ bytes in ``message_media``:
   so an older UAG can still write to it.
 * ``tool_calls.result_message_id`` names the message that has the result.
 
-Old rows are converted in the background in small transactions. Each one is
-read back and compared before it is changed.
+* A long ``tool_results.persistent_json`` is compressed.
+
+``context_decisions`` got a row for every message of every request, and nothing
+reads it any more. It is deleted.
+
+Old stores are converted in small transactions when the CLI starts, or with
+``:sessions compact``. Each row is read back and compared before it is changed.
 """
 
 from __future__ import annotations
@@ -32,13 +37,15 @@ import sqlite3
 import tempfile
 import threading
 import time
+import zlib
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 import psutil
 
 from ..i18n import _
-from .session_store_common import SessionStoreError, _db_locked, _safe_json_dumps
+from .session_store_common import _db_locked, _safe_json_dumps
 
 STORAGE_DDL = """
     CREATE TABLE IF NOT EXISTS message_media (
@@ -78,12 +85,16 @@ _LEGACY_SEARCH_DDL = """
 _MEDIA_RE = re.compile(r"(?<=;base64,)[A-Za-z0-9+/]{1024,}={0,2}")
 _MARKER = "uag-media:"
 _CONVERTED_THROUGH = "converted_through"
+_RESULTS_THROUGH = "results_through"
 
 _BATCH_BYTES = 1_000_000
 _BATCH_ROWS = 100
+_DELETE_ROWS = 5_000
 _SCAN_ROWS = 5_000
-_START_DELAY = 5.0
-_FREE_PAGES_KEPT = 2_000
+# Compressing less than this saves nothing worth the time.
+_COMPRESS_MIN_CHARS = 1_000
+# A shorter wait needs no explanation.
+_QUIET_SECONDS = 1.0
 
 # Shrinking rewrites the file, so it has to be worth it.
 _SHRINK_MIN_BYTES = 100_000_000
@@ -116,6 +127,21 @@ def join_media(text: str, media: dict[str, bytes]) -> str:
     for digest, data in media.items():
         text = text.replace(_MARKER + digest, base64.b64encode(data).decode("ascii"))
     return text
+
+
+def pack_text(text: str) -> str | bytes:
+    """Compress a long text. ``unpack_text`` restores it."""
+    if len(text) < _COMPRESS_MIN_CHARS:
+        return text
+    raw = text.encode("utf-8")
+    packed = zlib.compress(raw)
+    return packed if len(packed) < len(raw) else text
+
+
+def unpack_text(value: Any) -> Any:
+    if isinstance(value, bytes):
+        return zlib.decompress(value).decode("utf-8")
+    return value
 
 
 def _load_object(text: str | None) -> dict[str, Any] | None:
@@ -200,6 +226,20 @@ def wait_for_shrink(path: Path) -> None:
         time.sleep(0.5)
 
 
+@contextmanager
+def _stop_on_ctrl_c() -> Iterator[threading.Event]:
+    """Turn Ctrl+C into an event. SQLite would delay the exception."""
+    stop = threading.Event()
+    if threading.current_thread() is not threading.main_thread():
+        yield stop
+        return
+    previous = signal.signal(signal.SIGINT, lambda *_args: stop.set())
+    try:
+        yield stop
+    finally:
+        signal.signal(signal.SIGINT, previous)
+
+
 class _CompactStorageMixin:
     """Compact rows, conversion of old rows, and shrinking of the file.
 
@@ -207,9 +247,6 @@ class _CompactStorageMixin:
 
     path: Path
     _connection: sqlite3.Connection
-    _compact_thread_active = False
-    # Set for an entry point where a person waits for the exit to finish.
-    shrink_on_close = False
 
     def _initialize_storage(self) -> None:
         for table, column, kind in (
@@ -335,10 +372,7 @@ class _CompactStorageMixin:
         if pairs:
             return pairs, 0
         # Rows that were never in the search table.
-        state = self._execute(
-            "SELECT value FROM storage_state WHERE key = ?", (_CONVERTED_THROUGH,)
-        ).fetchone()
-        after = int(state["value"]) if state else 0
+        after = self._state(_CONVERTED_THROUGH)
         end = self._execute(
             "SELECT MAX(message_id) AS last FROM (SELECT message_id FROM messages "
             "WHERE message_id > ? ORDER BY message_id LIMIT ?)",
@@ -365,11 +399,117 @@ class _CompactStorageMixin:
             self._connection.execute("DROP TABLE message_search")
             self._connection.execute(_LEGACY_SEARCH_DDL)
 
+    def _has_unused_records(self) -> bool:
+        # An older UAG creates the table again when it opens the store.
+        row = self._execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+            "AND name = 'context_decisions'"
+        ).fetchone()
+        return row is not None
+
     @_db_locked
-    def convert_old_messages(self) -> bool:
-        """Convert one small batch. Returns False when nothing is left."""
+    def delete_unused_records(self) -> int:
+        """Delete one batch of ``context_decisions``. 0 when it is gone."""
+        if not self._has_unused_records():
+            return 0
+        deleted = self._execute(
+            "DELETE FROM context_decisions WHERE decision_id < "
+            "(SELECT MIN(decision_id) FROM context_decisions) + ?",
+            (_DELETE_ROWS,),
+        ).rowcount
+        if not deleted:
+            # Only the newest response state of a session is ever read.
+            self._execute(
+                "DELETE FROM response_states WHERE state_id NOT IN "
+                "(SELECT MAX(state_id) FROM response_states GROUP BY session_id)"
+            )
+            self._execute("DROP TABLE IF EXISTS context_decisions")
+        return max(1, deleted)
+
+    def _state(self, key: str) -> int:
+        row = self._execute(
+            "SELECT value FROM storage_state WHERE key = ?", (key,)
+        ).fetchone()
+        return int(row["value"]) if row else 0
+
+    def _set_state(self, key: str, value: int) -> None:
+        self._execute(
+            "INSERT INTO storage_state(key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, value),
+        )
+
+    @_db_locked
+    def compress_old_results(self) -> int:
+        """Compress one batch of ``tool_results``. 0 when nothing is left."""
+        with self._transaction():
+            rows = self._execute(
+                "SELECT rowid AS id, persistent_json AS text FROM tool_results "
+                "WHERE rowid > ? ORDER BY rowid",
+                (self._state(_RESULTS_THROUGH),),
+            )
+            done = size = last = 0
+            changed: list[tuple[bytes, int]] = []
+            for row in rows:
+                done, last, text = done + 1, int(row["id"]), row["text"]
+                if isinstance(text, str):
+                    size += len(text)
+                    packed = pack_text(text)
+                    if isinstance(packed, bytes) and unpack_text(packed) == text:
+                        changed.append((packed, last))
+                if size >= _BATCH_BYTES or done >= _SCAN_ROWS:
+                    break
+            rows.close()
+            for item in changed:
+                self._execute(
+                    "UPDATE tool_results SET persistent_json = ? WHERE rowid = ?", item
+                )
+            if done:
+                self._set_state(_RESULTS_THROUGH, last)
+        return done
+
+    def compact_step(self) -> int:
+        """One small step towards a compact store. 0 when it is compact."""
+        return (
+            self.delete_unused_records()
+            or self.convert_old_messages()
+            or self.compress_old_results()
+        )
+
+    @_db_locked
+    def _work_left(self) -> int:
+        """About how much ``compact_step`` still has to do, in its own units."""
+        left = 0
+        if self._has_unused_records():
+            left += self._execute(
+                "SELECT IFNULL(MAX(decision_id) - MIN(decision_id), 0) + 1 AS n "
+                "FROM context_decisions"
+            ).fetchone()["n"]
+        for query in (
+            "SELECT COUNT(*) AS n FROM messages WHERE compact = 0",
+            "SELECT COUNT(*) AS n FROM tool_results WHERE rowid > "
+            f"{self._state(_RESULTS_THROUGH)}",
+        ):
+            left += self._execute(query).fetchone()["n"]
+        return int(left)
+
+    @contextmanager
+    def _transaction(self) -> Iterator[None]:
         self._connection.execute("BEGIN IMMEDIATE")
         try:
+            yield
+            self._connection.execute("COMMIT")
+        except BaseException:
+            try:
+                self._connection.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            raise
+
+    @_db_locked
+    def convert_old_messages(self) -> int:
+        """Convert one small batch. Returns 0 when nothing is left."""
+        with self._transaction():
             pairs, reached = self._next_old_rows_unlocked()
             for search_id, message_id in pairs:
                 self._convert_message_unlocked(message_id)
@@ -378,70 +518,13 @@ class _CompactStorageMixin:
                         "DELETE FROM message_search WHERE rowid = ?", (search_id,)
                     )
             if reached:
-                self._execute(
-                    "INSERT INTO storage_state(key, value) VALUES (?, ?) "
-                    "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                    (_CONVERTED_THROUGH, reached),
-                )
+                self._set_state(_CONVERTED_THROUGH, reached)
             elif not pairs:
                 self._reset_empty_search_unlocked()
-            self._connection.execute("COMMIT")
-        except BaseException:
-            try:
-                self._connection.execute("ROLLBACK")
-            except sqlite3.Error:
-                pass
-            raise
-        return bool(pairs or reached)
-
-    @_db_locked
-    def _return_free_pages(self) -> bool:
-        """Give some unused pages back, once the file was shrunk before."""
-        if self._pragma("auto_vacuum") != 2:
-            return False
-        if self._pragma("freelist_count") <= _FREE_PAGES_KEPT:
-            return False
-        self._connection.execute("PRAGMA incremental_vacuum(500)").fetchall()
-        return True
+        return len(pairs) or int(bool(reached))
 
     def _pragma(self, name: str) -> int:
         return int(self._connection.execute(f"PRAGMA {name}").fetchone()[0])
-
-    def kick_storage_compaction(self) -> None:
-        """Convert old rows on a background thread, slowly."""
-        if self._compact_thread_active:
-            return
-        self._compact_thread_active = True
-        threading.Thread(
-            target=self._run_storage_compaction,
-            daemon=True,
-            name="uag-session-storage",
-        ).start()
-
-    def _run_storage_compaction(self) -> None:
-        time.sleep(_START_DELAY)
-        failures = 0
-        step: Callable[[], bool] = self.convert_old_messages
-        while failures < 20:
-            started = time.monotonic()
-            try:
-                if not step():
-                    if step == self._return_free_pages:
-                        break
-                    step = self._return_free_pages
-                    continue
-                failures = 0
-            except sqlite3.ProgrammingError:
-                break  # the store was closed
-            except (sqlite3.Error, SessionStoreError):
-                # Usually another process that is writing.
-                failures += 1
-                time.sleep(2.0)
-            except Exception:
-                break
-            # The conversation needs the connection more than this does.
-            time.sleep(max(0.1, 4 * (time.monotonic() - started)))
-        self._compact_thread_active = False
 
     # ── Size of the file ───────────────────────────────────────────────
 
@@ -506,17 +589,18 @@ class _CompactStorageMixin:
         )
 
     @_db_locked
-    def shrink(self) -> bool:
+    def shrink(
+        self,
+        stop: threading.Event | None = None,
+        on_start: Callable[[], None] = lambda: None,
+    ) -> bool:
         """Rewrite the file without its unused pages.
 
         Returns False, with nothing changed, when another connection uses the
-        store, the disk is too full, or the user presses Ctrl+C.
+        store, the disk is too full, or ``stop`` is set.
         """
         connection = self._connection
         mark = _shrink_mark(self.path)
-        previous: Any = None
-        on_main = threading.current_thread() is threading.main_thread()
-        stop = threading.Event()
         busy = self._pragma("busy_timeout")
         try:
             if not self._has_room_to_shrink():
@@ -528,19 +612,15 @@ class _CompactStorageMixin:
             if str(mode).lower() != "delete":
                 return False
             mark.write_text(str(os.getpid()), encoding="ascii")
-            if on_main:
-                previous = signal.signal(signal.SIGINT, lambda *_args: stop.set())
-            connection.set_progress_handler(lambda: int(stop.is_set()), 10_000)
-            # From now on, unused pages can be returned in small steps.
-            connection.execute("PRAGMA auto_vacuum = INCREMENTAL")
+            on_start()
+            if stop is not None:
+                connection.set_progress_handler(lambda: int(stop.is_set()), 10_000)
             connection.execute("VACUUM")
             return True
         except (sqlite3.Error, OSError):
             return False
         finally:
             connection.set_progress_handler(None, 0)
-            if previous is not None:
-                signal.signal(signal.SIGINT, previous)
             try:
                 connection.execute("PRAGMA journal_mode = WAL")
             except sqlite3.Error:
@@ -551,17 +631,52 @@ class _CompactStorageMixin:
             except OSError:
                 pass
 
-    def shrink_with_messages(self) -> bool:
-        """Shrink the file and tell the user, who may have to wait."""
+    def compact_now(self, *, asked: bool = False) -> None:
+        """Convert an old store and shrink the file, while the user waits.
+
+        ``asked`` means that the user gave the command: then the file is shrunk
+        for any gain, and the user hears why it was not.
+        """
         before = self.storage_sizes()[0]
-        print(
-            _(
-                "[sessions] Making the conversation store smaller. This can take several minutes. Ctrl+C stops it, and no conversation is lost."
-            ),
-            flush=True,
-        )
-        done = self.shrink()
-        if done:
+        started = time.monotonic()
+        told = shown = False
+
+        def tell() -> None:
+            nonlocal told
+            if not told:
+                print(
+                    _(
+                        "[sessions] Making the conversation store smaller. This can take several minutes. Ctrl+C stops it, and no conversation is lost."
+                    ),
+                    flush=True,
+                )
+            told = True
+
+        if asked:
+            tell()
+        with _stop_on_ctrl_c() as stop:
+            total = self._work_left()
+            done = percent = 0
+            while not stop.is_set():
+                step = self.compact_step()
+                if not step:
+                    break
+                done += step
+                if not told and time.monotonic() - started < _QUIET_SECONDS:
+                    continue
+                tell()
+                now = min(99, done * 100 // max(1, total))
+                if now > percent:
+                    percent, shown = now, True
+                    print(f"\r[sessions] {percent}%", end="", flush=True)
+            if shown:
+                print("\r[sessions] 100%" if not stop.is_set() else "", flush=True)
+            shrunk = (
+                not stop.is_set()
+                and (asked or self.shrink_is_worthwhile())
+                and self.shrink(stop, tell)
+            )
+        if shrunk:
             print(
                 _(
                     "[sessions] The conversation store went from %(before)d MB to %(after)d MB."
@@ -572,31 +687,21 @@ class _CompactStorageMixin:
                 },
                 flush=True,
             )
-        else:
+        elif asked:
             print(
                 _(
                     "[sessions] The conversation store was not made smaller: it was stopped, another UAG is running, or the disk is too full."
                 ),
                 flush=True,
             )
-        return done
-
-    def shrink_before_close(self) -> None:
-        """Shrink once the background conversion left enough unused pages."""
-        if not self.shrink_on_close:
-            return
-        try:
-            state = self._execute("SELECT 1 FROM message_search LIMIT 1").fetchone()
-            if state is None and self.shrink_is_worthwhile():
-                self.shrink_with_messages()
-        except Exception:
-            pass
 
 
 __all__ = [
     "compact_message",
     "expand_message",
     "join_media",
+    "pack_text",
     "split_media",
+    "unpack_text",
     "wait_for_shrink",
 ]

@@ -8,7 +8,6 @@ from functools import wraps
 from typing import Any
 
 from .bootstrap import get_observability_backend
-from .decision_log import record_persisted_decision_batch
 
 _INSTALLED = False
 
@@ -129,32 +128,6 @@ def _install_memory_projection_boundary() -> None:
             caller.prepare_memory_projection = observed
 
 
-def _install_decision_log_boundary() -> None:
-    from ..session_store import SessionStore
-
-    original = SessionStore.record_context_decisions
-    if getattr(original, "_uag_observability_wrapped", False):
-        return
-
-    @wraps(original)
-    def observed(
-        self: Any,
-        session_id: str,
-        decisions: list[dict[str, Any]],
-        *args: Any,
-        **kwargs: Any,
-    ):
-        result = original(self, session_id, decisions, *args, **kwargs)
-        try:
-            record_persisted_decision_batch(decisions)
-        except Exception:
-            pass
-        return result
-
-    observed._uag_observability_wrapped = True  # type: ignore[attr-defined]
-    SessionStore.record_context_decisions = observed
-
-
 def _wrap_tool_content_runner(tool_name: str, runner: Any) -> Any:
     """Capture reviewed args/results while the canonical tool span is active."""
 
@@ -217,7 +190,6 @@ def install_runtime_boundary_instrumentation() -> None:
     try:
         if not _INSTALLED:
             _install_memory_projection_boundary()
-            _install_decision_log_boundary()
         # ``uagent.tools`` can be reloaded independently. Always verify/restore
         # the tool boundary even after the one-time boundaries were installed.
         _install_tool_content_boundary()

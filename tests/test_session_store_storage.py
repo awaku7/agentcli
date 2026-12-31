@@ -6,12 +6,14 @@ import base64
 import json
 import os
 import random
+import signal
 import sqlite3
 from pathlib import Path
 
 import pytest
 
 from uagent.runtime import session_store_storage as storage
+from uagent.runtime import session_store_tools as tools
 from uagent.runtime.session_store import SessionStore
 
 PICTURE = random.Random(7).randbytes(60_000)
@@ -108,7 +110,7 @@ def _make_old(store: SessionStore) -> None:
 
 
 def _convert(store: SessionStore) -> None:
-    while store.convert_old_messages():
+    while store.compact_step():
         pass
 
 
@@ -289,7 +291,6 @@ def test_shrinking_and_what_prevents_it(tmp_path: Path) -> None:
         after = store.storage_sizes()
         assert after[0] < before[0] and after[1] == 0
         assert _view(store, session_id) == view
-        assert store._pragma("auto_vacuum") == 2
         mode = store._connection.execute("PRAGMA journal_mode").fetchone()[0]
         assert mode == "wal"
         assert not storage._shrink_mark(path).exists()
@@ -323,40 +324,175 @@ def test_opening_waits_while_another_process_shrinks(tmp_path, monkeypatch) -> N
     assert len(waits) == 3
 
 
-def test_only_a_large_unused_part_is_worth_it(store, monkeypatch) -> None:
-    calls = []
-    monkeypatch.setattr(store, "shrink_with_messages", lambda: calls.append(1))
-    monkeypatch.setattr(store, "storage_sizes", lambda: (400_000_000, 90_000_000))
-    store.shrink_on_close = True
-    store.shrink_before_close()
-    assert calls == []
-    monkeypatch.setattr(store, "storage_sizes", lambda: (400_000_000, 200_000_000))
-    store.shrink_before_close()
-    assert calls == [1]
-    store.shrink_on_close = False
-    store.shrink_before_close()
-    assert calls == [1]
-
-
-def test_the_background_thread_converts_everything(store, monkeypatch) -> None:
+def _old_store(store: SessionStore, monkeypatch) -> tuple[str, tuple]:
+    """A store as 0.8.49 left it, with every kind of old data."""
     session_id = _fill(store)
+    monkeypatch.setattr(tools, "pack_text", lambda text: text)
+    for number in range(3):
+        store.record_tool_result(
+            session_id,
+            {"result_id": f"r{number}", "tool_name": "read_file", "summary": "s"},
+            {"text": "a giraffe 桜 " * 400},
+        )
+    monkeypatch.undo()
     _make_old(store)
-    before = _view(store, session_id)
-    monkeypatch.setattr(storage, "_START_DELAY", 0.0)
-    monkeypatch.setattr(storage.time, "sleep", lambda _seconds: None)
-    store._run_storage_compaction()
-    assert store.old_message_count() == 0
-    assert _view(store, session_id) == before
+    store._connection.executescript(_DECISIONS_DDL)
+    store._connection.executemany(
+        "INSERT INTO context_decisions(session_id, item_id) VALUES (?, ?)",
+        [(session_id, str(number)) for number in range(35)],
+    )
+    store._connection.executemany(
+        "INSERT INTO response_states(session_id, provider, model, response_id, status)"
+        " VALUES (?, 'p', 'm', ?, 'completed')",
+        [(session_id, f"old{number}") for number in range(4)],
+    )
+    return session_id, _everything(store, session_id)
 
 
-def test_the_commands(store, capsys) -> None:
+def _everything(store: SessionStore, session_id: str) -> tuple:
+    return (
+        *_view(store, session_id),
+        store.list_tool_results(session_id),
+        store.get_tool_result(session_id, "r1"),
+        store.search_tool_results(session_id, "giraffe"),
+        store.latest_response_state(session_id),
+    )
+
+
+def test_the_start_compacts_an_old_store(store, monkeypatch, capsys) -> None:
+    session_id, before = _old_store(store, monkeypatch)
+    monkeypatch.setattr(storage, "_QUIET_SECONDS", 0.0)
+    monkeypatch.setattr(storage, "_BATCH_ROWS", 2)
+    store.compact_now()
+    shown = capsys.readouterr().out
+    assert "[sessions] 100%" in shown
+    assert _everything(store, session_id) == before
+    assert store._work_left() == 0
+    assert _count(store, "response_states") == 1
+    kinds = store._connection.execute(
+        "SELECT DISTINCT TYPEOF(persistent_json) FROM tool_results"
+    ).fetchall()
+    assert [row[0] for row in kinds] == ["blob"]
+    # The next start has nothing to do and says nothing.
+    store.compact_now()
+    assert capsys.readouterr().out == ""
+
+
+def test_a_quick_run_says_nothing(store, monkeypatch, capsys) -> None:
+    session_id, before = _old_store(store, monkeypatch)
+    monkeypatch.setattr(storage, "_QUIET_SECONDS", 1000.0)
+    store.compact_now()
+    assert capsys.readouterr().out == ""
+    assert _everything(store, session_id) == before
+
+
+def test_ctrl_c_stops_and_the_next_start_goes_on(store, monkeypatch, capsys) -> None:
+    session_id, before = _old_store(store, monkeypatch)
+    monkeypatch.setattr(storage, "_DELETE_ROWS", 10)
+    original = store.compact_step
+    steps = []
+
+    def interrupted() -> int:
+        steps.append(1)
+        if len(steps) == 2:
+            signal.raise_signal(signal.SIGINT)
+        return original()
+
+    monkeypatch.setattr(store, "compact_step", interrupted)
+    monkeypatch.setattr(store, "shrink_is_worthwhile", lambda: True)
+    handler = signal.getsignal(signal.SIGINT)
+    store.compact_now()
+    assert len(steps) == 2
+    assert signal.getsignal(signal.SIGINT) is handler
+    assert store.old_message_count() == 7
+    assert _everything(store, session_id) == before
+    monkeypatch.setattr(store, "compact_step", original)
+    store.compact_now()
+    assert store._work_left() == 0
+    assert _everything(store, session_id) == before
+
+
+@pytest.mark.parametrize(("unused", "shrinks"), [(90, 0), (200, 1)])
+def test_only_a_large_unused_part_is_worth_it(
+    store, monkeypatch, capsys, unused, shrinks
+) -> None:
+    calls = []
+    monkeypatch.setattr(store, "shrink", lambda *_args: bool(calls.append(1)))
+    sizes = (400_000_000, unused * 1_000_000)
+    monkeypatch.setattr(store, "storage_sizes", lambda: sizes)
+    store.compact_now()
+    assert len(calls) == shrinks
+    # Another UAG that runs all the time must not cause a message at each start.
+    assert capsys.readouterr().out == ""
+
+
+def test_the_command_says_why_it_did_not_shrink(tmp_path, capsys) -> None:
+    path = tmp_path / "s.sqlite3"
+    with SessionStore(path) as store, SessionStore(path):
+        store.compact_now(asked=True)
+    assert "not made smaller" in capsys.readouterr().out
+
+
+def test_the_size_command(store, capsys) -> None:
     from uagent import util_cmd_session
 
-    session_id = _fill(store)
-    _make_old(store)
+    _fill(store)
     util_cmd_session._print_storage_sizes(store, details=True)
     assert "messages (tool)" in capsys.readouterr().out
+
+
+def test_only_the_newest_response_state_is_kept(store) -> None:
+    session_id = _fill(store)
+    for number in range(3):
+        store.record_response_state(
+            session_id,
+            provider="p",
+            model="m",
+            response_id=f"r{number}",
+            status="completed",
+        )
+    assert store.latest_response_state(session_id)["response_id"] == "r2"
+    assert _count(store, "response_states") == 1
+
+
+@pytest.mark.parametrize("text", ["", "short", "桜" * 2000, os.urandom(3000).hex()])
+def test_packed_text_is_restored(text) -> None:
+    packed = storage.pack_text(text)
+    assert storage.unpack_text(packed) == text
+    assert isinstance(packed, bytes) == (len(text) >= 1000)
+
+
+_DECISIONS_DDL = """
+    CREATE TABLE context_decisions (
+        decision_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id TEXT NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
+        item_id TEXT NOT NULL
+    );
+    CREATE INDEX idx_context_decisions_session_id
+        ON context_decisions(session_id, decision_id);
+"""
+
+
+def test_the_unused_decision_records_disappear(store, monkeypatch) -> None:
+    monkeypatch.setattr(storage, "_DELETE_ROWS", 10)
+    session_id = _fill(store)
     before = _view(store, session_id)
-    util_cmd_session._compact_storage(store)
-    assert store.old_message_count() == 0
+    store._connection.executescript(_DECISIONS_DDL)
+    store._connection.executemany(
+        "INSERT INTO context_decisions(session_id, item_id) VALUES (?, ?)",
+        [(session_id, str(number)) for number in range(35)],
+    )
+    # A gap in the numbers does not end the deletion early.
+    store._connection.execute(
+        "DELETE FROM context_decisions WHERE decision_id BETWEEN 5 AND 28"
+    )
+    assert store.delete_unused_records()
+    assert _count(store, "context_decisions") == 7
+    while store.compact_step():
+        pass
+    assert not store._has_unused_records()
     assert _view(store, session_id) == before
+
+
+def test_a_new_store_has_no_decision_table(store) -> None:
+    assert not store._has_unused_records()

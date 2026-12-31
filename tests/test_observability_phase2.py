@@ -6,7 +6,7 @@ from uagent.runtime.context_manager import ContextManager
 from uagent.runtime.context_policy import ContextPolicy
 from uagent.runtime.context_retrieval import retrieve_candidates
 from uagent.runtime.observability.api import TraceIds
-from uagent.runtime.observability.decision_log import record_persisted_decision_batch
+from uagent.runtime.observability.decision_log import record_decision_batch
 from uagent.runtime.observability.noop import NOOP_BACKEND
 from uagent.runtime.observability.otel_backend import (
     OpenTelemetryBackend,
@@ -139,7 +139,7 @@ def test_decision_log_linkage_is_metadata_only(monkeypatch) -> None:
         "uagent.runtime.observability.decision_log.get_observability_backend",
         lambda: backend,
     )
-    record_persisted_decision_batch(
+    record_decision_batch(
         [
             {
                 "action": "KEEP",

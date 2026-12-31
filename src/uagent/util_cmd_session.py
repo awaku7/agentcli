@@ -1813,22 +1813,6 @@ def _print_storage_sizes(store: Any, *, details: bool = False) -> None:
             print(f"  {used / 1_000_000:9.1f} MB  {name}  ({rows})")
 
 
-def _compact_storage(store: Any) -> None:
-    """Do at once what otherwise happens in the background and at exit."""
-    _print_storage_sizes(store)
-    try:
-        shown = time.monotonic()
-        while store.convert_old_messages():
-            if time.monotonic() - shown >= 10:
-                _print_storage_sizes(store)
-                shown = time.monotonic()
-    except KeyboardInterrupt:
-        # What was converted so far stays converted.
-        _print_storage_sizes(store)
-        return
-    store.shrink_with_messages()
-
-
 def _handle_sqlite_clean(*, core: Any, threshold: int) -> bool:
     """Clean short SQLite sessions while preserving the active session."""
     store = getattr(core, "session_store", None)
@@ -2711,7 +2695,7 @@ def _handle_cmd_sessions(
             if command == "size":
                 _print_storage_sizes(store, details=True)
             else:
-                _compact_storage(store)
+                store.compact_now(asked=True)
         except Exception as exc:
             print(f"[sessions] {command}: {exc}")
         return True

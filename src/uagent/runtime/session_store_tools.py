@@ -11,6 +11,7 @@ import uuid
 from ..utils.secret_mask import mask_args
 from .tool_result_persistence import bounded_persistent_json
 from .tool_result_persistence import sanitize_persistent_value
+from .session_store_storage import pack_text, unpack_text
 from .session_store_common import (
     SessionStoreError,
     _TOOL_RESULT_MAX_RECORD_BYTES,
@@ -203,7 +204,7 @@ class _ToolRecordsMixin:
                     importance,
                     1 if bool(record.get("evictable", True)) else 0,
                     metadata_json,
-                    persistent_json,
+                    pack_text(persistent_json),
                     created_at,
                 ),
             )
@@ -240,7 +241,9 @@ class _ToolRecordsMixin:
             except (TypeError, ValueError):
                 item["metadata"] = {}
             try:
-                item["persistent_history"] = json.loads(item.pop("persistent_json"))
+                item["persistent_history"] = json.loads(
+                    unpack_text(item.pop("persistent_json"))
+                )
             except (TypeError, ValueError):
                 item["persistent_history"] = None
             item["evictable"] = bool(item["evictable"])
@@ -317,7 +320,7 @@ class _ToolRecordsMixin:
             ("persistent_json", "persistent_history"),
         ):
             try:
-                item[output] = json.loads(item.pop(column))
+                item[output] = json.loads(unpack_text(item.pop(column)))
             except (TypeError, ValueError):
                 item[output] = {} if output == "metadata" else None
         item["evictable"] = bool(item["evictable"])
@@ -363,7 +366,7 @@ class _ToolRecordsMixin:
                 ("persistent_json", "persistent_history"),
             ):
                 try:
-                    item[output] = json.loads(item.pop(column))
+                    item[output] = json.loads(unpack_text(item.pop(column)))
                 except (TypeError, ValueError):
                     item[output] = {} if output == "metadata" else None
             item["evictable"] = bool(item["evictable"])

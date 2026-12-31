@@ -68,8 +68,8 @@ Important pieces are:
 - `semantic_mapping.py`: the only location that maps UAG operations to OTel/GenAI semantic names, including the closed Phase 4C `provider_sdk` projection;
 - `privacy.py`: remote attribute filtering;
 - `runtime.py`: lifecycle/event bridge used by centralized runtime boundaries, including the call-scoped Phase 4C provider diagnostic helper;
-- `boundary_instrumentation.py`: best-effort wrappers around UAG-owned Memory and Decision Log persistence boundaries;
-- `decision_log.py`: metadata-only trace/span correlation for persisted Context decision batches;
+- `boundary_instrumentation.py`: best-effort wrappers around UAG-owned Memory boundaries;
+- `decision_log.py`: metadata-only trace/span correlation for the Context decisions of a round;
 - `auto_pilot.py`: metadata-only events and metrics for Auto Pilot judgment strategy comparison;
 - `trusted_ingress.py`: explicit reverse-proxy peer allowlist plus trace-context binding for Web worker threads;
 - `pseudonymous_correlation.py`: Phase 4B credential validation, normative HMAC pseudonym construction, and closed Agent-span attachment.
@@ -133,7 +133,7 @@ Phase 2 adds UAG-owned spans at existing centralized boundaries without changing
 - `uag.context.build` covers provider-neutral message/candidate Context construction.
 - `retrieval` with `uag.retrieval.kind=context` covers persisted Context retrieval.
 - `retrieval` with `uag.retrieval.kind=memory` covers Memory retrieval used by projection.
-- Decision Log persistence remains UAG-owned storage. After a batch is persisted, a metadata-only event records aggregate action counts and the active trace/span IDs when available.
+- Context decisions are not stored. A metadata-only event for each round records aggregate action counts and the active trace/span IDs when available.
 
 These spans export aggregate counts and sizes only. They must not export prompts, memory/profile text, retrieval queries, decision reasons, item IDs, memory IDs, references, owners, principals, rooms, projects, sessions, or turns.
 
