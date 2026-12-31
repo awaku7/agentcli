@@ -473,11 +473,18 @@ def run_tool(args: dict[str, Any]) -> str:
                 declared = None
             content = resp.read(max_bytes)
             truncated = False
-            if len(content) >= max_bytes > 0:
+            if not save_as and extract == "json" and len(content) >= max_bytes > 0:
+                # Probe for truncation only when the JSON parse actually
+                # fails: an extra read can block until the socket timeout
+                # on a stalled response, so successful fetches and the
+                # non-JSON modes must not pay for this diagnostic.
                 try:
-                    truncated = bool(resp.read(1))
+                    json.loads(_decode_bytes(content, declared_charset=declared))
                 except Exception:
-                    truncated = False
+                    try:
+                        truncated = bool(resp.read(1))
+                    except Exception:
+                        truncated = False
 
         # --- save_as mode ---
         if save_as:
