@@ -1248,6 +1248,11 @@ msgstr ""
 msgid "[Warning] Failed to process chunk (%(step)s): %(err)s"
 msgstr "[Babala] Nabigong iproseso ang chunk (%(step)s): %(err)s"
 
+#: src/uagent/profile_manager.py
+#, python-format
+msgid "The profile was not changed: the model returned no usable answer (%(err)s)."
+msgstr "Hindi binago ang profile: walang magagamit na sagot ang modelo (%(err)s)."
+
 #: src/uagent/profile_manager.py:861
 msgid "Processing chunk up to %(step)s (messages: %(n)d)..."
 msgstr "Pinoproseso ang chunk hanggang %(step)s (mga mensahe: %(n)d)..."
