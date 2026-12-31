@@ -28,6 +28,7 @@ from ..runtime.local_messaging import (
     start_host_local_messaging,
     stop_host_local_messaging,
 )
+from ..runtime.output_kind import output_kind
 from ..runtime.time_context import stamp_user_time
 from ..runtime.token_ledger import TokenUsage
 from ..runtime.usage_report import UsageReport, bind_usage_report
@@ -671,6 +672,11 @@ class ScheckWorker(QtCore.QObject):
 
                     if kind == "command":
                         command_text = ev.get("text", "")
+                        ev["started"] = True
+                        if ev.get("echo"):
+                            # Given with a button: name what the output is for.
+                            with output_kind("user"):
+                                sys.stdout.write(command_text + "\n")
                         from .sub_agent_jobs import (
                             run_gui_command_with_session_transition_guard,
                         )

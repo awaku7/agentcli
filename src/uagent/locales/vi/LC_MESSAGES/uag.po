@@ -6600,6 +6600,20 @@ msgid "The session will open when the current response finishes."
 msgstr "Phiên sẽ mở khi phản hồi hiện tại kết thúc."
 
 #: src/uagent/scheckgui_impl
+#, python-format
+msgid "%(command)s runs after you have answered the question."
+msgstr "%(command)s sẽ chạy sau khi bạn trả lời câu hỏi."
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "%(command)s runs as soon as the agent is free."
+msgstr "%(command)s sẽ chạy ngay khi tác tử rảnh."
+
+#: src/uagent/scheckgui_impl
+msgid "[ERROR] The agent is not running. Fix the error above and restart UAG."
+msgstr "[LỖI] Tác tử không chạy. Hãy sửa lỗi ở trên và khởi động lại UAG."
+
+#: src/uagent/scheckgui_impl
 msgid "Creating the PDF..."
 msgstr "Đang tạo PDF..."
 

@@ -6543,6 +6543,20 @@ msgid "The session will open when the current response finishes."
 msgstr "目前的回覆結束後會開啟該工作階段。"
 
 #: src/uagent/scheckgui_impl
+#, python-format
+msgid "%(command)s runs after you have answered the question."
+msgstr "回答問題後將執行 %(command)s。"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "%(command)s runs as soon as the agent is free."
+msgstr "代理空閒後將立即執行 %(command)s。"
+
+#: src/uagent/scheckgui_impl
+msgid "[ERROR] The agent is not running. Fix the error above and restart UAG."
+msgstr "[錯誤] 代理未執行。請修正上面的錯誤並重新啟動 UAG。"
+
+#: src/uagent/scheckgui_impl
 msgid "Creating the PDF..."
 msgstr "正在建立 PDF..."
 

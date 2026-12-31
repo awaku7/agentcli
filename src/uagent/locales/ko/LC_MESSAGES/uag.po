@@ -6563,6 +6563,20 @@ msgid "The session will open when the current response finishes."
 msgstr "현재 응답이 끝나면 세션이 열립니다."
 
 #: src/uagent/scheckgui_impl
+#, python-format
+msgid "%(command)s runs after you have answered the question."
+msgstr "질문에 답하면 %(command)s 명령을 실행합니다."
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "%(command)s runs as soon as the agent is free."
+msgstr "에이전트가 한가해지는 대로 %(command)s 명령을 실행합니다."
+
+#: src/uagent/scheckgui_impl
+msgid "[ERROR] The agent is not running. Fix the error above and restart UAG."
+msgstr "[오류] 에이전트가 실행 중이 아닙니다. 위의 오류를 해결하고 UAG를 다시 시작하세요."
+
+#: src/uagent/scheckgui_impl
 msgid "Creating the PDF..."
 msgstr "PDF를 만드는 중..."
 
