@@ -63,6 +63,7 @@ reserved room is rejected, while a different room can reserve its own turn.
 Process cwd and core log callbacks are captured, changed and restored only while
 holding the global lock. This keeps a queued room from changing the running
 room's workdir or restoring another worker's callback.
+
 The page reports the browser's time zone when it opens the WebSocket (`tz`, and
 `utc_offset` for a Python without zone data, as on Windows). The connection puts
 it on each `TurnContext.time_zone`; code that writes a time for the user or the

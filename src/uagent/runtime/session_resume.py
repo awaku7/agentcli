@@ -130,7 +130,9 @@ def _session_in_window(
             request.date_end,
         )
     ):
-        age = local_now - local_created
+        # In UTC: two times of one zone subtract as wall-clock times, which is
+        # an hour off across a daylight-saving change.
+        age = local_now.astimezone(timezone.utc) - created_at.astimezone(timezone.utc)
         return timedelta(0) <= age <= timedelta(hours=6)
 
     window = _date_window(request, local_now)

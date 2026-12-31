@@ -18,7 +18,11 @@ from uagent.runtime.identity_context import (
     TurnContext,
     bind_turn_context,
 )
-from uagent.runtime.session_resume import local_timestamp
+from uagent.runtime.session_resume import (
+    SessionResumeRequest,
+    list_session_resume_candidates,
+    local_timestamp,
+)
 from uagent.runtime.time_context import stamp_user_time, time_text
 from uagent.runtime.turn_time_zone import browser_time_zone, turn_now
 from uagent.tools import get_current_time_tool, set_timer_tool
@@ -132,3 +136,17 @@ def test_the_page_and_its_bundle_report_the_zone(path) -> None:
         r"\.datetime ?= ?new Date\(\w+\.ts ?\* ?(1000|1e3)\)\.toLocaleString\(\)",
         source,
     )
+
+
+def test_recent_sessions_are_found_across_a_daylight_saving_change() -> None:
+    zone = browser_time_zone("America/New_York")
+    if zone is None:
+        pytest.skip("no time zone data")
+    # 01:45 EDT, then 01:15 EST half an hour later.
+    now = datetime(2026, 11, 1, 6, 15, tzinfo=timezone.utc).astimezone(zone)
+    found = list_session_resume_candidates(
+        [{"session_id": "s", "created_at": "2026-11-01 05:45:00"}],
+        SessionResumeRequest(when="recent"),
+        now=now,
+    )
+    assert [candidate.session_id for candidate in found] == ["s"]
