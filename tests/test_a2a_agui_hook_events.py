@@ -385,6 +385,34 @@ def test_sub_agent_lifecycle_bridged_as_dedicated_events(monkeypatch):
     assert events[-1]["type"] == "RUN_FINISHED"
 
 
+def test_sub_agent_result_secrets_are_masked_in_finished_event(monkeypatch):
+    sub_agent_tool = _stub_sub_agent_tool(
+        monkeypatch,
+        {
+            "status": "completed",
+            "summary": "password=hunter2 done",
+            "api_key": "sk-live-secret",
+            "nested": {"password": "hunter2", "count": 3},
+            "items": [{"token": "tok-secret"}],
+        },
+    )
+
+    def fake_run_once(*, user_text, task_id, history=None):
+        sub_agent_tool.run_tool({"agent_name": "general", "task": "hi"})
+        return {"role": "assistant", "content": "done"}, None
+
+    events = _collect_stream(monkeypatch, fake_run_once)
+    finished = [e for e in events if e["type"] == "SUBAGENT_FINISHED"]
+    assert len(finished) == 1
+    assert finished[0]["result"] == {
+        "status": "completed",
+        "summary": "password=******** done",
+        "api_key": "********",
+        "nested": {"password": "********", "count": 3},
+        "items": [{"token": "********"}],
+    }
+
+
 def test_sub_agent_failure_bridged_as_error_event(monkeypatch):
     sub_agent_tool = _stub_sub_agent_tool(
         monkeypatch, {"status": "error", "message": "model unavailable"}

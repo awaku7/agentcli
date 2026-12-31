@@ -70,6 +70,27 @@ def test_job_completed_becomes_subagent_finished_with_result_object():
     assert events[0]["result"] == {"status": "completed", "summary": "done"}
 
 
+def test_job_completed_result_secrets_are_masked():
+    run = _run()
+    run.emit_subagent_job_notice(
+        _notice("finished", "completed"),
+        result_text=(
+            '{"status": "completed", "summary": "password=hunter2 done",'
+            ' "api_key": "sk-live-secret",'
+            ' "nested": {"password": "hunter2", "count": 3}}'
+        ),
+    )
+    events = _events(run)
+    assert len(events) == 1
+    assert events[0]["type"] == "SUBAGENT_FINISHED"
+    assert events[0]["result"] == {
+        "status": "completed",
+        "summary": "password=******** done",
+        "api_key": "********",
+        "nested": {"password": "********", "count": 3},
+    }
+
+
 def test_job_completed_with_plain_text_result_omits_result():
     run = _run()
     run.emit_subagent_job_notice(

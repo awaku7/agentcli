@@ -186,6 +186,21 @@ def _bound_args(value: Any, *, depth: int = 0) -> Any:
     return value
 
 
+def _masked_subagent_result(result: dict[str, Any]) -> dict[str, Any]:
+    """A sub-agent result object with its secrets masked recursively.
+
+    The tool-result path publishes only a secret-masked summary, so
+    the dedicated sub-agent lifecycle events must not become a side
+    channel for the values that path redacts: secret-looking keys
+    lose their values and inline secrets in string values are
+    masked, at any nesting depth.  Lengths are left alone
+    (``truncate=False``): masking, not bounding, is this helper's
+    job.
+    """
+    masked = mask_args(result, truncate=False)
+    return masked if isinstance(masked, dict) else {}
+
+
 def _tool_attachment_bytes(entry: dict[str, Any]) -> bytes | None:
     """The bytes of one tool-result attachment entry, if obtainable.
 
@@ -468,7 +483,8 @@ class AguiRun:
         ``hook_event`` mirror above.  A stop whose status reports a
         failure becomes SUBAGENT_ERROR; any other stop is
         SUBAGENT_FINISHED with a success outcome and, when the call
-        returned a result object, that object as ``result``.
+        returned a result object, that object as ``result`` with
+        its secrets masked recursively.
         Notifications without an identity (anything fired outside
         the sub-agent tool) publish nothing here.
         """
@@ -507,7 +523,7 @@ class AguiRun:
                 }
                 result = extra.get("result")
                 if isinstance(result, dict):
-                    event["result"] = result
+                    event["result"] = _masked_subagent_result(result)
                 self._emit(event)
 
     def emit_subagent_job_notice(
@@ -527,7 +543,8 @@ class AguiRun:
         correlate the events with the job they already know.
 
         A completed job is SUBAGENT_FINISHED with a success
-        outcome, carrying the job's result object when the stored
+        outcome, carrying the job's result object (secrets masked
+        recursively, as on the synchronous path) when the stored
         result text is a JSON object (the shape the synchronous
         sub-agent tool returns).  Every other terminal state is
         SUBAGENT_ERROR with the state as ``code``: the upstream
@@ -568,7 +585,7 @@ class AguiRun:
                 except (ValueError, TypeError):
                     parsed = None
                 if isinstance(parsed, dict):
-                    event["result"] = parsed
+                    event["result"] = _masked_subagent_result(parsed)
             self._emit(event)
             return
         if state not in _SUBAGENT_JOB_ERROR_STATES:
