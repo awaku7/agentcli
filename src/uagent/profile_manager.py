@@ -391,7 +391,11 @@ def _llm_simple_text(
             # Thinking is on by default there and counts against max_tokens: it
             # could use all of them and leave an empty answer.
             chat_kwargs["extra_body"] = {"thinking": {"type": "disabled"}}
-        response = client.chat.completions.create(
+        from .providers.simple_chat import create_simple_chat
+
+        response = create_simple_chat(
+            client,
+            provider=provider,
             model=model_name,
             messages=messages,
             temperature=temperature,
