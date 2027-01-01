@@ -788,6 +788,141 @@ def test_revival_does_not_duplicate_a_fact_saved_again_while_expired(
         store.close()
 
 
+def test_replay_with_a_different_source_does_not_revive_an_expired_record(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_consolidation import save_consolidation_notes
+    from uagent.runtime.memory_expiry import run_expiry_pass
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    note = "address is osaka"
+    assert save_consolidation_notes([note]) == 1
+    original_id = str(long_memory.load_long_memory_records()[0]["memory_id"])
+    # The user repeats the fact with a marker: a duplicate that pins.
+    marked = long_memory.save_long_memory(note, source="marker")
+    assert marked["saved"] is False and marked["reason"] == "duplicate"
+    store = MemoryStore(db_path)
+    try:
+        assert store.set_pinned(original_id, False) is True
+        _age(store, original_id, days=100)
+    finally:
+        store.close()
+    assert len(run_expiry_pass()) == 1
+
+    # A history re-scan replays the marker. Its source_id matches no
+    # record (the original came from consolidation), but the replay
+    # must still not append a fresh, pinned copy of the stale fact.
+    replayed = long_memory.save_long_memory(
+        note, source="marker", source_id="marker:replayed", replay=True
+    )
+    assert replayed["saved"] is False
+    assert long_memory.load_long_memory_records() == []
+    store = MemoryStore(db_path)
+    try:
+        all_records = store.records(include_inactive=True)
+        assert len(all_records) == 1
+        assert all_records[0]["status"] == "expired"
+        assert not all_records[0]["pinned"]
+    finally:
+        store.close()
+
+
+def test_projection_env_values_match_projection_semantics(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_expiry import expiry_enabled, run_expiry_pass
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    saved = long_memory.save_long_memory("判定を確認するメモ", source="tool")
+    assert saved["saved"] is True
+    store = MemoryStore(db_path)
+    try:
+        _age(store, str(saved["memory_id"]), days=100)
+    finally:
+        store.close()
+
+    # Projection treats anything outside its true-list as disabled,
+    # including an empty value; expiry must agree for every one of
+    # these, or it would run while no use is being recorded.
+    for value in ("", "disabled", "n", "f", "0", "false", "no", "off"):
+        monkeypatch.setenv("UAGENT_MEMORY_PROJECTION", value)
+        assert expiry_enabled() is False, value
+        assert run_expiry_pass() == [], value
+    store = MemoryStore(db_path)
+    try:
+        assert store.get(str(saved["memory_id"]))["status"] == "active"
+    finally:
+        store.close()
+    for value in ("1", "true", "yes", "on"):
+        monkeypatch.setenv("UAGENT_MEMORY_PROJECTION", value)
+        assert expiry_enabled() is True, value
+
+
+def test_restore_refused_when_the_fact_is_already_active_again(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_expiry import run_expiry_pass
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    note = "復元で重複させない事実"
+    saved = long_memory.save_long_memory(note, source="tool")
+    original_id = str(saved["memory_id"])
+    store = MemoryStore(db_path)
+    try:
+        _age(store, original_id, days=100)
+    finally:
+        store.close()
+    assert len(run_expiry_pass()) == 1
+    again = long_memory.save_long_memory(note, source="tool")
+    assert again["saved"] is True
+    assert str(again["memory_id"]) != original_id
+
+    # Restoring the expired original would leave two active copies.
+    assert long_memory.restore_long_memory_by_id(original_id) is False
+    records = long_memory.load_long_memory_records()
+    assert [str(r["memory_id"]) for r in records] == [str(again["memory_id"])]
+
+
+def test_revival_carries_aliases(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_consolidation import (
+        consolidation_source_id,
+        save_consolidation_notes,
+    )
+    from uagent.runtime.memory_expiry import run_expiry_pass
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    note = "勤務先は大阪の物流会社です"
+    assert save_consolidation_notes([note]) == 1
+    memory_id = str(long_memory.load_long_memory_records()[0]["memory_id"])
+    store = MemoryStore(db_path)
+    try:
+        _age(store, memory_id, days=100)
+    finally:
+        store.close()
+    assert len(run_expiry_pass()) == 1
+
+    revived = long_memory.save_long_memory(
+        note,
+        source="consolidation",
+        source_id=consolidation_source_id(note),
+        aliases=["仕事は大阪の運送会社"],
+    )
+    assert revived["saved"] is True
+    assert str(revived["memory_id"]) == memory_id
+    records = long_memory.load_long_memory_records()
+    assert records[0]["aliases"] == ["仕事は大阪の運送会社"]
+
+
 def test_replay_does_not_revive_an_expired_record(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

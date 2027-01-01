@@ -49,8 +49,15 @@ _DISABLED = ("0", "false", "no", "off")
 
 
 def _projection_disabled() -> bool:
-    value = (env_get("UAGENT_MEMORY_PROJECTION") or "1").strip().lower()
-    return value in _DISABLED
+    # This check must match projection itself exactly: projection treats
+    # any value outside its true-list ("1", "true", "yes", "on") as
+    # disabled — including an empty value from a bare
+    # ``UAGENT_MEMORY_PROJECTION=`` line — so a disabled-list here
+    # would leave expiry running for values like "" or "disabled"
+    # while no use is being recorded. Use projection's own helper.
+    from .memory_projection import _enabled as _projection_enabled
+
+    return not _projection_enabled("UAGENT_MEMORY_PROJECTION", default=True)
 
 
 def expiry_enabled() -> bool:

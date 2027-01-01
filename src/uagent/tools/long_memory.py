@@ -519,6 +519,13 @@ def _save_long_memory_checked(
                                                 store.set_pinned(other_id, True)
                                             except Exception:
                                                 pass
+                                        if cleaned_aliases:
+                                            try:
+                                                store.add_aliases(
+                                                    other_id, cleaned_aliases
+                                                )
+                                            except Exception:
+                                                pass
                                         return {
                                             "saved": False,
                                             "reason": "duplicate",
@@ -538,6 +545,11 @@ def _save_long_memory_checked(
                                 if source == "marker":
                                     try:
                                         store.set_pinned(existing_id, True)
+                                    except Exception:
+                                        pass
+                                if cleaned_aliases:
+                                    try:
+                                        store.add_aliases(existing_id, cleaned_aliases)
                                     except Exception:
                                         pass
                                 # A revival is a save like any other:
@@ -588,6 +600,27 @@ def _save_long_memory_checked(
                             return {
                                 "saved": False,
                                 "reason": "deleted",
+                                "memory_id": str(record.get("memory_id") or ""),
+                            }
+                if replay:
+                    # A re-scan must not bring back a fact that went
+                    # stale, whatever source_id the original save
+                    # carried: the source_id branch above only sees
+                    # records saved from the same origin, so a fact
+                    # first saved by consolidation and later marked
+                    # by the user would otherwise be appended again
+                    # (pinned, for a marker replay) by the fall-through
+                    # below. An expired record with the same content
+                    # in scope ends the replay save here.
+                    for record in store.records(include_inactive=True):
+                        if (
+                            str(record.get("status") or "") == "expired"
+                            and _same_scope(record, owner, project)
+                            and _note_key(str(record.get("note") or "")) == key
+                        ):
+                            return {
+                                "saved": False,
+                                "reason": "duplicate",
                                 "memory_id": str(record.get("memory_id") or ""),
                             }
                 for record in store.records():
@@ -1512,7 +1545,11 @@ def restore_long_memory_by_id(memory_id: str) -> bool:
     """Undo a tombstone, returning the record to active status.
 
     Restoring advances the record's last-used timestamp to the
-    restore time, like the SQLite store's restore_by_id.
+    restore time, like the SQLite store's restore_by_id. A record is
+    not restored when the same fact is already active again under a
+    different record (saved again while this one was deleted or
+    expired): restoring would leave two active copies of one fact,
+    so the restore is refused and the live copy stays the only one.
     """
     target_id = str(memory_id or "").strip()
     if not target_id:
@@ -1529,6 +1566,19 @@ def restore_long_memory_by_id(memory_id: str) -> bool:
                 # left untouched.
                 if target_id not in _legacy_memory_ids(store):
                     return False
+                target = store.get(target_id)
+                if target is not None and not _is_active(target):
+                    key = _note_key(str(target.get("note") or ""))
+                    for other in store.records():
+                        if str(other.get("memory_id") or "") == target_id:
+                            continue
+                        if _note_key(str(other.get("note") or "")) == key and (
+                            str(other.get("owner") or "")
+                            == str(target.get("owner") or "")
+                            and str(other.get("project") or "")
+                            == str(target.get("project") or "")
+                        ):
+                            return False
                 return store.restore_by_id(target_id)
             finally:
                 store.close()
@@ -1536,6 +1586,30 @@ def restore_long_memory_by_id(memory_id: str) -> bool:
             return False
     with _jsonl_file_lock:
         records = _load_jsonl_records(include_deleted=True)
+        target_record = next(
+            (
+                record
+                for record in records
+                if str(record.get("memory_id") or "") == target_id
+                and not _is_active(record)
+            ),
+            None,
+        )
+        if target_record is not None:
+            key = _note_key(str(target_record.get("note") or ""))
+            for other in records:
+                if str(other.get("memory_id") or "") == target_id:
+                    continue
+                if (
+                    _is_active(other)
+                    and _note_key(str(other.get("note") or "")) == key
+                    and _same_scope(
+                        other,
+                        str(target_record.get("owner") or ""),
+                        str(target_record.get("project") or ""),
+                    )
+                ):
+                    return False
         for record in records:
             if str(record.get("memory_id") or "") == target_id and not _is_active(
                 record

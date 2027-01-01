@@ -881,6 +881,41 @@ class MemoryStore:
             raise
         return True
 
+    def add_aliases(self, memory_id: str, aliases: Sequence[str]) -> bool:
+        """Merge additional aliases into an existing record.
+
+        Used when a save resolves to a record that already exists
+        (a revival or a duplicate): the caller's alternative phrasings
+        belong to the fact, so dropping them would lose retrieval
+        coverage the writer supplied. Existing aliases are kept, and
+        the note itself is never added as its own alias. Returns True
+        when the record was updated.
+        """
+        target = str(memory_id or "").strip()
+        if not target or not aliases:
+            return False
+        current = self._get_by_id(target)
+        if current is None:
+            return False
+        existing = [str(item) for item in (current.get("aliases") or [])]
+        merged = list(existing)
+        for item in aliases:
+            text = str(item or "").strip()
+            if text and text not in merged and text != str(current.get("note") or ""):
+                merged.append(text)
+        if merged == existing:
+            return False
+        try:
+            self.db.execute(
+                "UPDATE memories SET aliases = ? WHERE memory_id = ?",
+                (json.dumps(merged, ensure_ascii=False), target),
+            )
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        return True
+
     def bind_source_id(
         self, memory_id: str, *, source: str = "", source_id: str = ""
     ) -> bool:
