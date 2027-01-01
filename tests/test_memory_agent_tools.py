@@ -622,6 +622,32 @@ def test_marker_refusal_notices_for_fresh_markers(
     assert len(notices) == 1
     assert "not saved" in notices[0] or "保存しませんでした" in notices[0]
     assert "api_key" in notices[0]
+    assert "sk-1234567890abcdefghij" not in notices[0]
+
+    # A too-long marker that also carries a credential is refused as
+    # too long (length is checked first), and its notice must not
+    # echo the credential either.
+    store.append_message(
+        session.session_id,
+        "user",
+        "remember: api_key = sk-1234567890abcdefghij " + "a" * 1100,
+    )
+    assert long_memory.load_long_memory_records() == []
+    notices = store.drain_memory_notices()
+    assert len(notices) == 1
+    assert "not saved" in notices[0] or "保存しませんでした" in notices[0]
+    assert "sk-1234567890abcdefghij" not in notices[0]
+
+    # A bare credential shape (no label) is also masked in the notice.
+    store.append_message(
+        session.session_id,
+        "user",
+        "remember: ghp_1234567890abcdefghij1234",
+    )
+    assert long_memory.load_long_memory_records() == []
+    notices = store.drain_memory_notices()
+    assert len(notices) == 1
+    assert "ghp_1234567890abcdefghij1234" not in notices[0]
 
     # A repeated marker is announced as already saved, not saved twice
     # and not silently dropped.
