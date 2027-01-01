@@ -6746,6 +6746,28 @@ msgstr "Økten åpnes når det gjeldende svaret er ferdig."
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "Blir med i dette svaret ved neste steg: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "Sendes etter dette svaret: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "Stopp og send nå"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "Neste runde"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "Rediger"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "%(command)s kjøres når du har svart på spørsmålet."
 

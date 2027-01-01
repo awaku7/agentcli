@@ -6489,6 +6489,28 @@ msgstr "Sesi akan dibuka apabila respons semasa selesai."
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "Menyertai respons ini pada langkah seterusnya: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "Dihantar selepas respons ini: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "Henti dan hantar sekarang"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "Pusingan seterusnya"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "Edit"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "%(command)s dijalankan selepas anda menjawab soalan."
 

@@ -6486,6 +6486,28 @@ msgstr ""
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr ""
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr ""
 

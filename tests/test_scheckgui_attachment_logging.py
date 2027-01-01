@@ -70,3 +70,40 @@ def test_gui_plain_log_envelope_is_unchanged(monkeypatch) -> None:
 
     assert logged == [message]
     assert logged[0] is message
+
+
+def test_only_the_window_users_own_turns_take_messages(monkeypatch) -> None:
+    worker = _load_worker(monkeypatch)
+    monkeypatch.setattr(worker, "is_chat_mode", lambda: "off")
+    gui = worker.ScheckWorker(None)
+    own = gui._run_steerable_rounds
+
+    assert gui._rounds_for({"kind": "gui_user"}) == own
+    for event in (
+        {"kind": "timer", "run_id": "r1"},
+        {"kind": "user", "src": "bitchat"},
+        {"kind": "user", "src": "local_messaging"},
+    ):
+        assert gui._rounds_for(event) is worker.util_run_llm_rounds
+    monkeypatch.setattr(worker, "is_chat_mode", lambda: "on")
+    assert gui._rounds_for({"kind": "gui_user"}) is worker.util_run_llm_rounds
+
+
+def test_a_message_sent_during_the_rounds_joins_them(monkeypatch) -> None:
+    from uagent.runtime.steering import add_steering_messages
+
+    worker = _load_worker(monkeypatch)
+    monkeypatch.setattr(worker, "is_chat_mode", lambda: "off")
+    monkeypatch.setattr(core, "log_message", lambda _message: None)
+    inbox = worker.pending_messages.PENDING.inbox
+    history: list[dict[str, object]] = []
+
+    def rounds(messages):
+        assert inbox.offer("write tests too") is not None
+        add_steering_messages(messages, core)
+        return "done"
+
+    monkeypatch.setattr(worker, "util_run_llm_rounds", rounds)
+    assert worker.ScheckWorker(None)._run_steerable_rounds(history) == "done"
+    assert [(m["role"], m["content"]) for m in history] == [("user", "write tests too")]
+    assert inbox.offer("late") is None

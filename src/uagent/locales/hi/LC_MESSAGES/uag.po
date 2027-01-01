@@ -6754,6 +6754,28 @@ msgstr "मौजूदा उत्तर पूरा होने पर स�
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "अगले चरण में इस प्रतिक्रिया में जुड़ेगा: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "इस प्रतिक्रिया के बाद भेजा जाएगा: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "रोकें और अभी भेजें"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "अगली बारी"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "संपादित करें"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "प्रश्न का उत्तर देने के बाद %(command)s चलेगा।"
 

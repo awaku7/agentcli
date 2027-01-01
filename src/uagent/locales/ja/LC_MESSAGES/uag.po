@@ -7122,6 +7122,28 @@ msgstr "今の応答が終わると、セッションが開きます。"
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "次の区切りでこの応答に加わります: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "この応答の後に送ります: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "止めて今すぐ送る"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "次のターン"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "編集"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "質問に答えると %(command)s を実行します。"
 

@@ -33,7 +33,8 @@ from ..runtime.local_messaging import (
     stop_host_local_messaging,
 )
 from ..runtime.round_outcome import project_round_outcome
-from ..runtime.time_context import TIME_KEY, stamp_user_time
+from ..runtime.steering import make_steering_message
+from ..runtime.time_context import stamp_user_time
 from ..scheduler import start_background_scheduler, stop_background_scheduler
 from ..scheduler.delivery import (
     hold_timer_for_other_session,
@@ -936,42 +937,12 @@ def main() -> int:
     def _prepare_steering_message(
         text: str, history: list[dict[str, Any]]
     ) -> dict[str, Any] | None:
-        """Make the history message of a line that joins the running turn.
-
-        It goes the way of a line at the prompt, except that a file named in it
-        is not offered for sending: the question would stop the turn. The model
-        reads such a file with its tools.
-        """
+        """Make the history message of a line that joins the running turn."""
         _append_prompt_history_entry(text)
         forward_to_mesh(text)
         if is_chat_mode() == "on":
             return None
-        try:
-            from ..hooks_engine import (
-                collect_hook_block_decision,
-                fire_user_prompt_submit,
-                inject_hook_context,
-            )
-
-            results = _run_cli_hook(fire_user_prompt_submit, text)
-            block = collect_hook_block_decision(results)
-            if block is not None:
-                reason = (block.get("reason") or "").strip()
-                print(reason or "Blocked by UserPromptSubmit hook.")
-                return None
-            if inject_hook_context(
-                history, results, event_name="UserPromptSubmit", replace_event=True
-            ):
-                # The cached request holds the earlier system messages.
-                core._gemini_cache_needs_refresh = True
-        except Exception:
-            pass
-        message: dict[str, Any] = {"role": "user", "content": text}
-        stamp_user_time(message, core)
-        if TIME_KEY in message:
-            # There was no pause: the turn is still running.
-            message[TIME_KEY]["gap_sec"] = None
-        return message
+        return make_steering_message(text, history, core, run_hook=_run_cli_hook)
 
     def _run_steerable_rounds_turn(*args, **kwargs):
         """Run a turn that takes the lines its user types meanwhile."""

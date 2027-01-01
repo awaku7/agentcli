@@ -6558,6 +6558,28 @@ msgstr "Magbubukas ang sesyon kapag natapos ang kasalukuyang tugon."
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "Sasama sa tugon na ito sa susunod na hakbang: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "Ipapadala pagkatapos ng tugon na ito: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "Ihinto at ipadala ngayon"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "Susunod na turn"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "I-edit"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "Tatakbo ang %(command)s pagkatapos mong sagutin ang tanong."
 

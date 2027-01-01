@@ -1430,6 +1430,43 @@ def test_view_steering_messages_become_the_next_turn_when_this_one_ends():
             view.stop()
 
 
+def test_view_message_does_not_overtake_a_waiting_command():
+    from prompt_toolkit.input import create_pipe_input
+
+    from uagent.runtime.steering import SteeringInbox
+
+    inbox = SteeringInbox()
+    with create_pipe_input() as pipe, _steerable(inbox):
+        view = _busy_view(pipe, dc.OutputDocument(), steering=inbox)
+        try:
+            pipe.send_text(":sessions new\rhello\r")
+            assert _wait_for(lambda: view._confirm_text == "hello")
+            # The question without a turn to join: interrupt or queue.
+            assert "interrupt" in view._confirm_fragments()[0][1]
+            assert "next step" not in view._confirm_fragments()[0][1]
+            assert inbox.take() == []
+            pipe.send_text("n")
+            assert view.wait_line(abort=lambda: False) == ":sessions new"
+            # Taken by the reader, but it still waits for the turn to end.
+            command = view.last_pending_token
+            assert view.wait_line(abort=lambda: False) == "hello"
+            message = view.last_pending_token
+            pipe.send_text("again\r")
+            assert _wait_for(lambda: view._confirm_text == "again")
+            assert inbox.take() == []
+            pipe.send_text("\x1b")
+            assert _wait_for(lambda: view._confirm_text is None)
+
+            # Once both are sent, messages join again.
+            view.resolve_pending(command)
+            view.resolve_pending(message)
+            pipe.send_text("\r")
+            assert _wait_for(lambda: view._confirm_text == "again")
+            assert [item.text for item in inbox.take()] == ["again"]
+        finally:
+            view.stop()
+
+
 def test_view_question_from_a_tool_keeps_the_steering_message():
     from prompt_toolkit.input import create_pipe_input
 

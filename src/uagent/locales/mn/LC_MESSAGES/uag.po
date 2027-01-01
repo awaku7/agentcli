@@ -6811,6 +6811,28 @@ msgstr "Одоогийн хариулт дуусахад сесс нээгдэн
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "Дараагийн алхамд энэ хариултад нэгдэнэ: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "Энэ хариултын дараа илгээнэ: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "Зогсоож, одоо илгээх"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "Дараагийн ээлж"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "Засах"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "Асуултад хариулсны дараа %(command)s ажиллана."
 
