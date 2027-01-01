@@ -561,10 +561,43 @@ def _save_long_memory_checked(
                                                 )
                                             except Exception:
                                                 pass
+                                        # A supersedes_id the caller
+                                        # named must not be dropped on
+                                        # this path either: retire the
+                                        # predecessor in favour of the
+                                        # live duplicate, carrying its
+                                        # pin like the revival path does.
+                                        dup_superseded_id = ""
+                                        target = _resolve_supersede_target(
+                                            store.records(include_inactive=True),
+                                            supersedes_id,
+                                            owner=owner,
+                                            project=project,
+                                            exclude_id=other_id,
+                                        )
+                                        if target:
+                                            try:
+                                                target_record = store.get(target)
+                                                if store.supersede_by_id(target):
+                                                    dup_superseded_id = target
+                                                    _propagate_memory_forget()
+                                                    if (
+                                                        target_record is not None
+                                                        and target_record.get("pinned")
+                                                    ):
+                                                        try:
+                                                            store.set_pinned(
+                                                                other_id, True
+                                                            )
+                                                        except Exception:
+                                                            pass
+                                            except Exception:
+                                                dup_superseded_id = ""
                                         return {
                                             "saved": False,
                                             "reason": "duplicate",
                                             "memory_id": other_id,
+                                            "superseded_id": dup_superseded_id,
                                         }
                                 existing_id = str(record.get("memory_id") or "")
                                 try:

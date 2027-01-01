@@ -1173,6 +1173,51 @@ def test_restore_refused_when_the_fact_is_already_active_again(
     assert [str(r["memory_id"]) for r in records] == [str(again["memory_id"])]
 
 
+def test_duplicate_through_an_expired_source_still_honours_supersedes(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_consolidation import (
+        consolidation_source_id,
+        save_consolidation_notes,
+    )
+    from uagent.runtime.memory_expiry import run_expiry_pass
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    assert save_consolidation_notes(["address is kyoto"]) == 1
+    original_id = str(long_memory.load_long_memory_records()[0]["memory_id"])
+    store = MemoryStore(db_path)
+    try:
+        _age(store, original_id, days=100)
+    finally:
+        store.close()
+    assert len(run_expiry_pass()) == 1
+
+    # The same fact is saved again under a new record, and an older
+    # fact it replaces is still active.
+    again = long_memory.save_long_memory("address is kyoto", source="tool")
+    newer_id = str(again["memory_id"])
+    osaka = long_memory.save_long_memory("address is osaka", source="tool")
+    osaka_id = str(osaka["memory_id"])
+
+    # Saving through the expired record's source resolves to the
+    # live duplicate — and the supersedes_id it carries must still
+    # retire the predecessor instead of being silently dropped.
+    result = long_memory.save_long_memory(
+        "address is kyoto",
+        source="consolidation",
+        source_id=consolidation_source_id("address is kyoto"),
+        supersedes_id=osaka_id,
+    )
+    assert result["saved"] is False
+    assert result["reason"] == "duplicate"
+    assert result["memory_id"] == newer_id
+    assert result["superseded_id"] == osaka_id
+    notes = {str(r["note"]) for r in long_memory.load_long_memory_records()}
+    assert notes == {"address is kyoto"}
+
+
 def test_revival_carries_aliases(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
