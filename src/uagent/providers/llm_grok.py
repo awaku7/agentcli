@@ -502,15 +502,27 @@ def iter_xai_stream_parts(
                 yield "tool_call", normalized
 
 
-def simple_xai_chat(
+def is_xai_sdk_client(client: Any) -> bool:
+    """Whether the client is an xAI SDK client: its ``chat``
+    offers ``create(...)`` (returning an object with ``sample()``)
+    and has no OpenAI-style ``completions`` surface."""
+    chat = getattr(client, "chat", None)
+    return (
+        chat is not None
+        and hasattr(chat, "create")
+        and not hasattr(chat, "completions")
+    )
+
+
+def simple_xai_response(
     client: Any,
     model_name: str,
     messages: list[dict[str, Any]],
     *,
     max_tokens: int = 2048,
     temperature: float = 0.0,
-) -> str:
-    """Run a simple non-tool xai_sdk chat completion and return text content.
+) -> Any:
+    """Run a simple non-tool xai_sdk chat completion and return the response.
 
     Converts OpenAI-format messages to xai_sdk protobuf messages, then calls
     ``client.chat.create(...).sample()``.
@@ -532,5 +544,23 @@ def simple_xai_chat(
             create_kwargs["max_tokens"] = int(max_tokens)
 
     chat_obj = client.chat.create(**create_kwargs)
-    resp = chat_obj.sample()
+    return chat_obj.sample()
+
+
+def simple_xai_chat(
+    client: Any,
+    model_name: str,
+    messages: list[dict[str, Any]],
+    *,
+    max_tokens: int = 2048,
+    temperature: float = 0.0,
+) -> str:
+    """``simple_xai_response``, reduced to the text content."""
+    resp = simple_xai_response(
+        client,
+        model_name,
+        messages,
+        max_tokens=max_tokens,
+        temperature=temperature,
+    )
     return _as_str(getattr(resp, "content", None) or "")

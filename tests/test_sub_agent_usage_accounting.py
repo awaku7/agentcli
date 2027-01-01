@@ -55,6 +55,45 @@ def test_cost_estimate_prices_each_model_at_its_own_rates(monkeypatch) -> None:
     )
 
 
+def test_grok_single_round_uses_the_xai_sdk_client(monkeypatch) -> None:
+    """The xAI SDK client has chat.create(...).sample(), not chat.completions."""
+    monkeypatch.setattr(
+        "uagent.providers.llm_grok.build_xai_messages",
+        lambda messages: (None, messages),
+    )
+    calls: list[dict] = []
+    response = SimpleNamespace(
+        content="ok",
+        usage=SimpleNamespace(
+            prompt_tokens=10,
+            cached_prompt_text_tokens=4,
+            completion_tokens=5,
+            reasoning_tokens=3,
+        ),
+    )
+
+    class _Chat:
+        def create(self, *, model, messages, temperature, max_tokens=None):
+            calls.append({"model": model, "messages": messages})
+            return SimpleNamespace(sample=lambda: response)
+
+    text, usage = SubAgentRunner()._call_llm_single_round(
+        "grok", SimpleNamespace(chat=_Chat()), "grok-test", "sys", "user", 30
+    )
+
+    assert text == "ok"
+    assert usage == {**_usage(10, 8), "cached_tokens": 4}
+    assert calls == [
+        {
+            "model": "grok-test",
+            "messages": [
+                {"role": "system", "content": "sys"},
+                {"role": "user", "content": "user"},
+            ],
+        }
+    ]
+
+
 def test_gemini_single_round_counts_thoughts_tokens(monkeypatch) -> None:
     class _Config:
         def __init__(self, **kwargs):

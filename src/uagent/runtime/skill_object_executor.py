@@ -677,7 +677,9 @@ def _call_single_round(
         )
         return response.text or ""
 
-    if provider == "grok" and _is_xai_sdk_client(client):
+    from ..providers.llm_grok import is_xai_sdk_client
+
+    if provider == "grok" and is_xai_sdk_client(client):
         # The default Grok transport is the xAI SDK (gRPC): its
         # client offers chat.create(...).sample(), not the OpenAI
         # chat.completions surface the fallback below drives. The
@@ -785,18 +787,6 @@ def _converse_api_enabled(provider: str) -> bool:
         return bool(provider_converse_api_enabled(provider))
     except Exception:
         return False
-
-
-def _is_xai_sdk_client(client: Any) -> bool:
-    """Whether the client is an xAI SDK client: its ``chat``
-    offers ``create(...)`` (returning an object with ``sample()``)
-    and has no OpenAI-style ``completions`` surface."""
-    chat = getattr(client, "chat", None)
-    return (
-        chat is not None
-        and hasattr(chat, "create")
-        and not hasattr(chat, "completions")
-    )
 
 
 def _compat_call_spans(text: str) -> list[tuple[str, str]]:

@@ -114,7 +114,11 @@ def build_provider_runtime_registry(
             capability_resolver=capability_resolver,
             call_maybe_thread_fn=call_maybe_thread_fn,
         )
-    elif provider_key == "grok":
+    elif provider_key == "grok" and not hasattr(
+        getattr(client, "chat", None), "completions"
+    ):
+        # With UAGENT_GROK_USE_XAI_SDK=0, or without xai-sdk, the client is
+        # OpenAI's (REST) and takes the OpenAI-compatible runtime below.
         runtime = GrokGrpcProviderRuntime(
             client=client,
             provider=provider_key,
