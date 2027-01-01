@@ -366,6 +366,14 @@ class ScopedMemoryStore:
             record = dict(row)
             if str(record.get("owner_id") or "") != self.context.principal_id:
                 raise MemoryAccessError("only the author may pin a memory")
+            # The project boundary applies to every record, audience
+            # records included: a context for another project cannot
+            # even read the record through get(), so it must not be
+            # able to pin it (and get its contents back) either. The
+            # personal branch below re-checks this together with the
+            # audience id.
+            if str(record.get("project") or "") != self.context.project_id:
+                raise MemoryAccessError("memory operation is not permitted")
             audience_type = str(record.get("audience_type") or "")
             if audience_type == "personal":
                 self._require_private()

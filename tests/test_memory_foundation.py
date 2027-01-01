@@ -653,6 +653,48 @@ def test_update_and_restore_advance_last_used(tmp_path: Path) -> None:
         store.close()
 
 
+def test_scoped_pin_rejects_other_project_audience_record(
+    tmp_path: Path,
+) -> None:
+    from uagent.runtime.memory_access import (
+        MemoryAccessContext,
+        MemoryAccessError,
+        ScopedMemoryStore,
+    )
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        author = ScopedMemoryStore(store, _access("alice", audiences=(("global", ""),)))
+        record = author.append_audience("global", "", "global team rule")
+        memory_id = str(record["memory_id"])
+
+        # The same principal in another project (with the global
+        # audience authorized there too) cannot even read the record,
+        # so pinning it from there must fail as well and change nothing.
+        other_project = ScopedMemoryStore(
+            store,
+            MemoryAccessContext(
+                principal_id="alice",
+                project_id="other",
+                authenticated=True,
+                private_session=True,
+                readable_audiences=(("global", ""),),
+            ),
+        )
+        assert other_project.get(memory_id) is None
+        with pytest.raises(MemoryAccessError):
+            other_project.set_pinned(memory_id, True, expected_revision=1)
+        after = store.get(memory_id)
+        assert after is not None and after["pinned"] == 0
+
+        # The owning project can pin it.
+        pinned = author.set_pinned(memory_id, True, expected_revision=1)
+        assert pinned["pinned"] == 1
+    finally:
+        store.close()
+
+
 def test_scoped_update_and_update_audience_advance_last_used(
     tmp_path: Path,
 ) -> None:
