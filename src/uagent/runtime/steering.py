@@ -132,13 +132,14 @@ def make_steering_message(
     core: Any,
     *,
     run_hook: Callable[..., Any] | None = None,
+    on_block: Callable[[str], None] = print,
 ) -> dict[str, Any] | None:
     """Make the history message of a text that joins the running turn.
 
     It goes the way of the message that starts a turn, except that a file named
     in it is not offered for sending: the question would stop the turn. The model
     reads such a file with its tools. ``run_hook`` calls a hook function in the
-    host's context.
+    host's context, and ``on_block`` shows why a hook refused the text.
     """
     try:
         from ..hooks_engine import (
@@ -154,7 +155,7 @@ def make_steering_message(
         block = collect_hook_block_decision(results)
         if block is not None:
             reason = (block.get("reason") or "").strip()
-            print(reason or "Blocked by UserPromptSubmit hook.")
+            on_block(reason or "Blocked by UserPromptSubmit hook.")
             return None
         if inject_hook_context(
             messages, results, event_name="UserPromptSubmit", replace_event=True

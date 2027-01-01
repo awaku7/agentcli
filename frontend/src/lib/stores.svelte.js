@@ -17,6 +17,10 @@ const _state = $state({
   inputHistory: [],
   historyIndex: 0,
   pendingAttachments: [],
+  // Sent during a response and not used yet: { id, text, files, joins }.
+  pendingMessages: [],
+  // Text taken back for editing, until the input area has picked it up.
+  returnedText: '',
   currentArtifactHtml: '',
   currentToolHtml: '',
   logLines: [],
@@ -40,6 +44,8 @@ export function getModes() { return _state.modes; }
 export function getWebVerbose() { return _state.webVerbose; }
 export function getInputHistory() { return _state.inputHistory; }
 export function getPendingAttachments() { return _state.pendingAttachments; }
+export function getPendingMessages() { return _state.pendingMessages; }
+export function getReturnedText() { return _state.returnedText; }
 export function getCurrentArtifactHtml() { return _state.currentArtifactHtml; }
 export function getCurrentToolHtml() { return _state.currentToolHtml; }
 export function getLogLines() { return _state.logLines; }
@@ -82,6 +88,18 @@ export function pushAssistantMessage(text, reasoning) {
 export function addAttachments(files) { _state.pendingAttachments = [..._state.pendingAttachments, ...files]; }
 export function removeAttachment(index) { _state.pendingAttachments = _state.pendingAttachments.filter((_, i) => i !== index); }
 export function clearAttachments() { _state.pendingAttachments = []; }
+
+export function clearReturnedText() { _state.returnedText = ''; }
+
+function setPendingMessages(messages) {
+  _state.pendingMessages = messages || [];
+  // One sent just as the response began was shown at once. It belongs where it
+  // is used, so only the waiting list shows it until then.
+  const waiting = new Set(_state.pendingMessages.map((item) => item.id));
+  if (_state.messages.some((item) => waiting.has(item?.client_message_id))) {
+    _state.messages = _state.messages.filter((item) => !waiting.has(item?.client_message_id));
+  }
+}
 
 let reconnectTimer = null;
 let messageHandlers = {};
@@ -236,6 +254,7 @@ function handleWsMessage(data) {
       _state.webVerbose = !!data.web_verbose;
       if (data.status) _state.status = { busy: data.status.busy, label: data.status.label || (data.status.busy ? 'BUSY' : 'IDLE'), workdir: data.status.workdir || '' };
       _state.currentTool = data.current_tool || '';
+      setPendingMessages(data.pending_messages);
       if (data.token_usage) setTokenUsage(data.token_usage);
       if (data.modes) _state.modes = {
         reasoning: data.modes.reasoning || 'off',
@@ -264,6 +283,13 @@ function handleWsMessage(data) {
     case 'status':
       _state.status = { busy: data.status.busy, label: data.status.label || (data.status.busy ? 'BUSY' : 'IDLE'), workdir: data.status.workdir || '' };
       if (!data.status.busy) _state.currentTool = '';
+      break;
+    case 'pending_messages':
+      setPendingMessages(data.messages);
+      break;
+    case 'pending_message_returned':
+      _state.returnedText = data.text || '';
+      addAttachments(data.attachments || []);
       break;
     case 'token_usage':
       setTokenUsage(data.token_usage || {});
@@ -348,17 +374,20 @@ export function sendUserInput(text, attachments) {
     return false;
   }
   // Render immediately instead of waiting for worker/provider initialization.
-  // The corresponding server event replaces this local echo.
-  _state.messages = [
-    ..._state.messages,
-    {
-      role: 'user',
-      content: text,
-      attachments: safeAttachments,
-      client_message_id: clientMessageId,
-      timestamp: new Date().toISOString(),
-    },
-  ];
+  // The corresponding server event replaces this local echo. During a response
+  // the message waits, and appears where it is used.
+  if (!_state.status.busy) {
+    _state.messages = [
+      ..._state.messages,
+      {
+        role: 'user',
+        content: text,
+        attachments: safeAttachments,
+        client_message_id: clientMessageId,
+        timestamp: new Date().toISOString(),
+      },
+    ];
+  }
   if (text) {
     _state.inputHistory = [..._state.inputHistory, text];
   }
@@ -385,6 +414,13 @@ export function sendInterrupt() {
   const ws = _state.ws;
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
   ws.send(JSON.stringify({ type: 'interrupt' }));
+}
+
+// Take a waiting message back into the input area, or keep it for the next turn.
+export function withdrawPendingMessage(id, edit) {
+  const ws = _state.ws;
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  ws.send(JSON.stringify({ type: 'pending_withdraw', id, edit }));
 }
 
 export function sendSetModes(reasoning, verbosity) {

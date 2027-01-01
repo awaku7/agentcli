@@ -118,6 +118,39 @@ test('shipped Web bundle applies the same socket ownership guards', () => {
   assert.match(bundle, /\.onclose=\w+=>\{if\([\w$]+\.ws===\w+\)\{/);
 });
 
+test('a message sent during a response waits outside the conversation', () => {
+  const { sockets, run } = makeSocketHarness();
+  run('connect()');
+  const socket = sockets[0];
+  socket.readyState = 1;
+  socket.onopen();
+  const receive = (data) => socket.onmessage({ data: JSON.stringify(data) });
+
+  // Sent before the browser knows that the response has begun: shown at once,
+  // then moved to the waiting list.
+  assert.equal(run("sendUserInput('first', [])"), true);
+  const { client_message_id: id } = socket.sent[0];
+  assert.equal(run('getMessages().length'), 1);
+  receive({ type: 'pending_messages', messages: [{ id, text: 'first', files: [], joins: true }] });
+  assert.equal(run('getMessages().length'), 0);
+  assert.equal(run('getPendingMessages()[0].text'), 'first');
+
+  receive({ type: 'status', status: { busy: true, label: 'BUSY' } });
+  assert.equal(run("sendUserInput('second', [])"), true);
+  assert.equal(run('getMessages().length'), 0);
+
+  run(`withdrawPendingMessage('${id}', true)`);
+  assert.deepEqual(socket.sent.at(-1), { type: 'pending_withdraw', id, edit: true });
+  receive({ type: 'pending_messages', messages: [] });
+  receive({ type: 'pending_message_returned', text: 'first', attachments: [{ name: 'a.txt' }] });
+  assert.equal(run('getPendingMessages().length'), 0);
+  assert.equal(run('getReturnedText()'), 'first');
+  assert.equal(run('getPendingAttachments().length'), 1);
+
+  receive({ type: 'init', messages: [], pending_messages: [{ id: 'x', text: 't', files: [], joins: false }] });
+  assert.equal(run('getPendingMessages().length'), 1);
+});
+
 test('commands retain failure status while the connection is unavailable', () => {
   const { sockets, run } = makeSocketHarness();
   assert.equal(run("sendCommand(':tools')"), false);

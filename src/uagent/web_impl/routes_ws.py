@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import threading
+from uuid import uuid4
 
 from fastapi import WebSocket, WebSocketDisconnect
 from ..i18n import _, reset_contextvar_locale, set_contextvar_locale
@@ -37,6 +38,7 @@ from .history import (
     _restore_private_room_session,
 )
 from .io import _web_server_log
+from .pending_messages import PendingMessage
 from .upload_staging import own_uploads
 from .rooms import (
     _broadcast_modes_all,
@@ -68,9 +70,77 @@ def _request_room_interrupt(room) -> bool:
         return True
 
 
+def _keep_pending_message(
+    room, connection, carrier, text, attachments, client_message_id
+) -> bool:
+    """Keep a message that arrives during a turn; False if it can start one."""
+    principal_id = connection.identity.principal_id
+
+    def run() -> None:
+        project_path = room.base_dir
+        call_with_trusted_ingress(
+            carrier,
+            run_agent_worker,
+            room,
+            text,
+            attachments,
+            project_path=project_path,
+            # Checks the sign-in and the access to the room again.
+            turn_context=connection.make_turn(
+                project_path=project_path,
+                session_id=str(
+                    getattr(room, "session_id", "")
+                    or getattr(core, "session_id", "")
+                    or ""
+                ),
+            ),
+            identity_context=connection.identity,
+            client_message_id=client_message_id,
+            steerable=True,
+            wait_for_room=True,
+        )
+
+    starter = room.turn_principal_id
+    return room.pending_messages.add(
+        PendingMessage(
+            client_message_id or uuid4().hex,
+            str(text or ""),
+            list(attachments or []),
+            principal_id,
+            run,
+        ),
+        # Another person's words must not pass for those of the one who asked.
+        may_join=starter is not None
+        and (_is_local_trusted() or starter == principal_id),
+    )
+
+
+def _withdraw_pending_message(room, connection, websocket, payload) -> None:
+    """Take a waiting message back for editing, or keep it for the next turn."""
+    loop = asyncio.get_running_loop()
+
+    def give_back(message: PendingMessage) -> None:
+        event = {
+            "type": "pending_message_returned",
+            "text": message.text,
+            "attachments": message.attachments,
+        }
+        asyncio.run_coroutine_threadsafe(websocket.send_json(event), loop)
+
+    room.pending_messages.withdraw(
+        str(payload.get("id") or ""),
+        None if _is_local_trusted() else connection.identity.principal_id,
+        give_back if payload.get("edit") else None,
+    )
+
+
+def _is_local_trusted() -> bool:
+    return getattr(web_manager, "execution_profile", "remote") == "local_trusted"
+
+
 def _human_ask_response_is_authorized(room, principal_id: str) -> bool:
     """Only the principal whose turn opened the prompt may answer in Remote Web."""
-    if getattr(web_manager, "execution_profile", "remote") == "local_trusted":
+    if _is_local_trusted():
         return True
     lock = getattr(room, "_lifecycle_lock", None)
     if lock is None:
@@ -212,6 +282,16 @@ async def websocket_endpoint(websocket: WebSocket):
                     or len(client_message_id) > 64
                 ):
                     client_message_id = ""
+                attachments = own_uploads(payload.get("attachments"), room)
+                if _keep_pending_message(
+                    room,
+                    connection,
+                    trusted_trace_carrier,
+                    user_text,
+                    attachments,
+                    client_message_id,
+                ):
+                    continue
                 threading.Thread(
                     target=call_with_trusted_ingress,
                     args=(
@@ -219,7 +299,7 @@ async def websocket_endpoint(websocket: WebSocket):
                         run_agent_worker,
                         room,
                         user_text,
-                        own_uploads(payload.get("attachments"), room),
+                        attachments,
                     ),
                     kwargs={
                         "project_path": worker_dir,
@@ -233,6 +313,7 @@ async def websocket_endpoint(websocket: WebSocket):
                         ),
                         "identity_context": connection.identity,
                         "client_message_id": client_message_id,
+                        "steerable": True,
                     },
                     daemon=True,
                 ).start()
@@ -388,6 +469,7 @@ async def websocket_endpoint(websocket: WebSocket):
                                     ),
                                 ),
                                 "identity_context": connection.identity,
+                                "steerable": True,
                             },
                             daemon=True,
                         ).start()
@@ -420,6 +502,9 @@ async def websocket_endpoint(websocket: WebSocket):
                 except Exception:
                     pass
                 _broadcast_modes_all()
+
+            elif payload.get("type") == "pending_withdraw":
+                _withdraw_pending_message(room, connection, websocket, payload)
 
             elif payload.get("type") == "interrupt":
                 from uagent import core as _core

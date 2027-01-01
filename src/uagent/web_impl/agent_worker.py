@@ -41,6 +41,7 @@ from ..runtime.identity_context import (
 )
 from ..runtime.round_outcome import project_round_outcome, round_outcome_event
 from ..runtime.memory_projection import memory_projection_access_is_current
+from ..runtime.steering import make_steering_message
 from ..runtime.time_context import stamp_user_time
 from ..image_session import build_image_session_message
 from ..llm_helpers import LLMWaitInterrupted
@@ -323,6 +324,8 @@ def run_agent_worker(
     host_note: str = "",
     notice_turn: bool = False,
     turn_outcome: list | None = None,
+    steerable: bool = False,
+    wait_for_room: bool = False,
 ):
     """Run one user turn for a room.
 
@@ -334,7 +337,9 @@ def run_agent_worker(
 
     ``host_note`` goes to the model ahead of the input, but is not shown as
     the person's message. ``notice_turn`` marks a turn the server starts only
-    to pass on waiting background command notices.
+    to pass on waiting background command notices. A ``steerable`` turn takes the
+    messages that its person sends meanwhile. ``wait_for_room`` waits for a turn
+    that runs already instead of refusing this one.
     """
 
     if turn_context is None and resolve_identity_mode() != "local":
@@ -368,6 +373,8 @@ def run_agent_worker(
             client_message_id=client_message_id,
             notice_turn=notice_turn,
             turn_outcome=turn_outcome,
+            steerable=steerable,
+            wait_for_room=wait_for_room,
         )
     if notice_turn:
         # Only pooled room workers report background commands.
@@ -416,7 +423,7 @@ def run_agent_worker(
     )
 
     # Serialize per-room runs to avoid history/tool collisions
-    if not room.worker_lock.acquire(blocking=False):
+    if not room.worker_lock.acquire(blocking=wait_for_room):
         room.add_message(
             {
                 "role": "assistant",
@@ -432,6 +439,9 @@ def run_agent_worker(
         _thread_ctx.room = None
         return
 
+    room.turn_principal_id = (
+        str(getattr(turn_context, "principal_id", "") or "") if steerable else None
+    )
     room_context_token = set_context_web_room(room)
     locale_context_token = set_contextvar_locale(getattr(room, "lang", "en"))
 
@@ -1163,6 +1173,27 @@ def run_agent_worker(
                 except Exception:
                     pass
 
+            def _prepare_steering_message(text, history):
+                message = make_steering_message(
+                    text,
+                    history,
+                    core,
+                    on_block=lambda reason: room.add_message(
+                        {"role": "assistant", "content": reason}
+                    ),
+                )
+                if message is None:
+                    return None
+                if turn_context is not None:
+                    message["actor_id"] = turn_context.principal_id
+                if not room.private_session:
+                    _save_input_history(text)
+                return message
+
+            def _steerable_rounds(*args, **kwargs):
+                with room.steering_inbox.turn(_prepare_steering_message):
+                    return llm_util.run_llm_rounds(*args, **kwargs)
+
             # WebSocket threads receive identity as an argument, not through
             # inherited ContextVars. Bind it before opening the canonical span.
             identity_scope = (
@@ -1184,7 +1215,7 @@ def run_agent_worker(
                 except Exception:
                     pass
                 _run_web_turn(
-                    llm_util.run_llm_rounds,
+                    _steerable_rounds if steerable else llm_util.run_llm_rounds,
                     provider_name,
                     client,
                     depname,
