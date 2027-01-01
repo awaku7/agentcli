@@ -1066,6 +1066,13 @@ def test_natural_phrase_saves_immediately_through_the_store(
         # The note is what precedes the を the verb governs, even
         # when an earlier を belongs to another verb inside the note.
         ("AをBに渡すことを覚えておいて", "AをBに渡すこと"),
+        # Punctuation inside a URL or another literal run is not a
+        # sentence boundary: the note keeps the whole literal.
+        (
+            "検索URLはhttps://example.com/?q=pythonを覚えておいて",
+            "検索URLはhttps://example.com/?q=python",
+        ),
+        ("パスワードはa?bを覚えておいて", "パスワードはa?b"),
         # Dictionary-form statements are the user talking, not asking.
         ("締切は金曜を覚える", None),
         ("締切は金曜を記憶する", None),
@@ -1074,6 +1081,12 @@ def test_natural_phrase_saves_immediately_through_the_store(
         ("締切は金曜を覚えている", None),
         ("締切は金曜を覚えておく", None),
         ("締切は金曜を覚えてほしい", None),
+        # くださる in its 基本形 is a statement about what someone
+        # does, not the imperative ください: it must not match even
+        # though the base form is the same.
+        ("先生は私の名前を覚えてくださる", None),
+        ("締切は金曜を覚えてくださる", None),
+        ("締切は金曜を忘れないでくださる", None),
         # 忘れる outside 〜ないで: a plain negative statement, and
         # the テ-form, which asks for the note to be forgotten.
         ("締切は金曜を忘れる", None),

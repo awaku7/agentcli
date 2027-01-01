@@ -112,7 +112,13 @@ def _extract_natural_phrase(text: str) -> str | None:
 # contains one of the target verbs; janome itself is imported at the
 # top of this module like any other declared dependency.
 _janome_tokenizer: Any = None
-_SENTENCE_SPLIT_RE = re.compile(r"[。！？!?\n]")
+# Fullwidth sentence punctuation and newlines always close a sentence.
+# ASCII ? / ! close one only when followed by a space or the end of
+# the text: inside a URL (``.../?q=python``) or another literal run
+# (``a?b``) they are part of the content, not a sentence boundary, and
+# splitting there would silently truncate the note.
+_SENTENCE_SPLIT_RE = re.compile(r"[。！？\n]")
+_ASCII_SENTENCE_SPLIT_RE = re.compile(r"[!?](?=[ ]|$)")
 _SENTENCE_FINAL_CANDIDATES = ("覚え", "記憶", "忘れ")
 
 
@@ -163,9 +169,23 @@ def _is_ne_particle(token: Any) -> bool:
     )
 
 
+def _infl_form(token: Any) -> str:
+    return str(getattr(token, "infl_form", "") or "")
+
+
 def _skip_polite_tail(tokens: list[Any], idx: int) -> int:
-    """Skip an optional ください and an optional closing ね."""
-    if idx < len(tokens) and _base_form(tokens[idx]) == "くださる":
+    """Skip an optional ください and an optional closing ね.
+
+    ください is the imperative (命令ｉ) of くださる; the same base
+    form in its 基本形 (``覚えてくださる``) is a plain statement
+    about what someone does, not a request, so only the imperative
+    conjugation counts.
+    """
+    if (
+        idx < len(tokens)
+        and _base_form(tokens[idx]) == "くださる"
+        and _infl_form(tokens[idx]) == "命令ｉ"
+    ):
         idx += 1
     if idx < len(tokens) and _is_ne_particle(tokens[idx]):
         idx += 1
@@ -303,7 +323,8 @@ def _extract_sentence_final_phrase(text: str) -> str | None:
         return None
     if body.endswith("。"):
         body = body[:-1]
-    sentence = _SENTENCE_SPLIT_RE.split(body)[-1].strip()
+    sentence = _SENTENCE_SPLIT_RE.split(body)[-1]
+    sentence = _ASCII_SENTENCE_SPLIT_RE.split(sentence)[-1].strip()
     if not sentence or not any(
         candidate in sentence for candidate in _SENTENCE_FINAL_CANDIDATES
     ):
