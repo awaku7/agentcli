@@ -5731,6 +5731,31 @@ msgstr ""
 msgid "[memory] saved from marker: %(note)s"
 msgstr ""
 
+#: src/uagent/runtime/session_store.py:73
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr ""
+
+#: src/uagent/runtime/session_store.py:75
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr ""
+
+#: src/uagent/runtime/session_store.py:77
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr ""
+
+#: src/uagent/runtime/session_store.py:79
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr ""
+
+#: src/uagent/runtime/session_store.py:80
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr ""
+
 #: src/uagent/runtime/session_store_attach.py:82
 #, python-format
 msgid "[sessions warn] Session persistence disabled for this run: %(error)s"

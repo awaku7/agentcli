@@ -6242,6 +6242,26 @@ msgstr "[WARN] ย้ายคีย์ envsec ไปยังพวงกุญ
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] บันทึกจากตัวทำเครื่องหมายแล้ว: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] บันทึกไว้แล้ว: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] ไม่ได้บันทึก (เคยลบไปก่อนหน้านี้): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] ไม่ได้บันทึก (ดูเหมือนข้อมูลลับ): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] ไม่ได้บันทึก (ยาวเกินไป): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] ไม่ได้บันทึก: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] สถานะจาก %(sender)s: %(status)s"
 

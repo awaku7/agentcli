@@ -6010,6 +6010,26 @@ msgstr "[WARN] Gagal memindahkan kunci envsec ke keyring sistem operasi: %(err)s
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] disimpan dari penanda: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] sudah disimpan: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] tidak disimpan (telah dipadam sebelum ini): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] tidak disimpan (kelihatan seperti rahsia): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] tidak disimpan (terlalu panjang): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] tidak disimpan: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Status dari %(sender)s: %(status)s"
 

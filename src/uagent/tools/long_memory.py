@@ -397,6 +397,18 @@ def _save_long_memory_checked(
     the fact, and a routine update must not silently turn a pinned
     fact into an expirable one. Carrying it does not create a new
     user pin — it preserves the existing one across the replacement.
+    One tombstone exception: a fresh explicit marker save
+    (``source="marker"``, not a replay) whose content matches a
+    tombstoned record (deleted or superseded) that carries the
+    marker's own source_id saves as a new record after all -- the
+    user is stating the fact again, and a deliberate re-statement
+    outranks both the earlier forget and an earlier correction that
+    replaced it. The new record does not inherit the tombstone's
+    source_id, so the tombstone keeps blocking replays and
+    background re-learning of the old statement. The record that
+    replaced it stays active: the re-statement does not retire it,
+    and sorting out the contradiction is left to ``supersedes_id``,
+    as when the same content is saved again through the tool path.
     """
     from ..runtime.memory_scope import resolve_memory_owner
 
@@ -663,6 +675,35 @@ def _save_long_memory_checked(
                                     "memory_id": existing_id,
                                     "superseded_id": revived_superseded_id,
                                 }
+                            if (
+                                source == "marker"
+                                and not replay
+                                and _is_tombstoned(record)
+                            ):
+                                # A fresh explicit marker is fresh
+                                # intent, not a re-learn: the user is
+                                # stating the fact again, so it saves
+                                # below as a new record. A superseded
+                                # record gets the same fall-through: a
+                                # deliberate re-statement outranks the
+                                # earlier correction that replaced it,
+                                # and the replacement record stays
+                                # active -- sorting out the
+                                # contradiction is left to
+                                # supersedes_id, as when the same
+                                # content is saved again through the
+                                # tool path. The tombstone itself is
+                                # untouched -- replays and background
+                                # saves keep stopping at it -- and the
+                                # new record must not inherit this
+                                # source_id: the id stays bound to the
+                                # tombstone, so a later replay of the
+                                # old message still stops there. Treat
+                                # the source_id as stale, like an
+                                # edited record's, and fall through to
+                                # the content-based paths.
+                                source_id_stale = True
+                                continue
                             return {
                                 "saved": False,
                                 "reason": "deleted",
@@ -870,6 +911,16 @@ def _save_long_memory_checked(
                                 "reason": "duplicate",
                                 "memory_id": str(record.get("memory_id") or ""),
                             }
+                        if source == "marker" and not replay and _is_tombstoned(record):
+                            # Same fresh-marker fall-through as the
+                            # SQLite path: a new explicit statement
+                            # after a forget -- or after a correction
+                            # replaced the note -- saves as a new
+                            # record without the tombstone's
+                            # source_id, while replays and background
+                            # saves stay blocked.
+                            source_id_stale = True
+                            continue
                         return {
                             "saved": False,
                             "reason": "deleted",

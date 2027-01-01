@@ -6359,6 +6359,26 @@ msgstr "[WARN] Nie udało się przenieść klucza envsec do pęku kluczy systemu
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] zapisano ze znacznika: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] już zapisano: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] nie zapisano (wcześniej usunięte): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] nie zapisano (wygląda na sekret): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] nie zapisano (zbyt długie): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] nie zapisano: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Stan od %(sender)s: %(status)s"
 

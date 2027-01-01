@@ -6277,6 +6277,26 @@ msgstr "[WARN] Det gick inte att flytta envsec-nyckeln till operativsystemets ny
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] sparat från markör: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] redan sparad: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] inte sparad (tidigare raderad): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] inte sparad (ser ut som en hemlighet): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] inte sparad (för lång): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] inte sparad: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Status från %(sender)s: %(status)s"
 

@@ -6069,6 +6069,26 @@ msgstr "[WARN] 無法將 envsec 金鑰移轉到作業系統的金鑰圈: %(err)s
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] 已從標記儲存: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] 已儲存過: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] 未儲存（先前已刪除）: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] 未儲存（看起來像機密資訊）: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] 未儲存（太長）: %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] 未儲存: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] 來自 %(sender)s 的狀態: %(status)s"
 

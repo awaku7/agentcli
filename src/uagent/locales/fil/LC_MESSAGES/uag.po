@@ -6079,6 +6079,26 @@ msgstr "[WARN] Hindi mailipat ang envsec key sa keyring ng OS: %(err)s"
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] na-save mula sa marker: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] naka-save na: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] hindi na-save (dating nabura): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] hindi na-save (mukhang sikreto): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] hindi na-save (masyadong mahaba): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] hindi na-save: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Status mula kay %(sender)s: %(status)s"
 

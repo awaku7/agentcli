@@ -6246,6 +6246,26 @@ msgstr "[WARN] envsec की OS कीरिंगमध्ये हलवत�
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] मार्करमधून जतन केले: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] आधीच जतन केले आहे: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] जतन केले नाही (आधी हटवले होते): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] जतन केले नाही (गुपितासारखे दिसते): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] जतन केले नाही (खूप लांब आहे): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] जतन केले नाही: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] %(sender)s कडून स्थिती: %(status)s"
 

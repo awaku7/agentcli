@@ -6183,6 +6183,26 @@ msgstr "[WARN] העברת מפתח envsec למחזיק המפתחות של מע�
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] נשמר מסמן: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] כבר נשמר: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] לא נשמר (נמחק בעבר): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] לא נשמר (נראה כמו סוד): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] לא נשמר (ארוך מדי): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] לא נשמר: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] מצב מ-%(sender)s: %(status)s"
 

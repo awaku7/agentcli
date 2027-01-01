@@ -6355,6 +6355,26 @@ msgstr "[WARN] Mutarea cheii envsec în inelul de chei al sistemului a eșuat: %
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] salvat din marcaj: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] deja salvat: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] nesalvat (șters anterior): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] nesalvat (pare un secret): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] nesalvat (prea lung): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] nesalvat: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Stare de la %(sender)s: %(status)s"
 

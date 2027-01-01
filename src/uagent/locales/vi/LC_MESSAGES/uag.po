@@ -6126,6 +6126,26 @@ msgstr "[WARN] Không thể chuyển khóa envsec sang chuỗi khóa của hệ 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] đã lưu từ dấu đánh dấu: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] đã lưu rồi: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] không lưu (đã xóa trước đó): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] không lưu (trông giống bí mật): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] không lưu (quá dài): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] không lưu: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Trạng thái từ %(sender)s: %(status)s"
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sqlite3
 import threading
 import time
@@ -61,6 +62,54 @@ from .session_store_turns import TURN_ENDS_DDL, _TurnEndsMixin
 _SQLITE_LOCK_RETRIES = 3
 _SQLITE_LOCK_RETRY_DELAY = 0.25
 _MAX_MEMORY_NOTICES = 200
+
+# Bare credential shapes the memory secret screen also rejects on
+# shape alone (see long_memory.looks_like_secret). redact_sensitive's
+# inline masker does not cover these, so a notice that echoes a
+# refused note must mask them explicitly or it would leak the very
+# credential the save refused to keep.
+_SECRET_SHAPE_RE = re.compile(
+    r"(sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
+    r"AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|"
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----)"
+)
+
+
+def _redacted_notice_note(note: str) -> str:
+    """Return *note* with credential values masked for a printed notice.
+
+    Notices are printed to stdout (and, with Web console logging, to
+    server logs), so they must carry the same redaction as persisted
+    session content, plus the bare shapes above.
+    """
+    return _SECRET_SHAPE_RE.sub("[REDACTED]", redact_sensitive(str(note or "")))
+
+
+def _marker_refusal_notice(reason: str, note: str) -> str:
+    """One-line notice for a refused marker save, naming the reason.
+
+    A refused marker must not be silent: the user stated the note
+    explicitly, so they are told why it was not kept. The note is
+    redacted first: a refusal for a secret (or a too-long note that
+    also carries one) must not echo the credential it refused.
+    """
+    safe_note = _redacted_notice_note(note)
+    if reason == "duplicate":
+        return _("[memory] already saved: %(note)s") % {"note": safe_note}
+    if reason == "deleted":
+        return _("[memory] not saved (previously deleted): %(note)s") % {
+            "note": safe_note
+        }
+    if reason == "secret":
+        # Do not echo the note at all: even a redacted rendering
+        # shows which credential was typed, and the user knows what
+        # they just wrote. Only the reason is news.
+        return _("[memory] not saved (looks like a secret): %(note)s") % {
+            "note": "[REDACTED]"
+        }
+    if reason == "too_long":
+        return _("[memory] not saved (too long): %(note)s") % {"note": safe_note}
+    return _("[memory] not saved: %(note)s") % {"note": safe_note}
 
 
 def normalize_workdir_key(path: Any) -> str:
@@ -1278,7 +1327,12 @@ class SessionStore(
 
         Runs after the message transaction commits and never raises: the
         marker fallback must not break message logging. Successful saves
-        queue a one-line notice for the UI (see drain_memory_notices).
+        queue a one-line notice for the UI (see drain_memory_notices),
+        and so do refusals of a fresh (non-replay) marker: the user
+        stated the note explicitly, so a silent refusal would leave
+        them believing it was kept. Replays stay silent -- a history
+        rewrite is mechanical, and its refusals are the forget boundary
+        working as intended, not news for the user.
         ``allow_scoped=False`` and ``replay=True`` are used by history
         rewrites: scoped saves must not re-fire there, and local replays
         stay behind the forget boundary (see replace_messages).
@@ -1294,19 +1348,23 @@ class SessionStore(
             result = save_memory_marker(
                 content, allow_scoped=allow_scoped, replay=replay
             )
-            if result and result.get("saved"):
-                from .identity_context import current_notice_scope_key
+            if not result:
+                return
+            one_line = " ".join(_redacted_notice_note(note).split())[:80]
+            if result.get("saved"):
+                text = _("[memory] saved from marker: %(note)s") % {"note": one_line}
+            elif not replay:
+                text = _marker_refusal_notice(str(result.get("reason") or ""), one_line)
+            else:
+                return
+            from .identity_context import current_notice_scope_key
 
-                entry = (
-                    current_notice_scope_key(),
-                    _("[memory] saved from marker: %(note)s")
-                    % {"note": " ".join(note.split())[:80]},
-                )
-                with self._memory_notices_lock:
-                    self._memory_notices.append(entry)
-                    overflow = len(self._memory_notices) - _MAX_MEMORY_NOTICES
-                    if overflow > 0:
-                        del self._memory_notices[:overflow]
+            entry = (current_notice_scope_key(), text)
+            with self._memory_notices_lock:
+                self._memory_notices.append(entry)
+                overflow = len(self._memory_notices) - _MAX_MEMORY_NOTICES
+                if overflow > 0:
+                    del self._memory_notices[:overflow]
         except Exception:
             pass
 

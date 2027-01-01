@@ -9,7 +9,11 @@ the memory tools reliably: detection happens when the message is
 written to the session store, the save goes through the same checked
 save path as the tools, and re-writes of the same history cannot save
 the same marker twice (nor resurrect it after it was forgotten),
-because the save is keyed by a content-derived ``source_id``.
+because the save is keyed by a content-derived ``source_id``. A
+marker written again as a NEW message after a forget is different:
+that is fresh intent, so it saves again as a new record (without the
+forgotten record's ``source_id``); only re-scans of old history stay
+behind the forget boundary.
 
 Plain-language requests at the very start of a message count as a
 marker too: an imperative "remember" phrase followed by a separator
@@ -154,6 +158,9 @@ def save_memory_marker(
     to the local save: a re-scanned marker is not fresh intent, so a
     note the user has since forgotten stays forgotten even when the
     marker itself was only ever a duplicate of a background save.
+    Without ``replay`` the marker is a new statement: if its note was
+    forgotten earlier, it saves again as a new record (see
+    :func:`uagent.tools.long_memory._save_long_memory_checked`).
     """
     if not marker_enabled():
         return None
@@ -207,8 +214,12 @@ def _save_scoped_marker(note: str) -> dict[str, Any] | None:
         if not _use_sqlite():
             return None
         text = str(note or "").strip()
-        if not text or len(text) > NOTE_MAX_CHARS or looks_like_secret(text):
-            return {"saved": False, "reason": "screened", "memory_id": ""}
+        if not text:
+            return {"saved": False, "reason": "empty", "memory_id": ""}
+        if len(text) > NOTE_MAX_CHARS:
+            return {"saved": False, "reason": "too_long", "memory_id": ""}
+        if looks_like_secret(text):
+            return {"saved": False, "reason": "secret", "memory_id": ""}
         from .memory_access import MemoryAccessContext, ScopedMemoryStore
         from .memory_store import open_memory_store
 

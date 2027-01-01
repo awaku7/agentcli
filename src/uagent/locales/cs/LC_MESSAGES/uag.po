@@ -6312,6 +6312,26 @@ msgstr "[WARN] Přesun klíče envsec do klíčenky systému se nezdařil: %(err
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] uloženo ze značky: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] již uloženo: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] neuloženo (dříve smazáno): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] neuloženo (vypadá jako tajný údaj): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] neuloženo (příliš dlouhé): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] neuloženo: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Stav od %(sender)s: %(status)s"
 

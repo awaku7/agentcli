@@ -6089,6 +6089,26 @@ msgstr "[WARN] envsec 키를 OS 키링으로 옮기지 못했습니다: %(err)s"
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] 마커에서 저장했습니다: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] 이미 저장되어 있습니다: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] 저장하지 않았습니다 (이전에 삭제됨): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] 저장하지 않았습니다 (비밀 정보로 보입니다): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] 저장하지 않았습니다 (너무 깁니다): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] 저장하지 않았습니다: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] %(sender)s의 상태: %(status)s"
 

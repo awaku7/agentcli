@@ -6369,6 +6369,26 @@ msgstr "[WARN] Migrazione della chiave envsec nel portachiavi del sistema non ri
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] salvato dal marcatore: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] già salvato: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] non salvato (eliminato in precedenza): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] non salvato (sembra un segreto): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] non salvato (troppo lungo): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] non salvato: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Stato da %(sender)s: %(status)s"
 
