@@ -6504,6 +6504,9 @@ msgstr "[memory] حُفظ: %(note)s"
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] حُفظ تلقائيًا: %(note)s"
 
+msgid "[memory] expired: %(note)s"
+msgstr "[memory] انتهت صلاحيته: %(note)s"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] تبقّى %(count)d مؤقّت قيد الانتظار؛ لن يعمل بعد الخروج"
 

@@ -6600,6 +6600,9 @@ msgstr "[memory] salvo: %(note)s"
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] salvo automaticamente: %(note)s"
 
+msgid "[memory] expired: %(note)s"
+msgstr "[memory] expirado: %(note)s"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] %(count)d temporizador(es) pendente(s) não serão acionados ao sair"
 

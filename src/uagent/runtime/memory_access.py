@@ -396,6 +396,55 @@ class ScopedMemoryStore:
             record["ts"] = record["created_at"]
             return record
 
+    def restore(self, memory_id: str, *, expected_revision: int) -> dict[str, Any]:
+        """Return an expired record to active; only its author may do this.
+
+        Scoped forgetting is a hard delete, so expiry is the only
+        non-active state a scoped record can be restored from (see
+        the forgetting design). Restoring advances ``last_used_at``
+        to the restore time, like the local store's restore: the
+        author deliberately brought the record back, so its 90
+        unused days count from the restore. The authorization mirrors
+        :meth:`set_pinned` — author only, inside the context's
+        project, with the audience fences of the record's shelf.
+        """
+        with _write(self._store):
+            row = self._store.db.execute(
+                "SELECT * FROM memories WHERE memory_id = ?", (memory_id,)
+            ).fetchone()
+            if row is None:
+                raise MemoryAccessError("memory operation is not permitted")
+            record = dict(row)
+            if str(record.get("owner_id") or "") != self.context.principal_id:
+                raise MemoryAccessError("only the author may restore a memory")
+            if str(record.get("project") or "") != self.context.project_id:
+                raise MemoryAccessError("memory operation is not permitted")
+            audience_type = str(record.get("audience_type") or "")
+            if audience_type == "personal":
+                self._require_private()
+                if str(record.get("audience_id") or "") != self.context.principal_id:
+                    raise MemoryAccessError("memory operation is not permitted")
+            elif (
+                audience_type,
+                str(record.get("audience_id") or ""),
+            ) not in self.context.readable_audiences:
+                raise MemoryAccessError("memory audience operation is not permitted")
+            if str(record.get("status") or "") != "expired":
+                raise MemoryAccessError("memory is not expired")
+            self._check_revision(record, expected_revision)
+            now = time.time()
+            self._store.db.execute(
+                "UPDATE memories SET status = 'active', updated_at = ?, "
+                "last_used_at = ?, revision = revision + 1 WHERE memory_id = ?",
+                (now, now, memory_id),
+            )
+            record["status"] = "active"
+            record["updated_at"] = now
+            record["last_used_at"] = now
+            record["revision"] = int(record.get("revision") or 0) + 1
+            record["ts"] = record["created_at"]
+            return record
+
     def list_grants(self, memory_id: str) -> list[dict[str, Any]]:
         """Return active read grants for a memory owned by this principal."""
         self._owned(memory_id)

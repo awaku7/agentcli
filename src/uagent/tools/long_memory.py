@@ -178,6 +178,19 @@ def _is_active(record: dict[str, Any]) -> bool:
     return status in {"", "active"}
 
 
+def _is_tombstoned(record: dict[str, Any]) -> bool:
+    """Whether a record forms the forget boundary (deleted/superseded).
+
+    Expired records are non-active too, but they are NOT tombstones:
+    expiry is the memory quietly going stale, not a deliberate
+    forgetting, so an expired note's content must not block
+    re-learning or hide past-session excerpts (see the forgetting
+    design).
+    """
+    status = str(record.get("status") or "active").strip().lower()
+    return status in {"deleted", "superseded"}
+
+
 def _same_scope(record: dict[str, Any], owner: str, project: str) -> bool:
     """Whether a record lives in the owner/project scope being saved to.
 
@@ -431,6 +444,35 @@ def _save_long_memory_checked(
                                     "reason": "duplicate",
                                     "memory_id": str(record.get("memory_id") or ""),
                                 }
+                            if str(record.get("status") or "") == "expired":
+                                # An expired record is not a tombstone:
+                                # the fact came up again, so the record
+                                # simply returns to active use (with a
+                                # fresh 90 days from the restore). A
+                                # fresh marker save also pins it again,
+                                # like any explicit marker save; a
+                                # replay does not.
+                                existing_id = str(record.get("memory_id") or "")
+                                try:
+                                    revived = store.restore_by_id(existing_id)
+                                except Exception:
+                                    revived = False
+                                if not revived:
+                                    return {
+                                        "saved": False,
+                                        "reason": "error",
+                                        "memory_id": existing_id,
+                                    }
+                                if source == "marker" and not replay:
+                                    try:
+                                        store.set_pinned(existing_id, True)
+                                    except Exception:
+                                        pass
+                                return {
+                                    "saved": True,
+                                    "reason": "saved",
+                                    "memory_id": existing_id,
+                                }
                             return {
                                 "saved": False,
                                 "reason": "deleted",
@@ -439,7 +481,7 @@ def _save_long_memory_checked(
                 if source in _BACKGROUND_SOURCES or replay:
                     for record in store.records(include_inactive=True):
                         if (
-                            not _is_active(record)
+                            _is_tombstoned(record)
                             and _same_scope(record, owner, project)
                             and _note_key(str(record.get("note") or "")) == key
                         ):
@@ -603,7 +645,7 @@ def _save_long_memory_checked(
             if source in _BACKGROUND_SOURCES or replay:
                 for record in existing:
                     if (
-                        not _is_active(record)
+                        _is_tombstoned(record)
                         and _same_scope(record, owner, project)
                         and _note_key(str(record.get("note") or "")) == key
                     ):
@@ -1082,7 +1124,11 @@ def _rewrite_jsonl_records(records: list[dict[str, Any]]) -> bool:
 
 
 def list_deleted_long_memory_records() -> list[dict[str, Any]]:
-    """Return tombstoned records (status ``deleted``), newest first."""
+    """Return non-active records (deleted, superseded, expired), newest first.
+
+    This is the ``:mem-restore`` listing: everything the user can
+    bring back, including records that only went stale and expired.
+    """
     if _use_sqlite():
         try:
             from ..runtime.memory_store import open_memory_store
@@ -1151,7 +1197,8 @@ def _read_forgotten_note_keys() -> set[str]:
         store = open_memory_store(_sqlite_path())
         try:
             rows = store.db.execute(
-                "SELECT note FROM memories WHERE status <> 'active' "
+                "SELECT note FROM memories "
+                "WHERE status IN ('deleted', 'superseded') "
                 "AND (owner_id IS NULL OR owner_id = '')"
             ).fetchall()
         finally:
@@ -1166,7 +1213,7 @@ def _read_forgotten_note_keys() -> set[str]:
     # failure this reader exists to propagate.
     records = _load_jsonl_records(include_deleted=True)
     for record in records:
-        if _is_active(record):
+        if not _is_tombstoned(record):
             continue
         note = str(record.get("note") or "")
         if note:

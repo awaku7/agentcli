@@ -674,8 +674,59 @@ class MemoryStore:
             raise
         return True
 
+    def expire_unused(
+        self, *, now: float | None = None, max_age_days: float = 90.0
+    ) -> list[dict[str, Any]]:
+        """Mark stale, unpinned active records as ``expired``.
+
+        A record expires when its ``last_used_at`` — the last time its
+        evidence was actually projected, or its last update or restore
+        — is at least ``max_age_days`` in the past. Pinned records are
+        the user's explicit "do not forget this" mark and never
+        expire. Expiry is not a tombstone: the row stays with status
+        ``expired`` so :meth:`restore_by_id` can bring it back, and a
+        later save of the same fact is not blocked the way a deleted
+        or superseded note blocks background re-learning.
+
+        The whole table is in scope — legacy rows and scoped (V3
+        personal / project / room) rows alike — because the last-used
+        timestamp is per record: a shared record's use by any member
+        already advanced it (see the forgetting design). Returns the
+        records that were expired, in row order.
+        """
+        current = time.time() if now is None else float(now)
+        cutoff = current - float(max_age_days) * 86400.0
+        rows = self.db.execute(
+            "SELECT memory_id FROM memories WHERE status = 'active' "
+            "AND COALESCE(pinned, 0) = 0 "
+            "AND COALESCE(last_used_at, updated_at, created_at) <= ? "
+            "ORDER BY id",
+            (cutoff,),
+        ).fetchall()
+        memory_ids = [str(row["memory_id"]) for row in rows]
+        if not memory_ids:
+            return []
+        placeholders = ", ".join("?" for _ in memory_ids)
+        try:
+            self.db.execute(
+                "UPDATE memories SET status = 'expired', updated_at = ?, "
+                f"revision = revision + 1 WHERE memory_id IN ({placeholders}) "
+                "AND status = 'active'",
+                (current, *memory_ids),
+            )
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        expired: list[dict[str, Any]] = []
+        for memory_id in memory_ids:
+            record = self._get_by_id(memory_id)
+            if record is not None and record.get("status") == "expired":
+                expired.append(record)
+        return expired
+
     def restore_by_id(self, memory_id: str) -> bool:
-        """Undo a tombstone or a supersede, returning the record to active.
+        """Undo a tombstone, a supersede or an expiry, back to active.
 
         Restoring also advances ``last_used_at`` to the restore time:
         the user deliberately brought the record back, so its 90
@@ -683,14 +734,18 @@ class MemoryStore:
         deletion.
         """
         current = self._get_by_id(str(memory_id))
-        if current is None or current.get("status") not in ("deleted", "superseded"):
+        if current is None or current.get("status") not in (
+            "deleted",
+            "superseded",
+            "expired",
+        ):
             return False
         now = time.time()
         try:
             cursor = self.db.execute(
                 "UPDATE memories SET status = 'active', updated_at = ?, "
                 "last_used_at = ?, revision = ? WHERE memory_id = ? AND status IN "
-                "('deleted', 'superseded') AND revision = ?",
+                "('deleted', 'superseded', 'expired') AND revision = ?",
                 (
                     now,
                     now,

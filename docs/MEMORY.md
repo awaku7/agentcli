@@ -114,10 +114,27 @@ with `:mem-pin <index>` / `:mem-unpin <index>` (the index from
 `:mem-list`). When a pinned record is replaced by a newer save that
 supersedes it, the replacement inherits the pin. Pins are a user
 operation only; the agent tools have no
-pin argument. Nothing expires yet: expiry of unpinned records that go
-unused for 90 days is a later stage of the design. Last-used tracking
+pin argument. Last-used tracking
 on projection is SQLite-backend only: with the JSONL backend,
 projection never advances the timestamp (edits and restores still do).
+
+Unpinned records that go unused for 90 days expire. The check rides
+along with the background consolidation pass: a record whose
+last-used timestamp is at least 90 days old is marked `expired`. It
+leaves projection, search and listings at once, and each expiry is
+surfaced as a one-line notice next to the save notices. Expiry is
+not a tombstone: the record appears in the `:mem-restore` listing
+and can be restored from there, and when the fact comes up in
+conversation again it saves again instead of being refused as
+forgotten — expired notes also stay out of the forget boundary, so
+past-session search may still surface them (only explicitly deleted
+or superseded notes are screened out). Scoped (V3 personal, project
+and room) records expire by the same rule — a shared record's use by
+any member advances its one timestamp — and the scoped store offers
+an author-only restore for them. The JSONL backend never expires
+records: projection does not advance its timestamps there, so daily
+used records would go stale on paper. Opt out of expiry alone with
+`UAGENT_MEMORY_EXPIRY=0`.
 
 When long-term memory does not cover something the user says was
 discussed before, the `search_past_sessions` tool is the on-demand
@@ -233,7 +250,8 @@ against remain re-readable.
 Opt out per feature: `UAGENT_MEMORY_TOOL_SAVE=0` unregisters the three
 write tools, `UAGENT_MEMORY_MARKER=0` disables the marker fallback,
 `UAGENT_MEMORY_CONSOLIDATION=0` disables the background consolidation
-pass, and `UAGENT_MEMORY=0` disables all of them. Opting out stops
+pass, `UAGENT_MEMORY_EXPIRY=0` disables the 90-day expiry that rides
+along with it, and `UAGENT_MEMORY=0` disables all of them. Opting out stops
 future writes only; already-saved notes remain until deleted.
 
 Local V2 scope defaults are:

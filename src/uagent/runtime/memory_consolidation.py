@@ -31,6 +31,11 @@ Saved counts are kept in a small state file next to the memory file
 and surfaced once, the next time a session prints pending memory
 notices. Opt out with ``UAGENT_MEMORY_CONSOLIDATION=0`` (or the master
 ``UAGENT_MEMORY=0``).
+
+Each pass also runs the memory expiry step (``memory_expiry``):
+unpinned records unused for 90 days are marked expired and surfaced
+through the same pending notices. Opt out of expiry alone with
+``UAGENT_MEMORY_EXPIRY=0``.
 """
 
 from __future__ import annotations
@@ -725,6 +730,15 @@ def _consolidation_worker(
     session eligible for a later retry.
     """
     try:
+        # Expiry rides along with the pass (forgetting design, stage
+        # 2): it needs no provider, so it runs before the client is
+        # even built, and its own failures never affect the pass.
+        try:
+            from .memory_expiry import run_expiry_pass
+
+            run_expiry_pass()
+        except Exception:
+            pass
         from ..profile_manager import _llm_simple_text, _sanitize_log_for_profiling
         from ..providers import util_providers
 
@@ -973,6 +987,38 @@ def _record_pending_notice(saved_texts: list[str]) -> None:
         texts.extend(str(t) for t in saved_texts)
         state["pending_texts"] = texts[-_MAX_PENDING_TEXTS:]
         _write_state(state)
+
+
+def record_pending_expiry_notice(expired_texts: list[str]) -> None:
+    """Accumulate expired notes until they are shown to the user.
+
+    Expiry must not be silent (see the forgetting design), so the
+    notes an expiry pass retired are kept next to the pending save
+    notices and drained by the same local-turn notice printing.
+    """
+    texts = [str(t) for t in expired_texts if str(t or "").strip()]
+    if not texts:
+        return
+    with _state_lock:
+        state = _load_state()
+        pending = state.get("pending_expired_texts")
+        if not isinstance(pending, list):
+            pending = []
+        pending.extend(texts)
+        state["pending_expired_texts"] = pending[-_MAX_PENDING_TEXTS:]
+        _write_state(state)
+
+
+def pop_pending_expiry_texts() -> list[str]:
+    """Return and clear the expired note texts not yet shown."""
+    with _state_lock:
+        state = _load_state()
+        texts = state.get("pending_expired_texts")
+        if not isinstance(texts, list) or not texts:
+            return []
+        state["pending_expired_texts"] = []
+        _write_state(state)
+        return [str(t) for t in texts]
 
 
 def pop_pending_consolidation_texts() -> list[str]:

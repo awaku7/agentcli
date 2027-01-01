@@ -6549,6 +6549,9 @@ msgstr "[memory] सहेजा गया: %(note)s"
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] स्वचालित रूप से सहेजा गया: %(note)s"
 
+msgid "[memory] expired: %(note)s"
+msgstr "[memory] समाप्त हो गया: %(note)s"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] %(count)d टाइमर लंबित हैं; बाहर निकलने के बाद वे नहीं चलेंगे"
 

@@ -6593,6 +6593,9 @@ msgstr "[memory] tallennettu: %(note)s"
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] tallennettu automaattisesti: %(note)s"
 
+msgid "[memory] expired: %(note)s"
+msgstr "[memory] vanhentunut: %(note)s"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] %(count)d ajastinta on yhä odottamassa; ne eivät laukea poistumisen jälkeen"
 
