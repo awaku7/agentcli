@@ -1088,6 +1088,13 @@ def test_natural_phrase_saves_immediately_through_the_store(
         ("合言葉は〈開け！ゴマ〉を覚えておいて", "合言葉は〈開け！ゴマ〉"),
         # A bracket that never closes fails the message the same way.
         ("合言葉は【開け！ゴマを覚えておいて", None),
+        # Quotation marks count the same way: “” are Pi/Pf and
+        # ‘’ are Pi/Pf, not Ps/Pe, so the punctuation inside them
+        # is not a sentence boundary either.
+        ("合言葉は“Hello! world”を覚えておいて", "合言葉は“Hello! world”"),
+        ("合言葉は‘開け！ゴマ’を覚えておいて", "合言葉は‘開け！ゴマ’"),
+        # A quotation mark that never closes fails the message too.
+        ("合言葉は“Helloを覚えておいて", None),
         # The same holds inside ASCII double quotes: the ! and the
         # space after it are part of the quoted literal.
         ('合言葉は"Hello! world"を覚えておいて', '合言葉は"Hello! world"'),

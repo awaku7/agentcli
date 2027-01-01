@@ -136,10 +136,12 @@ _janome_tokenizer: Any = None
 # close with the same character (the ASCII double quote and the
 # Markdown backtick). The pairs are recognised structurally, by
 # Unicode punctuation category: any character in category Ps
-# (opening punctuation) opens a pair and any in Pe (closing
-# punctuation) closes the innermost open one, so 「」, 『』, （）,
-# (), [], 【】, 〈〉 and every other bracket kind follow the same
-# rule with no enumerated list of pairs to fall behind. Fullwidth
+# (opening punctuation) or Pi (initial quotation punctuation)
+# opens a pair and any in Pe (closing punctuation) or Pf (final
+# quotation punctuation) closes the innermost open one, so 「」,
+# 『』, （）, (), [], 【】, 〈〉, “” and ‘’ and every other bracket
+# or quotation kind follow the same rule, with no enumerated list
+# of pairs to fall behind. Fullwidth
 # punctuation and newlines (the regex below) close a sentence
 # outside any delimiter, and ASCII ? / ! close one only when
 # followed by a space or the end of the text — inside a URL
@@ -151,13 +153,13 @@ _SENTENCE_FINAL_CANDIDATES = ("覚え", "記憶", "忘れ")
 
 
 def _is_open_punct(ch: str) -> bool:
-    """Whether ``ch`` is opening punctuation (Unicode category Ps)."""
-    return unicodedata.category(ch) == "Ps"
+    """Whether ``ch`` is opening punctuation (Ps or Pi)."""
+    return unicodedata.category(ch) in ("Ps", "Pi")
 
 
 def _is_close_punct(ch: str) -> bool:
-    """Whether ``ch`` is closing punctuation (Unicode category Pe)."""
-    return unicodedata.category(ch) == "Pe"
+    """Whether ``ch`` is closing punctuation (Pe or Pf)."""
+    return unicodedata.category(ch) in ("Pe", "Pf")
 
 
 # Toggle delimiters open and close with the same character, so the
