@@ -306,6 +306,19 @@ def test_contains_secret_covers_session_redaction_forms():
     assert contains_secret("dbpassword: hunter2")
     assert contains_secret("WiFiパスワード: hunter2secret")
     assert contains_secret("パスワード＝hunter2secret")
+    # Prefixed compound labels: detection is broader than masking
+    # here on purpose (refusing is cheaper than leaking), while
+    # prefixed single common-word labels still pass.
+    assert contains_secret("openaiApiKey: dummycredential123")
+    assert contains_secret("githubAuthToken = dummycredential123")
+    assert contains_secret("githubAccessToken= dummycredential123")
+    assert contains_secret("sshPrivateKey: dummycredential123")
+    assert contains_secret("myauthtoken: dummycredential123")
+    assert contains_secret("someAccessKey: dummycredential123")
+    assert contains_secret("xRefreshToken: dummycredential123")
+    assert contains_secret("myClientSecret: dummycredential123")
+    assert not contains_secret("mytoken: dummycredential123")
+    assert not contains_secret("API keys rotate monthly")
     # Labelled values starting with a delimiter character: the masker
     # stops at those characters, so detection needs its own pattern.
     assert contains_secret("password: &hunter2")

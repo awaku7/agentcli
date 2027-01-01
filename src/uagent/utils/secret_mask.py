@@ -259,12 +259,23 @@ SECRET_SHAPE_RE = re.compile(
 # masker-difference check cannot see it. Detection accepts any
 # non-whitespace value after a label and a separator, which is also
 # the coverage the memory screen had before it shared this rule.
+#
+# Detection is deliberately a superset of the masking patterns in
+# one more way: the compound labels (api key, access key, access
+# token, refresh token, auth token, client secret, private key)
+# match even when an alphanumeric prefix sits directly in front of
+# them ("openaiApiKey:", "githubAuthToken ="), as the removed
+# memory-specific screen did. Refusing a save is cheaper than
+# leaking a credential, so detection may be broader than masking;
+# the masking patterns above keep their prefix restriction, and
+# single common-word labels (token, bearer, ...) keep it here too,
+# so ordinary prefixed words do not start refusing saves.
 _LABELLED_SECRET_VALUE_RE = re.compile(
-    r"(?i)(?:(?:password|passwd|passcode|pwd|secret|" + _JA_SECRET_LABELS + r")\b"
-    r"|(?<![A-Za-z0-9])(?:token|api[_\s-]?key|"
-    r"access[_\s-]?key|access[_\s-]?token|refresh[_\s-]?token|"
-    r"auth[_\s-]?token|client[_\s-]?secret|"
-    r"private[_\s-]?key|bearer|credential|"
+    r"(?i)(?:(?:password|passwd|passcode|pwd|secret|"
+    r"api[_\s-]?key|access[_\s-]?key|access[_\s-]?token|"
+    r"refresh[_\s-]?token|auth[_\s-]?token|client[_\s-]?secret|"
+    r"private[_\s-]?key|" + _JA_SECRET_LABELS + r")\b"
+    r"|(?<![A-Za-z0-9])(?:token|bearer|credential|"
     r"cookie|signature|nsec)\b)"
     r"[\"']?\s*[:=\uff1a\uff1d]\s*\S+"
 )
@@ -277,12 +288,14 @@ def contains_secret(text: str) -> bool:
     it answers "would the persisted-record redaction hide something
     in this text?" so a caller that must refuse secrets outright
     (a long-term memory save) shares one rule with the session store
-    instead of keeping a second, narrower list. Bare credential
-    shapes are included because the inline masker does not cover
-    them, and labelled assignments are checked with the dedicated
-    detection pattern above because the masker cannot mask a value
-    that starts with a delimiter character. A mention without a
-    value (a rotation schedule, a policy note) is not a secret.
+    instead of keeping a second, narrower list. Detection is a
+    superset of masking -- it also catches values the masker cannot
+    mask (ones starting with a delimiter character) and compound
+    labels with an alphanumeric prefix -- because refusing a save is
+    cheaper than leaking a credential. Bare credential shapes are
+    included because the inline masker does not cover them. A
+    mention without a value (a rotation schedule, a policy note) is
+    not a secret.
     """
     value = str(text or "")
     if not value:
