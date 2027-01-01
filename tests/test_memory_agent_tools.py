@@ -1077,6 +1077,13 @@ def test_natural_phrase_saves_immediately_through_the_store(
         # either: the note keeps the whole quotation.
         ("「何時？」という質問を覚えておいて", "「何時？」という質問"),
         ("合言葉は「開け！ゴマ」を覚えておいて", "合言葉は「開け！ゴマ」"),
+        # The same holds inside ASCII double quotes: the ! and the
+        # space after it are part of the quoted literal.
+        ('合言葉は"Hello! world"を覚えておいて', '合言葉は"Hello! world"'),
+        ('合言葉は"開け！ゴマ"を覚えておいて', '合言葉は"開け！ゴマ"'),
+        # A quote that never closes leaves the note unbalanced, so
+        # the cut-off fragment is not saved.
+        ('合言葉は"Helloを覚えておいて', None),
         # A note that only points at earlier context carries no
         # content of its own and is not saved.
         ("これを覚えておいて", None),

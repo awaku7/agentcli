@@ -118,12 +118,17 @@ _janome_tokenizer: Any = None
 # followed by a space or the end of the text — inside a URL
 # (``.../?q=python``) or another literal run (``a?b``) they are part
 # of the content, not a boundary. No punctuation inside brackets
-# closes a sentence either. Splitting at any of those places would
-# silently truncate or corrupt the note.
+# or ASCII double quotes closes a sentence either. Splitting at
+# any of those places would silently truncate or corrupt the note.
 _SENTENCE_SPLIT_RE = re.compile(r"[。！？\n]")
 _SENTENCE_FINAL_CANDIDATES = ("覚え", "記憶", "忘れ")
 _BRACKET_PAIRS = {"「": "」", "『": "』", "（": "）", "(": ")"}
 _BRACKET_CLOSERS = frozenset(_BRACKET_PAIRS.values())
+# The ASCII double quote opens and closes with the same character,
+# so the scans below toggle it on the stack instead of pairing it
+# through _BRACKET_PAIRS: a quote met while it is on top of the
+# stack closes it, any other quote opens one.
+_ASCII_QUOTE = '"'
 # Notes that only point at earlier context (``これを覚えておいて``)
 # carry no content of their own: saving them pins a meaningless
 # fragment forever. They are left to the agent's memory tools, which
@@ -198,15 +203,21 @@ def _is_content_free_note(note_tokens: list[Any]) -> bool:
 def _closing_sentence(body: str) -> str:
     """Return the closing sentence of ``body``.
 
-    A sentence boundary only counts outside brackets, so punctuation
-    inside a quotation (``「何時？」という質問を…``) does not cut the
-    sentence in two. See the comment above _SENTENCE_SPLIT_RE for the
-    ASCII ? / ! rule.
+    A sentence boundary only counts outside brackets and ASCII
+    double quotes, so punctuation inside a quotation
+    (``「何時？」という質問を…``, ``"Hello! world"を…``) does not
+    cut the sentence in two. See the comment above
+    _SENTENCE_SPLIT_RE for the ASCII ? / ! rule.
     """
     stack: list[str] = []
     start = 0
     for idx, ch in enumerate(body):
-        if ch in _BRACKET_PAIRS:
+        if ch == _ASCII_QUOTE:
+            if stack and stack[-1] == _ASCII_QUOTE:
+                stack.pop()
+            else:
+                stack.append(_ASCII_QUOTE)
+        elif ch in _BRACKET_PAIRS:
             stack.append(_BRACKET_PAIRS[ch])
         elif stack and ch == stack[-1]:
             stack.pop()
@@ -224,7 +235,12 @@ def _closing_sentence(body: str) -> str:
 def _brackets_balanced(text: str) -> bool:
     stack: list[str] = []
     for ch in text:
-        if ch in _BRACKET_PAIRS:
+        if ch == _ASCII_QUOTE:
+            if stack and stack[-1] == _ASCII_QUOTE:
+                stack.pop()
+            else:
+                stack.append(_ASCII_QUOTE)
+        elif ch in _BRACKET_PAIRS:
             stack.append(_BRACKET_PAIRS[ch])
         elif ch in _BRACKET_CLOSERS:
             if not stack or stack[-1] != ch:
