@@ -536,13 +536,19 @@ def _joined_preceding_note(sentences: list[str], tokenizer: Any) -> str | None:
     Used when the request sentence only points at what was just
     said (``住所は大阪だよ。これを覚えておいて``): the content is
     the preceding text itself, so the sentences before the request
-    are joined together and kept as the note. The joined text goes
+    are kept as the note. The sentences are concatenated untouched
+    — the note is the original text before the request sentence,
+    so line breaks and spacing inside it survive as written and
+    only the outer whitespace is trimmed; trimming each sentence
+    first would fuse the text across the breaks and change the
+    content (a phone number split over two lines would lose the
+    break and read as a different number). The joined text goes
     through the same screens as a note taken from the request
     sentence — it must carry real content of its own (a chain of
     pointing sentences is still not a note), must not end in a
     question, and its delimiters must pair up.
     """
-    joined = "".join(sentence.strip() for sentence in sentences).strip()
+    joined = "".join(sentences).strip()
     if joined.endswith("。"):
         joined = joined[:-1].strip()
     if not joined or joined.endswith(_QUESTION_ENDINGS):

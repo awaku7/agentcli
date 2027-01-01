@@ -1114,6 +1114,17 @@ def test_natural_phrase_saves_immediately_through_the_store(
         ("私の誕生日は5月3日です。それを覚えておいて", "私の誕生日は5月3日です"),
         ("住所は大阪だよ。これを覚えておいて", "住所は大阪だよ"),
         ("住所は大阪です。この情報を覚えておいて", "住所は大阪です"),
+        # Joining keeps the original text before the request: line
+        # breaks inside it survive, so content split over lines is
+        # not fused into something different.
+        (
+            "内線は03-1234\n5678は予備\nこれを覚えておいて",
+            "内線は03-1234\n5678は予備",
+        ),
+        (
+            "誕生日: 5/3\n住所: 大阪\nこれを覚えておいて",
+            "誕生日: 5/3\n住所: 大阪",
+        ),
         # The joined sentences must carry content of their own and
         # must not be a question: a chain of pointing sentences, or
         # a question before the request, is still not a note.
