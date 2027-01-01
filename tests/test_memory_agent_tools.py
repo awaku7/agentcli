@@ -1087,12 +1087,34 @@ def test_natural_phrase_saves_immediately_through_the_store(
         # A quote that never closes leaves the note unbalanced, so
         # the cut-off fragment is not saved.
         ('合言葉は"Helloを覚えておいて', None),
-        # A note that only points at earlier context carries no
-        # content of its own and is not saved.
+        # One delimiter rule covers Markdown code spans too: the
+        # punctuation inside backticks is part of the literal, not
+        # a sentence boundary.
+        (
+            "挨拶は`Hello! wonderful world`を覚えておいて",
+            "挨拶は`Hello! wonderful world`",
+        ),
+        ("合言葉は`開け。ゴマ`を覚えておいて", "合言葉は`開け。ゴマ`"),
+        # A code span that never closes leaves a delimiter open, so
+        # the cut-off fragment is not saved either.
+        ("合言葉は`Helloを覚えておいて", None),
+        # A request that only points at earlier context carries no
+        # content in its own sentence. Standing alone it is not
+        # saved, but when the content sits in the sentences before
+        # it, those sentences joined together are the note.
         ("これを覚えておいて", None),
-        ("私の誕生日は5月3日です。それを覚えておいて", None),
+        ("私の誕生日は5月3日です。それを覚えておいて", "私の誕生日は5月3日です"),
         ("上の内容を覚えておいてください", None),
-        ("住所は大阪。電話は06-1234。両方を覚えておいてください。", None),
+        (
+            "住所は大阪。電話は06-1234。両方を覚えておいてください。",
+            "住所は大阪。電話は06-1234",
+        ),
+        ("住所は大阪だよ。これを覚えておいて", "住所は大阪だよ"),
+        # The joined sentences must carry content of their own and
+        # must not be a question: a chain of pointing sentences, or
+        # a question before the request, is still not a note.
+        ("これとそれ。両方を覚えておいてください", None),
+        ("締切は金曜？これを覚えておいて", None),
         # The demonstrative check is morphological, not a whole-note
         # list: any note whose content words are only pointing words
         # and content-free nouns is left unsaved, however they combine.

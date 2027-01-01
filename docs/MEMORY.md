@@ -210,7 +210,13 @@ note is what precedes the `を` that verb takes. Plain statements
 (`…を覚える`, `…を記憶する`), questions, and a テ-form of 忘れる
 (which asks for the note to be forgotten, the opposite request) do
 not match, and an imperative followed by another sentence is a
-mention in passing, not a request. The former
+mention in passing, not a request. Sentences are split under one
+rule for every delimiter kind: punctuation inside a closed
+quotation, bracket or code span does not end a sentence, and a
+message with a quotation or bracket that never closes is not
+saved. When the closing request only points at what was just said
+(`これを覚えておいて`), the sentences before it, joined together,
+are kept as the note instead. The former
 `:sessions candidates` / `:sessions approve` flow no longer exists.
 Marker saves under the local identity land in the legacy unscoped
 store. Non-local Web turns are fenced off from that store just like

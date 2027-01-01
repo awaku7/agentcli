@@ -32,8 +32,15 @@ before the governing ``を`` in that sentence. Plain statements
 (``…を覚える``), questions, and the テ-form of 忘れる — asking for
 the note to be forgotten, the opposite request — never match, and
 an imperative followed by another sentence is a mention in passing.
-The analyzer only runs on a closing sentence that contains one of
-the three verbs, so ordinary messages never pay for it.
+The message is judged as a whole: sentences are split under one
+delimiter rule (punctuation inside a closed quotation, bracket or
+code span never closes a sentence, and a delimiter that never
+closes fails the whole message, so a cut-off fragment is never
+saved), and when the request sentence only points at what was just
+said (``これを覚えておいて``) the preceding sentences, joined
+together, are the note. The analyzer only runs on a closing
+sentence that contains one of the three verbs, so ordinary
+messages never pay for it.
 
 Opt out with ``UAGENT_MEMORY_MARKER=0`` (or the master
 ``UAGENT_MEMORY=0``). Under the local identity the note lands in the
@@ -112,37 +119,46 @@ def _extract_natural_phrase(text: str) -> str | None:
 # contains one of the target verbs; janome itself is imported at the
 # top of this module like any other declared dependency.
 _janome_tokenizer: Any = None
-# Sentence boundaries for the closing-sentence scan in
-# _closing_sentence: fullwidth punctuation and newlines (the regex
-# below) always close a sentence, and ASCII ? / ! close one only when
-# followed by a space or the end of the text — inside a URL
-# (``.../?q=python``) or another literal run (``a?b``) they are part
-# of the content, not a boundary. No punctuation inside brackets
-# or ASCII double quotes closes a sentence either. Splitting at
-# any of those places would silently truncate or corrupt the note.
+# Sentence splitting follows one delimiter rule for every kind of
+# quotation, bracket and code span: punctuation inside a delimiter
+# that closes never ends a sentence, and a delimiter that never
+# closes fails the whole message (see _split_sentences). The
+# delimiters come in two mechanical shapes only — pairs with
+# distinct open and close characters, and toggles that open and
+# close with the same character (the ASCII double quote and the
+# Markdown backtick). Fullwidth punctuation and newlines (the regex
+# below) close a sentence outside any delimiter, and ASCII ? / !
+# close one only when followed by a space or the end of the text —
+# inside a URL (``.../?q=python``) or another literal run (``a?b``)
+# they are part of the content, not a boundary. Splitting at any of
+# those places would silently truncate or corrupt the note.
 _SENTENCE_SPLIT_RE = re.compile(r"[。！？\n]")
 _SENTENCE_FINAL_CANDIDATES = ("覚え", "記憶", "忘れ")
 _BRACKET_PAIRS = {"「": "」", "『": "』", "（": "）", "(": ")"}
 _BRACKET_CLOSERS = frozenset(_BRACKET_PAIRS.values())
-# The ASCII double quote opens and closes with the same character,
-# so the scans below toggle it on the stack instead of pairing it
-# through _BRACKET_PAIRS: a quote met while it is on top of the
-# stack closes it, any other quote opens one.
-_ASCII_QUOTE = '"'
+# Toggle delimiters open and close with the same character, so the
+# scans below toggle them on the stack instead of pairing them
+# through _BRACKET_PAIRS: one met while it is on top of the stack
+# closes it, any other one opens it.
+_TOGGLE_DELIMITERS = frozenset({'"', "`"})
 # Notes that only point at earlier context (``これを覚えておいて``)
-# carry no content of their own: saving them pins a meaningless
-# fragment forever. They are left to the agent's memory tools, which
-# can resolve what the demonstrative refers to. The judgement is
-# morphological, not a list of whole notes: a note is content-free
-# when every content word in it is either a word that only points at
-# earlier context (demonstratives and reference words such as 上記,
-# 以下, さっき) or a noun that names no content of its own (こと,
-# 内容, 話 and the like). Any other content word — 店 in
-# ``この店は月曜休み`` — makes the note a real note. Two verbs are
-# counted as pointing words for the same reason: 言う in
-# ``今言ったこと`` and 含める in ``これも含めて全部`` only refer
-# back to what was said or included; a note built from them plus a
-# real content word still saves, because that word disqualifies it.
+# carry no content of their own: saving the fragment itself would
+# pin a meaningless text forever. When the message holds the
+# content in its earlier sentences, those sentences joined together
+# are the note instead (see _joined_preceding_note); with nothing
+# before the request, the fragment is left to the agent's memory
+# tools, which can resolve what the demonstrative refers to. The
+# judgement is morphological, not a list of whole notes: a note is
+# content-free when every content word in it is either a word that
+# only points at earlier context (demonstratives and reference
+# words such as 上記, 以下, さっき) or a noun that names no content
+# of its own (こと, 内容, 話 and the like). Any other content
+# word — 店 in ``この店は月曜休み`` — makes the note a real note.
+# Two verbs are counted as pointing words for the same reason:
+# 言う in ``今言ったこと`` and 含める in ``これも含めて全部``
+# only refer back to what was said or included; a note built from
+# them plus a real content word still saves, because that word
+# disqualifies it.
 _CONTENT_FREE_POINTING = frozenset(
     {
         "これ",
@@ -200,46 +216,63 @@ def _is_content_free_note(note_tokens: list[Any]) -> bool:
     return saw_content
 
 
-def _closing_sentence(body: str) -> str:
-    """Return the closing sentence of ``body``.
+def _split_sentences(body: str) -> tuple[list[str], bool]:
+    """Split ``body`` into sentences under the one delimiter rule.
 
-    A sentence boundary only counts outside brackets and ASCII
-    double quotes, so punctuation inside a quotation
-    (``「何時？」という質問を…``, ``"Hello! world"を…``) does not
-    cut the sentence in two. See the comment above
-    _SENTENCE_SPLIT_RE for the ASCII ? / ! rule.
+    A sentence boundary only counts while no delimiter is open, so
+    punctuation inside a quotation (``「何時？」という質問を…``),
+    a bracket, an ASCII double quote (``"Hello! world"を…``) or a
+    Markdown code span (```` `Hello! world`を… ````) never cuts a
+    sentence in two, whatever the delimiter kind. Each sentence
+    keeps its closing punctuation. The second return value is False
+    when a delimiter is still open at the end of the text: a note
+    cut out of such a message could be a broken fragment, so the
+    caller saves nothing. See the comment above _SENTENCE_SPLIT_RE
+    for the ASCII ? / ! rule.
     """
+    sentences: list[str] = []
     stack: list[str] = []
     start = 0
     for idx, ch in enumerate(body):
-        if ch == _ASCII_QUOTE:
-            if stack and stack[-1] == _ASCII_QUOTE:
+        if ch in _TOGGLE_DELIMITERS:
+            if stack and stack[-1] == ch:
                 stack.pop()
             else:
-                stack.append(_ASCII_QUOTE)
+                stack.append(ch)
         elif ch in _BRACKET_PAIRS:
             stack.append(_BRACKET_PAIRS[ch])
         elif stack and ch == stack[-1]:
             stack.pop()
         elif not stack and _SENTENCE_SPLIT_RE.match(ch):
+            sentences.append(body[start : idx + 1])
             start = idx + 1
         elif (
             not stack
             and ch in "!?"
             and (idx + 1 == len(body) or body[idx + 1].isspace())
         ):
+            sentences.append(body[start : idx + 1])
             start = idx + 1
-    return body[start:].strip()
+    sentences.append(body[start:])
+    return sentences, not stack
 
 
-def _brackets_balanced(text: str) -> bool:
+def _delimiters_balanced(text: str) -> bool:
+    """Whether every delimiter in ``text`` opens and closes in order.
+
+    The same one rule as _split_sentences: paired brackets must
+    nest, and the toggle delimiters (ASCII double quote, backtick)
+    must pair up. A closer that matches nothing makes the text
+    unbalanced, where the sentence scan merely treats it as
+    content; a note is only pinned when it is balanced.
+    """
     stack: list[str] = []
     for ch in text:
-        if ch == _ASCII_QUOTE:
-            if stack and stack[-1] == _ASCII_QUOTE:
+        if ch in _TOGGLE_DELIMITERS:
+            if stack and stack[-1] == ch:
                 stack.pop()
             else:
-                stack.append(_ASCII_QUOTE)
+                stack.append(ch)
         elif ch in _BRACKET_PAIRS:
             stack.append(_BRACKET_PAIRS[ch])
         elif ch in _BRACKET_CLOSERS:
@@ -407,8 +440,8 @@ def _sentence_final_verbs(tokens: list[Any]) -> list[tuple[int, int, bool]]:
     return found
 
 
-def _note_before_governing_wo(tokens: list[Any], verb_start: int) -> str | None:
-    """Return the text before the を the verb at ``verb_start`` takes.
+def _governing_wo(tokens: list[Any], verb_start: int) -> int | None:
+    """Return the index of the を the verb at ``verb_start`` takes.
 
     The governing を is the last case-particle を before the verb.
     Another verb between that を and this verb means the を belongs
@@ -438,22 +471,45 @@ def _note_before_governing_wo(tokens: list[Any], verb_start: int) -> str | None:
     for token in tokens[wo + 1 : verb_start]:
         if _pos_parts(token)[0] in ("動詞", "名詞", "形容詞", "連体詞"):
             return None
-    note = "".join(_surface(token) for token in tokens[:wo]).strip()
-    if not note or note.endswith(_QUESTION_ENDINGS):
+    return wo
+
+
+def _joined_preceding_note(sentences: list[str], tokenizer: Any) -> str | None:
+    """Join the sentences before the request sentence into a note.
+
+    Used when the request sentence only points at what was just
+    said (``住所は大阪だよ。これを覚えておいて``): the content is
+    the preceding text itself, so the sentences before the request
+    are joined together and kept as the note. The joined text goes
+    through the same screens as a note taken from the request
+    sentence — it must carry real content of its own (a chain of
+    pointing sentences is still not a note), must not end in a
+    question, and its delimiters must pair up.
+    """
+    joined = "".join(sentence.strip() for sentence in sentences).strip()
+    if joined.endswith("。"):
+        joined = joined[:-1].strip()
+    if not joined or joined.endswith(_QUESTION_ENDINGS):
         return None
-    if _is_content_free_note(tokens[:wo]) or not _brackets_balanced(note):
-        # A demonstrative-only note carries no content, and a note
-        # whose brackets do not pair up was cut out of a larger
-        # quotation: neither is a note worth pinning.
+    if not _delimiters_balanced(joined):
         return None
-    return note
+    try:
+        tokens = list(tokenizer.tokenize(joined))
+    except Exception:
+        return None
+    if _is_content_free_note(tokens):
+        return None
+    return joined
 
 
 def _extract_sentence_final_phrase(text: str) -> str | None:
     """Return the note of a sentence-final Japanese request, or None.
 
-    Only the closing sentence of the message is judged, so an
-    imperative followed by another sentence never counts. See the
+    The message is judged as a whole: it is split into sentences
+    under the one delimiter rule, the request form must close the
+    last sentence (an imperative followed by another sentence never
+    counts), and a request that only points at the preceding
+    sentences keeps those sentences, joined, as its note. See the
     module docstring for the shapes that match.
     """
     body = text.strip()
@@ -461,7 +517,13 @@ def _extract_sentence_final_phrase(text: str) -> str | None:
         return None
     if body.endswith("。"):
         body = body[:-1]
-    sentence = _closing_sentence(body)
+    sentences, delimiters_closed = _split_sentences(body)
+    if not delimiters_closed:
+        # A delimiter that never closes makes every cut unreliable:
+        # the apparent note could be the tail of a quotation or a
+        # code span, so nothing is saved.
+        return None
+    sentence = sentences[-1].strip()
     if not sentence or not any(
         candidate in sentence for candidate in _SENTENCE_FINAL_CANDIDATES
     ):
@@ -479,8 +541,24 @@ def _extract_sentence_final_phrase(text: str) -> str | None:
             if is_naide
             else _te_request_end(tokens, stem)
         )
-        if matched:
-            return _note_before_governing_wo(tokens, start)
+        if not matched:
+            continue
+        wo = _governing_wo(tokens, start)
+        if wo is None:
+            return None
+        note_tokens = tokens[:wo]
+        note = "".join(_surface(token) for token in note_tokens).strip()
+        if not note or note.endswith(_QUESTION_ENDINGS):
+            return None
+        if not _delimiters_balanced(note):
+            # A note whose delimiters do not pair up was cut out of
+            # a larger quotation: not a note worth pinning.
+            return None
+        if not _is_content_free_note(note_tokens):
+            return note
+        # The request only points at what was said before it, so
+        # the preceding sentences, joined, are the content.
+        return _joined_preceding_note(sentences[:-1], tokenizer)
     return None
 
 
