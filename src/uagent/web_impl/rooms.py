@@ -20,6 +20,7 @@ from .. import core
 from ..env_utils import env_get
 from ..core_impl.display import usage_display_enabled
 from ..runtime import runtime_init as _runtime_init
+from ..runtime.interrupted_reply import interrupted_reply_for_display
 from ..runtime.message_text import content_text
 from ..runtime.steering import SteeringInbox
 from ..runtime.token_ledger import TokenLedger, TokenUsage
@@ -54,6 +55,8 @@ def _prepare_display_message(
         display_msg["content"] = " ".join(text_parts)
     else:
         display_msg["content"] = raw_content
+    if msg.get("role") == "assistant":
+        display_msg["content"] = interrupted_reply_for_display(display_msg["content"])
     if msg.get("role") == "user" and isinstance(display_msg["content"], str):
         typed, uploads = _split_uploads(display_msg["content"], base_dir)
         if uploads:
@@ -205,6 +208,8 @@ def _rebuild_history_display_message(
     if isinstance(content, list) or message.get("role") == "user":
         # The browser shows a string; a message with images is a list of parts.
         content = content_text(content)
+    if message.get("role") == "assistant":
+        content = interrupted_reply_for_display(content)
     attachments = message.get("attachments")
     if message.get("role") == "user" and isinstance(content, str):
         content, uploads = _split_uploads(content, base_dir)

@@ -86,6 +86,7 @@ from .tools._tool_load_util import (
 from .tools import TOOL_SPECS as _TOOL_SPECS
 from .tools import _should_preload_lazy_specs
 from .runtime.spinner import stop_quietly as _spinner_stop_quietly
+from .runtime.interrupted_reply import mark_interrupted_reply
 from .runtime.steering import add_steering_messages
 from .runtime.telemetry import reconcile_usage
 from .tools.context import get_callbacks
@@ -229,10 +230,6 @@ def _consume_post_response_interrupt(
     return True
 
 
-# The model reads this in the history, so it is not translated.
-_INTERRUPTED_REPLY_NOTE = "[The user interrupted this reply before it was complete.]"
-
-
 def _keep_interrupted_reply(ctx: _RoundContext) -> None:
     """Store the text of a reply that the user stopped.
 
@@ -246,7 +243,7 @@ def _keep_interrupted_reply(ctx: _RoundContext) -> None:
     _append_assistant_message(
         messages=ctx.messages,
         core=ctx.core,
-        assistant_text=f"{text}\n\n{_INTERRUPTED_REPLY_NOTE}",
+        assistant_text=mark_interrupted_reply(text),
         tool_calls_list=[],
     )
 
