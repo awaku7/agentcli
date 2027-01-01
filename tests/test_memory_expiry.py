@@ -602,6 +602,41 @@ def test_expiry_does_not_advance_the_restriction_generation(
         store.close()
 
 
+def test_expiry_of_a_shared_record_does_not_advance_restriction_generation(
+    tmp_path: Path,
+) -> None:
+    from uagent.runtime.memory_access import ScopedMemoryStore
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+
+        def restriction_generation() -> int:
+            row = store.db.execute(
+                "SELECT value FROM memory_metadata "
+                "WHERE key = 'restriction_generation'"
+            ).fetchone()
+            return int(row["value"])
+
+        alice = ScopedMemoryStore(store, _access("alice"))
+        record = alice.append("alice shared stale note")
+        memory_id = str(record["memory_id"])
+        alice.share(memory_id, "bob", expected_revision=1)
+        _age(store, memory_id, days=100)
+        before = restriction_generation()
+        assert [str(r["memory_id"]) for r in store.expire_unused()] == [memory_id]
+        # The grant revocation an expiry used to trigger must not
+        # advance the generation either: expiry stays invisible to
+        # in-flight projections of unrelated records.
+        assert restriction_generation() == before
+        grant = store.db.execute(
+            "SELECT status FROM memory_grants WHERE memory_id = ?", (memory_id,)
+        ).fetchone()
+        assert grant["status"] == "active"
+    finally:
+        store.close()
+
+
 def test_expire_unused_handles_more_ids_than_the_sqlite_variable_limit(
     tmp_path: Path,
 ) -> None:

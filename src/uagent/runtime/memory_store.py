@@ -319,10 +319,22 @@ class MemoryStore:
             "VALUES ('restriction_generation', '0')"
         )
         # Include legacy writes: they must not leave a valid grant to new text.
+        # The expiry transition is exempt: expiry is background
+        # bookkeeping, not a content or rights change, and revoking the
+        # grant here would itself fire the grants restriction trigger
+        # and advance restriction_generation, aborting unrelated
+        # in-flight turns — the very thing the memories restriction
+        # trigger's expiry exemption prevents. The grant row stays, but
+        # it is bound to the record's revision, which expiry advances,
+        # so it no longer matches while the record is expired.
+        # Existing databases carry the unrestricted trigger, and
+        # CREATE TRIGGER IF NOT EXISTS would keep it, so drop it first.
+        self.db.execute("DROP TRIGGER IF EXISTS memory_grants_invalidate")
         self.db.execute(
-            "CREATE TRIGGER IF NOT EXISTS memory_grants_invalidate "
+            "CREATE TRIGGER memory_grants_invalidate "
             "AFTER UPDATE OF note, owner, owner_id, project, audience_type, "
-            "audience_id, revision, status ON memories BEGIN "
+            "audience_id, revision, status ON memories "
+            "WHEN NOT (OLD.status = 'active' AND NEW.status = 'expired') BEGIN "
             "UPDATE memory_grants SET status = 'revoked', revision = revision + 1, "
             "revoked_at = CAST(strftime('%s', 'now') AS REAL) "
             "WHERE memory_id = OLD.memory_id AND status = 'active'; END"
