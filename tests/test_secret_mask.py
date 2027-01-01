@@ -306,6 +306,16 @@ def test_contains_secret_covers_session_redaction_forms():
     assert contains_secret("dbpassword: hunter2")
     assert contains_secret("WiFiパスワード: hunter2secret")
     assert contains_secret("パスワード＝hunter2secret")
+    # Labelled values starting with a delimiter character: the masker
+    # stops at those characters, so detection needs its own pattern.
+    assert contains_secret("password: &hunter2")
+    assert contains_secret("password: ,hunter2")
+    assert contains_secret("token: ;abc123")
+    assert contains_secret("パスワード: }hunter2")
+    # A label with no value at all is still just a mention.
+    assert not contains_secret("password:")
+    assert not contains_secret("secretary: John Smith")
+    assert not contains_secret("passwordless: enabled")
     assert contains_secret("Authorization: Bearer abcdef1234567890")
     assert contains_secret("postgres://bob:pa55word@db/x")
     assert contains_secret("パスワード: hunter2secret")

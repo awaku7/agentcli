@@ -251,6 +251,25 @@ SECRET_SHAPE_RE = re.compile(
 )
 
 
+# Detection-only counterpart of the inline patterns above, for
+# :func:`contains_secret`. The masker deliberately stops its value
+# at delimiter characters (``&``, ``,``, ``;``, ``}`` -- they end a
+# value inside URLs, JSON and header lists), so a labelled value
+# that *starts* with one of those characters is never masked and a
+# masker-difference check cannot see it. Detection accepts any
+# non-whitespace value after a label and a separator, which is also
+# the coverage the memory screen had before it shared this rule.
+_LABELLED_SECRET_VALUE_RE = re.compile(
+    r"(?i)(?:(?:password|passwd|passcode|pwd|secret|" + _JA_SECRET_LABELS + r")\b"
+    r"|(?<![A-Za-z0-9])(?:token|api[_\s-]?key|"
+    r"access[_\s-]?key|access[_\s-]?token|refresh[_\s-]?token|"
+    r"auth[_\s-]?token|client[_\s-]?secret|"
+    r"private[_\s-]?key|bearer|credential|"
+    r"cookie|signature|nsec)\b)"
+    r"[\"']?\s*[:=\uff1a\uff1d]\s*\S+"
+)
+
+
 def contains_secret(text: str) -> bool:
     """Return True when *text* carries a credential value.
 
@@ -260,13 +279,17 @@ def contains_secret(text: str) -> bool:
     (a long-term memory save) shares one rule with the session store
     instead of keeping a second, narrower list. Bare credential
     shapes are included because the inline masker does not cover
-    them. A mention without a value (a rotation schedule, a policy
-    note) is not a secret.
+    them, and labelled assignments are checked with the dedicated
+    detection pattern above because the masker cannot mask a value
+    that starts with a delimiter character. A mention without a
+    value (a rotation schedule, a policy note) is not a secret.
     """
     value = str(text or "")
     if not value:
         return False
     if SECRET_SHAPE_RE.search(value):
+        return True
+    if _LABELLED_SECRET_VALUE_RE.search(value):
         return True
     return _mask_inline_secrets(value) != value
 
