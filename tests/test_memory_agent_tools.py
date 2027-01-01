@@ -1107,27 +1107,27 @@ def test_natural_phrase_saves_immediately_through_the_store(
         # the cut-off fragment is not saved either.
         ("合言葉は`Helloを覚えておいて", None),
         # A request that only points at earlier context carries no
-        # content in its own sentence. Standing alone it is not
-        # saved, but when the content sits in the sentences before
-        # it, those sentences joined together are the note.
+        # content in its own sentence, so the marker never saves
+        # it — not even when the content sits in the sentences
+        # before it. The sentence right before the request is not
+        # always what the request points at (it can be a greeting,
+        # a reaction, or a lead-in to what follows), and joining
+        # sentences risks changing the content itself, so resolving
+        # the reference is left to the agent's memory tools.
         ("これを覚えておいて", None),
-        ("私の誕生日は5月3日です。それを覚えておいて", "私の誕生日は5月3日です"),
-        ("住所は大阪だよ。これを覚えておいて", "住所は大阪だよ"),
-        ("住所は大阪です。この情報を覚えておいて", "住所は大阪です"),
-        # Joining keeps the original text before the request: line
-        # breaks inside it survive, so content split over lines is
-        # not fused into something different.
+        ("私の誕生日は5月3日です。それを覚えておいて", None),
+        ("住所は大阪だよ。これを覚えておいて", None),
+        ("住所は大阪です。この情報を覚えておいて", None),
         (
             "内線は03-1234\n5678は予備\nこれを覚えておいて",
-            "内線は03-1234\n5678は予備",
+            None,
         ),
         (
             "誕生日: 5/3\n住所: 大阪\nこれを覚えておいて",
-            "誕生日: 5/3\n住所: 大阪",
+            None,
         ),
-        # The joined sentences must carry content of their own and
-        # must not be a question: a chain of pointing sentences, or
-        # a question before the request, is still not a note.
+        ("ありがとう。これを覚えておいて", None),
+        ("なるほど、わかりやすい！この内容を覚えておいて", None),
         ("これとそれ。これを覚えておいて", None),
         ("締切は金曜？これを覚えておいて", None),
         # The pointing check is structural, not a list of words: a

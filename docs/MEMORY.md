@@ -216,9 +216,10 @@ quotation, bracket or code span does not end a sentence, and a
 message with a quotation or bracket that never closes is not
 saved. Brackets are recognised by their Unicode punctuation
 category, not by an enumerated list of pairs, so every bracket
-kind follows the same rule. When the closing request only points
-at what was just said (`これを覚えておいて`), the sentences
-before it, joined together, are kept as the note instead; that
+kind follows the same rule. A closing request that only points
+at what was just said (`これを覚えておいて`) is not saved by the
+marker at all: the marker cannot tell what the pointing refers
+to, so resolving it is left to the agent's memory tools. That
 pointing judgement is structural too — the text before the `を`
 must be a bare noun phrase carrying a demonstrative (`これ`,
 `この情報`), judged from the Janome part-of-speech shapes rather

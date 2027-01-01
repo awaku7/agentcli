@@ -36,16 +36,18 @@ The message is judged as a whole: sentences are split under one
 delimiter rule (punctuation inside a closed quotation, bracket or
 code span never closes a sentence, and a delimiter that never
 closes fails the whole message, so a cut-off fragment is never
-saved), and when the request sentence only points at what was just
-said (``これを覚えておいて``) the preceding sentences, joined
-together, are the note. Brackets count by their Unicode
-punctuation category — any opening punctuation opens and any
-closing punctuation closes it — never by an enumerated list of
-pairs, and the pointing judgement is structural too: the note must
-be a bare noun phrase carrying a demonstrative, judged from the
-Janome part-of-speech shapes rather than a list of content-free
-words. The analyzer only runs on a closing sentence that contains
-one of the three verbs, so ordinary messages never pay for it.
+saved). A request sentence that only points at what was said
+before it (``これを覚えておいて``) is not saved at all: the
+marker cannot tell what the pointing refers to, so resolving it
+is left to the agent's memory tools. Brackets count by their
+Unicode punctuation category — any opening punctuation opens and
+any closing punctuation closes it — never by an enumerated list
+of pairs, and the pointing judgement is structural too: the note
+must be a bare noun phrase carrying a demonstrative, judged from
+the Janome part-of-speech shapes rather than a list of
+content-free words. The analyzer only runs on a closing sentence
+that contains one of the three verbs, so ordinary messages never
+pay for it.
 
 Opt out with ``UAGENT_MEMORY_MARKER=0`` (or the master
 ``UAGENT_MEMORY=0``). Under the local identity the note lands in the
@@ -165,18 +167,21 @@ def _is_close_punct(ch: str) -> bool:
 _TOGGLE_DELIMITERS = frozenset({'"', "`"})
 # Notes that only point at earlier context (``これを覚えておいて``)
 # carry no content of their own: saving the fragment itself would
-# pin a meaningless text forever. When the message holds the
-# content in its earlier sentences, those sentences joined together
-# are the note instead (see _joined_preceding_note); with nothing
-# before the request, the fragment is left to the agent's memory
-# tools, which can resolve what the demonstrative refers to. The
-# judgement is structural, not a list of content words: the note
-# must be a bare noun phrase — nouns and noun-phrase particles
-# only, with no verb, adjective or adverb and no clause particle —
-# and at least one of its words must be a demonstrative. A noun
-# phrase with no demonstrative is an ordinary note (``会議の日程``),
-# and so is a clause: ``この店は月曜休み`` states something, and
-# the topic particle は gives its clause shape away, so it is kept.
+# pin a meaningless text forever, and joining the sentences before
+# it is no fix either — the sentence right before the request is
+# not always the content (it can be a greeting, a reaction, or a
+# lead-in to what follows), and fusing sentences risks changing
+# the content itself. A reference-only request is therefore never
+# saved by the marker; resolving what the demonstrative refers to
+# is left to the agent's memory tools, which see the conversation.
+# The judgement is structural, not a list of content words: the
+# note must be a bare noun phrase — nouns and noun-phrase
+# particles only, with no verb, adjective or adverb and no clause
+# particle — and at least one of its words must be a demonstrative.
+# A noun phrase with no demonstrative is an ordinary note
+# (``会議の日程``), and so is a clause: ``この店は月曜休み``
+# states something, and the topic particle は gives its clause
+# shape away, so it is kept.
 # The demonstratives are the closed こそあど series. Janome tags
 # demonstrative and personal pronouns alike as 名詞・代名詞 (これ
 # and 私 share the tag), so the class is recognised by base form:
@@ -530,49 +535,14 @@ def _governing_wo(tokens: list[Any], verb_start: int) -> int | None:
     return wo
 
 
-def _joined_preceding_note(sentences: list[str], tokenizer: Any) -> str | None:
-    """Join the sentences before the request sentence into a note.
-
-    Used when the request sentence only points at what was just
-    said (``住所は大阪だよ。これを覚えておいて``): the content is
-    the preceding text itself, so the sentences before the request
-    are kept as the note. The sentences are concatenated untouched
-    — the note is the original text before the request sentence,
-    so line breaks and spacing inside it survive as written and
-    only the outer whitespace is trimmed; trimming each sentence
-    first would fuse the text across the breaks and change the
-    content (a phone number split over two lines would lose the
-    break and read as a different number). The joined text goes
-    through the same screens as a note taken from the request
-    sentence — it must carry real content of its own (a chain of
-    pointing sentences is still not a note), must not end in a
-    question, and its delimiters must pair up.
-    """
-    joined = "".join(sentences).strip()
-    if joined.endswith("。"):
-        joined = joined[:-1].strip()
-    if not joined or joined.endswith(_QUESTION_ENDINGS):
-        return None
-    if not _delimiters_balanced(joined):
-        return None
-    try:
-        tokens = list(tokenizer.tokenize(joined))
-    except Exception:
-        return None
-    if _is_reference_only_note(tokens):
-        return None
-    return joined
-
-
 def _extract_sentence_final_phrase(text: str) -> str | None:
     """Return the note of a sentence-final Japanese request, or None.
 
     The message is judged as a whole: it is split into sentences
     under the one delimiter rule, the request form must close the
     last sentence (an imperative followed by another sentence never
-    counts), and a request that only points at the preceding
-    sentences keeps those sentences, joined, as its note. See the
-    module docstring for the shapes that match.
+    counts), and a request that only points at earlier context is
+    not saved. See the module docstring for the shapes that match.
     """
     body = text.strip()
     if not body or body.endswith(_QUESTION_ENDINGS + ("！", "!")):
@@ -616,11 +586,11 @@ def _extract_sentence_final_phrase(text: str) -> str | None:
             # A note whose delimiters do not pair up was cut out of
             # a larger quotation: not a note worth pinning.
             return None
-        if not _is_reference_only_note(note_tokens):
-            return note
-        # The request only points at what was said before it, so
-        # the preceding sentences, joined, are the content.
-        return _joined_preceding_note(sentences[:-1], tokenizer)
+        if _is_reference_only_note(note_tokens):
+            # The request only points at earlier context; resolving
+            # what it refers to is left to the agent's memory tools.
+            return None
+        return note
     return None
 
 
