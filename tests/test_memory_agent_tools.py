@@ -1050,6 +1050,9 @@ def test_natural_phrase_saves_immediately_through_the_store(
         ("締切は金曜を覚えてね", "締切は金曜"),
         ("締切は金曜を覚えて", "締切は金曜"),
         ("会議の日程を覚えておいてくださいね", "会議の日程"),
+        # A manner adverb between the を and the verb carries no
+        # content of its own, so the note still saves.
+        ("パスワードをしっかり覚えておいて", "パスワード"),
         # 記憶する (サ変) in its request forms.
         ("締切は金曜を記憶してください", "締切は金曜"),
         ("締切は金曜を記憶して", "締切は金曜"),
@@ -1145,6 +1148,14 @@ def test_natural_phrase_saves_immediately_through_the_store(
         # The を here belongs to かけた; the closing 覚えておいて
         # has no object of its own.
         ("鍵をかけたか覚えておいて", None),
+        # A complement after the を (XをYと覚える) is part of what
+        # must be remembered: keeping only the text before the を
+        # would pin a truncated note, so these do not save here and
+        # are left to the agent's memory tools.
+        ("私の誕生日を5月3日と覚えておいて", None),
+        ("締切を金曜と覚えておいて", None),
+        ("締切を金曜と記憶しておいて", None),
+        ("名前をタロウと覚えておいてください", None),
         # No object at all.
         ("覚えておいて", None),
         ("を覚えておいて", None),

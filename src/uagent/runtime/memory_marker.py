@@ -414,7 +414,13 @@ def _note_before_governing_wo(tokens: list[Any], verb_start: int) -> str | None:
     Another verb between that を and this verb means the を belongs
     to the other verb's clause instead (鍵をかけたか覚えておいて
     keeps nothing: the 覚えておいて there has no object), so the
-    sentence does not match.
+    sentence does not match. A content word (a noun, adjective or
+    prenoun) between the を and the verb means the request carries a
+    complement the note would lose (私の誕生日を5月3日と覚えておいて
+    would keep only 私の誕生日), so that shape does not match either;
+    the agent's memory tools can save the full statement. Manner
+    adverbs and particles carry no content of their own and may
+    intervene (パスワードをしっかり覚えておいて).
     """
     wo: int | None = None
     for idx in range(verb_start - 1, -1, -1):
@@ -430,7 +436,7 @@ def _note_before_governing_wo(tokens: list[Any], verb_start: int) -> str | None:
     if wo is None:
         return None
     for token in tokens[wo + 1 : verb_start]:
-        if _pos_parts(token)[0] == "動詞":
+        if _pos_parts(token)[0] in ("動詞", "名詞", "形容詞", "連体詞"):
             return None
     note = "".join(_surface(token) for token in tokens[:wo]).strip()
     if not note or note.endswith(_QUESTION_ENDINGS):
