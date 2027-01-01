@@ -1083,6 +1083,31 @@ def test_natural_phrase_saves_immediately_through_the_store(
         ("私の誕生日は5月3日です。それを覚えておいて", None),
         ("上の内容を覚えておいてください", None),
         ("住所は大阪。電話は06-1234。両方を覚えておいてください。", None),
+        # The demonstrative check is morphological, not a whole-note
+        # list: any note whose content words are only pointing words
+        # and content-free nouns is left unsaved, however they combine.
+        ("このことを覚えておいて", None),
+        ("そのことを覚えておいて", None),
+        ("この内容を覚えておいて", None),
+        ("以下の内容を覚えておいて", None),
+        ("以下のことを覚えておいて", None),
+        ("上記を覚えておいて", None),
+        ("上記の内容を覚えておいて", None),
+        ("これ全部を覚えておいて", None),
+        ("これらのことを覚えておいて", None),
+        ("さっきの話を覚えておいて", None),
+        ("今言ったことを覚えておいて", None),
+        ("今のことを覚えておいて", None),
+        ("次のことを覚えておいて", None),
+        ("ここまでの内容を覚えておいて", None),
+        ("この会話を覚えておいて", None),
+        ("、これを覚えておいて", None),
+        ("じゃあこれを覚えておいて", None),
+        ("あと、これも含めて全部を覚えておいて", None),
+        # A pointing word next to a real content word still saves.
+        ("この店は月曜休みを覚えておいて", "この店は月曜休み"),
+        ("さっきの店は月曜休みを覚えておいて", "さっきの店は月曜休み"),
+        ("今言った締切は金曜を覚えておいて", "今言った締切は金曜"),
         # Dictionary-form statements are the user talking, not asking.
         ("締切は金曜を覚える", None),
         ("締切は金曜を記憶する", None),

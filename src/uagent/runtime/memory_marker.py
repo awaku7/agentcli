@@ -127,8 +127,18 @@ _BRACKET_CLOSERS = frozenset(_BRACKET_PAIRS.values())
 # Notes that only point at earlier context (``これを覚えておいて``)
 # carry no content of their own: saving them pins a meaningless
 # fragment forever. They are left to the agent's memory tools, which
-# can resolve what the demonstrative refers to.
-_CONTENT_FREE_NOTES = frozenset(
+# can resolve what the demonstrative refers to. The judgement is
+# morphological, not a list of whole notes: a note is content-free
+# when every content word in it is either a word that only points at
+# earlier context (demonstratives and reference words such as 上記,
+# 以下, さっき) or a noun that names no content of its own (こと,
+# 内容, 話 and the like). Any other content word — 店 in
+# ``この店は月曜休み`` — makes the note a real note. Two verbs are
+# counted as pointing words for the same reason: 言う in
+# ``今言ったこと`` and 含める in ``これも含めて全部`` only refer
+# back to what was said or included; a note built from them plus a
+# real content word still saves, because that word disqualifies it.
+_CONTENT_FREE_POINTING = frozenset(
     {
         "これ",
         "それ",
@@ -136,17 +146,53 @@ _CONTENT_FREE_NOTES = frozenset(
         "どれ",
         "これら",
         "それら",
-        "この話",
-        "その話",
-        "あの話",
-        "今の話",
-        "上の内容",
-        "上の話",
+        "あれら",
+        "ここ",
+        "そこ",
+        "あそこ",
+        "この",
+        "その",
+        "あの",
+        "どの",
+        "今",
+        "上",
+        "上記",
         "以下",
-        "両方",
-        "全部",
+        "次",
+        "さっき",
+        "あと",
     }
 )
+_CONTENT_FREE_NOUNS = frozenset({"こと", "内容", "話", "会話", "全部", "両方", "もの"})
+_CONTENT_FREE_VERBS = frozenset({"言う", "含める"})
+# Token kinds that carry no content of their own: particles,
+# auxiliaries, symbols, conjunctions and prefixes only glue the
+# content words together (``じゃあこれ``, ``、これ``).
+_NON_CONTENT_POS = frozenset(
+    {"助詞", "助動詞", "記号", "接続詞", "感動詞", "接頭詞", "フィラー"}
+)
+
+
+def _is_content_free_note(note_tokens: list[Any]) -> bool:
+    """Whether every content word in the note only points backwards.
+
+    See the comment above ``_CONTENT_FREE_POINTING``. At least one
+    content word must be present; a note with none is handled by the
+    empty-note check in the caller.
+    """
+    saw_content = False
+    for token in note_tokens:
+        parts = _pos_parts(token)
+        if not parts or parts[0] in _NON_CONTENT_POS:
+            continue
+        saw_content = True
+        base = _base_form(token) or _surface(token)
+        if base in _CONTENT_FREE_POINTING or base in _CONTENT_FREE_NOUNS:
+            continue
+        if parts[0] == "動詞" and base in _CONTENT_FREE_VERBS:
+            continue
+        return False
+    return saw_content
 
 
 def _closing_sentence(body: str) -> str:
@@ -373,7 +419,7 @@ def _note_before_governing_wo(tokens: list[Any], verb_start: int) -> str | None:
     note = "".join(_surface(token) for token in tokens[:wo]).strip()
     if not note or note.endswith(_QUESTION_ENDINGS):
         return None
-    if note in _CONTENT_FREE_NOTES or not _brackets_balanced(note):
+    if _is_content_free_note(tokens[:wo]) or not _brackets_balanced(note):
         # A demonstrative-only note carries no content, and a note
         # whose brackets do not pair up was cut out of a larger
         # quotation: neither is a note worth pinning.
