@@ -6548,6 +6548,28 @@ msgstr "目前的回覆結束後會開啟該工作階段。"
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "將在下一步加入此回應：%(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "將在此回應之後傳送：%(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "停止並立即傳送"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "下一輪"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "編輯"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "回答問題後將執行 %(command)s。"
 

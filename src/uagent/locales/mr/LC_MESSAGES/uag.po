@@ -6725,6 +6725,28 @@ msgstr "सध्याचे उत्तर पूर्ण झाल्या
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "पुढील टप्प्यावर या प्रतिसादात सामील होईल: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "या प्रतिसादानंतर पाठवले जाईल: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "थांबवा आणि आत्ताच पाठवा"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "पुढील फेरी"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "संपादित करा"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "प्रश्नाचे उत्तर दिल्यानंतर %(command)s चालेल."
 

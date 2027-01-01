@@ -6710,6 +6710,28 @@ msgstr "نشست پس از پایان پاسخ فعلی باز می‌شود."
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "در گام بعدی به این پاسخ افزوده می‌شود: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "پس از این پاسخ فرستاده می‌شود: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "توقف و ارسال اکنون"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "نوبت بعدی"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "ویرایش"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "%(command)s پس از پاسخ شما به پرسش اجرا می‌شود."
 

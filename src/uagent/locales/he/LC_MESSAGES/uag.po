@@ -6662,6 +6662,28 @@ msgstr "השיחה תיפתח בסיום התשובה הנוכחית."
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "תצורף לתגובה זו בשלב הבא שלה: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "תישלח אחרי תגובה זו: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "עצירה ושליחה כעת"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "התור הבא"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "עריכה"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "%(command)s יופעל לאחר שתענה על השאלה."
 

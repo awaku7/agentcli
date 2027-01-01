@@ -6568,6 +6568,28 @@ msgstr "현재 응답이 끝나면 세션이 열립니다."
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "다음 단계에서 이 응답에 추가됩니다: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "이 응답 후에 전송됩니다: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "중지하고 지금 보내기"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "다음 턴"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "편집"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "질문에 답하면 %(command)s 명령을 실행합니다."
 

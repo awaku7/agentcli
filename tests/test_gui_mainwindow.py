@@ -22,6 +22,7 @@ from uagent.scheckgui_impl import (  # noqa: E402
     font_loader,
     leave_turn,
     mainwindow,
+    pending_messages,
     state,
     theme,
 )
@@ -66,6 +67,7 @@ def window(app, monkeypatch, tmp_path):
     monkeypatch.setattr(mainwindow, "stop_background_scheduler", lambda: [])
     monkeypatch.setattr(state, "_log_buffer", LogBuffer())
     monkeypatch.setattr(core, "event_queue", queue.Queue())
+    monkeypatch.setattr(pending_messages, "PENDING", pending_messages.PendingMessages())
     monkeypatch.setattr(core, "human_ask_active", False)
     monkeypatch.setattr(core, "human_ask_is_password", False)
     win = mainwindow.MainWindow(GuiConfig("", "", None))
@@ -658,6 +660,42 @@ def test_sent_message_is_shown_as_text(app, window, monkeypatch) -> None:
     window._on_send()
     window._update_ui_from_log()
     assert "<b>hi</b>" in window._output.toPlainText()
+
+
+def test_a_message_during_a_response_waits_in_a_bar(app, window, monkeypatch) -> None:
+    monkeypatch.setattr("sys.stdout", mainwindow_redirect())
+    monkeypatch.setattr(core, "status_busy", True)
+    monkeypatch.setattr(core, "interrupt_requested", False)
+    inbox = pending_messages.PENDING.inbox
+    with inbox.turn(lambda text, _messages: {"role": "user", "content": text}):
+        window._input.setPlainText("write tests too")
+        window._on_send()
+        window._update_ui_from_log()
+        assert window._pending_bar.isVisible()
+        assert window._pending_label.text() == (
+            "Joins this response at its next step: write tests too"
+        )
+        assert "write tests too" not in window._output.toPlainText()
+
+        window._input.setPlainText("more")
+        window._take_back_btn.click()
+        assert window._input.toPlainText() == "write tests too\nmore"
+        assert not window._pending_bar.isVisible()
+
+        window._on_send()
+        assert [item.text for item in inbox.take()] == ["write tests too\nmore"]
+        window._update_ui_from_log()
+        assert not window._pending_bar.isVisible()
+        assert "write tests too" in window._output.toPlainText()
+
+        window._input.setPlainText("later")
+        window._on_send()
+        assert window._next_turn_btn.isVisible()
+        window._next_turn_btn.click()
+        assert window._pending_label.text() == "Sent after this response: later"
+        assert not window._next_turn_btn.isVisible()
+        window._send_now_btn.click()
+        assert core.interrupt_requested
 
 
 def mainwindow_redirect():

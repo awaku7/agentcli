@@ -6831,6 +6831,28 @@ msgstr "Сеанс відкриється після завершення пот
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "Долучиться до цієї відповіді на наступному кроці: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "Буде надіслано після цієї відповіді: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "Зупинити й надіслати зараз"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "Наступний хід"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "Редагувати"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "%(command)s виконається після вашої відповіді на запитання."
 

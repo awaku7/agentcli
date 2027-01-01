@@ -6756,6 +6756,28 @@ msgstr "Sessionen öppnas när det aktuella svaret är klart."
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "Läggs till i detta svar vid nästa steg: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "Skickas efter detta svar: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "Stoppa och skicka nu"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "Nästa tur"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "Redigera"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "%(command)s körs när du har besvarat frågan."
 

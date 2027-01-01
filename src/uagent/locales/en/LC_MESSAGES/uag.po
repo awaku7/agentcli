@@ -5685,6 +5685,28 @@ msgstr "The session will open when the current response finishes."
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "Joins this response at its next step: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "Sent after this response: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "Stop and send now"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "Next turn"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "Edit"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "%(command)s runs after you have answered the question."
 

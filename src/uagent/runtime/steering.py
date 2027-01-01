@@ -14,6 +14,8 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, Callable, Iterator, Optional
 
+from .time_context import TIME_KEY, stamp_user_time
+
 PrepareMessage = Callable[[str, list[dict[str, Any]]], Optional[dict[str, Any]]]
 
 
@@ -124,6 +126,51 @@ _TURN: ContextVar[tuple[SteeringInbox, PrepareMessage] | None] = ContextVar(
 )
 
 
+def make_steering_message(
+    text: str,
+    messages: list[dict[str, Any]],
+    core: Any,
+    *,
+    run_hook: Callable[..., Any] | None = None,
+) -> dict[str, Any] | None:
+    """Make the history message of a text that joins the running turn.
+
+    It goes the way of the message that starts a turn, except that a file named
+    in it is not offered for sending: the question would stop the turn. The model
+    reads such a file with its tools. ``run_hook`` calls a hook function in the
+    host's context.
+    """
+    try:
+        from ..hooks_engine import (
+            collect_hook_block_decision,
+            fire_user_prompt_submit,
+            inject_hook_context,
+        )
+
+        if run_hook is None:
+            results = fire_user_prompt_submit(text)
+        else:
+            results = run_hook(fire_user_prompt_submit, text)
+        block = collect_hook_block_decision(results)
+        if block is not None:
+            reason = (block.get("reason") or "").strip()
+            print(reason or "Blocked by UserPromptSubmit hook.")
+            return None
+        if inject_hook_context(
+            messages, results, event_name="UserPromptSubmit", replace_event=True
+        ):
+            # The cached request holds the earlier system messages.
+            core._gemini_cache_needs_refresh = True
+    except Exception:
+        pass
+    message: dict[str, Any] = {"role": "user", "content": text}
+    stamp_user_time(message, core)
+    if TIME_KEY in message:
+        # There was no pause: the turn is still running.
+        message[TIME_KEY]["gap_sec"] = None
+    return message
+
+
 def add_steering_messages(messages: list[dict[str, Any]], core: Any) -> int:
     """Append the waiting messages to the history; return how many were added.
 
@@ -148,4 +195,9 @@ def add_steering_messages(messages: list[dict[str, Any]], core: Any) -> int:
     return added
 
 
-__all__ = ["SteeringInbox", "SteeringItem", "add_steering_messages"]
+__all__ = [
+    "SteeringInbox",
+    "SteeringItem",
+    "add_steering_messages",
+    "make_steering_message",
+]

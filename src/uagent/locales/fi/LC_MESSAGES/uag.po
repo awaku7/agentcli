@@ -6798,6 +6798,28 @@ msgstr "Istunto avautuu, kun nykyinen vastaus on valmis."
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "Liitetään tähän vastaukseen seuraavassa vaiheessa: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "Lähetetään tämän vastauksen jälkeen: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "Pysäytä ja lähetä nyt"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "Seuraava vuoro"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "Muokkaa"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "%(command)s suoritetaan, kun olet vastannut kysymykseen."
 

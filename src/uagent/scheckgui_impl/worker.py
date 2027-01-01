@@ -29,6 +29,7 @@ from ..runtime.local_messaging import (
     stop_host_local_messaging,
 )
 from ..runtime.output_kind import output_kind
+from ..runtime.steering import make_steering_message
 from ..runtime.time_context import stamp_user_time
 from ..runtime.token_ledger import TokenUsage
 from ..runtime.usage_report import UsageReport, bind_usage_report
@@ -66,6 +67,7 @@ from ..image_session import build_image_session_message
 from ..providers.util_providers import make_client as util_make_client
 from ..tools.context import ToolCallbacks, get_callbacks
 from ..tools.skill_history import make_finish_skill_handler
+from . import pending_messages
 from .config import GuiConfig
 from .leave_turn import turn_left
 from .state import _log_buffer, _log_lock, mark_new_session_output
@@ -204,6 +206,30 @@ class ScheckWorker(QtCore.QObject):
             session_id=str(getattr(core, "session_id", "") or ""),
             **kwargs,
         )
+
+    def _prepare_steering_message(
+        self, text: str, history: list[dict[str, Any]]
+    ) -> dict[str, Any] | None:
+        # The turn's context is active already, so the hook needs no other.
+        if is_chat_mode() == "on":
+            return None
+        return make_steering_message(text, history, core)
+
+    def _run_steerable_rounds(self, *args, **kwargs):
+        """Run a turn that takes the messages its user sends meanwhile."""
+        with pending_messages.PENDING.inbox.turn(self._prepare_steering_message):
+            return util_run_llm_rounds(*args, **kwargs)
+
+    def _rounds_for(self, ev: dict[str, Any]):
+        """The round loop for an event: only the user of this window may steer."""
+        if (
+            ev.get("run_id")
+            or ev.get("src") in {"bitchat", "local_messaging"}
+            or self._local_request_turn is not None
+            or is_chat_mode() == "on"
+        ):
+            return util_run_llm_rounds
+        return self._run_steerable_rounds
 
     def _init_callbacks(self):
         cb = ToolCallbacks(
@@ -517,8 +543,14 @@ class ScheckWorker(QtCore.QObject):
                             self.messages,
                             round_reason=getattr(core, "_last_round_reason", ""),
                         )
-                    ev = take_held_timer(core) or core.event_queue.get(timeout=0.5)
+                    ev = (
+                        take_held_timer(core)
+                        or pending_messages.PENDING.next_event()
+                        or core.event_queue.get(timeout=0.5)
+                    )
                     turn_left(core)
+                    if not pending_messages.PENDING.claim(ev):
+                        continue
                     kind = ev.get("kind")
                     if is_timer_event(ev):
                         if hold_timer_for_other_session(ev, core):
@@ -726,7 +758,7 @@ class ScheckWorker(QtCore.QObject):
                             _run_scheduled_lifecycle(
                                 ev,
                                 self._run_gui_turn,
-                                util_run_llm_rounds,
+                                self._rounds_for(ev),
                                 self._provider,
                                 self._client,
                                 self._depname,
@@ -978,7 +1010,7 @@ class ScheckWorker(QtCore.QObject):
                             _run_scheduled_lifecycle(
                                 ev,
                                 self._run_gui_turn,
-                                util_run_llm_rounds,
+                                self._rounds_for(ev),
                                 self._provider,
                                 self._client,
                                 self._depname,
@@ -1043,7 +1075,7 @@ class ScheckWorker(QtCore.QObject):
                             _run_scheduled_lifecycle(
                                 ev,
                                 self._run_gui_turn,
-                                util_run_llm_rounds,
+                                self._rounds_for(ev),
                                 self._provider,
                                 self._client,
                                 self._depname,

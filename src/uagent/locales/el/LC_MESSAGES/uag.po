@@ -6871,6 +6871,28 @@ msgstr "Η συνεδρία θα ανοίξει μόλις ολοκληρωθε�
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "Θα ενταχθεί σε αυτή την απόκριση στο επόμενο βήμα: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "Θα σταλεί μετά από αυτή την απόκριση: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "Διακοπή και αποστολή τώρα"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "Επόμενος γύρος"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "Επεξεργασία"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "Το %(command)s θα εκτελεστεί αφού απαντήσετε στην ερώτηση."
 

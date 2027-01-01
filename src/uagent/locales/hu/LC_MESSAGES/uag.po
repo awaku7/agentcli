@@ -6828,6 +6828,28 @@ msgstr "A munkamenet a jelenlegi válasz befejezése után nyílik meg."
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "A következő lépésnél csatlakozik ehhez a válaszhoz: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "E válasz után kerül elküldésre: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "Leállítás és küldés most"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "Következő kör"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "Szerkesztés"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "A(z) %(command)s a kérdés megválaszolása után fut le."
 

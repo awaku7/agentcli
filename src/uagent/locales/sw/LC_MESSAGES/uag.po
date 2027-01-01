@@ -6668,6 +6668,28 @@ msgstr "Kipindi kitafunguka jibu la sasa litakapokamilika."
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "Utajiunga na jibu hili katika hatua inayofuata: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "Utatumwa baada ya jibu hili: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "Simamisha na utume sasa"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "Zamu ijayo"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "Hariri"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "%(command)s itaendeshwa baada ya kujibu swali."
 

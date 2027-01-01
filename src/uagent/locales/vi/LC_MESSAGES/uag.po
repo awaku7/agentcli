@@ -6605,6 +6605,28 @@ msgstr "Phiên sẽ mở khi phản hồi hiện tại kết thúc."
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "Sẽ được thêm vào phản hồi này ở bước tiếp theo: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "Sẽ gửi sau phản hồi này: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "Dừng và gửi ngay"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "Lượt tiếp theo"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "Chỉnh sửa"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "%(command)s sẽ chạy sau khi bạn trả lời câu hỏi."
 

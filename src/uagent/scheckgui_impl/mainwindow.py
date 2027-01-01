@@ -34,13 +34,12 @@ from ..util_tools import (
 from ..tools.pybitchat_shared import forward_to_mesh
 from ..attachment_utils import materialize_attachment
 from ..scheduler import stop_background_scheduler
-from ..runtime.output_kind import output_kind
 from ..runtime.round_outcome import project_round_outcome, round_outcome_key
 from ..runtime.sandbox_config import sandbox_startup_label
 from ..runtime.state_labels import state_label
 from ..util_pdf_export import export_session_pdf
 from ..welcome import get_welcome_message
-from . import state
+from . import pending_messages, state
 from .config import (
     GuiConfig,
     HistoryEntry,
@@ -60,6 +59,7 @@ from .leave_turn import keep_leaving, leave_turn_if_asking
 from .line_style import LineStyler
 from .log_buffer import read_segments
 from .output_scroll import ScrollFollower
+from .pending_messages import echo_user
 from .session_data import pdf_file_name, recent_conversation
 from .sidebar import AutoPilotDialog, CommandDialog, PdfOptionsDialog, Sidebar
 from .theme import apply_theme, system_is_dark, text_families, text_font
@@ -695,6 +695,29 @@ class MainWindow(QtWidgets.QMainWindow):
         self._drop_label.setObjectName("dropHint")
         input_layout.addWidget(self._drop_label)
 
+        # Messages sent during a response, until they are used.
+        self._pending_bar = QtWidgets.QWidget()
+        pending_row = QtWidgets.QHBoxLayout(self._pending_bar)
+        pending_row.setContentsMargins(0, 0, 0, 0)
+        pending_row.setSpacing(6)
+        self._pending_label = QtWidgets.QLabel()
+        self._pending_label.setTextFormat(QtCore.Qt.PlainText)
+        # Long text must not force the window wider.
+        self._pending_label.setSizePolicy(
+            QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Preferred
+        )
+        pending_row.addWidget(self._pending_label, 1)
+        self._send_now_btn = QtWidgets.QPushButton(_("Stop and send now"))
+        self._send_now_btn.clicked.connect(self._on_stop)
+        self._next_turn_btn = QtWidgets.QPushButton(_("Next turn"))
+        self._next_turn_btn.clicked.connect(self._send_in_next_turn)
+        self._take_back_btn = QtWidgets.QPushButton(_("Edit"))
+        self._take_back_btn.clicked.connect(self._take_back_message)
+        for button in (self._send_now_btn, self._next_turn_btn, self._take_back_btn):
+            pending_row.addWidget(button)
+        self._pending_bar.hide()
+        input_layout.addWidget(self._pending_bar)
+
         input_row = QtWidgets.QHBoxLayout()
         input_row.setSpacing(8)
         self._input = DropInput()
@@ -1208,6 +1231,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 pass
 
             self._clear_command_waits()
+            self._sync_pending_bar()
             keep_leaving(core)
             with core.human_ask_lock:
                 active = core.human_ask_active
@@ -1320,7 +1344,7 @@ class MainWindow(QtWidgets.QMainWindow):
         """
         if self._tell_if_not_running():
             return
-        core.event_queue.put(event)
+        pending_messages.PENDING.send(core.event_queue, event, waiting=False)
         self._waiting_command = event
         if getattr(core, "status_busy", False) or core.human_ask_active:
             self._show_command_waits(event)
@@ -1379,7 +1403,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self._scroll_output_to_end()
         if self._tell_if_not_running():
             return
-        core.event_queue.put({"kind": "command", "text": command})
+        pending_messages.PENDING.send(
+            core.event_queue, {"kind": "command", "text": command}, waiting=False
+        )
         if leave_turn_if_asking(core):
             print("\n[INTERRUPT] " + _("Stop requested by user."))
         elif getattr(core, "status_busy", False):
@@ -2166,11 +2192,40 @@ class MainWindow(QtWidgets.QMainWindow):
         refresh()
         dialog.exec()
 
-    @staticmethod
-    def _echo_user(text: str) -> None:
-        if text.strip():
-            with output_kind("user"):
-                sys.stdout.write(text.strip() + "\n")
+    def _sync_pending_bar(self) -> None:
+        """Show what was sent during the response and is not used yet."""
+        waiting = pending_messages.PENDING.shown()
+        self._pending_bar.setVisible(bool(waiting))
+        if not waiting:
+            return
+        text, joins = waiting[-1]
+        line = (
+            _("Joins this response at its next step: %(text)s")
+            if joins
+            else _("Sent after this response: %(text)s")
+        ) % {"text": text}
+        if len(waiting) > 1:
+            line += f" (+{len(waiting) - 1})"
+        self._pending_label.setText(line)
+        self._pending_label.setToolTip("\n".join(text for text, _joins in waiting))
+        self._send_now_btn.setEnabled(bool(core.status_busy))
+        self._next_turn_btn.setVisible(any(joins for _text, joins in waiting))
+
+    def _send_in_next_turn(self) -> None:
+        pending_messages.PENDING.wait_for_next_turn()
+        self._sync_pending_bar()
+
+    def _take_back_message(self) -> None:
+        """Return the newest waiting message to the input area."""
+        event = pending_messages.PENDING.take_back()
+        self._sync_pending_bar()
+        if event is None:
+            return
+        parts = [event["text"], self._input.toPlainText()]
+        self._input.setPlainText("\n".join(part for part in parts if part.strip()))
+        self._input.moveCursor(QtGui.QTextCursor.End)
+        self._input.setFocus()
+        self._on_files_dropped([*event["images"], *event["files"]])
 
     def _on_send(self):
         with core.human_ask_lock:
@@ -2214,7 +2269,7 @@ class MainWindow(QtWidgets.QMainWindow):
             is_pw = bool(is_password)
             try:
                 display_log = "[SECRET]" if is_pw else text
-                self._echo_user(display_log)
+                echo_user(display_log)
             except Exception:
                 pass
 
@@ -2222,28 +2277,35 @@ class MainWindow(QtWidgets.QMainWindow):
             q.put(text)
             return
         else:
-            try:
-                self._echo_user(text)
-            except Exception:
-                pass
+            is_command = text.strip().startswith(":") and not (
+                sent_images or sent_files
+            )
+            # A message sent during a response is shown where it is used.
+            waiting = (
+                not is_command and not self._worker_finished and bool(core.status_busy)
+            )
+            if not waiting:
+                try:
+                    echo_user(text)
+                except Exception:
+                    pass
 
-            if (
-                text.strip().startswith(":")
-                and not self._attached_images
-                and not self._attached_files
-            ):
+            if is_command:
                 self._queue_command({"kind": "command", "text": text.strip()})
             elif not self._tell_if_not_running():
                 forward_to_mesh(text)
-                core.event_queue.put(
+                pending_messages.PENDING.send(
+                    core.event_queue,
                     {
                         "kind": "gui_user",
                         "text": text,
                         "images": sent_images,
                         "videos": sent_videos,
                         "files": sent_files,
-                    }
+                    },
+                    waiting=waiting,
                 )
+                self._sync_pending_bar()
                 if sent_images:
                     self._sent_preview_seq += 1
                     preview_prefix = f"USER:{self._sent_preview_seq}"

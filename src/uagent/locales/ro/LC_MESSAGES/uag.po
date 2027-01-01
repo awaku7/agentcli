@@ -6834,6 +6834,28 @@ msgstr "Sesiunea se va deschide când se termină răspunsul curent."
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "Se alătură acestui răspuns la următorul pas: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "Se trimite după acest răspuns: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "Oprește și trimite acum"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "Tura următoare"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "Editează"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "%(command)s va rula după ce răspundeți la întrebare."
 

@@ -6838,6 +6838,28 @@ msgstr "Sesja otworzy się po zakończeniu bieżącej odpowiedzi."
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "Dołączy do tej odpowiedzi w następnym kroku: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "Zostanie wysłane po tej odpowiedzi: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "Zatrzymaj i wyślij teraz"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "Następna tura"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "Edytuj"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "%(command)s zostanie wykonane po udzieleniu odpowiedzi na pytanie."
 

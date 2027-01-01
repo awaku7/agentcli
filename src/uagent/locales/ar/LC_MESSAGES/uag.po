@@ -6709,6 +6709,28 @@ msgstr "ستُفتح الجلسة عند انتهاء الرد الحالي."
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "ستنضم إلى هذا الرد في خطوته التالية: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "تُرسل بعد هذا الرد: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "إيقاف وإرسال الآن"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "الدور التالي"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "تحرير"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "سيُنفَّذ %(command)s بعد أن تجيب عن السؤال."
 

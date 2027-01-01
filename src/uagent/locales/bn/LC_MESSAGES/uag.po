@@ -6755,6 +6755,28 @@ msgstr "বর্তমান উত্তর শেষ হলে সেশন�
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "পরবর্তী ধাপে এই প্রতিক্রিয়ায় যুক্ত হবে: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "এই প্রতিক্রিয়ার পরে পাঠানো হবে: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "থামিয়ে এখনই পাঠান"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "পরবর্তী পালা"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "সম্পাদনা"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "প্রশ্নের উত্তর দেওয়ার পর %(command)s চলবে।"
 

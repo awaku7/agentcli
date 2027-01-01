@@ -6791,6 +6791,28 @@ msgstr "Relace se otevře po dokončení aktuální odpovědi."
 
 #: src/uagent/scheckgui_impl
 #, python-format
+msgid "Joins this response at its next step: %(text)s"
+msgstr "Připojí se k této odpovědi v dalším kroku: %(text)s"
+
+#: src/uagent/scheckgui_impl
+#, python-format
+msgid "Sent after this response: %(text)s"
+msgstr "Odešle se po této odpovědi: %(text)s"
+
+#: src/uagent/scheckgui_impl
+msgid "Stop and send now"
+msgstr "Zastavit a odeslat hned"
+
+#: src/uagent/scheckgui_impl
+msgid "Next turn"
+msgstr "Další kolo"
+
+#: src/uagent/scheckgui_impl
+msgid "Edit"
+msgstr "Upravit"
+
+#: src/uagent/scheckgui_impl
+#, python-format
 msgid "%(command)s runs after you have answered the question."
 msgstr "%(command)s se spustí, až odpovíte na otázku."
 
