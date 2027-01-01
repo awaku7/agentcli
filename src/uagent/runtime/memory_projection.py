@@ -139,6 +139,7 @@ class MemoryProjectionItem:
     scope: str
     note: str
     reference: str
+    memory_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -257,18 +258,38 @@ def _format_applicable_guidance(
     )
 
 
+def _record_index_from_reference(reference: str) -> int | None:
+    """Recover the source record index encoded in a shadow reference."""
+    try:
+        return int(str(reference).split("/", 3)[-1].split("?", 1)[0])
+    except (TypeError, ValueError):
+        return None
+
+
 def _items_from_result(
-    scope: str, result: MemoryShadowResult
+    scope: str,
+    result: MemoryShadowResult,
+    records: Sequence[dict[str, Any]] = (),
 ) -> list[MemoryProjectionItem]:
-    return [
-        MemoryProjectionItem(
-            scope=scope,
-            note=str(candidate.content),
-            reference=str(candidate.reference or candidate.item_id),
+    items: list[MemoryProjectionItem] = []
+    for candidate in result.candidates:
+        if not str(candidate.content or "").strip():
+            continue
+        memory_id = ""
+        index = _record_index_from_reference(
+            str(candidate.reference or candidate.item_id)
         )
-        for candidate in result.candidates
-        if str(candidate.content or "").strip()
-    ]
+        if index is not None and 0 <= index < len(records):
+            memory_id = str(records[index].get("memory_id") or "")
+        items.append(
+            MemoryProjectionItem(
+                scope=scope,
+                note=str(candidate.content),
+                reference=str(candidate.reference or candidate.item_id),
+                memory_id=memory_id,
+            )
+        )
+    return items
 
 
 def _items_from_scoped_result(
@@ -302,6 +323,7 @@ def _items_from_scoped_result(
                 scope=scope,
                 note=str(candidate.content),
                 reference=reference,
+                memory_id=memory_id,
             )
         )
     return items
@@ -528,7 +550,7 @@ def prepare_memory_projection(
     items = (
         _items_from_scoped_result(personal_result, personal_records, principal_id)
         if scoped_identity
-        else _items_from_result("personal", personal_result)
+        else _items_from_result("personal", personal_result, personal_records)
     )
     # Keep one evidence item per distinct note for this turn.
     unique_items: list[MemoryProjectionItem] = []
@@ -545,11 +567,20 @@ def prepare_memory_projection(
         for message in messages
         if isinstance(message, dict) and message.get("role") == "system"
     )
-    projected_evidence = _format_evidence(
+    projected_evidence, used_items = _format_evidence_items(
         unique_items,
         max_chars=memory_budget_chars,
         existing_system_text=existing_system_text,
     )
+    if used_items:
+        # Record the use before the snapshot is sealed: the touch is a
+        # store write, so re-read the restriction generation afterwards
+        # and let the snapshot carry the post-touch value. Otherwise
+        # the snapshot would look stale to its own freshness check.
+        _touch_last_used([item.memory_id for item in used_items])
+        refreshed_generation = _current_access_generation()
+        if refreshed_generation is not None:
+            access_generation = refreshed_generation
     owner_label = owner or "unknown"
     session_id = str(
         getattr(core, "_session_store_active_id", "")
@@ -625,13 +656,21 @@ def prepare_memory_projection(
     )
 
 
-def _format_evidence(
+def _format_evidence_items(
     items: Sequence[MemoryProjectionItem],
     *,
     max_chars: int,
     existing_system_text: str,
-) -> str:
+) -> tuple[str, list[MemoryProjectionItem]]:
+    """Render evidence text and report which items actually made it in.
+
+    Only the returned items were handed to the model; items dropped by
+    the budget or already present in the system text do not count as
+    used (the forgetting design counts use at this point, not at
+    retrieval-candidate time).
+    """
     lines = [_EVIDENCE_HEADER]
+    included: list[MemoryProjectionItem] = []
     existing = existing_system_text.casefold()
     for item in items:
         note = " ".join(item.note.split()).strip()
@@ -641,7 +680,44 @@ def _format_evidence(
         candidate = "\n".join(lines + [line])
         if len(candidate) <= max_chars:
             lines.append(line)
-    return "\n".join(lines) if len(lines) > 1 else ""
+            included.append(item)
+    return "\n".join(lines) if len(lines) > 1 else "", included
+
+
+def _format_evidence(
+    items: Sequence[MemoryProjectionItem],
+    *,
+    max_chars: int,
+    existing_system_text: str,
+) -> str:
+    text, _included = _format_evidence_items(
+        items, max_chars=max_chars, existing_system_text=existing_system_text
+    )
+    return text
+
+
+def _touch_last_used(memory_ids: Sequence[str]) -> None:
+    """Best-effort last-used bookkeeping for one projection.
+
+    Projection runs on every turn, so a failure here must never break
+    the turn, and the update itself is a single batched write.
+    """
+    ids = [memory_id for memory_id in dict.fromkeys(memory_ids) if memory_id]
+    if not ids:
+        return
+    try:
+        from ..tools import long_memory
+        from .memory_store import open_memory_store
+
+        if not long_memory.is_sqlite_backend():
+            return
+        store = open_memory_store(long_memory._sqlite_path())
+        try:
+            store.touch_last_used(ids)
+        finally:
+            store.close()
+    except Exception:
+        pass
 
 
 def _registered_memory_contents(core: Any, scopes: set[str] | None) -> set[str]:

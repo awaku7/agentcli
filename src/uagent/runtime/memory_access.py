@@ -197,7 +197,7 @@ class ScopedMemoryStore:
         if not self.context.private_session:
             raise MemoryAccessError("personal operations require a private session")
 
-    def append(self, note: str) -> dict[str, Any]:
+    def append(self, note: str, *, pinned: bool = False) -> dict[str, Any]:
         self._require_private()
         if not isinstance(note, str) or not note.strip():
             raise ValueError("note must not be empty")
@@ -206,8 +206,9 @@ class ScopedMemoryStore:
         with _write(self._store):
             self._store.db.execute(
                 "INSERT INTO memories(memory_id, created_at, updated_at, note, "
-                "owner, owner_id, project, audience_type, audience_id) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 'personal', ?)",
+                "owner, owner_id, project, audience_type, audience_id, "
+                "last_used_at, pinned) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, 'personal', ?, ?, ?)",
                 (
                     memory_id,
                     now,
@@ -217,6 +218,8 @@ class ScopedMemoryStore:
                     self.context.principal_id,
                     self.context.project_id,
                     self.context.principal_id,
+                    now,
+                    1 if pinned else 0,
                 ),
             )
             return self.get(memory_id)
@@ -235,8 +238,9 @@ class ScopedMemoryStore:
         with _write(self._store):
             self._store.db.execute(
                 "INSERT INTO memories(memory_id, created_at, updated_at, note, "
-                "owner, owner_id, project, audience_type, audience_id) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "owner, owner_id, project, audience_type, audience_id, "
+                "last_used_at, pinned) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)",
                 (
                     memory_id,
                     now,
@@ -247,6 +251,7 @@ class ScopedMemoryStore:
                     self.context.project_id,
                     audience[0],
                     audience[1],
+                    now,
                 ),
             )
             return self.get(memory_id)
@@ -322,6 +327,50 @@ class ScopedMemoryStore:
             self._store.db.execute(
                 "DELETE FROM memories WHERE memory_id = ?", (memory_id,)
             )
+
+    def set_pinned(
+        self, memory_id: str, pinned: bool, *, expected_revision: int
+    ) -> dict[str, Any]:
+        """Pin or unpin one record; only its author may do this.
+
+        The pin exempts a record from expiry (see the forgetting
+        design). It is metadata, not an edit: the revision is checked
+        but not incremented, so pinning never revokes read grants.
+        Personal records go through the same private-session fence as
+        the other personal operations; audience records must sit in an
+        audience this context is authorized for.
+        """
+        with _write(self._store):
+            row = self._store.db.execute(
+                "SELECT * FROM memories WHERE memory_id = ? " "AND status = 'active'",
+                (memory_id,),
+            ).fetchone()
+            if row is None:
+                raise MemoryAccessError("memory operation is not permitted")
+            record = dict(row)
+            if str(record.get("owner_id") or "") != self.context.principal_id:
+                raise MemoryAccessError("only the author may pin a memory")
+            audience_type = str(record.get("audience_type") or "")
+            if audience_type == "personal":
+                self._require_private()
+                if not (
+                    str(record.get("audience_id") or "") == self.context.principal_id
+                    and str(record.get("project") or "") == self.context.project_id
+                ):
+                    raise MemoryAccessError("memory operation is not permitted")
+            elif (
+                audience_type,
+                str(record.get("audience_id") or ""),
+            ) not in self.context.readable_audiences:
+                raise MemoryAccessError("memory audience operation is not permitted")
+            self._check_revision(record, expected_revision)
+            self._store.db.execute(
+                "UPDATE memories SET pinned = ? WHERE memory_id = ?",
+                (1 if pinned else 0, memory_id),
+            )
+            record["pinned"] = 1 if pinned else 0
+            record["ts"] = record["created_at"]
+            return record
 
     def list_grants(self, memory_id: str) -> list[dict[str, Any]]:
         """Return active read grants for a memory owned by this principal."""

@@ -229,7 +229,7 @@ def _save_scoped_marker(note: str) -> dict[str, Any] | None:
                         "reason": "duplicate",
                         "memory_id": str(record.get("memory_id") or ""),
                     }
-            record = scoped.append(text)
+            record = scoped.append(text, pinned=True)
             return {
                 "saved": True,
                 "reason": "saved",

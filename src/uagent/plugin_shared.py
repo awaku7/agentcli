@@ -673,6 +673,8 @@ RESERVED_COLON_COMMANDS: frozenset[str] = frozenset(
         "response",
         "mem-list",
         "mem-del",
+        "mem-pin",
+        "mem-unpin",
         "mem-vacuum",
         "profile",
         "profile-show",

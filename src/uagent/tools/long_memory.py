@@ -406,6 +406,17 @@ def _save_long_memory_checked(
                             record.get("source_id") or ""
                         ) == source_id and _same_scope(record, owner, project):
                             if _is_active(record):
+                                if source == "marker":
+                                    # A repeated explicit marker still
+                                    # marks the existing record as
+                                    # user-pinned (explicit saves never
+                                    # expire under the forgetting design).
+                                    try:
+                                        store.set_pinned(
+                                            str(record.get("memory_id") or ""), True
+                                        )
+                                    except Exception:
+                                        pass
                                 return {
                                     "saved": False,
                                     "reason": "duplicate",
@@ -441,6 +452,15 @@ def _save_long_memory_checked(
                                 source=source,
                                 source_id=source_id,
                             )
+                        if source == "marker":
+                            # Same explicit-marker pin as the source_id
+                            # duplicate path above.
+                            try:
+                                store.set_pinned(
+                                    str(record.get("memory_id") or ""), True
+                                )
+                            except Exception:
+                                pass
                         # A duplicate save can still retire the record it
                         # replaces: the replacement fact may have been
                         # saved earlier without naming its predecessor.
@@ -479,6 +499,7 @@ def _save_long_memory_checked(
                     source_id=source_id,
                     supersedes_id=supersede_target,
                     aliases=cleaned_aliases,
+                    pinned=source == "marker",
                 )
                 if supersede_target == str(record.get("memory_id") or ""):
                     # append() returned the target itself (its source_id
@@ -513,6 +534,11 @@ def _save_long_memory_checked(
                         record, owner, project
                     ):
                         if _is_active(record):
+                            if source == "marker" and not record.get("pinned"):
+                                # Same explicit-marker pin as the
+                                # note-key duplicate path below.
+                                record["pinned"] = 1
+                                _rewrite_jsonl_records(existing)
                             return {
                                 "saved": False,
                                 "reason": "duplicate",
@@ -549,6 +575,10 @@ def _save_long_memory_checked(
                         record["source_id"] = source_id
                         if source and not str(record.get("source") or ""):
                             record["source"] = source
+                        changed = True
+                    if source == "marker" and not record.get("pinned"):
+                        # Same explicit-marker pin as the SQLite path.
+                        record["pinned"] = 1
                         changed = True
                     # Same duplicate-save supersede as the SQLite path.
                     superseded_id = ""
@@ -612,6 +642,8 @@ def _save_long_memory_checked(
                 "status": "active",
                 "supersedes_id": supersede_target,
                 "aliases": cleaned_aliases,
+                "last_used_at": now,
+                "pinned": 1 if source == "marker" else 0,
             }
             with open(memory_file, "a", encoding="utf-8") as f:
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")
@@ -1326,6 +1358,42 @@ def delete_long_memory_entry(index: int, *, core: Any | None = None) -> bool:
         if not memory_id:
             return False
         return delete_long_memory_by_id(memory_id, core=core)
+
+
+def set_long_memory_pinned(index: int, pinned: bool) -> bool:
+    """Pin or unpin one record by active-list index (the :mem-list order).
+
+    The pin is the user's explicit "do not expire this" mark from the
+    forgetting design; it is only ever set by a user operation like
+    this one (or an explicit marker save), never by the agent tools.
+    """
+    with _jsonl_file_lock:
+        try:
+            records = load_long_memory_records()
+        except MemoryLoadError:
+            return False
+        if index < 0 or index >= len(records):
+            return False
+        memory_id = _entry_memory_id(records, index)
+        if not memory_id:
+            return False
+        if _use_sqlite():
+            try:
+                from ..runtime.memory_store import open_memory_store
+
+                store = open_memory_store(_sqlite_path())
+                try:
+                    return store.set_pinned(memory_id, pinned)
+                finally:
+                    store.close()
+            except Exception:
+                return False
+        all_records = _load_jsonl_records(include_deleted=True)
+        for record in all_records:
+            if str(record.get("memory_id") or "") == memory_id and _is_active(record):
+                record["pinned"] = 1 if pinned else 0
+                return _rewrite_jsonl_records(all_records)
+        return False
 
 
 def vacuum_long_memory() -> bool:
