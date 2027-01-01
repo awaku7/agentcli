@@ -6156,8 +6156,38 @@ msgstr "[sessions] Curățarea artefactelor a eșuat: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Înregistrările de memorie nu sunt disponibile (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (sursă: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (sursă: %(source)s, id: %(memory_id)s%(pin)s, ultima utilizare: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <index>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <index>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-pin error] Nu s-a putut analiza indexul ca int: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-unpin error] Nu s-a putut analiza indexul ca int: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "Intrarea din memoria pe termen lung [%(idx)d] a fost fixată."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "Fixarea intrării din memoria pe termen lung [%(idx)d] a fost anulată."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] Fixarea indexului=%(idx)d a eșuat."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] Anularea fixării indexului=%(idx)d a eșuat."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "Fixați o notă din memoria pe termen lung după index, ca să nu expire niciodată"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "Anulați fixarea unei note din memoria pe termen lung după index"
 
 msgid "No deleted long-term memory entries."
 msgstr "Nu există intrări șterse în memoria pe termen lung."

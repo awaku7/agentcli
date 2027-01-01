@@ -6127,8 +6127,38 @@ msgstr "[sessions] Falha na limpeza dos artefatos: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Os registros de memória não estão disponíveis (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (origem: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (origem: %(source)s, id: %(memory_id)s%(pin)s, último uso: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <índice>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <índice>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[erro mem-pin] Falha ao analisar o índice como int: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[erro mem-unpin] Falha ao analisar o índice como int: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "Entrada de memória de longo prazo [%(idx)d] fixada."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "Entrada de memória de longo prazo [%(idx)d] desafixada."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] Falha ao fixar o índice=%(idx)d."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] Falha ao desafixar o índice=%(idx)d."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "Fixar uma nota de memória de longo prazo por índice para que nunca expire"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "Remover a fixação de uma nota de memória de longo prazo por índice"
 
 msgid "No deleted long-term memory entries."
 msgstr "Não há entradas de memória de longo prazo excluídas."

@@ -6165,8 +6165,38 @@ msgstr "[sessions] Не удалось очистить артефакты: %(er
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Записи памяти недоступны (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (источник: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (источник: %(source)s, id: %(memory_id)s%(pin)s, последнее использование: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <индекс>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <индекс>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-pin error] Не удалось разобрать индекс как int: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-unpin error] Не удалось разобрать индекс как int: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "Запись долговременной памяти [%(idx)d] закреплена."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "Запись долговременной памяти [%(idx)d] откреплена."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] Не удалось закрепить индекс=%(idx)d."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] Не удалось открепить индекс=%(idx)d."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "Закрепить заметку долговременной памяти по индексу, чтобы она никогда не истекала"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "Снять закрепление заметки долговременной памяти по индексу"
 
 msgid "No deleted long-term memory entries."
 msgstr "Удалённых записей долговременной памяти нет."

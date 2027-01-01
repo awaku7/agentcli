@@ -6447,8 +6447,38 @@ msgstr "[sessions] 成果物の後片付けに失敗しました: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] メモリの記録を使えません (%(error_type)s)。"
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (出典: %(source)s、id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (出典: %(source)s、id: %(memory_id)s%(pin)s、最終使用: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <インデックス>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <インデックス>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-pin エラー] インデックスを int として解析できませんでした: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-unpin エラー] インデックスを int として解析できませんでした: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "長期記憶エントリ [%(idx)d] をピン留めしました。"
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "長期記憶エントリ [%(idx)d] のピン留めを外しました。"
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] インデックス=%(idx)d のピン留めに失敗しました。"
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] インデックス=%(idx)d のピン留め解除に失敗しました。"
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "期限切れにならないよう、インデックスで長期記憶ノートをピン留めする"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "インデックスで長期記憶ノートのピン留めを外す"
 
 msgid "No deleted long-term memory entries."
 msgstr "削除済みの長期メモリはありません。"

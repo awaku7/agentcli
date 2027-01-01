@@ -6031,8 +6031,38 @@ msgstr "[sessions] فشل تنظيف العناصر الناتجة: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] سجلات الذاكرة غير متاحة (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (المصدر: %(source)s، id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (المصدر: %(source)s، id: %(memory_id)s%(pin)s, آخر استخدام: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <index>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <index>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[خطأ mem-pin] فشل تحليل الفهرس كـ int: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[خطأ mem-unpin] فشل تحليل الفهرس كـ int: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "تم تثبيت إدخال الذاكرة طويلة الأمد [%(idx)d]."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "تم إلغاء تثبيت إدخال الذاكرة طويلة الأمد [%(idx)d]."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] فشل تثبيت الفهرس=%(idx)d."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] فشل إلغاء تثبيت الفهرس=%(idx)d."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "تثبيت ملاحظة ذاكرة طويلة الأمد حسب الفهرس حتى لا تنتهي صلاحيتها أبدًا"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "إزالة تثبيت ملاحظة ذاكرة طويلة الأمد حسب الفهرس"
 
 msgid "No deleted long-term memory entries."
 msgstr "لا توجد إدخالات محذوفة في الذاكرة طويلة المدى."

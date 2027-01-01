@@ -5880,8 +5880,38 @@ msgstr "[sessions] Nabigo ang paglilinis ng mga artifact: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Hindi available ang mga record ng memorya (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (pinagmulan: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (pinagmulan: %(source)s, id: %(memory_id)s%(pin)s, huling ginamit: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <index>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <index>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-pin error] Nabigong i-parse ang index bilang int: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-unpin error] Nabigong i-parse ang index bilang int: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "Na-pin ang entry ng pangmatagalang memorya [%(idx)d]."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "Na-unpin ang entry ng pangmatagalang memorya [%(idx)d]."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] Nabigong i-pin ang index=%(idx)d."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] Nabigong i-unpin ang index=%(idx)d."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "I-pin ang isang tala ng pangmatagalang memorya ayon sa index para hindi ito mag-expire"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "Alisin ang pin sa isang tala ng pangmatagalang memorya ayon sa index"
 
 msgid "No deleted long-term memory entries."
 msgstr "Walang binurang entry ng pangmatagalang memorya."

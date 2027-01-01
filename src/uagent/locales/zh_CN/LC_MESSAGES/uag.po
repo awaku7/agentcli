@@ -5872,8 +5872,38 @@ msgstr "[sessions] 清理产物失败: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] 记忆记录不可用 (%(error_type)s)。"
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (来源: %(source)s，id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (来源: %(source)s，id: %(memory_id)s%(pin)s, 最后使用: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <索引>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <索引>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-pin 错误] 无法将索引解析为 int: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-unpin 错误] 无法将索引解析为 int: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "已固定长期记忆条目 [%(idx)d]。"
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "已取消固定长期记忆条目 [%(idx)d]。"
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] 固定索引=%(idx)d 失败。"
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] 取消固定索引=%(idx)d 失败。"
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "按索引固定长期记忆笔记，使其永不过期"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "按索引取消固定长期记忆笔记"
 
 msgid "No deleted long-term memory entries."
 msgstr "没有已删除的长期记忆条目。"

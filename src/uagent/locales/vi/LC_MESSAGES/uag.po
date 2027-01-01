@@ -5927,8 +5927,38 @@ msgstr "[sessions] Dọn dẹp tạo phẩm thất bại: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Không có bản ghi bộ nhớ (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (nguồn: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (nguồn: %(source)s, id: %(memory_id)s%(pin)s, lần dùng gần nhất: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <chỉ mục>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <chỉ mục>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-pin error] Không thể phân tích chỉ mục thành int: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-unpin error] Không thể phân tích chỉ mục thành int: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "Đã ghim mục bộ nhớ dài hạn [%(idx)d]."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "Đã bỏ ghim mục bộ nhớ dài hạn [%(idx)d]."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] Không thể ghim chỉ mục=%(idx)d."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] Không thể bỏ ghim chỉ mục=%(idx)d."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "Ghim ghi chú bộ nhớ dài hạn theo chỉ mục để nó không bao giờ hết hạn"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "Bỏ ghim ghi chú bộ nhớ dài hạn theo chỉ mục"
 
 msgid "No deleted long-term memory entries."
 msgstr "Không có mục bộ nhớ dài hạn nào đã bị xóa."

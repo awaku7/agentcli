@@ -6150,8 +6150,38 @@ msgstr "[sessions] Az összetevők törlése sikertelen: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] A memóriarekordok nem érhetők el (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (forrás: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (forrás: %(source)s, id: %(memory_id)s%(pin)s, utoljára használva: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <index>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <index>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-pin error] Nem sikerült az indexet intként értelmezni: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-unpin error] Nem sikerült az indexet intként értelmezni: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "A hosszú távú memória bejegyzése [%(idx)d] rögzítve."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "A hosszú távú memória bejegyzésének [%(idx)d] rögzítése feloldva."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] Az index=%(idx)d rögzítése sikertelen."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] Az index=%(idx)d rögzítésének feloldása sikertelen."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "Hosszú távú memória jegyzet rögzítése index alapján, hogy soha ne járjon le"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "Hosszú távú memória jegyzet rögzítésének feloldása index alapján"
 
 msgid "No deleted long-term memory entries."
 msgstr "Nincsenek törölt hosszú távú memóriabejegyzések."

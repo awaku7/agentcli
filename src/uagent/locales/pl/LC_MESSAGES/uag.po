@@ -6160,8 +6160,38 @@ msgstr "[sessions] Nie udało się wyczyścić artefaktów: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Rekordy pamięci są niedostępne (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (źródło: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (źródło: %(source)s, id: %(memory_id)s%(pin)s, ostatnio użyto: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <indeks>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <indeks>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[błąd mem-pin] Nie udało się przeanalizować indeksu jako int: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[błąd mem-unpin] Nie udało się przeanalizować indeksu jako int: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "Wpis pamięci długoterminowej [%(idx)d] przypięty."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "Wpis pamięci długoterminowej [%(idx)d] odpięty."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] Nie udało się przypiąć indeksu=%(idx)d."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] Nie udało się odpiąć indeksu=%(idx)d."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "Przypnij notatkę pamięci długoterminowej według indeksu, aby nigdy nie wygasła"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "Odepnij notatkę pamięci długoterminowej według indeksu"
 
 msgid "No deleted long-term memory entries."
 msgstr "Brak usuniętych wpisów pamięci długotrwałej."

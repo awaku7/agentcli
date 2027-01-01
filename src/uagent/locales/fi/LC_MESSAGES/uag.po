@@ -6120,8 +6120,38 @@ msgstr "[sessions] Artefaktien siivous epäonnistui: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Muistitietueet eivät ole käytettävissä (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (lähde: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (lähde: %(source)s, id: %(memory_id)s%(pin)s, viimeksi käytetty: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <hakemisto>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <hakemisto>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-pin error] Indeksin jäsentäminen int:nä epäonnistui: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-unpin error] Indeksin jäsentäminen int:nä epäonnistui: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "Pitkäaikaismuistin merkintä [%(idx)d] kiinnitetty."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "Pitkäaikaismuistin merkinnän [%(idx)d] kiinnitys poistettu."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] Indeksin=%(idx)d kiinnitys epäonnistui."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] Indeksin=%(idx)d kiinnityksen poisto epäonnistui."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "Kiinnitä pitkäaikaismuistin muistiinpano indeksin mukaan, ettei se vanhene koskaan"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "Poista pitkäaikaismuistin muistiinpanon kiinnitys indeksin mukaan"
 
 msgid "No deleted long-term memory entries."
 msgstr "Ei poistettuja pitkäkestoisen muistin merkintöjä."
