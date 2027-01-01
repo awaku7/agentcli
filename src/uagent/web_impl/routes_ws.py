@@ -420,15 +420,19 @@ async def websocket_endpoint(websocket: WebSocket):
                     # :load replaces the server-side history. Refresh the
                     # browser instead of appending a second copy to it.
                     if _cmd_line.lstrip().lower().startswith(":load"):
-                        loaded_display = []
-                        for _message in room.history:
-                            if not isinstance(_message, dict):
-                                continue
-                            loaded_display.append(
+                        locale_token = set_contextvar_locale(
+                            websocket.query_params.get("lang")
+                        )
+                        try:
+                            loaded_display = [
                                 _rebuild_history_display_message(
                                     _message, room.base_dir
                                 )
-                            )
+                                for _message in room.history
+                                if isinstance(_message, dict)
+                            ]
+                        finally:
+                            reset_contextvar_locale(locale_token)
                         room.messages = loaded_display
                         await room.broadcast(
                             {

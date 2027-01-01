@@ -7,6 +7,7 @@ from typing import Any
 
 from .env_utils import env_get
 from .i18n import _
+from .runtime.interrupted_reply import interrupted_reply_for_display
 
 # Default translation function used when core.tr is not provided.
 tr = _
@@ -156,7 +157,7 @@ def extract_last_assistant_text(messages: list) -> str:
         else:
             continue
         if text:
-            return text
+            return interrupted_reply_for_display(text)
     return ""
 
 
