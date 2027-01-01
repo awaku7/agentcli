@@ -108,7 +108,9 @@ pinned at save time, and any entry can be pinned or unpinned later
 with `:mem-pin <index>` / `:mem-unpin <index>` (the index from
 `:mem-list`). Pins are a user operation only; the agent tools have no
 pin argument. Nothing expires yet: expiry of unpinned records that go
-unused for 90 days is a later stage of the design.
+unused for 90 days is a later stage of the design. Last-used tracking
+is SQLite-backend only: with the JSONL backend the timestamp stays at
+the save time, because projection never advances it there.
 
 When long-term memory does not cover something the user says was
 discussed before, the `search_past_sessions` tool is the on-demand
