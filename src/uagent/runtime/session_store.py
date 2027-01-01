@@ -101,8 +101,11 @@ def _marker_refusal_notice(reason: str, note: str) -> str:
             "note": safe_note
         }
     if reason == "secret":
+        # Do not echo the note at all: even a redacted rendering
+        # shows which credential was typed, and the user knows what
+        # they just wrote. Only the reason is news.
         return _("[memory] not saved (looks like a secret): %(note)s") % {
-            "note": safe_note
+            "note": "[REDACTED]"
         }
     if reason == "too_long":
         return _("[memory] not saved (too long): %(note)s") % {"note": safe_note}

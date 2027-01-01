@@ -621,8 +621,8 @@ def test_marker_refusal_notices_for_fresh_markers(
     notices = store.drain_memory_notices()
     assert len(notices) == 1
     assert "not saved" in notices[0] or "保存しませんでした" in notices[0]
-    assert "api_key" in notices[0]
     assert "sk-1234567890abcdefghij" not in notices[0]
+    assert "api_key" not in notices[0]
 
     # A too-long marker that also carries a credential is refused as
     # too long (length is checked first), and its notice must not
