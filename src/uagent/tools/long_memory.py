@@ -418,11 +418,27 @@ def _save_long_memory_checked(
 
             store = open_memory_store(_sqlite_path())
             try:
+                source_id_stale = False
                 if source_id:
                     for record in store.records(include_inactive=True):
                         if str(
                             record.get("source_id") or ""
                         ) == source_id and _same_scope(record, owner, project):
+                            if _note_key(str(record.get("note") or "")) != key:
+                                # The record was edited after this
+                                # source saved it: the source_id was
+                                # derived from the original text and no
+                                # longer describes the record's current
+                                # content. Matching on it alone would
+                                # revive (or report as a duplicate) a
+                                # different fact than the one being
+                                # saved, so this is not a match for the
+                                # incoming text at all — fall through
+                                # to the content-based paths, and keep
+                                # the stale source_id off whatever they
+                                # save or bind.
+                                source_id_stale = True
+                                continue
                             if _is_active(record):
                                 if source == "marker" and not replay:
                                     # A repeated explicit marker still
@@ -627,7 +643,11 @@ def _save_long_memory_checked(
                     if _note_key(str(record.get("note") or "")) == key and _same_scope(
                         record, owner, project
                     ):
-                        if source_id and not str(record.get("source_id") or ""):
+                        if (
+                            source_id
+                            and not source_id_stale
+                            and not str(record.get("source_id") or "")
+                        ):
                             # Remember where this content also came from, so
                             # a later tombstone still blocks replays of that
                             # source even though this save added no record.
@@ -707,7 +727,7 @@ def _save_long_memory_checked(
                     owner=owner,
                     project=project,
                     source=source,
-                    source_id=source_id,
+                    source_id="" if source_id_stale else source_id,
                     supersedes_id=supersede_target,
                     aliases=cleaned_aliases,
                     # The pin carry is part of the insert itself, not a
@@ -749,11 +769,19 @@ def _save_long_memory_checked(
         memory_file = get_memory_file_path()
         try:
             existing = _load_jsonl_records(include_deleted=True)
+            source_id_stale = False
             if source_id:
                 for record in existing:
                     if str(record.get("source_id") or "") == source_id and _same_scope(
                         record, owner, project
                     ):
+                        if _note_key(str(record.get("note") or "")) != key:
+                            # Same stale-source guard as the SQLite
+                            # path: the record was edited after this
+                            # source saved it, so the source_id no
+                            # longer describes its current content.
+                            source_id_stale = True
+                            continue
                         if _is_active(record):
                             if (
                                 source == "marker"
@@ -794,7 +822,11 @@ def _save_long_memory_checked(
                     and _same_scope(record, owner, project)
                 ):
                     changed = False
-                    if source_id and not str(record.get("source_id") or ""):
+                    if (
+                        source_id
+                        and not source_id_stale
+                        and not str(record.get("source_id") or "")
+                    ):
                         # Same provenance binding as the SQLite path: record
                         # where this content also came from so a later
                         # tombstone still blocks replays of that source.
@@ -869,7 +901,7 @@ def _save_long_memory_checked(
                 "project": project,
                 "kind": "note",
                 "source": source,
-                "source_id": source_id,
+                "source_id": "" if source_id_stale else source_id,
                 "revision": 1,
                 "status": "active",
                 "supersedes_id": supersede_target,

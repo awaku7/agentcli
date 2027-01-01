@@ -1043,6 +1043,77 @@ def test_revival_carries_aliases(
     assert records[0]["aliases"] == ["仕事は大阪の運送会社"]
 
 
+def test_edited_expired_record_is_not_revived_by_its_old_source_id(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_expiry import run_expiry_pass
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    saved = long_memory.save_long_memory(
+        "address is osaka", source="marker", source_id="marker:edit-1"
+    )
+    assert saved["saved"] is True
+    original_id = str(saved["memory_id"])
+    # The user edits the record: its content changes, its source_id
+    # (derived from the original text) does not.
+    assert long_memory.update_long_memory_by_id(original_id, "address is kyoto")[
+        "saved"
+    ]
+    store = MemoryStore(db_path)
+    try:
+        assert store.set_pinned(original_id, False) is True
+        _age(store, original_id, days=100)
+    finally:
+        store.close()
+    assert len(run_expiry_pass()) == 1
+
+    # Saving the original text again must save that text — not
+    # revive the edited record, whose different content would come
+    # back (pinned) while the requested text is stored nowhere.
+    again = long_memory.save_long_memory(
+        "address is osaka", source="marker", source_id="marker:edit-1"
+    )
+    assert again["saved"] is True
+    assert str(again["memory_id"]) != original_id
+    records = long_memory.load_long_memory_records()
+    assert [str(r["note"]) for r in records] == ["address is osaka"]
+    store = MemoryStore(db_path)
+    try:
+        edited = store.get(original_id)
+        assert edited["status"] == "expired"
+        assert edited["note"] == "address is kyoto"
+    finally:
+        store.close()
+
+
+def test_edited_active_record_is_not_a_duplicate_of_its_old_source_id(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.tools import long_memory
+
+    _use_sqlite(monkeypatch, repo_tmp_path)
+    saved = long_memory.save_long_memory(
+        "address is osaka", source="marker", source_id="marker:edit-2"
+    )
+    original_id = str(saved["memory_id"])
+    assert long_memory.update_long_memory_by_id(original_id, "address is kyoto")[
+        "saved"
+    ]
+
+    # Same stale source_id, different text from the record's current
+    # content: not a duplicate — the requested text is saved as its
+    # own record and the edited record stays untouched.
+    again = long_memory.save_long_memory(
+        "address is osaka", source="marker", source_id="marker:edit-2"
+    )
+    assert again["saved"] is True
+    assert str(again["memory_id"]) != original_id
+    notes = {str(r["note"]) for r in long_memory.load_long_memory_records()}
+    assert notes == {"address is osaka", "address is kyoto"}
+
+
 def test_replay_does_not_revive_an_expired_record(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
