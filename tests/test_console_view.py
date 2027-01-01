@@ -1401,8 +1401,8 @@ def test_view_typing_on_keeps_the_steering_message():
             assert _wait_for(lambda: view._confirm_text == "second")
             assert [item.text for item in inbox.take()] == ["first", "second"]
             # The marker is gone, and the line is repeated where it joined.
-            assert _user_lines(document)[0] == "User> first"
-            assert "(queued)" not in "".join(_user_lines(document))
+            shown = "\n".join(_user_lines(document)).splitlines()
+            assert shown == ["User> first", "User> first", "User> second"]
         finally:
             view.stop()
 

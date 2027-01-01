@@ -205,7 +205,11 @@ def test_stop_mid_stream_leaves_no_output_after_the_turn(tmp_path, scenario) -> 
     assert result["stopped"] is True
     assert result["return_after_stop_s"] < 1.0
     assert result["late_tokens"] == 0
-    assert result["assistant_messages"] == 0
+    # The part that arrived stays in the history once, marked as incomplete.
+    assert result["assistant_messages"] == 1
+    partial, note = result["assistant_contents"][0].split("\n\n[The user interrupted")
+    assert partial and partial in result["visible"]
+    assert note
     # INT-03: the abandoned stream is closed, so the server stops early.
     assert result["server_saw_disconnect"] == [True]
     assert result["server_sent"][0] < result["n_chunks"]
