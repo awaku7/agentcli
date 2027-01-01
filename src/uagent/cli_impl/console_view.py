@@ -57,6 +57,9 @@ input area unsent.  Commands (``:``-prefixed) skip the question
 and queue directly.  Queued lines dispatch in FIFO order once the turn ends;
 their document echo carries a pending marker until dispatch, when the line
 is echoed again so it remains visible beside the turn that processes it.
+When the running turn takes messages (``steering``), the message
+joins it at its next step unless the user answers otherwise;
+typing on keeps that choice and starts the next message.
 The confirmation never interrupts by default: a
 human_ask preempting it (the view suspends) or the turn simply
 ending resolves it as "queue", with a notice in the transcript for
@@ -825,6 +828,7 @@ class ConsoleView:
         on_ctrl_c: Callable[[], None] | None = None,
         on_f12: Callable[[], None] | None = None,
         on_interrupt: Callable[[], None] | None = None,
+        steering: Any = None,
         pt_input: Any = None,
         pt_output: Any = None,
         document: Any = None,
@@ -865,6 +869,9 @@ class ConsoleView:
         # its interrupt confirmation is unanswered (see _submit).
         # The input buffer is read-only exactly while this is set.
         self._confirm_text: str | None = None
+        # The same message in the steering inbox, if the turn takes any.
+        self._steering = steering
+        self._steer_item: Any = None
         self._reset_pending: bool = False
         self._input_buffer = Buffer(
             completer=completer,
@@ -1366,6 +1373,9 @@ class ConsoleView:
 
     def _resolve_confirmation_on_idle(self, was_busy: bool, busy: bool) -> None:
         if was_busy and not busy:
+            if self._steering is not None:
+                # No further step will take these; they become the next turn.
+                self._steering.return_all()
             # The turn ended while an interrupt confirmation was
             # still open: the question is moot, so the message
             # takes the safe side and queues (it dispatches next
@@ -1506,6 +1516,9 @@ class ConsoleView:
         confirmation was open (the caller then resets the input
         buffer, on whichever thread owns it at that point).
         """
+        if self._keep_steering():
+            # The message still joins the turn, as the question said.
+            return True
         pending = self._take_confirmation()
         if pending is None:
             return False
@@ -1779,10 +1792,82 @@ class ConsoleView:
         """
         with self._state_lock:
             text = self._confirm_text
+            item = self._steer_item
             self._confirm_text = None
+            self._steer_item = None
             if text is not None and defer_reset:
                 self._reset_pending = True
+        if text is None or item is None or self._steering.withdraw(item):
             return text
+        # The turn took the message in the same moment: nothing is left to
+        # decide, and its text must not stay in the input area.
+        self._reset_input_buffer_soon()
+        return None
+
+    def _reset_input_buffer_soon(self) -> None:
+        """Clear the input area from any thread; it is read-only until then."""
+        with self._state_lock:
+            self._reset_pending = True
+        self._call_on_loop(self._reset_input_buffer)
+        self._invalidate()
+
+    # -- steering (a message that joins the running turn) --------------
+
+    def _keep_steering(self) -> bool:
+        """Close the confirmation and leave its message to the turn.
+
+        Returns False when no steering message is open.  Otherwise the
+        caller resets the input buffer.
+        """
+        with self._state_lock:
+            text = self._confirm_text
+            item = self._steer_item
+            if text is None or item is None:
+                return False
+            self._confirm_text = None
+            self._steer_item = None
+        if self._steering.withdraw(item):
+            # Offered again with its line on the screen.  It was the newest
+            # message, so the order stays the same.
+            token = self._echo_pending(text)
+            if not self._offer_steering(text, token):
+                self._submissions.put((text, token))
+        return True
+
+    def _offer_steering(self, text: str, token: Any = None) -> Any:
+        if self._steering is None:
+            return None
+        return self._steering.offer(
+            text,
+            token=token,
+            on_taken=self._on_steering_taken,
+            on_returned=self._on_steering_returned,
+        )
+
+    def _close_steering_confirmation(self, item: Any) -> bool:
+        """Close the confirmation if it is the one for ``item``."""
+        with self._state_lock:
+            if self._steer_item is not item:
+                return False
+            self._steer_item = None
+            self._confirm_text = None
+        self._reset_input_buffer_soon()
+        return True
+
+    def _on_steering_taken(self, item: Any) -> None:
+        """The turn took the message (called on the round's thread)."""
+        self._close_steering_confirmation(item)
+        self.resolve_pending(item.token)
+        self.echo_queued_dispatch(item.text)
+        self._invalidate()
+
+    def _on_steering_returned(self, item: Any) -> None:
+        """The turn ended first: the message is sent as the next one."""
+        if self._close_steering_confirmation(item):
+            self._queue_line(item.text)
+        else:
+            self._front.append((item.text, item.token))
+        self._invalidate()
 
     def _resolve_confirmation(self, *, interrupt: bool) -> None:
         """Answer the open confirmation (from a key binding).
@@ -1843,18 +1928,21 @@ class ConsoleView:
         The line is echoed into the document with the pending
         marker; the marker is resolved when the line is dispatched.
         """
+        self._submissions.put((text, self._echo_pending(text)))
+
+    def _echo_pending(self, text: str) -> Any:
+        """Show a line that waits to be sent; return its segment."""
+        if self._document is None:
+            return None
         with self._state_lock:
             prompt_text = self._prompt_text
-        token = None
-        if self._document is not None:
-            try:
-                token = self._document.append_pending_user(
-                    f"{prompt_text}{text}{_(' (queued)')}\n",
-                    _(" (queued)"),
-                )
-            except Exception:
-                token = None
-        self._submissions.put((text, token))
+        try:
+            return self._document.append_pending_user(
+                f"{prompt_text}{text}{_(' (queued)')}\n",
+                _(" (queued)"),
+            )
+        except Exception:
+            return None
 
     def _reset_input_buffer(self) -> None:
         """Clear the input buffer and reopen it for typing.
@@ -1874,8 +1962,21 @@ class ConsoleView:
     def _confirm_fragments(self) -> list[tuple[str, str]]:
         with self._state_lock:
             active = self._confirm_text is not None
+            steering = self._steer_item is not None
         if not active:
             return [("class:confirm", "")]
+        if steering:
+            return [
+                (
+                    "class:confirm",
+                    _(
+                        "Joins this response at its next step.  "
+                        "Enter/y: interrupt and send now   n: next turn"
+                    ),
+                ),
+                ("class:confirm", "   "),
+                ("class:confirm", _("Esc: cancel")),
+            ]
         return [
             (
                 "class:confirm",
@@ -2012,6 +2113,7 @@ class ConsoleView:
         from prompt_toolkit.application import Application, get_app
         from prompt_toolkit.filters import Condition
         from prompt_toolkit.key_binding import KeyBindings
+        from prompt_toolkit.keys import Keys
         from prompt_toolkit.layout import (
             ConditionalContainer,
             Dimension,
@@ -2128,6 +2230,10 @@ class ConsoleView:
                     # input buffer until the question is answered.
                     # Commands skip the question and queue directly.
                     self._confirm_text = text
+                    if text.strip() != "f":
+                        # Unanswered, the message joins the running turn.
+                        # ("f" opens the editor and is never sent.)
+                        self._steer_item = self._offer_steering(text)
             if confirm:
                 self._invalidate()
                 return
@@ -2249,6 +2355,21 @@ class ConsoleView:
         @bindings.add("escape", filter=confirming)
         def _confirm_cancel(event: Any) -> None:
             self._cancel_confirmation()
+
+        steering = Condition(lambda: self._steer_item is not None)
+
+        @bindings.add(Keys.Any, filter=steering)
+        @bindings.add(Keys.BracketedPaste, filter=steering)
+        def _type_on(event: Any) -> None:
+            # Typing the next message: this one keeps its default.
+            pasted = event.key_sequence[-1].key == Keys.BracketedPaste
+            data = event.data.replace("\r\n", "\n").replace("\r", "\n")
+            if not pasted and not data.isprintable():
+                return
+            if self._keep_steering():
+                self._reset_input_buffer()
+                event.app.current_buffer.insert_text(data)
+                self._invalidate()
 
         @bindings.add("pageup")
         def _page_up(event: Any) -> None:

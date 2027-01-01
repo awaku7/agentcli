@@ -13,9 +13,15 @@
 ## 割り込み時の動作
 
 - 実行中の応答へ停止を要求する。キャンセルに対応した provider のストリームは速やかに閉じる／抜けるが、非ストリーミング呼び出しや割り込み不能な処理は次の確認地点まで動く場合がある。
-- 共通のラウンド処理は履歴に余分なメッセージを足さず、中断された応答の tool call は実行しない。必要に応じて provider の継続状態をクリアまたは更新する。
+- 途中まで届いていた応答の文は、中断されたことを示す注記を付けて履歴に残す。次のターンでモデルが参照できる。それ以外のメッセージは足さず、中断された応答の tool call は実行しない。必要に応じて provider の継続状態をクリアまたは更新する。
 - 中断後に残った provider 呼び出しからの遅延出力は抑止し、次のターンへ漏れないようにする。
 - これは停止要求であり、任意の同期 tool や第三者呼び出しを即時に強制終了できる保証ではない。
+
+## 止めずに指示を足す（CLI の全画面表示）
+
+処理中に送った文は、既定では応答を止めずに次の区切りで加わります。共通のラウンドループが、そのラウンドの tool call の結果がすべて履歴に入った後、次のリクエストの前に受け取ります（`runtime/steering.py`）。停止が要求されているときは受け取らず、次のターンに回します。操作は [KEYBOARD.ja.md](KEYBOARD.ja.md) を参照してください。
+
+受け取るのは、その端末の利用者自身のターンだけです。GUI と Web では、まだ使えません。
 
 ## Web のストリーミングと停止
 
@@ -24,6 +30,7 @@ Web は端末 stdout ではなく `core.log_message` のストリームイベン
 ## 関連テスト
 
 - `tests/test_auto_pilot_f12_interrupt.py`: Windows / POSIX の F12 検出。通常キーでは割り込まないこと。
+- `tests/test_steering.py`: 実行中のターンに加わる文と、中断した応答の文の保存。
 - `tests/test_interrupt_stream_output.py`: provider stream のキャンセルと遅延出力の抑止。
 - `tests/test_registry_round_parity.py`: registry stream 表示と終端イベント、Web への橋渡し。
 - `tests/test_web_process_workers.py`、`tests/test_web_loaded_session_runtime.py`: Web worker の割り込み経路とアクティブルームの所有権。

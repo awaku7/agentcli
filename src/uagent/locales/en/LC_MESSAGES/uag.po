@@ -4118,6 +4118,10 @@ msgstr ""
 msgid "Esc: cancel"
 msgstr "Esc: cancel"
 
+#: src/uagent/cli_impl/console_view.py
+msgid "Joins this response at its next step.  Enter/y: interrupt and send now   n: next turn"
+msgstr "Joins this response at its next step.  Enter/y: interrupt and send now   n: next turn"
+
 msgid "getch() fallback to input()"
 msgstr "getch() fallback to input()"
 

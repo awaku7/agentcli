@@ -25,7 +25,7 @@ from .input_ui import (
     _prompt_toolkit_input,
 )
 from .prompt_session import _get_prompt_session, _reset_prompt_sessions
-from .state import _CLI_SHUTDOWN
+from .state import _CLI_SHUTDOWN, _STEERING_INBOX
 
 _console_view = None
 _console_view_failed = False
@@ -131,6 +131,7 @@ def _get_console_view():
                 on_ctrl_c=_console_view_ctrl_c,
                 on_f12=_console_view_f12,
                 on_interrupt=_request_turn_interrupt,
+                steering=_STEERING_INBOX,
             )
             # Startup printed its welcome/banner before the view
             # existed; seed the document with that output so it

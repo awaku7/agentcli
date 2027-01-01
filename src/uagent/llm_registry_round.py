@@ -931,6 +931,7 @@ def _registry_attempt(
                 # normal interrupt cleanup immediately after dispatch.
                 try:
                     core._last_round_reason = "interrupted"
+                    core._interrupted_reply_text = str(result.assistant_text or "")
                 except Exception:
                     pass
                 return True, "", "", []

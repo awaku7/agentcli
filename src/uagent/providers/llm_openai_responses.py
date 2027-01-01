@@ -511,9 +511,12 @@ def build_responses_request(
                     if isinstance(_tcid, str) and _tcid:
                         _pending_call_ids.add(_tcid)
 
+    # The previous response still waits for the outputs of its tool calls. A user
+    # message after them (a skill activation, or one the user sent during the
+    # turn) does not change that: the request then carries both.
     _tool_continuation = (
         _last_tool_call_assistant_index >= 0
-        and _latest_user_index < _last_tool_call_assistant_index
+        and _last_assistant_index == _last_tool_call_assistant_index
     )
 
     instructions_list.append(_TOOL_CALLING_RULES)
@@ -540,7 +543,7 @@ def build_responses_request(
                             )
                         )
             elif role == "user":
-                if not _tool_continuation:
+                if not _tool_continuation or _idx > _last_assistant_index:
                     _latest_user = dict(m)
                     _latest_user_index = _idx
                     for _k in ("attachments", "saved_path", "saved_files"):
