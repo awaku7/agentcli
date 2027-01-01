@@ -6077,8 +6077,11 @@ msgstr "[sessions] আর্টিফ্যাক্ট পরিষ্কার
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] মেমরির রেকর্ড উপলভ্য নয় (%(error_type)s)।"
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (উৎস: %(source)s, id: %(memory_id)s%(pin)s, শেষ ব্যবহার: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (উৎস: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, শেষ ব্যবহার: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", গোপন তথ্য থাকতে পারে"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <index>"

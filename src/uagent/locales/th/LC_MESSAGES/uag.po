@@ -6043,8 +6043,11 @@ msgstr "[sessions] ล้างอาร์ติแฟกต์ไม่สำ�
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] ไม่สามารถใช้บันทึกหน่วยความจำได้ (%(error_type)s)"
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (แหล่งที่มา: %(source)s, id: %(memory_id)s%(pin)s, ใช้ล่าสุด: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (แหล่งที่มา: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, ใช้ล่าสุด: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", อาจมีข้อมูลลับ"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <ดัชนี>"

@@ -5870,8 +5870,11 @@ msgstr "[sessions] 清理產物失敗: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] 無法使用記憶記錄 (%(error_type)s)。"
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (來源: %(source)s，id: %(memory_id)s%(pin)s, 最後使用: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (來源: %(source)s，id: %(memory_id)s%(pin)s%(secret)s, 最後使用: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", 可能包含機密資訊"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <索引>"

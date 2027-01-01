@@ -5880,8 +5880,11 @@ msgstr "[sessions] Nabigo ang paglilinis ng mga artifact: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Hindi available ang mga record ng memorya (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (pinagmulan: %(source)s, id: %(memory_id)s%(pin)s, huling ginamit: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (pinagmulan: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, huling ginamit: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", maaaring naglalaman ng lihim"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <index>"

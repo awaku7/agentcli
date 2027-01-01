@@ -6447,8 +6447,11 @@ msgstr "[sessions] 成果物の後片付けに失敗しました: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] メモリの記録を使えません (%(error_type)s)。"
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (出典: %(source)s、id: %(memory_id)s%(pin)s、最終使用: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (出典: %(source)s、id: %(memory_id)s%(pin)s%(secret)s、最終使用: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", 秘密情報を含む可能性があります"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <インデックス>"

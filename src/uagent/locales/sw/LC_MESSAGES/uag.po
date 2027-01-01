@@ -5990,8 +5990,11 @@ msgstr "[sessions] Kusafisha vizalia kumeshindikana: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Rekodi za kumbukumbu hazipatikani (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (chanzo: %(source)s, id: %(memory_id)s%(pin)s, iliyotumika mwisho: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (chanzo: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, iliyotumika mwisho: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", inaweza kuwa na siri"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <index>"

@@ -6150,8 +6150,11 @@ msgstr "[sessions] Az összetevők törlése sikertelen: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] A memóriarekordok nem érhetők el (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (forrás: %(source)s, id: %(memory_id)s%(pin)s, utoljára használva: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (forrás: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, utoljára használva: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", titkot tartalmazhat"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <index>"

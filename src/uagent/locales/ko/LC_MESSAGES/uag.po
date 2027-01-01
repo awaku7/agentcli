@@ -5890,8 +5890,11 @@ msgstr "[sessions] 산출물 정리에 실패했습니다: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] 메모리 기록을 사용할 수 없습니다 (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (출처: %(source)s, id: %(memory_id)s%(pin)s, 마지막 사용: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (출처: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, 마지막 사용: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", 비밀이 포함되어 있을 수 있습니다"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <색인>"

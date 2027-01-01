@@ -5811,8 +5811,11 @@ msgstr "[sessions] Pembersihan artefak gagal: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Catatan memori tidak tersedia (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (sumber: %(source)s, id: %(memory_id)s%(pin)s, kali terakhir digunakan: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (sumber: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, kali terakhir digunakan: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", mungkin mengandungi rahsia"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <index>"
