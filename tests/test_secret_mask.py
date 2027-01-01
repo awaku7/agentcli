@@ -267,6 +267,32 @@ def test_inline_secret_mask_covers_space_separated_compound_labels():
     )
 
 
+def test_inline_secret_mask_covers_prefixed_and_auth_labels():
+    # Distinctive labels match even with a word character directly in
+    # front of them, as the memory screen covered before unification.
+    assert _mask_inline_secrets("dbpassword: hunter2") == "dbpassword: " + SECRET_MASK
+    assert _mask_inline_secrets("mypassword=hunter2") == "mypassword=" + SECRET_MASK
+    assert _mask_inline_secrets("mysecret: hunter2") == "mysecret: " + SECRET_MASK
+    assert _mask_inline_secrets("WiFiパスワード: hunter2secret") == (
+        "WiFiパスワード: " + SECRET_MASK
+    )
+    # The auth-token compound, in its concatenated and camelCase forms.
+    assert _mask_inline_secrets("authToken: dummycredential123") == (
+        "authToken: " + SECRET_MASK
+    )
+    assert _mask_inline_secrets("authtoken = dummycredential123") == (
+        "authtoken = " + SECRET_MASK
+    )
+    # The fullwidth equals sign is a separator too.
+    assert _mask_inline_secrets("パスワード＝hunter2secret") == (
+        "パスワード＝" + SECRET_MASK
+    )
+    # Ordinary words that merely contain a distinctive label do not
+    # match: the boundary after the label still has to be there.
+    assert _mask_inline_secrets("secretary: John Smith") == "secretary: John Smith"
+    assert _mask_inline_secrets("passwordless: enabled") == "passwordless: enabled"
+
+
 def test_contains_secret_covers_session_redaction_forms():
     # Labelled assignments, bearer tokens and connection-string
     # passwords: the forms redact_sensitive masks in session records.
@@ -276,6 +302,10 @@ def test_contains_secret_covers_session_redaction_forms():
     assert contains_secret("api key: dummycredential123")
     assert contains_secret("private key = dummycredential123")
     assert contains_secret("access key: dummycredential123")
+    assert contains_secret("authToken: dummycredential123")
+    assert contains_secret("dbpassword: hunter2")
+    assert contains_secret("WiFiパスワード: hunter2secret")
+    assert contains_secret("パスワード＝hunter2secret")
     assert contains_secret("Authorization: Bearer abcdef1234567890")
     assert contains_secret("postgres://bob:pa55word@db/x")
     assert contains_secret("パスワード: hunter2secret")

@@ -105,6 +105,31 @@ def test_save_refuses_what_session_redaction_masks(
 
 
 @pytest.mark.parametrize("backend", ["jsonl", "sqlite"])
+def test_append_long_memory_refuses_secrets(
+    backend: str, repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The legacy append entry point is a write surface too.
+
+    The Web and AG-UI local memory endpoints and
+    ``MemoryManager.remember`` go through it, so it refuses secrets
+    itself instead of relying on each caller to check first.
+    """
+    from uagent.tools import long_memory
+
+    if backend == "jsonl":
+        _use_jsonl(monkeypatch, repo_tmp_path)
+    else:
+        _use_sqlite(monkeypatch, repo_tmp_path)
+
+    assert long_memory.append_long_memory("postgres://bob:pa55word@db/x") is False
+    assert long_memory.append_long_memory("ordinary note") is True
+    saved_notes = [
+        str(r.get("note") or "") for r in long_memory.load_long_memory_records()
+    ]
+    assert saved_notes == ["ordinary note"]
+
+
+@pytest.mark.parametrize("backend", ["jsonl", "sqlite"])
 def test_tool_save_queues_user_notice(
     backend: str, repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

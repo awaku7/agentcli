@@ -128,21 +128,33 @@ _JA_SECRET_LABELS = (
 # their parts ("api_key", "api-key" and "api key" alike): the space
 # form is how these labels are commonly written in prose notes, and
 # the memory screen that shared this rule used to cover it.
+#
+# The labels split into two groups. Distinctive labels (password and
+# its variants, secret, and the Japanese labels) match even when a
+# word character sits directly in front of them ("dbpassword:",
+# "WiFi" + the Japanese password label): the word boundary after the
+# label keeps ordinary words that merely contain one ("secretary:",
+# "passwordless:") from matching. The remaining labels are common
+# words on their own (token, bearer, cookie, ...), so they still
+# require a non-alphanumeric character (or the start) in front.
+# The separator also accepts the fullwidth colon and equals sign
+# these labels are commonly written with in Japanese text.
 _INLINE_SECRET_QUOTED_RE = re.compile(
-    r"(?i)((?<![A-Za-z0-9])(?:password|passwd|passcode|pwd|token|secret|api[_\s-]?key|"
-    r"access[_\s-]?key|access[_\s-]?token|refresh[_\s-]?token|client[_\s-]?secret|"
-    r"private[_\s-]?key|bearer|credential|cookie|signature|nsec|"
-    + _JA_SECRET_LABELS
-    + r")\b"
-    r"[\"']?\s*[:=\uff1a]\s*)([\"'])((?:\\.|(?!\2)[^\r\n])*)\2"
+    r"(?i)((?:(?:password|passwd|passcode|pwd|secret|" + _JA_SECRET_LABELS + r")\b"
+    r"|(?<![A-Za-z0-9])(?:token|api[_\s-]?key|"
+    r"access[_\s-]?key|access[_\s-]?token|refresh[_\s-]?token|"
+    r"auth[_\s-]?token|client[_\s-]?secret|"
+    r"private[_\s-]?key|bearer|credential|cookie|signature|nsec)\b)"
+    r"[\"']?\s*[:=\uff1a\uff1d]\s*)([\"'])((?:\\.|(?!\2)[^\r\n])*)\2"
 )
 _INLINE_SECRET_RE = re.compile(
-    r"(?i)((?<![A-Za-z0-9])(?:password|passwd|passcode|pwd|token|secret|api[_\s-]?key|"
-    r"access[_\s-]?key|access[_\s-]?token|refresh[_\s-]?token|client[_\s-]?secret|"
+    r"(?i)((?:(?:password|passwd|passcode|pwd|secret|" + _JA_SECRET_LABELS + r")\b"
+    r"|(?<![A-Za-z0-9])(?:token|api[_\s-]?key|"
+    r"access[_\s-]?key|access[_\s-]?token|refresh[_\s-]?token|"
+    r"auth[_\s-]?token|client[_\s-]?secret|"
     r"private[_\s-]?key|bearer|credential|"
-    r"cookie|signature|nsec|"
-    + _JA_SECRET_LABELS
-    + r")\b[\"']?\s*[:=\uff1a]\s*)([\"']?)([^\"'&\s,};]+)",
+    r"cookie|signature|nsec)\b)"
+    r"[\"']?\s*[:=\uff1a\uff1d]\s*)([\"']?)([^\"'&\s,};]+)",
 )
 # Long alphabetic words are common in prose and should not be mistaken for
 # opaque credentials. Require at least one digit or token punctuation.

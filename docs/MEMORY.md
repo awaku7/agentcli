@@ -76,7 +76,9 @@ conversation record — labelled assignments (`password:`, `token =`,
 Japanese labels such as `パスワード:` and `暗証番号:`), bearer tokens,
 passwords inside connection strings, bare provider key shapes — is
 refused as a secret on every save path (the agent tools, the markers,
-background consolidation and the Web personal-memory API alike), so a
+background consolidation, the Web personal-memory API, the shared
+project and room shelves, and the local Web and AG-UI memory
+endpoints alike), so a
 credential cannot slip in by being phrased in a way only one of the
 two checks recognizes. A note that merely mentions passwords or
 tokens, with no value attached, still saves. Deletion is a tombstone — the record stops being used

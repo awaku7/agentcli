@@ -1063,10 +1063,16 @@ def append_long_memory(
     """Append one personal memory record and report whether it was saved.
 
     Kept for existing callers; new agent-facing writers should use
-    :func:`save_long_memory` so duplicates and secrets are screened out.
+    :func:`save_long_memory` so duplicates are screened out too.
+    Secrets are refused here as well (``False``): the remaining
+    callers are user-facing write surfaces (the Web and AG-UI local
+    memory endpoints, ``MemoryManager.remember``), and a credential
+    must not reach the store by picking an unchecked entry point.
     """
     from ..runtime.memory_scope import resolve_memory_owner
 
+    if looks_like_secret(str(note or "")):
+        return False
     owner = resolve_memory_owner(owner)
     project = _resolve_project(project)
     if _use_sqlite():

@@ -324,3 +324,34 @@ def test_personal_append_and_update_refuse_secrets(store):
     # A value-free mention is fine.
     a.append("トークンの更新は毎月1日")
     assert len(a.records()) == 2
+
+
+@pytest.mark.parametrize(
+    "audience", [("project", "app"), ("room", "room-X")], ids=["project", "room"]
+)
+def test_audience_append_and_update_refuse_secrets(store, audience):
+    # The shared shelves go through the same screen as the personal
+    # one: a credential must not become visible to other members by
+    # being saved to a project or room audience instead.
+    scoped = ScopedMemoryStore(
+        store,
+        context(
+            "A",
+            room_id="room-X",
+            private_session=False,
+            readable_audiences=(audience,),
+        ),
+    )
+    with pytest.raises(ValueError, match="secret"):
+        scoped.append_audience(*audience, "postgres://bob:pa55word@db/x")
+    assert scoped.records() == []
+
+    record = scoped.append_audience(*audience, "release checklist")
+    with pytest.raises(ValueError, match="secret"):
+        scoped.update_audience(
+            record["memory_id"],
+            "パスワード: hunter2secret",
+            expected_revision=1,
+        )
+    # The refused update left the record untouched.
+    assert scoped.get(record["memory_id"])["note"] == "release checklist"

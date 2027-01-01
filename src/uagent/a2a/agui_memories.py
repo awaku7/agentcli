@@ -167,6 +167,12 @@ def register_agui_memories_routes(
     @app.post("/agui/memories")
     async def agui_add_memory(request: Request, _auth: Any = Depends(bearer_auth)):
         note = _note_from(await _json_body(request))
+        if _long_memory.looks_like_secret(note):
+            raise A2AHttpError(
+                status_code=400,
+                code="INVALID_ARGUMENT",
+                message=_SECRET_MESSAGE,
+            )
         saved = await asyncio.to_thread(_long_memory.append_long_memory, note)
         if not saved:
             raise A2AHttpError(
