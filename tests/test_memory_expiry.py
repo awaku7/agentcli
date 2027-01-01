@@ -419,3 +419,118 @@ def test_consolidation_worker_runs_expiry_without_a_client(
         assert store.get(str(saved["memory_id"]))["status"] == "expired"
     finally:
         store.close()
+
+
+def test_expired_record_not_revived_over_a_later_tombstone(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_consolidation import save_consolidation_notes
+    from uagent.runtime.memory_expiry import run_expiry_pass
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    note = "一度期限切れになり消された事実"
+    assert save_consolidation_notes([note]) == 1
+    records = long_memory.load_long_memory_records()
+    original_id = str(records[0]["memory_id"])
+    store = MemoryStore(db_path)
+    try:
+        _age(store, original_id, days=100)
+    finally:
+        store.close()
+    assert len(run_expiry_pass()) == 1
+
+    # The same fact saved again through the tool is a new record, and
+    # the user then explicitly deletes that record: the deletion is a
+    # tombstone for the fact, not just for that one row.
+    result = long_memory.save_long_memory(note, source="tool")
+    assert result["saved"] is True
+    newer_id = str(result["memory_id"])
+    assert newer_id != original_id
+    assert long_memory.delete_long_memory_by_id(newer_id) is True
+
+    # A later background pass must not resurrect the fact by reviving
+    # the expired original through its source_id match.
+    assert save_consolidation_notes([note]) == 0
+    assert long_memory.load_long_memory_records() == []
+    store = MemoryStore(db_path)
+    try:
+        assert store.get(original_id)["status"] == "expired"
+    finally:
+        store.close()
+
+
+class _InterleavingDB:
+    """Connection wrapper running an action just before the expiry UPDATE.
+
+    Simulates another connection changing a record after
+    ``expire_unused`` selected it but before its UPDATE lands.
+    """
+
+    def __init__(self, real, action) -> None:
+        object.__setattr__(self, "_real", real)
+        object.__setattr__(self, "_action", action)
+        object.__setattr__(self, "_done", False)
+
+    def execute(self, sql, parameters=()):
+        if not self._done and isinstance(sql, str) and "SET status = 'expired'" in sql:
+            object.__setattr__(self, "_done", True)
+            self._action()
+        return self._real.execute(sql, parameters)
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+    def __setattr__(self, name, value):
+        setattr(self._real, name, value)
+
+
+def test_expire_unused_rechecks_a_pin_set_after_selection(tmp_path: Path) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = tmp_path / "memory.sqlite3"
+    store = MemoryStore(db_path)
+    try:
+        record = store.append("a note pinned during expiry")
+        memory_id = str(record["memory_id"])
+        _age(store, memory_id, days=100)
+
+        def pin_from_another_connection() -> None:
+            other = MemoryStore(db_path)
+            try:
+                assert other.set_pinned(memory_id, True) is True
+            finally:
+                other.close()
+
+        store.db = _InterleavingDB(store.db, pin_from_another_connection)
+        assert store.expire_unused() == []
+        current = store.get(memory_id)
+        assert current["status"] == "active"
+        assert current["pinned"]
+    finally:
+        store.close()
+
+
+def test_expire_unused_rechecks_a_use_after_selection(tmp_path: Path) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = tmp_path / "memory.sqlite3"
+    store = MemoryStore(db_path)
+    try:
+        record = store.append("a note used during expiry")
+        memory_id = str(record["memory_id"])
+        _age(store, memory_id, days=100)
+
+        def use_from_another_connection() -> None:
+            other = MemoryStore(db_path)
+            try:
+                other.touch_last_used([memory_id])
+            finally:
+                other.close()
+
+        store.db = _InterleavingDB(store.db, use_from_another_connection)
+        assert store.expire_unused() == []
+        assert store.get(memory_id)["status"] == "active"
+    finally:
+        store.close()

@@ -708,11 +708,20 @@ class MemoryStore:
             return []
         placeholders = ", ".join("?" for _ in memory_ids)
         try:
+            # Recheck the eligibility predicates in the UPDATE itself:
+            # another connection may pin, edit or project a selected
+            # record between the SELECT above and this write (the
+            # background worker uses its own connection), and expiring
+            # it anyway would retire a record that was just pinned or
+            # used. Rows that no longer qualify stay active and are
+            # left out of the returned list by the status check below.
             self.db.execute(
                 "UPDATE memories SET status = 'expired', updated_at = ?, "
                 f"revision = revision + 1 WHERE memory_id IN ({placeholders}) "
-                "AND status = 'active'",
-                (current, *memory_ids),
+                "AND status = 'active' "
+                "AND COALESCE(pinned, 0) = 0 "
+                "AND COALESCE(last_used_at, updated_at, created_at) <= ?",
+                (current, *memory_ids, cutoff),
             )
             self.db.commit()
         except Exception:

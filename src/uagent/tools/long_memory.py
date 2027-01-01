@@ -452,6 +452,31 @@ def _save_long_memory_checked(
                                 # fresh marker save also pins it again,
                                 # like any explicit marker save; a
                                 # replay does not.
+                                # A background/replay save must still
+                                # respect the forget boundary: the same
+                                # fact may have been saved again under a
+                                # new record and then explicitly deleted,
+                                # and reviving this expired record would
+                                # resurrect that deletion. Check for a
+                                # tombstone with the same content before
+                                # restoring, like the content-based check
+                                # below (which this branch would
+                                # otherwise return before reaching).
+                                if source in _BACKGROUND_SOURCES or replay:
+                                    for other in store.records(include_inactive=True):
+                                        if (
+                                            _is_tombstoned(other)
+                                            and _same_scope(other, owner, project)
+                                            and _note_key(str(other.get("note") or ""))
+                                            == key
+                                        ):
+                                            return {
+                                                "saved": False,
+                                                "reason": "deleted",
+                                                "memory_id": str(
+                                                    other.get("memory_id") or ""
+                                                ),
+                                            }
                                 existing_id = str(record.get("memory_id") or "")
                                 try:
                                     revived = store.restore_by_id(existing_id)
