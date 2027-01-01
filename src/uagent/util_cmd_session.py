@@ -3236,7 +3236,7 @@ def _handle_cmd_mem_list(*, tr: Any) -> bool:
         # not removed automatically; flag them here, at display time,
         # so the user can spot and delete them.
         secret = (
-            ", may contain a secret"
+            _(", may contain a secret")
             if personal_long_memory.looks_like_secret(note)
             else ""
         )
