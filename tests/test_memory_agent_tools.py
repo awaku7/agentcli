@@ -1034,3 +1034,89 @@ def test_natural_phrase_saves_immediately_through_the_store(
     notices = store.drain_memory_notices()
     assert len(notices) == 1 and "締切は金曜" in notices[0]
     store.close()
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        # 覚える in its request forms: テ-form chains judged by the
+        # Janome conjugation shapes, not by string patterns.
+        ("締切は金曜を覚えておいてください", "締切は金曜"),
+        ("締切は金曜を覚えておいてね", "締切は金曜"),
+        ("締切は金曜を覚えておいて", "締切は金曜"),
+        ("締切は金曜を覚えといてね", "締切は金曜"),
+        ("締切は金曜を覚えといて", "締切は金曜"),
+        ("締切は金曜を覚えてください", "締切は金曜"),
+        ("締切は金曜を覚えてね", "締切は金曜"),
+        ("締切は金曜を覚えて", "締切は金曜"),
+        ("会議の日程を覚えておいてくださいね", "会議の日程"),
+        # 記憶する (サ変) in its request forms.
+        ("締切は金曜を記憶してください", "締切は金曜"),
+        ("締切は金曜を記憶して", "締切は金曜"),
+        ("締切は金曜を記憶しておいて", "締切は金曜"),
+        # 忘れる only in its 〜ないで form.
+        ("締切は金曜を忘れないでください", "締切は金曜"),
+        ("締切は金曜を忘れないで", "締切は金曜"),
+        ("締切は金曜を忘れないでね", "締切は金曜"),
+        # A trailing 。 is fine, and only the closing sentence of a
+        # multi-sentence message is judged.
+        ("締切は金曜を覚えておいて。", "締切は金曜"),
+        ("明日は雨らしい。締切は金曜を覚えておいて", "締切は金曜"),
+        ("明日は雨らしい。締切は金曜を覚えておいて。", "締切は金曜"),
+        # The note is what precedes the を the verb governs, even
+        # when an earlier を belongs to another verb inside the note.
+        ("AをBに渡すことを覚えておいて", "AをBに渡すこと"),
+        # Dictionary-form statements are the user talking, not asking.
+        ("締切は金曜を覚える", None),
+        ("締切は金曜を記憶する", None),
+        ("締切は金曜を覚えます", None),
+        ("締切は金曜を記憶します", None),
+        ("締切は金曜を覚えている", None),
+        ("締切は金曜を覚えておく", None),
+        ("締切は金曜を覚えてほしい", None),
+        # 忘れる outside 〜ないで: a plain negative statement, and
+        # the テ-form, which asks for the note to be forgotten.
+        ("締切は金曜を忘れる", None),
+        ("締切は金曜を忘れない", None),
+        ("締切は金曜を忘れて", None),
+        ("締切は金曜を忘れておいて", None),
+        # Questions never match.
+        ("締切は金曜を覚えてる？", None),
+        ("締切は金曜を覚えておいて？", None),
+        # The imperative must close the message: a clause or another
+        # sentence after it makes it a mention in passing.
+        ("締切は金曜を覚えておいて、あとで確認する", None),
+        ("締切は金曜を覚えておいて。あとで確認する", None),
+        # The を here belongs to かけた; the closing 覚えておいて
+        # has no object of its own.
+        ("鍵をかけたか覚えておいて", None),
+        # No object at all.
+        ("覚えておいて", None),
+        ("を覚えておいて", None),
+    ],
+)
+def test_janome_sentence_final_remember_phrases(
+    content: str, expected: str | None
+) -> None:
+    from uagent.runtime.memory_marker import extract_memory_marker
+
+    assert extract_memory_marker(content) == expected
+
+
+def test_janome_sentence_final_phrase_saves_immediately_through_the_store(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.session_store import SessionStore
+    from uagent.tools import long_memory
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    store = SessionStore(repo_tmp_path / "sessions.sqlite3")
+    session = store.create_session(project="agentcli", entry_point="cli")
+    store.append_message(session.session_id, "user", "締切は金曜を覚えておいて")
+    records = long_memory.load_long_memory_records()
+    marked = [r for r in records if str(r.get("note")) == "締切は金曜"]
+    assert len(marked) == 1
+    assert marked[0].get("source") == "marker"
+    notices = store.drain_memory_notices()
+    assert len(notices) == 1 and "締切は金曜" in notices[0]
+    store.close()

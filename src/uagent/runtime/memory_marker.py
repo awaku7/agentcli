@@ -21,6 +21,20 @@ UI locale, since users often type in a language other than the UI's.
 Only English and Japanese are listed, the same languages as the
 string markers; other languages rely on the agent's memory tools.
 
+Japanese word order puts the verb last, so a Japanese request also
+comes in a sentence-final shape: ``…を覚えておいて`` keeps the text
+before the ``を`` the verb takes. That shape is judged with the
+Janome morphological analyzer rather than string patterns: the
+closing sentence of the message must end in a request form of
+覚える / 記憶する (a テ-form chain, with optional おく, ください
+and ね) or in the 〜ないで form of 忘れる, and the note is the text
+before the governing ``を`` in that sentence. Plain statements
+(``…を覚える``), questions, and the テ-form of 忘れる — asking for
+the note to be forgotten, the opposite request — never match, and
+an imperative followed by another sentence is a mention in passing.
+The analyzer only runs on a closing sentence that contains one of
+the three verbs, so ordinary messages never pay for it.
+
 Opt out with ``UAGENT_MEMORY_MARKER=0`` (or the master
 ``UAGENT_MEMORY=0``). Under the local identity the note lands in the
 legacy unscoped store; non-local Web turns are fenced off from that
@@ -32,7 +46,13 @@ personal memory instead.
 from __future__ import annotations
 
 import hashlib
+import re
 from typing import Any
+
+try:
+    from janome.tokenizer import Tokenizer as _JanomeTokenizer
+except Exception:  # janome ships in an optional extra; degrade quietly.
+    _JanomeTokenizer = None  # type: ignore[assignment]
 
 from ..env_utils import env_get
 
@@ -87,11 +107,231 @@ def _extract_natural_phrase(text: str) -> str | None:
     return None
 
 
+# Sentence-final Japanese requests, judged by Janome token shapes.
+# The tokenizer is built once, on the first closing sentence that
+# contains one of the target verbs; janome itself is imported at the
+# top of this module like any other declared dependency.
+_janome_tokenizer: Any = None
+_SENTENCE_SPLIT_RE = re.compile(r"[。！？!?\n]")
+_SENTENCE_FINAL_CANDIDATES = ("覚え", "記憶", "忘れ")
+
+
+def _sentence_final_tokenizer() -> Any | None:
+    """Return the shared Janome tokenizer, or None when unavailable.
+
+    An install without the extra that carries janome simply never
+    matches the sentence-final shape; the leading markers above do
+    not depend on it.
+    """
+    global _janome_tokenizer
+    if _JanomeTokenizer is None:
+        return None
+    if _janome_tokenizer is None:
+        _janome_tokenizer = _JanomeTokenizer()
+    return _janome_tokenizer
+
+
+def _pos_parts(token: Any) -> list[str]:
+    return str(getattr(token, "part_of_speech", "") or "").split(",")
+
+
+def _base_form(token: Any) -> str:
+    return str(getattr(token, "base_form", "") or "")
+
+
+def _surface(token: Any) -> str:
+    return str(getattr(token, "surface", "") or "")
+
+
+def _is_te_particle(token: Any) -> bool:
+    parts = _pos_parts(token)
+    return (
+        len(parts) > 1
+        and parts[0] == "助詞"
+        and parts[1] == "接続助詞"
+        and _surface(token) == "て"
+    )
+
+
+def _is_ne_particle(token: Any) -> bool:
+    parts = _pos_parts(token)
+    return (
+        len(parts) > 1
+        and parts[0] == "助詞"
+        and parts[1] == "終助詞"
+        and _surface(token) == "ね"
+    )
+
+
+def _skip_polite_tail(tokens: list[Any], idx: int) -> int:
+    """Skip an optional ください and an optional closing ね."""
+    if idx < len(tokens) and _base_form(tokens[idx]) == "くださる":
+        idx += 1
+    if idx < len(tokens) and _is_ne_particle(tokens[idx]):
+        idx += 1
+    return idx
+
+
+def _te_request_end(tokens: list[Any], stem: int) -> bool:
+    """Whether ``tokens[stem:]`` is a closed テ-form request chain.
+
+    Grammar: stem (連用形) て [ おく て ] [ください] [ね], and
+    nothing after that; the contracted ておく appears as stem とく て
+    (覚えといて) instead. Any other tail — いる (progressive), ます
+    (polite statement), ほしい (desiderative), a dictionary-form
+    おく, another clause — makes the sentence a statement or a
+    different construction, not a closing request.
+    """
+    if str(getattr(tokens[stem], "infl_form", "") or "") != "連用形":
+        return False
+    idx = stem + 1
+    if (
+        idx < len(tokens)
+        and _pos_parts(tokens[idx])[0] == "動詞"
+        and _base_form(tokens[idx]) == "とく"
+    ):
+        idx += 1
+        if idx >= len(tokens) or not _is_te_particle(tokens[idx]):
+            return False
+        idx += 1
+        return _skip_polite_tail(tokens, idx) == len(tokens)
+    if idx >= len(tokens) or not _is_te_particle(tokens[idx]):
+        return False
+    idx += 1
+    if (
+        idx < len(tokens)
+        and _pos_parts(tokens[idx])[0] == "動詞"
+        and _base_form(tokens[idx]) == "おく"
+    ):
+        idx += 1
+        if idx >= len(tokens) or not _is_te_particle(tokens[idx]):
+            return False
+        idx += 1
+    return _skip_polite_tail(tokens, idx) == len(tokens)
+
+
+def _naide_request_end(tokens: list[Any], stem: int) -> bool:
+    """Whether ``tokens[stem:]`` is the 〜ないで request of 忘れる.
+
+    Grammar: stem (未然形) ない で [ください] [ね], and nothing
+    after that. Only this negative form counts for 忘れる: its
+    テ-form asks for the note to be forgotten, the opposite of a
+    save request.
+    """
+    if str(getattr(tokens[stem], "infl_form", "") or "") != "未然形":
+        return False
+    idx = stem + 1
+    if idx >= len(tokens) or _base_form(tokens[idx]) != "ない":
+        return False
+    idx += 1
+    if idx >= len(tokens):
+        return False
+    parts = _pos_parts(tokens[idx])
+    if not (parts[0] == "助詞" and _surface(tokens[idx]) == "で"):
+        return False
+    idx += 1
+    return _skip_polite_tail(tokens, idx) == len(tokens)
+
+
+def _sentence_final_verbs(tokens: list[Any]) -> list[tuple[int, int, bool]]:
+    """Target-verb occurrences as (verb start, stem index, is ないで).
+
+    記憶する tokenizes as a サ変接続 noun plus する, so its verb
+    start is the noun and its stem is the する token after it.
+    """
+    found: list[tuple[int, int, bool]] = []
+    for idx, token in enumerate(tokens):
+        parts = _pos_parts(token)
+        base = _base_form(token)
+        if parts[0] == "動詞" and base == "覚える":
+            found.append((idx, idx, False))
+        elif parts[0] == "動詞" and base == "忘れる":
+            found.append((idx, idx, True))
+        elif (
+            parts[0] == "名詞"
+            and len(parts) > 1
+            and parts[1] == "サ変接続"
+            and base == "記憶"
+            and idx + 1 < len(tokens)
+            and _pos_parts(tokens[idx + 1])[0] == "動詞"
+            and _base_form(tokens[idx + 1]) == "する"
+        ):
+            found.append((idx, idx + 1, False))
+    return found
+
+
+def _note_before_governing_wo(tokens: list[Any], verb_start: int) -> str | None:
+    """Return the text before the を the verb at ``verb_start`` takes.
+
+    The governing を is the last case-particle を before the verb.
+    Another verb between that を and this verb means the を belongs
+    to the other verb's clause instead (鍵をかけたか覚えておいて
+    keeps nothing: the 覚えておいて there has no object), so the
+    sentence does not match.
+    """
+    wo: int | None = None
+    for idx in range(verb_start - 1, -1, -1):
+        parts = _pos_parts(tokens[idx])
+        if (
+            len(parts) > 1
+            and parts[0] == "助詞"
+            and parts[1] == "格助詞"
+            and _surface(tokens[idx]) == "を"
+        ):
+            wo = idx
+            break
+    if wo is None:
+        return None
+    for token in tokens[wo + 1 : verb_start]:
+        if _pos_parts(token)[0] == "動詞":
+            return None
+    note = "".join(_surface(token) for token in tokens[:wo]).strip()
+    if not note or note.endswith(_QUESTION_ENDINGS):
+        return None
+    return note
+
+
+def _extract_sentence_final_phrase(text: str) -> str | None:
+    """Return the note of a sentence-final Japanese request, or None.
+
+    Only the closing sentence of the message is judged, so an
+    imperative followed by another sentence never counts. See the
+    module docstring for the shapes that match.
+    """
+    body = text.strip()
+    if not body or body.endswith(_QUESTION_ENDINGS + ("！", "!")):
+        return None
+    if body.endswith("。"):
+        body = body[:-1]
+    sentence = _SENTENCE_SPLIT_RE.split(body)[-1].strip()
+    if not sentence or not any(
+        candidate in sentence for candidate in _SENTENCE_FINAL_CANDIDATES
+    ):
+        return None
+    tokenizer = _sentence_final_tokenizer()
+    if tokenizer is None:
+        return None
+    try:
+        tokens = list(tokenizer.tokenize(sentence))
+    except Exception:
+        return None
+    for start, stem, is_naide in _sentence_final_verbs(tokens):
+        matched = (
+            _naide_request_end(tokens, stem)
+            if is_naide
+            else _te_request_end(tokens, stem)
+        )
+        if matched:
+            return _note_before_governing_wo(tokens, start)
+    return None
+
+
 def extract_memory_marker(content: str) -> str | None:
     """Return the note text after a leading memory marker, or None.
 
     A string marker (``remember:``) or a plain-language request at the
-    start of the message (``覚えておいて、…``) both count; see the
+    start of the message (``覚えておいて、…``) both count, and so does
+    a Japanese sentence-final request (``…を覚えておいて``); see the
     module docstring for the matching rules.
     """
     text = str(content or "")
@@ -100,7 +340,10 @@ def extract_memory_marker(content: str) -> str | None:
         if lowered.startswith(prefix):
             value = text[len(prefix) :].strip()
             return value or None
-    return _extract_natural_phrase(text)
+    note = _extract_natural_phrase(text)
+    if note is not None:
+        return note
+    return _extract_sentence_final_phrase(text)
 
 
 def marker_enabled() -> bool:

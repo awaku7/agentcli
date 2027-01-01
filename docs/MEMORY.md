@@ -199,8 +199,18 @@ space), such as `覚えておいて、…`, `覚えて：…` or `remember that 
 Questions do not match (`覚えてる？` has no separator, and a note ending
 in `?` or `？` is not saved), and a bare `please remember:` is not a
 marker. The phrases are matched in English and Japanese whatever the
-UI locale; other languages rely on the agent's memory tools. The
-former
+UI locale; other languages rely on the agent's memory tools. Japanese
+requests also come in the sentence-final shape, because the verb
+closes the sentence there: `…を覚えておいて` keeps the text before the
+`を`. That shape is judged with the Janome morphological analyzer,
+not string matching: the closing sentence of the message must end in
+a request form of 覚える / 記憶する (a テ-form chain, with optional
+おく, ください and ね) or of 忘れる in its `〜ないで` form, and the
+note is what precedes the `を` that verb takes. Plain statements
+(`…を覚える`, `…を記憶する`), questions, and a テ-form of 忘れる
+(which asks for the note to be forgotten, the opposite request) do
+not match, and an imperative followed by another sentence is a
+mention in passing, not a request. The former
 `:sessions candidates` / `:sessions approve` flow no longer exists.
 Marker saves under the local identity land in the legacy unscoped
 store. Non-local Web turns are fenced off from that store just like
