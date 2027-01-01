@@ -214,9 +214,15 @@ mention in passing, not a request. Sentences are split under one
 rule for every delimiter kind: punctuation inside a closed
 quotation, bracket or code span does not end a sentence, and a
 message with a quotation or bracket that never closes is not
-saved. When the closing request only points at what was just said
-(`これを覚えておいて`), the sentences before it, joined together,
-are kept as the note instead. The former
+saved. Brackets are recognised by their Unicode punctuation
+category, not by an enumerated list of pairs, so every bracket
+kind follows the same rule. When the closing request only points
+at what was just said (`これを覚えておいて`), the sentences
+before it, joined together, are kept as the note instead; that
+pointing judgement is structural too — the text before the `を`
+must be a bare noun phrase carrying a demonstrative (`これ`,
+`この情報`), judged from the Janome part-of-speech shapes rather
+than a list of content-free words. The former
 `:sessions candidates` / `:sessions approve` flow no longer exists.
 Marker saves under the local identity land in the legacy unscoped
 store. Non-local Web turns are fenced off from that store just like

@@ -38,9 +38,14 @@ code span never closes a sentence, and a delimiter that never
 closes fails the whole message, so a cut-off fragment is never
 saved), and when the request sentence only points at what was just
 said (``これを覚えておいて``) the preceding sentences, joined
-together, are the note. The analyzer only runs on a closing
-sentence that contains one of the three verbs, so ordinary
-messages never pay for it.
+together, are the note. Brackets count by their Unicode
+punctuation category — any opening punctuation opens and any
+closing punctuation closes it — never by an enumerated list of
+pairs, and the pointing judgement is structural too: the note must
+be a bare noun phrase carrying a demonstrative, judged from the
+Janome part-of-speech shapes rather than a list of content-free
+words. The analyzer only runs on a closing sentence that contains
+one of the three verbs, so ordinary messages never pay for it.
 
 Opt out with ``UAGENT_MEMORY_MARKER=0`` (or the master
 ``UAGENT_MEMORY=0``). Under the local identity the note lands in the
@@ -54,6 +59,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import unicodedata
 from typing import Any
 
 try:
@@ -126,20 +132,36 @@ _janome_tokenizer: Any = None
 # delimiters come in two mechanical shapes only — pairs with
 # distinct open and close characters, and toggles that open and
 # close with the same character (the ASCII double quote and the
-# Markdown backtick). Fullwidth punctuation and newlines (the regex
-# below) close a sentence outside any delimiter, and ASCII ? / !
-# close one only when followed by a space or the end of the text —
-# inside a URL (``.../?q=python``) or another literal run (``a?b``)
-# they are part of the content, not a boundary. Splitting at any of
-# those places would silently truncate or corrupt the note.
+# Markdown backtick). The pairs are recognised structurally, by
+# Unicode punctuation category: any character in category Ps
+# (opening punctuation) opens a pair and any in Pe (closing
+# punctuation) closes the innermost open one, so 「」, 『』, （）,
+# (), [], 【】, 〈〉 and every other bracket kind follow the same
+# rule with no enumerated list of pairs to fall behind. Fullwidth
+# punctuation and newlines (the regex below) close a sentence
+# outside any delimiter, and ASCII ? / ! close one only when
+# followed by a space or the end of the text — inside a URL
+# (``.../?q=python``) or another literal run (``a?b``) they are
+# part of the content, not a boundary. Splitting at any of those
+# places would silently truncate or corrupt the note.
 _SENTENCE_SPLIT_RE = re.compile(r"[。！？\n]")
 _SENTENCE_FINAL_CANDIDATES = ("覚え", "記憶", "忘れ")
-_BRACKET_PAIRS = {"「": "」", "『": "』", "（": "）", "(": ")"}
-_BRACKET_CLOSERS = frozenset(_BRACKET_PAIRS.values())
+
+
+def _is_open_punct(ch: str) -> bool:
+    """Whether ``ch`` is opening punctuation (Unicode category Ps)."""
+    return unicodedata.category(ch) == "Ps"
+
+
+def _is_close_punct(ch: str) -> bool:
+    """Whether ``ch`` is closing punctuation (Unicode category Pe)."""
+    return unicodedata.category(ch) == "Pe"
+
+
 # Toggle delimiters open and close with the same character, so the
-# scans below toggle them on the stack instead of pairing them
-# through _BRACKET_PAIRS: one met while it is on top of the stack
-# closes it, any other one opens it.
+# scans below toggle them on the stack instead of pairing them by
+# category: one met while it is on top of the stack closes it, any
+# other one opens it.
 _TOGGLE_DELIMITERS = frozenset({'"', "`"})
 # Notes that only point at earlier context (``これを覚えておいて``)
 # carry no content of their own: saving the fragment itself would
@@ -148,18 +170,19 @@ _TOGGLE_DELIMITERS = frozenset({'"', "`"})
 # are the note instead (see _joined_preceding_note); with nothing
 # before the request, the fragment is left to the agent's memory
 # tools, which can resolve what the demonstrative refers to. The
-# judgement is morphological, not a list of whole notes: a note is
-# content-free when every content word in it is either a word that
-# only points at earlier context (demonstratives and reference
-# words such as 上記, 以下, さっき) or a noun that names no content
-# of its own (こと, 内容, 話 and the like). Any other content
-# word — 店 in ``この店は月曜休み`` — makes the note a real note.
-# Two verbs are counted as pointing words for the same reason:
-# 言う in ``今言ったこと`` and 含める in ``これも含めて全部``
-# only refer back to what was said or included; a note built from
-# them plus a real content word still saves, because that word
-# disqualifies it.
-_CONTENT_FREE_POINTING = frozenset(
+# judgement is structural, not a list of content words: the note
+# must be a bare noun phrase — nouns and noun-phrase particles
+# only, with no verb, adjective or adverb and no clause particle —
+# and at least one of its words must be a demonstrative. A noun
+# phrase with no demonstrative is an ordinary note (``会議の日程``),
+# and so is a clause: ``この店は月曜休み`` states something, and
+# the topic particle は gives its clause shape away, so it is kept.
+# The demonstratives are the closed こそあど series. Janome tags
+# demonstrative and personal pronouns alike as 名詞・代名詞 (これ
+# and 私 share the tag), so the class is recognised by base form:
+# the pronoun series (これ, そこ, こちら, ...) and the adnominal
+# series (この, その, あの, どの, ...).
+_DEMONSTRATIVE_PRONOUNS = frozenset(
     {
         "これ",
         "それ",
@@ -171,49 +194,81 @@ _CONTENT_FREE_POINTING = frozenset(
         "ここ",
         "そこ",
         "あそこ",
-        "この",
-        "その",
-        "あの",
-        "どの",
-        "今",
-        "上",
-        "上記",
-        "以下",
-        "次",
-        "さっき",
-        "あと",
+        "どこ",
+        "こちら",
+        "そちら",
+        "あちら",
+        "どちら",
+        "こっち",
+        "そっち",
+        "あっち",
+        "どっち",
+        "こいつ",
+        "そいつ",
+        "あいつ",
+        "どいつ",
     }
 )
-_CONTENT_FREE_NOUNS = frozenset({"こと", "内容", "話", "会話", "全部", "両方", "もの"})
-_CONTENT_FREE_VERBS = frozenset({"言う", "含める"})
-# Token kinds that carry no content of their own: particles,
-# auxiliaries, symbols, conjunctions and prefixes only glue the
-# content words together (``じゃあこれ``, ``、これ``).
+_DEMONSTRATIVE_ADNOMINALS = frozenset(
+    {"この", "その", "あの", "どの", "こんな", "そんな", "あんな", "どんな"}
+)
+# Particles that can appear inside a bare noun phrase: の links a
+# modifier to the head noun, と and や list items side by side,
+# and も, まで and だけ attach to the phrase itself. Any other
+# particle (は, が, に, を, から, ...) marks a clause instead.
+_NP_PARTICLES = frozenset({"の", "と", "や", "も", "まで", "だけ"})
+# Token kinds that carry no content of their own: auxiliaries,
+# symbols, conjunctions and prefixes only glue the content words
+# together (``じゃあこれ``, ``、これ``). Particles are judged
+# separately, against _NP_PARTICLES.
 _NON_CONTENT_POS = frozenset(
-    {"助詞", "助動詞", "記号", "接続詞", "感動詞", "接頭詞", "フィラー"}
+    {"助動詞", "記号", "接続詞", "感動詞", "接頭詞", "フィラー"}
 )
 
 
-def _is_content_free_note(note_tokens: list[Any]) -> bool:
-    """Whether every content word in the note only points backwards.
+def _is_demonstrative(token: Any) -> bool:
+    """Whether the token is a こそあど demonstrative.
 
-    See the comment above ``_CONTENT_FREE_POINTING``. At least one
+    See the comment above ``_DEMONSTRATIVE_PRONOUNS``: the class is
+    a closed grammatical series, recognised by base form because
+    the part of speech alone does not separate これ from 私.
+    """
+    parts = _pos_parts(token)
+    base = _base_form(token) or _surface(token)
+    if len(parts) > 1 and parts[0] == "名詞" and parts[1] == "代名詞":
+        return base in _DEMONSTRATIVE_PRONOUNS
+    if parts[0] == "連体詞":
+        return base in _DEMONSTRATIVE_ADNOMINALS
+    return False
+
+
+def _is_reference_only_note(note_tokens: list[Any]) -> bool:
+    """Whether the note is only a demonstrative noun phrase.
+
+    See the comment above ``_DEMONSTRATIVE_PRONOUNS``. At least one
     content word must be present; a note with none is handled by the
     empty-note check in the caller.
     """
     saw_content = False
+    saw_demonstrative = False
     for token in note_tokens:
         parts = _pos_parts(token)
-        if not parts or parts[0] in _NON_CONTENT_POS:
+        if not parts:
+            continue
+        if parts[0] == "助詞":
+            if _surface(token) not in _NP_PARTICLES:
+                return False
+            continue
+        if parts[0] in _NON_CONTENT_POS:
             continue
         saw_content = True
-        base = _base_form(token) or _surface(token)
-        if base in _CONTENT_FREE_POINTING or base in _CONTENT_FREE_NOUNS:
+        if _is_demonstrative(token):
+            saw_demonstrative = True
             continue
-        if parts[0] == "動詞" and base in _CONTENT_FREE_VERBS:
+        if parts[0] == "名詞":
             continue
         return False
-    return saw_content
+    return saw_content and saw_demonstrative
 
 
 def _split_sentences(body: str) -> tuple[list[str], bool]:
@@ -239,10 +294,11 @@ def _split_sentences(body: str) -> tuple[list[str], bool]:
                 stack.pop()
             else:
                 stack.append(ch)
-        elif ch in _BRACKET_PAIRS:
-            stack.append(_BRACKET_PAIRS[ch])
-        elif stack and ch == stack[-1]:
-            stack.pop()
+        elif _is_open_punct(ch):
+            stack.append(ch)
+        elif _is_close_punct(ch):
+            if stack and _is_open_punct(stack[-1]):
+                stack.pop()
         elif not stack and _SENTENCE_SPLIT_RE.match(ch):
             sentences.append(body[start : idx + 1])
             start = idx + 1
@@ -273,10 +329,10 @@ def _delimiters_balanced(text: str) -> bool:
                 stack.pop()
             else:
                 stack.append(ch)
-        elif ch in _BRACKET_PAIRS:
-            stack.append(_BRACKET_PAIRS[ch])
-        elif ch in _BRACKET_CLOSERS:
-            if not stack or stack[-1] != ch:
+        elif _is_open_punct(ch):
+            stack.append(ch)
+        elif _is_close_punct(ch):
+            if not stack or not _is_open_punct(stack[-1]):
                 return False
             stack.pop()
     return not stack
@@ -497,7 +553,7 @@ def _joined_preceding_note(sentences: list[str], tokenizer: Any) -> str | None:
         tokens = list(tokenizer.tokenize(joined))
     except Exception:
         return None
-    if _is_content_free_note(tokens):
+    if _is_reference_only_note(tokens):
         return None
     return joined
 
@@ -554,7 +610,7 @@ def _extract_sentence_final_phrase(text: str) -> str | None:
             # A note whose delimiters do not pair up was cut out of
             # a larger quotation: not a note worth pinning.
             return None
-        if not _is_content_free_note(note_tokens):
+        if not _is_reference_only_note(note_tokens):
             return note
         # The request only points at what was said before it, so
         # the preceding sentences, joined, are the content.

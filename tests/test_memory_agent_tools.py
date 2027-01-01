@@ -1080,6 +1080,14 @@ def test_natural_phrase_saves_immediately_through_the_store(
         # either: the note keeps the whole quotation.
         ("「何時？」という質問を覚えておいて", "「何時？」という質問"),
         ("合言葉は「開け！ゴマ」を覚えておいて", "合言葉は「開け！ゴマ」"),
+        # Brackets are recognised by Unicode punctuation category,
+        # not by an enumerated list of pairs: every bracket kind
+        # keeps the punctuation inside it.
+        ("合言葉は【開け！ゴマ】を覚えておいて", "合言葉は【開け！ゴマ】"),
+        ("合言葉は[Hello! world]を覚えておいて", "合言葉は[Hello! world]"),
+        ("合言葉は〈開け！ゴマ〉を覚えておいて", "合言葉は〈開け！ゴマ〉"),
+        # A bracket that never closes fails the message the same way.
+        ("合言葉は【開け！ゴマを覚えておいて", None),
         # The same holds inside ASCII double quotes: the ! and the
         # space after it are part of the quoted literal.
         ('合言葉は"Hello! world"を覚えておいて', '合言葉は"Hello! world"'),
@@ -1104,38 +1112,46 @@ def test_natural_phrase_saves_immediately_through_the_store(
         # it, those sentences joined together are the note.
         ("これを覚えておいて", None),
         ("私の誕生日は5月3日です。それを覚えておいて", "私の誕生日は5月3日です"),
-        ("上の内容を覚えておいてください", None),
-        (
-            "住所は大阪。電話は06-1234。両方を覚えておいてください。",
-            "住所は大阪。電話は06-1234",
-        ),
         ("住所は大阪だよ。これを覚えておいて", "住所は大阪だよ"),
+        ("住所は大阪です。この情報を覚えておいて", "住所は大阪です"),
         # The joined sentences must carry content of their own and
         # must not be a question: a chain of pointing sentences, or
         # a question before the request, is still not a note.
-        ("これとそれ。両方を覚えておいてください", None),
+        ("これとそれ。これを覚えておいて", None),
         ("締切は金曜？これを覚えておいて", None),
-        # The demonstrative check is morphological, not a whole-note
-        # list: any note whose content words are only pointing words
-        # and content-free nouns is left unsaved, however they combine.
+        # The pointing check is structural, not a list of words: a
+        # bare noun phrase carrying a demonstrative (a pronoun of
+        # the こそあど series, or この/その/あの/どの plus a noun)
+        # is reference only, whatever noun the demonstrative carries.
         ("このことを覚えておいて", None),
         ("そのことを覚えておいて", None),
         ("この内容を覚えておいて", None),
-        ("以下の内容を覚えておいて", None),
-        ("以下のことを覚えておいて", None),
-        ("上記を覚えておいて", None),
-        ("上記の内容を覚えておいて", None),
+        ("この情報を覚えておいて", None),
+        ("この会話を覚えておいて", None),
         ("これ全部を覚えておいて", None),
         ("これらのことを覚えておいて", None),
-        ("さっきの話を覚えておいて", None),
-        ("今言ったことを覚えておいて", None),
-        ("今のことを覚えておいて", None),
-        ("次のことを覚えておいて", None),
         ("ここまでの内容を覚えておいて", None),
-        ("この会話を覚えておいて", None),
         ("、これを覚えておいて", None),
         ("じゃあこれを覚えておいて", None),
-        ("あと、これも含めて全部を覚えておいて", None),
+        # A phrase with no demonstrative is an ordinary note under
+        # the structural rule, even when it sounds like pointing:
+        # the word lists that used to catch these are gone, so the
+        # rule stays predictable instead of growing a word at a time.
+        ("上の内容を覚えておいてください", "上の内容"),
+        ("以下の内容を覚えておいて", "以下の内容"),
+        ("以下のことを覚えておいて", "以下のこと"),
+        ("上記を覚えておいて", "上記"),
+        ("上記の内容を覚えておいて", "上記の内容"),
+        ("さっきの話を覚えておいて", "さっきの話"),
+        ("今言ったことを覚えておいて", "今言ったこと"),
+        ("今のことを覚えておいて", "今のこと"),
+        ("次のことを覚えておいて", "次のこと"),
+        ("あと、これも含めて全部を覚えておいて", "あと、これも含めて全部"),
+        (
+            "住所は大阪。電話は06-1234。両方を覚えておいてください。",
+            "両方",
+        ),
+        ("これとそれ。両方を覚えておいてください", "両方"),
         # A pointing word next to a real content word still saves.
         ("この店は月曜休みを覚えておいて", "この店は月曜休み"),
         ("さっきの店は月曜休みを覚えておいて", "さっきの店は月曜休み"),
