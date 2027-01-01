@@ -283,10 +283,12 @@ class ScopedMemoryStore:
             raise ValueError("note must not be empty")
         with _write(self._store):
             self._check_revision(self._audience_record(memory_id), expected_revision)
+            now = time.time()
             self._store.db.execute(
-                "UPDATE memories SET note=?, revision=revision + 1, updated_at=? "
+                "UPDATE memories SET note=?, revision=revision + 1, updated_at=?, "
+                "last_used_at=? "
                 "WHERE memory_id=?",
-                (note, time.time(), memory_id),
+                (note, now, now, memory_id),
             )
             return self.get(memory_id)
 
@@ -319,15 +321,19 @@ class ScopedMemoryStore:
     def update(
         self, memory_id: str, note: str, *, expected_revision: int
     ) -> dict[str, Any]:
+        # Like the local store's update_by_id, an update advances
+        # last_used_at: the forgetting design counts a record's 90
+        # unused days from its last update when it was never projected.
         if not isinstance(note, str) or not note.strip():
             raise ValueError("note must not be empty")
         with _write(self._store):
             current = self._owned(memory_id)
             self._check_revision(current, expected_revision)
+            now = time.time()
             self._store.db.execute(
                 "UPDATE memories SET note = ?, revision = revision + 1, "
-                "updated_at = ? WHERE memory_id = ?",
-                (note, time.time(), memory_id),
+                "updated_at = ?, last_used_at = ? WHERE memory_id = ?",
+                (note, now, now, memory_id),
             )
             return self.get(memory_id)
 

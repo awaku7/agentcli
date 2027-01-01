@@ -76,6 +76,7 @@ class MemoryStore:
             "last_used_at": "REAL",
             "pinned": "INTEGER NOT NULL DEFAULT 0",
         }
+        pinned_column_is_new = "pinned" not in columns
         for name, definition in additions.items():
             if name not in columns:
                 self.db.execute(f"ALTER TABLE memories ADD COLUMN {name} {definition}")
@@ -105,6 +106,17 @@ class MemoryStore:
             "WHERE last_used_at IS NULL"
         )
         self.db.execute("UPDATE memories SET pinned = 0 WHERE pinned IS NULL")
+        if pinned_column_is_new:
+            # One-time only, tied to the introduction of the pinned
+            # column: records saved explicitly through a marker before
+            # pins existed carry the same explicit importance as new
+            # marker saves, so they start pinned. Running this on every
+            # open would resurrect pins the user later removed. Scoped
+            # records store no source, so pre-existing scoped marker
+            # saves cannot be told apart here and stay unpinned (they
+            # can still be pinned explicitly); see the forgetting
+            # design.
+            self.db.execute("UPDATE memories SET pinned = 1 WHERE source = 'marker'")
         self.db.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_memories_memory_id "
             "ON memories(memory_id)"
@@ -505,7 +517,13 @@ class MemoryStore:
         kind: str | None = None,
         source: str | None = None,
     ) -> dict[str, Any] | None:
-        """Update one record atomically and increment its revision."""
+        """Update one record atomically and increment its revision.
+
+        An update also advances ``last_used_at`` to the update time:
+        the forgetting design counts a never-projected record's 90
+        days from its last update, and the user (or agent) touching
+        the record is fresh evidence it still matters.
+        """
         current = self._get_by_id(str(memory_id))
         if current is None or current.get("status") != "active":
             return None
@@ -525,7 +543,7 @@ class MemoryStore:
         try:
             cursor = self.db.execute(
                 "UPDATE memories SET note = ?, owner = ?, project = ?, kind = ?, "
-                "source = ?, updated_at = ?, revision = ? "
+                "source = ?, updated_at = ?, last_used_at = ?, revision = ? "
                 "WHERE memory_id = ? AND status = 'active' AND revision = ?",
                 (
                     fields["note"],
@@ -533,6 +551,7 @@ class MemoryStore:
                     fields["project"],
                     fields["kind"],
                     fields["source"],
+                    now,
                     now,
                     next_revision,
                     str(memory_id),
@@ -656,7 +675,13 @@ class MemoryStore:
         return True
 
     def restore_by_id(self, memory_id: str) -> bool:
-        """Undo a tombstone or a supersede, returning the record to active."""
+        """Undo a tombstone or a supersede, returning the record to active.
+
+        Restoring also advances ``last_used_at`` to the restore time:
+        the user deliberately brought the record back, so its 90
+        unused days count from the restore, not from before the
+        deletion.
+        """
         current = self._get_by_id(str(memory_id))
         if current is None or current.get("status") not in ("deleted", "superseded"):
             return False
@@ -664,9 +689,10 @@ class MemoryStore:
         try:
             cursor = self.db.execute(
                 "UPDATE memories SET status = 'active', updated_at = ?, "
-                "revision = ? WHERE memory_id = ? AND status IN "
+                "last_used_at = ?, revision = ? WHERE memory_id = ? AND status IN "
                 "('deleted', 'superseded') AND revision = ?",
                 (
+                    now,
                     now,
                     int(current.get("revision") or 0) + 1,
                     str(memory_id),

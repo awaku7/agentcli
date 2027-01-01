@@ -100,17 +100,22 @@ alias. Records without aliases behave exactly as before.
 Every record also carries a last-used timestamp and a pin flag (the
 foundation for the forgetting design in
 `docs/unimplemented/UAG_MEMORY_FORGETTING_DESIGN.md`). The timestamp
-advances only when a record's evidence is actually projected to the
-model — being a retrieval candidate is not a use — and `:mem-list`
+advances when a record's evidence is actually projected to the
+model — being a retrieval candidate is not a use — and editing or
+restoring a record also advances it to that moment. `:mem-list`
 shows it next to each entry. The pin marks a record as explicitly
 important: notes saved through the `remember:` / `記憶：` markers are
-pinned at save time, and any entry can be pinned or unpinned later
+pinned at save time, records saved through a marker before pins
+existed are pinned once when the pin flag is first added, and any
+entry can be pinned or unpinned later
 with `:mem-pin <index>` / `:mem-unpin <index>` (the index from
-`:mem-list`). Pins are a user operation only; the agent tools have no
+`:mem-list`). When a pinned record is replaced by a newer save that
+supersedes it, the replacement inherits the pin. Pins are a user
+operation only; the agent tools have no
 pin argument. Nothing expires yet: expiry of unpinned records that go
 unused for 90 days is a later stage of the design. Last-used tracking
-is SQLite-backend only: with the JSONL backend the timestamp stays at
-the save time, because projection never advances it there.
+on projection is SQLite-backend only: with the JSONL backend,
+projection never advances the timestamp (edits and restores still do).
 
 When long-term memory does not cover something the user says was
 discussed before, the `search_past_sessions` tool is the on-demand

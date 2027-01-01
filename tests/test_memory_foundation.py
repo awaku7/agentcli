@@ -581,6 +581,232 @@ def test_scoped_marker_resave_pins_existing_record(
     assert after is not None and after["pinned"] == 1
 
 
+def test_migration_pins_preexisting_marker_records(tmp_path: Path) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = tmp_path / "old.sqlite3"
+    conn = sqlite3.connect(db_path)
+    conn.execute(_OLD_MEMORIES_DDL)
+    conn.execute(
+        "INSERT INTO memories(memory_id, created_at, updated_at, note, source) "
+        "VALUES ('legacy-marker', 100.0, 200.0, 'saved by marker', 'marker')"
+    )
+    conn.execute(
+        "INSERT INTO memories(memory_id, created_at, updated_at, note, source) "
+        "VALUES ('legacy-tool', 100.0, 200.0, 'saved by tool', 'tool')"
+    )
+    conn.execute(
+        "INSERT INTO memories(memory_id, created_at, updated_at, note, source) "
+        "VALUES ('legacy-scoped-like', 100.0, 200.0, 'no source kept', NULL)"
+    )
+    conn.commit()
+    conn.close()
+
+    store = MemoryStore(db_path)
+    try:
+        marker = store.get("legacy-marker")
+        tool = store.get("legacy-tool")
+        no_source = store.get("legacy-scoped-like")
+        assert marker is not None and marker["pinned"] == 1
+        assert tool is not None and tool["pinned"] == 0
+        # Scoped records store no source, so a pre-existing scoped
+        # marker save cannot be told apart and stays unpinned.
+        assert no_source is not None and no_source["pinned"] == 0
+        # The migration pin is one-time: unpinning afterwards sticks.
+        assert store.set_pinned("legacy-marker", False) is True
+    finally:
+        store.close()
+
+    store = MemoryStore(db_path)
+    try:
+        marker = store.get("legacy-marker")
+        assert marker is not None and marker["pinned"] == 0
+    finally:
+        store.close()
+
+
+def test_update_and_restore_advance_last_used(tmp_path: Path) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        record = store.append("editable note")
+        memory_id = str(record["memory_id"])
+        assert store.touch_last_used([memory_id], at=1000.0) == 1
+        updated = store.update_by_id(memory_id, "edited note")
+        assert updated is not None
+        assert float(updated["last_used_at"]) > 1000.0
+        assert updated["last_used_at"] == updated["updated_at"]
+
+        assert store.touch_last_used([memory_id], at=1000.0) == 1
+        assert store.tombstone_by_id(memory_id) is True
+        # A tombstone is a deletion, not a use: it must not advance.
+        tombstoned = store.get(memory_id)
+        assert tombstoned is not None
+        assert float(tombstoned["last_used_at"]) == 1000.0
+        assert store.restore_by_id(memory_id) is True
+        restored = store.get(memory_id)
+        assert restored is not None
+        assert float(restored["last_used_at"]) > 1000.0
+        assert restored["last_used_at"] == restored["updated_at"]
+    finally:
+        store.close()
+
+
+def test_scoped_update_and_update_audience_advance_last_used(
+    tmp_path: Path,
+) -> None:
+    from uagent.runtime.memory_access import ScopedMemoryStore
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        author = ScopedMemoryStore(
+            store, _access("alice", audiences=(("project", "demo"),))
+        )
+        own = author.append("alice own note")
+        own_id = str(own["memory_id"])
+        store.db.execute(
+            "UPDATE memories SET last_used_at = 1000.0 WHERE memory_id = ?",
+            (own_id,),
+        )
+        store.db.commit()
+        updated = author.update(own_id, "alice own note v2", expected_revision=1)
+        assert float(updated["last_used_at"]) > 1000.0
+
+        shared = author.append_audience("project", "demo", "shared team note")
+        shared_id = str(shared["memory_id"])
+        store.db.execute(
+            "UPDATE memories SET last_used_at = 1000.0 WHERE memory_id = ?",
+            (shared_id,),
+        )
+        store.db.commit()
+        updated_shared = author.update_audience(
+            shared_id, "shared team note v2", expected_revision=1
+        )
+        assert float(updated_shared["last_used_at"]) > 1000.0
+    finally:
+        store.close()
+
+
+@pytest.mark.parametrize("backend", ["sqlite", "jsonl"])
+def test_public_update_and_restore_advance_last_used(
+    backend: str, repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    from uagent.tools import long_memory
+
+    if backend == "sqlite":
+        db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    else:
+        _use_jsonl(monkeypatch, repo_tmp_path)
+
+    saved = long_memory.save_long_memory("住所は大阪", source="tool")
+    assert saved["saved"] is True
+    memory_id = saved["memory_id"]
+
+    def set_last_used(value: float) -> None:
+        if backend == "sqlite":
+            from uagent.runtime.memory_store import open_memory_store
+
+            store = open_memory_store(db_path)
+            try:
+                store.db.execute(
+                    "UPDATE memories SET last_used_at = ? WHERE memory_id = ?",
+                    (value, memory_id),
+                )
+                store.db.commit()
+            finally:
+                store.close()
+        else:
+            path = repo_tmp_path / "mem.jsonl"
+            rows = [
+                json.loads(line)
+                for line in path.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+            for row in rows:
+                if str(row.get("memory_id") or "") == memory_id:
+                    row["last_used_at"] = value
+            path.write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+                encoding="utf-8",
+            )
+
+    def current_last_used() -> float:
+        records = {
+            str(r.get("memory_id") or ""): r
+            for r in long_memory.load_long_memory_records()
+        }
+        return float(records[memory_id]["last_used_at"])
+
+    set_last_used(1000.0)
+    result = long_memory.update_long_memory_by_id(memory_id, "住所は京都")
+    assert result["saved"] is True
+    assert current_last_used() > 1000.0
+
+    assert long_memory.delete_long_memory_by_id(memory_id) is True
+    set_last_used(1000.0)
+    assert long_memory.restore_long_memory_by_id(memory_id) is True
+    assert current_last_used() > 1000.0
+
+
+@pytest.mark.parametrize("backend", ["sqlite", "jsonl"])
+def test_supersede_carries_pin_to_replacement(
+    backend: str, repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.tools import long_memory
+
+    if backend == "sqlite":
+        _use_sqlite(monkeypatch, repo_tmp_path)
+    else:
+        _use_jsonl(monkeypatch, repo_tmp_path)
+
+    marked = long_memory.save_long_memory("住所は大阪", source="marker")
+    assert marked["saved"] is True
+    replaced = long_memory.save_long_memory(
+        "住所は京都", source="tool", supersedes_id=marked["memory_id"]
+    )
+    assert replaced["saved"] is True
+    assert replaced["superseded_id"] == marked["memory_id"]
+    records = {
+        str(r.get("memory_id") or ""): r for r in long_memory.load_long_memory_records()
+    }
+    # The pin was the user's explicit mark on the fact; the routine
+    # replacement must not silently make it expirable.
+    assert records[replaced["memory_id"]].get("pinned") == 1
+
+    # An unpinned record's replacement stays unpinned.
+    plain = long_memory.save_long_memory("趣味は将棋", source="tool")
+    assert plain["saved"] is True
+    plain_replaced = long_memory.save_long_memory(
+        "趣味は囲碁", source="tool", supersedes_id=plain["memory_id"]
+    )
+    assert plain_replaced["saved"] is True
+    records = {
+        str(r.get("memory_id") or ""): r for r in long_memory.load_long_memory_records()
+    }
+    assert not records[plain_replaced["memory_id"]].get("pinned")
+
+    # The duplicate-save path is a replacement too: the already-saved
+    # record that retires a pinned record inherits its pin.
+    existing = long_memory.save_long_memory("勤務先は東京", source="tool")
+    assert existing["saved"] is True
+    pinned_old = long_memory.save_long_memory("勤務先は旧社名", source="marker")
+    assert pinned_old["saved"] is True
+    duplicate = long_memory.save_long_memory(
+        "勤務先は東京", source="tool", supersedes_id=pinned_old["memory_id"]
+    )
+    assert duplicate["saved"] is False
+    assert duplicate["reason"] == "duplicate"
+    assert duplicate["superseded_id"] == pinned_old["memory_id"]
+    records = {
+        str(r.get("memory_id") or ""): r for r in long_memory.load_long_memory_records()
+    }
+    assert records[existing["memory_id"]].get("pinned") == 1
+
+
 def test_shared_record_hides_owner_bookkeeping(tmp_path: Path) -> None:
     from uagent.runtime.memory_access import ScopedMemoryStore
     from uagent.runtime.memory_store import MemoryStore
