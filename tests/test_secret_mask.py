@@ -247,10 +247,35 @@ def test_mask_inline_secrets_japanese_labels():
     )
 
 
+def test_inline_secret_mask_covers_space_separated_compound_labels():
+    assert _mask_inline_secrets("api key: dummycredential123") == (
+        "api key: " + SECRET_MASK
+    )
+    assert _mask_inline_secrets("private key = dummycredential123") == (
+        "private key = " + SECRET_MASK
+    )
+    assert _mask_inline_secrets("access key: dummycredential123") == (
+        "access key: " + SECRET_MASK
+    )
+    assert _mask_inline_secrets("api key: 'dummy credential 123'") == (
+        "api key: '" + SECRET_MASK + "'"
+    )
+    # A mention without a labelled value is left alone.
+    assert (
+        _mask_inline_secrets("the api key rotation is monthly")
+        == "the api key rotation is monthly"
+    )
+
+
 def test_contains_secret_covers_session_redaction_forms():
     # Labelled assignments, bearer tokens and connection-string
     # passwords: the forms redact_sensitive masks in session records.
     assert contains_secret("deploy token = abcdef123456")
+    # Space-separated compound labels, as the memory screen covered
+    # before it shared this rule.
+    assert contains_secret("api key: dummycredential123")
+    assert contains_secret("private key = dummycredential123")
+    assert contains_secret("access key: dummycredential123")
     assert contains_secret("Authorization: Bearer abcdef1234567890")
     assert contains_secret("postgres://bob:pa55word@db/x")
     assert contains_secret("パスワード: hunter2secret")

@@ -124,18 +124,22 @@ _JA_SECRET_LABELS = (
     r"|\u30d1\u30b9\u30b3\u30fc\u30c9"
     r"|\u6697\u8a3c\u756a\u53f7"
 )
+# Compound labels accept an underscore, a hyphen or a space between
+# their parts ("api_key", "api-key" and "api key" alike): the space
+# form is how these labels are commonly written in prose notes, and
+# the memory screen that shared this rule used to cover it.
 _INLINE_SECRET_QUOTED_RE = re.compile(
-    r"(?i)((?<![A-Za-z0-9])(?:password|passwd|passcode|pwd|token|secret|api[_-]?key|"
-    r"access[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|"
-    r"private[_-]?key|bearer|credential|cookie|signature|nsec|"
+    r"(?i)((?<![A-Za-z0-9])(?:password|passwd|passcode|pwd|token|secret|api[_\s-]?key|"
+    r"access[_\s-]?key|access[_\s-]?token|refresh[_\s-]?token|client[_\s-]?secret|"
+    r"private[_\s-]?key|bearer|credential|cookie|signature|nsec|"
     + _JA_SECRET_LABELS
     + r")\b"
     r"[\"']?\s*[:=\uff1a]\s*)([\"'])((?:\\.|(?!\2)[^\r\n])*)\2"
 )
 _INLINE_SECRET_RE = re.compile(
-    r"(?i)((?<![A-Za-z0-9])(?:password|passwd|passcode|pwd|token|secret|api[_-]?key|"
-    r"access[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|"
-    r"private[_-]?key|bearer|credential|"
+    r"(?i)((?<![A-Za-z0-9])(?:password|passwd|passcode|pwd|token|secret|api[_\s-]?key|"
+    r"access[_\s-]?key|access[_\s-]?token|refresh[_\s-]?token|client[_\s-]?secret|"
+    r"private[_\s-]?key|bearer|credential|"
     r"cookie|signature|nsec|"
     + _JA_SECRET_LABELS
     + r")\b[\"']?\s*[:=\uff1a]\s*)([\"']?)([^\"'&\s,};]+)",
