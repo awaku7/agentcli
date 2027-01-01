@@ -27,7 +27,8 @@ line live:
 - During Auto-pilot, a command that is not a request to the model, a
   scheduled run, or a request from a paired device or another UAG,
   messages do not join: Enter then asks whether to interrupt or to
-  queue.
+  queue. The same goes for a message after a command or another message
+  that is still queued, so that it does not overtake them.
 - Lines starting with `:` are commands; they are queued without
   asking.
 - Queued messages are shown in the output area as waiting, and

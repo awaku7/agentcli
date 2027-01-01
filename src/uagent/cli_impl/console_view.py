@@ -872,6 +872,8 @@ class ConsoleView:
         # The same message in the steering inbox, if the turn takes any.
         self._steering = steering
         self._steer_item: Any = None
+        # Markers of the lines that wait for a turn of their own.
+        self._waiting_tokens: list[Any] = []
         self._reset_pending: bool = False
         self._input_buffer = Buffer(
             completer=completer,
@@ -1490,6 +1492,10 @@ class ConsoleView:
 
     def resolve_pending(self, token: Any) -> None:
         """Drop the queued marker from a pending line being sent."""
+        with self._state_lock:
+            self._waiting_tokens = [
+                waiting for waiting in self._waiting_tokens if waiting is not token
+            ]
         if token is not None and self._document is not None:
             try:
                 self._document.resolve_pending_user(token)
@@ -1831,6 +1837,7 @@ class ConsoleView:
             # message, so the order stays the same.
             token = self._echo_pending(text)
             if not self._offer_steering(text, token):
+                self._track_waiting(token)
                 self._submissions.put((text, token))
         return True
 
@@ -1866,6 +1873,7 @@ class ConsoleView:
         if self._close_steering_confirmation(item):
             self._queue_line(item.text)
         else:
+            self._track_waiting(item.token)
             self._front.append((item.text, item.token))
         self._invalidate()
 
@@ -1928,7 +1936,15 @@ class ConsoleView:
         The line is echoed into the document with the pending
         marker; the marker is resolved when the line is dispatched.
         """
-        self._submissions.put((text, self._echo_pending(text)))
+        token = self._echo_pending(text)
+        self._track_waiting(token)
+        self._submissions.put((text, token))
+
+    def _track_waiting(self, token: Any) -> None:
+        """Remember a line until ``resolve_pending`` reports it as sent."""
+        if token is not None:
+            with self._state_lock:
+                self._waiting_tokens.append(token)
 
     def _echo_pending(self, text: str) -> Any:
         """Show a line that waits to be sent; return its segment."""
@@ -2230,9 +2246,11 @@ class ConsoleView:
                     # input buffer until the question is answered.
                     # Commands skip the question and queue directly.
                     self._confirm_text = text
-                    if text.strip() != "f":
+                    if text.strip() != "f" and not self._waiting_tokens:
                         # Unanswered, the message joins the running turn.
-                        # ("f" opens the editor and is never sent.)
+                        # ("f" opens the editor and is never sent.) It must
+                        # not overtake a line that waits for its own turn:
+                        # a command may start another session.
                         self._steer_item = self._offer_steering(text)
             if confirm:
                 self._invalidate()
