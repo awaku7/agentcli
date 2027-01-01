@@ -322,6 +322,7 @@ def run_agent_worker(
     client_message_id: str = "",
     host_note: str = "",
     notice_turn: bool = False,
+    turn_outcome: list | None = None,
 ):
     """Run one user turn for a room.
 
@@ -366,6 +367,7 @@ def run_agent_worker(
             project_path=project_path,
             client_message_id=client_message_id,
             notice_turn=notice_turn,
+            turn_outcome=turn_outcome,
         )
     if notice_turn:
         # Only pooled room workers report background commands.
@@ -1380,6 +1382,21 @@ def run_agent_worker(
         if acquired_global:
             try:
                 web_manager.global_worker_lock.release()
+            except Exception:
+                pass
+
+        # Capture the turn outcome while this worker still holds the room
+        # reservation: once worker_lock is released, a next turn can start
+        # and overwrite last_turn_reason / messages before the caller reads
+        # them.
+        if turn_outcome is not None:
+            try:
+                turn_outcome.append(
+                    (
+                        str(getattr(room, "last_turn_reason", "") or ""),
+                        list(getattr(room, "messages", None) or []),
+                    )
+                )
             except Exception:
                 pass
 

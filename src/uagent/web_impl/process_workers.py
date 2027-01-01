@@ -1243,6 +1243,7 @@ class RoomWorkerPool:
         from .rooms import web_manager
 
         notice_turn = bool(kwargs.pop("notice_turn", False))
+        turn_outcome = kwargs.pop("turn_outcome", None)
         if not room.worker_lock.acquire(blocking=False):
             if notice_turn:
                 # The turn that won passes the notices on.
@@ -1638,6 +1639,20 @@ class RoomWorkerPool:
             try:
                 room.set_status(False, "IDLE")
             finally:
+                # Capture the turn outcome while this run still holds the
+                # room reservation: once worker_lock is released, a next
+                # turn can start and overwrite last_turn_reason / messages
+                # before the caller reads them.
+                if turn_outcome is not None:
+                    try:
+                        turn_outcome.append(
+                            (
+                                str(getattr(room, "last_turn_reason", "") or ""),
+                                list(getattr(room, "messages", None) or []),
+                            )
+                        )
+                    except Exception:
+                        pass
                 room.worker_lock.release()
                 if acquired:
                     self._slots.release()

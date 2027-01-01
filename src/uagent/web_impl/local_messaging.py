@@ -418,6 +418,7 @@ class WebLocalMessagingAdapter:
 
         shown: list[Any] = []
         reasons: list[str] = []
+        outcome_box: list = []
         # A worker that dies returns no reason: an older one must not remain.
         self.room.last_turn_reason = ""
 
@@ -431,11 +432,21 @@ class WebLocalMessagingAdapter:
                     project_path=project_path,
                     turn_context=turn_context,
                     identity_context=identity_context,
+                    turn_outcome=outcome_box,
                 )
             except Exception:
                 pass
-            shown.extend(getattr(self.room, "messages", None) or [])
-            reasons.append(str(getattr(self.room, "last_turn_reason", "") or ""))
+            if outcome_box:
+                # Captured by the worker before it released the room lock:
+                # a next turn cannot have overwritten these yet.
+                reason, messages = outcome_box[-1]
+                shown.extend(messages)
+                reasons.append(reason)
+            else:
+                # The worker died or refused the turn before capturing:
+                # fall back to the shared room state.
+                shown.extend(getattr(self.room, "messages", None) or [])
+                reasons.append(str(getattr(self.room, "last_turn_reason", "") or ""))
 
         thread = threading.Thread(
             target=_target,

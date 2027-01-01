@@ -377,6 +377,61 @@ def test_web_turn_that_ended_early_is_not_an_answer(
     assert sent[1] == ("completed", "text")
 
 
+def test_web_request_turn_outcome_is_captured_before_the_next_turn(
+    monkeypatch, tmp_path
+):
+    room = _FakeRoom(str(tmp_path))
+    connection = _FakeConnection()
+    adapter = WebLocalMessagingAdapter(
+        room, "alice", "project-a", connection=connection
+    )
+
+    def _worker(room, user_input, *args, **kwargs):
+        room.add_message({"role": "user", "content": user_input})
+        room.add_message({"role": "assistant", "content": "The answer."})
+        room.last_turn_reason = ""
+        # The real worker captures the outcome into turn_outcome in its
+        # finally, before releasing the room's worker lock.
+        box = kwargs.get("turn_outcome")
+        if box is not None:
+            box.append(
+                (
+                    str(getattr(room, "last_turn_reason", "") or ""),
+                    list(room.messages),
+                )
+            )
+        # A next turn starts as soon as the lock is free and overwrites
+        # the shared room state before the caller can read it.
+        room.last_turn_reason = "blocked"
+        room.add_message(
+            {
+                "role": "user",
+                "content": "another turn",
+                "_uagent_turn_start": True,
+            }
+        )
+        room.add_message({"role": "assistant", "content": "another answer"})
+
+    monkeypatch.setattr("uagent.web_impl.agent_worker.run_agent_worker", _worker)
+
+    shown, reason = adapter._start_request_turn(
+        "the request",
+        project_path=room.base_dir,
+        turn_context=connection.turn_context,
+        identity_context=connection.identity,
+    )
+
+    assert reason == ""
+    assert shown == [
+        {"role": "user", "content": "the request"},
+        {"role": "assistant", "content": "The answer."},
+    ]
+    assert adapter._turn_result("the request", shown, reason) == (
+        "completed",
+        "The answer.",
+    )
+
+
 def test_web_repeated_request_gets_the_new_answer():
     start = {"_uagent_turn_start": True}
     messages = [
