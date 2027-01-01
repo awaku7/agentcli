@@ -112,14 +112,79 @@ def _extract_natural_phrase(text: str) -> str | None:
 # contains one of the target verbs; janome itself is imported at the
 # top of this module like any other declared dependency.
 _janome_tokenizer: Any = None
-# Fullwidth sentence punctuation and newlines always close a sentence.
-# ASCII ? / ! close one only when followed by a space or the end of
-# the text: inside a URL (``.../?q=python``) or another literal run
-# (``a?b``) they are part of the content, not a sentence boundary, and
-# splitting there would silently truncate the note.
+# Sentence boundaries for the closing-sentence scan in
+# _closing_sentence: fullwidth punctuation and newlines (the regex
+# below) always close a sentence, and ASCII ? / ! close one only when
+# followed by a space or the end of the text — inside a URL
+# (``.../?q=python``) or another literal run (``a?b``) they are part
+# of the content, not a boundary. No punctuation inside brackets
+# closes a sentence either. Splitting at any of those places would
+# silently truncate or corrupt the note.
 _SENTENCE_SPLIT_RE = re.compile(r"[。！？\n]")
-_ASCII_SENTENCE_SPLIT_RE = re.compile(r"[!?](?=[ ]|$)")
 _SENTENCE_FINAL_CANDIDATES = ("覚え", "記憶", "忘れ")
+_BRACKET_PAIRS = {"「": "」", "『": "』", "（": "）", "(": ")"}
+_BRACKET_CLOSERS = frozenset(_BRACKET_PAIRS.values())
+# Notes that only point at earlier context (``これを覚えておいて``)
+# carry no content of their own: saving them pins a meaningless
+# fragment forever. They are left to the agent's memory tools, which
+# can resolve what the demonstrative refers to.
+_CONTENT_FREE_NOTES = frozenset(
+    {
+        "これ",
+        "それ",
+        "あれ",
+        "どれ",
+        "これら",
+        "それら",
+        "この話",
+        "その話",
+        "あの話",
+        "今の話",
+        "上の内容",
+        "上の話",
+        "以下",
+        "両方",
+        "全部",
+    }
+)
+
+
+def _closing_sentence(body: str) -> str:
+    """Return the closing sentence of ``body``.
+
+    A sentence boundary only counts outside brackets, so punctuation
+    inside a quotation (``「何時？」という質問を…``) does not cut the
+    sentence in two. See the comment above _SENTENCE_SPLIT_RE for the
+    ASCII ? / ! rule.
+    """
+    stack: list[str] = []
+    start = 0
+    for idx, ch in enumerate(body):
+        if ch in _BRACKET_PAIRS:
+            stack.append(_BRACKET_PAIRS[ch])
+        elif stack and ch == stack[-1]:
+            stack.pop()
+        elif not stack and _SENTENCE_SPLIT_RE.match(ch):
+            start = idx + 1
+        elif (
+            not stack
+            and ch in "!?"
+            and (idx + 1 == len(body) or body[idx + 1].isspace())
+        ):
+            start = idx + 1
+    return body[start:].strip()
+
+
+def _brackets_balanced(text: str) -> bool:
+    stack: list[str] = []
+    for ch in text:
+        if ch in _BRACKET_PAIRS:
+            stack.append(_BRACKET_PAIRS[ch])
+        elif ch in _BRACKET_CLOSERS:
+            if not stack or stack[-1] != ch:
+                return False
+            stack.pop()
+    return not stack
 
 
 def _sentence_final_tokenizer() -> Any | None:
@@ -308,6 +373,11 @@ def _note_before_governing_wo(tokens: list[Any], verb_start: int) -> str | None:
     note = "".join(_surface(token) for token in tokens[:wo]).strip()
     if not note or note.endswith(_QUESTION_ENDINGS):
         return None
+    if note in _CONTENT_FREE_NOTES or not _brackets_balanced(note):
+        # A demonstrative-only note carries no content, and a note
+        # whose brackets do not pair up was cut out of a larger
+        # quotation: neither is a note worth pinning.
+        return None
     return note
 
 
@@ -323,8 +393,7 @@ def _extract_sentence_final_phrase(text: str) -> str | None:
         return None
     if body.endswith("。"):
         body = body[:-1]
-    sentence = _SENTENCE_SPLIT_RE.split(body)[-1]
-    sentence = _ASCII_SENTENCE_SPLIT_RE.split(sentence)[-1].strip()
+    sentence = _closing_sentence(body)
     if not sentence or not any(
         candidate in sentence for candidate in _SENTENCE_FINAL_CANDIDATES
     ):
@@ -347,13 +416,20 @@ def _extract_sentence_final_phrase(text: str) -> str | None:
     return None
 
 
-def extract_memory_marker(content: str) -> str | None:
+def extract_memory_marker(
+    content: str, *, include_sentence_final: bool = True
+) -> str | None:
     """Return the note text after a leading memory marker, or None.
 
     A string marker (``remember:``) or a plain-language request at the
     start of the message (``覚えておいて、…``) both count, and so does
     a Japanese sentence-final request (``…を覚えておいて``); see the
     module docstring for the matching rules.
+    ``include_sentence_final=False`` skips only the sentence-final
+    shape: history replays use it, because a sentence-final request
+    written before this shape existed was never saved at write time,
+    so a re-scan must not save it (or a paraphrase the user has since
+    forgotten) long after the fact.
     """
     text = str(content or "")
     lowered = text.lower()
@@ -364,6 +440,8 @@ def extract_memory_marker(content: str) -> str | None:
     note = _extract_natural_phrase(text)
     if note is not None:
         return note
+    if not include_sentence_final:
+        return None
     return _extract_sentence_final_phrase(text)
 
 
@@ -417,11 +495,13 @@ def save_memory_marker(
     ``replay=True`` (also history rewrites) applies the forget boundary
     to the local save: a re-scanned marker is not fresh intent, so a
     note the user has since forgotten stays forgotten even when the
-    marker itself was only ever a duplicate of a background save.
+    marker itself was only ever a duplicate of a background save. The
+    sentence-final shape is skipped entirely on replay (see
+    :func:`extract_memory_marker`).
     """
     if not marker_enabled():
         return None
-    note = extract_memory_marker(content)
+    note = extract_memory_marker(content, include_sentence_final=not replay)
     if note is None:
         return None
     if not _local_identity_turn():

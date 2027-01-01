@@ -1073,6 +1073,16 @@ def test_natural_phrase_saves_immediately_through_the_store(
             "検索URLはhttps://example.com/?q=python",
         ),
         ("パスワードはa?bを覚えておいて", "パスワードはa?b"),
+        # Punctuation inside brackets is not a sentence boundary
+        # either: the note keeps the whole quotation.
+        ("「何時？」という質問を覚えておいて", "「何時？」という質問"),
+        ("合言葉は「開け！ゴマ」を覚えておいて", "合言葉は「開け！ゴマ」"),
+        # A note that only points at earlier context carries no
+        # content of its own and is not saved.
+        ("これを覚えておいて", None),
+        ("私の誕生日は5月3日です。それを覚えておいて", None),
+        ("上の内容を覚えておいてください", None),
+        ("住所は大阪。電話は06-1234。両方を覚えておいてください。", None),
         # Dictionary-form statements are the user talking, not asking.
         ("締切は金曜を覚える", None),
         ("締切は金曜を記憶する", None),
@@ -1132,4 +1142,37 @@ def test_janome_sentence_final_phrase_saves_immediately_through_the_store(
     assert marked[0].get("source") == "marker"
     notices = store.drain_memory_notices()
     assert len(notices) == 1 and "締切は金曜" in notices[0]
+    store.close()
+
+
+def test_janome_sentence_final_phrase_is_not_saved_on_history_replay(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A sentence-final request written before this shape existed was
+    # never saved at write time. A history rewrite re-scans old
+    # messages, and that re-scan must not save it then: the agent may
+    # have saved a paraphrase that the user has since forgotten, and
+    # the rewrite would otherwise bring the content back, pinned.
+    from uagent.runtime.memory_marker import save_memory_marker
+    from uagent.runtime.session_store import SessionStore
+    from uagent.tools import long_memory
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    assert (
+        save_memory_marker("締切は金曜を覚えておいて", allow_scoped=False, replay=True)
+        is None
+    )
+    store = SessionStore(repo_tmp_path / "sessions.sqlite3")
+    session = store.create_session(project="agentcli", entry_point="cli")
+    store.replace_messages(
+        session.session_id,
+        [{"role": "user", "content": "締切は金曜を覚えておいて"}],
+    )
+    assert long_memory.load_long_memory_records() == []
+    assert store.drain_memory_notices() == []
+    # The same text written as a new message is fresh intent and saves.
+    store.append_message(session.session_id, "user", "締切は金曜を覚えておいて")
+    assert [str(r.get("note")) for r in long_memory.load_long_memory_records()] == [
+        "締切は金曜"
+    ]
     store.close()

@@ -145,6 +145,9 @@ web = [
 test = [
     # SDKs imported directly by provider and compatibility tests.
     # Tree-sitter tests must not depend on lazy pip installation during pytest.
+    # Janome backs the sentence-final memory-marker tests; it is only
+    # in the tools extra, which the CI test installs do not include.
+    "janome>=0.5.3,<0.6",
     "tree-sitter==0.26.1",
     "tree-sitter-language-pack==1.25.0",
     "httpx>=0.28.1",

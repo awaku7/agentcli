@@ -1288,7 +1288,7 @@ class SessionStore(
         try:
             from .memory_marker import extract_memory_marker, save_memory_marker
 
-            note = extract_memory_marker(content)
+            note = extract_memory_marker(content, include_sentence_final=not replay)
             if note is None:
                 return
             result = save_memory_marker(
