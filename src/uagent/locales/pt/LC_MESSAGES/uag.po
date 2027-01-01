@@ -6325,6 +6325,26 @@ msgstr "[WARN] Falha ao migrar a chave do envsec para o chaveiro do sistema: %(e
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] guardado a partir do marcador: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] já salvo: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] não salvo (excluído anteriormente): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] não salvo (parece um segredo): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] não salvo (muito longo): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] não salvo: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Estado de %(sender)s: %(status)s"
 

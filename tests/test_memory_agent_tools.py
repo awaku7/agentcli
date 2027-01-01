@@ -143,10 +143,12 @@ def test_save_source_id_is_idempotent_even_after_delete(
 
     assert long_memory.delete_long_memory_by_id(first["memory_id"]) is True
 
-    # Re-saving a deliberately forgotten note via the same origin must not
-    # resurrect it.
+    # A mechanical re-fire of the same origin (a history rewrite passes
+    # replay=True) must not resurrect a deliberately forgotten note. A
+    # fresh statement is a different case: see
+    # test_marker_resay_after_delete_saves_as_new_record.
     zombie = long_memory.save_long_memory(
-        "マーカー由来のメモ", source="marker", source_id="msg-1"
+        "マーカー由来のメモ", source="marker", source_id="msg-1", replay=True
     )
     assert zombie["saved"] is False
     assert zombie["reason"] == "deleted"
@@ -394,7 +396,13 @@ def test_marker_duplicate_binds_provenance_so_forget_sticks(
 
     assert long_memory.delete_long_memory_by_id(first["memory_id"]) is True
 
-    replay = long_memory.save_long_memory(note, source="marker", source_id=source_id)
+    # The rewrite re-scan passes replay=True; that is what keeps the
+    # forgotten note forgotten here. The same marker as a new message
+    # (no replay flag) is fresh intent and saves again — see
+    # test_marker_resay_after_delete_saves_as_new_record.
+    replay = long_memory.save_long_memory(
+        note, source="marker", source_id=source_id, replay=True
+    )
     assert replay["saved"] is False
     assert replay["reason"] == "deleted"
     assert long_memory.load_long_memory_records() == []
@@ -488,6 +496,143 @@ def test_replay_save_cannot_resurrect_forgotten_note(
         "好物は抹茶", source="marker", source_id="mk:1"
     )
     assert fresh["saved"] is True
+
+
+@pytest.mark.parametrize("backend", ["jsonl", "sqlite"])
+def test_marker_resay_after_delete_saves_as_new_record(
+    backend: str, repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The note was saved by a marker, so the tombstone carries the
+    # marker's own content-derived source_id. Re-stating the same text
+    # as a new message is fresh intent: it saves as a NEW record that
+    # does not inherit the tombstone's source_id, while the tombstone
+    # keeps blocking replays and background re-learning.
+    from uagent.runtime.memory_marker import marker_source_id
+    from uagent.tools import long_memory
+
+    if backend == "jsonl":
+        _use_jsonl(monkeypatch, repo_tmp_path)
+    else:
+        _use_sqlite(monkeypatch, repo_tmp_path)
+
+    note = "勤務先は大阪市"
+    source_id = marker_source_id(note)
+    first = long_memory.save_long_memory(note, source="marker", source_id=source_id)
+    assert first["saved"] is True
+    assert long_memory.delete_long_memory_by_id(first["memory_id"]) is True
+
+    replay = long_memory.save_long_memory(
+        note, source="marker", source_id=source_id, replay=True
+    )
+    assert replay["saved"] is False
+    assert replay["reason"] == "deleted"
+    assert long_memory.load_long_memory_records() == []
+
+    fresh = long_memory.save_long_memory(note, source="marker", source_id=source_id)
+    assert fresh["saved"] is True
+    assert fresh["memory_id"] != first["memory_id"]
+
+    records = long_memory.load_long_memory_records()
+    assert len(records) == 1
+    record = records[0]
+    assert str(record.get("note")) == note
+    assert record.get("source") == "marker"
+    assert record.get("pinned")
+    # The used source_id stays with the tombstone; the new record
+    # must not reuse it.
+    assert str(record.get("source_id") or "") != source_id
+    assert not str(record.get("source_id") or "")
+
+    # The tombstone still fences the old statement: another replay is
+    # refused, and a background re-learn of the same text is refused
+    # with it (the live record is the fresh one, not a resurrection).
+    replay2 = long_memory.save_long_memory(
+        note, source="marker", source_id=source_id, replay=True
+    )
+    assert replay2["saved"] is False
+    assert replay2["reason"] == "deleted"
+    relearn = long_memory.save_long_memory(
+        note, source="consolidation", source_id="consolidation:resay"
+    )
+    assert relearn["saved"] is False
+    assert relearn["reason"] == "deleted"
+    assert len(long_memory.load_long_memory_records()) == 1
+
+
+def test_marker_resay_via_store_after_forget(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.session_store import SessionStore
+    from uagent.tools import long_memory
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    store = SessionStore(repo_tmp_path / "sessions.sqlite3")
+    session = store.create_session(project="agentcli", entry_point="cli")
+
+    store.append_message(session.session_id, "user", "remember: 返事は日本語で")
+    records = long_memory.load_long_memory_records()
+    assert len(records) == 1
+    first_id = str(records[0].get("memory_id"))
+    assert len(store.drain_memory_notices()) == 1
+
+    assert long_memory.delete_long_memory_by_id(first_id) is True
+
+    # A history rewrite neither resurrects the note nor notifies.
+    store.replace_messages(
+        session.session_id,
+        [
+            {"role": "user", "content": "remember: 返事は日本語で"},
+            {"role": "assistant", "content": "はい"},
+        ],
+    )
+    assert long_memory.load_long_memory_records() == []
+    assert store.drain_memory_notices() == []
+
+    # The same marker written as a new message saves again, as a new
+    # record, and the save is announced like any marker save.
+    store.append_message(session.session_id, "user", "remember: 返事は日本語で")
+    records = long_memory.load_long_memory_records()
+    assert len(records) == 1
+    assert str(records[0].get("memory_id")) != first_id
+    notices = store.drain_memory_notices()
+    assert len(notices) == 1
+    assert "返事は日本語で" in notices[0]
+    store.close()
+
+
+def test_marker_refusal_notices_for_fresh_markers(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.session_store import SessionStore
+    from uagent.tools import long_memory
+
+    _use_jsonl(monkeypatch, repo_tmp_path)
+    store = SessionStore(repo_tmp_path / "sessions.sqlite3")
+    session = store.create_session(project="agentcli", entry_point="cli")
+
+    # A screened marker (the note looks like a secret) is refused with
+    # a one-line reason instead of staying silent.
+    store.append_message(
+        session.session_id,
+        "user",
+        "remember: api_key = sk-1234567890abcdefghij",
+    )
+    assert long_memory.load_long_memory_records() == []
+    notices = store.drain_memory_notices()
+    assert len(notices) == 1
+    assert "not saved" in notices[0] or "保存しませんでした" in notices[0]
+    assert "api_key" in notices[0]
+
+    # A repeated marker is announced as already saved, not saved twice
+    # and not silently dropped.
+    store.append_message(session.session_id, "user", "remember: 色は青")
+    assert len(store.drain_memory_notices()) == 1
+    store.append_message(session.session_id, "user", "remember: 色は青")
+    assert len(long_memory.load_long_memory_records()) == 1
+    notices = store.drain_memory_notices()
+    assert len(notices) == 1
+    assert "already saved" in notices[0] or "既に保存" in notices[0]
+    store.close()
 
 
 def test_forgotten_note_keys_exclude_scoped_rows(
@@ -777,8 +922,15 @@ def test_source_id_match_is_scoped_to_project(
     assert first["saved"] is True
     assert long_memory.delete_long_memory_by_id(first["memory_id"]) is True
 
+    # Within the same project the tombstone still blocks a replay of
+    # the forgotten record (a fresh statement in that project would
+    # save again — the scope question here is the other project).
     again_a = long_memory.save_long_memory(
-        "同じ文面のメモ", project="proj-a", source="marker", source_id="marker:abc"
+        "同じ文面のメモ",
+        project="proj-a",
+        source="marker",
+        source_id="marker:abc",
+        replay=True,
     )
     assert again_a["saved"] is False
     assert again_a["reason"] == "deleted"

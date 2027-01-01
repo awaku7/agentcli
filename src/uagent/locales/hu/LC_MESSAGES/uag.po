@@ -6349,6 +6349,26 @@ msgstr "[WARN] Nem sikerült áthelyezni az envsec-kulcsot az operációs rendsz
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] mentve jelölőből: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] már mentve: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] nem mentve (korábban törölve): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] nem mentve (titoknak tűnik): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] nem mentve (túl hosszú): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] nem mentve: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Állapot tőle: %(sender)s: %(status)s"
 

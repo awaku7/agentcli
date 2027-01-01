@@ -6319,6 +6319,26 @@ msgstr "[WARN] envsec-avaimen siirto käyttöjärjestelmän avainnippuun epäonn
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] tallennettu merkinnästä: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] jo tallennettu: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] ei tallennettu (aiemmin poistettu): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] ei tallennettu (vaikuttaa salaisuudelta): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] ei tallennettu (liian pitkä): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] ei tallennettu: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Tila lähettäjältä %(sender)s: %(status)s"
 

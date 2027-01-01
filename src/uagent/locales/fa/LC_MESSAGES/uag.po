@@ -6231,6 +6231,26 @@ msgstr "[WARN] انتقال کلید envsec به جاکلیدی سیستم‌ع�
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] از نشانگر ذخیره شد: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] قبلاً ذخیره شده است: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] ذخیره نشد (قبلاً حذف شده است): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] ذخیره نشد (شبیه یک راز است): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] ذخیره نشد (خیلی طولانی است): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] ذخیره نشد: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] وضعیت از %(sender)s: %(status)s"
 

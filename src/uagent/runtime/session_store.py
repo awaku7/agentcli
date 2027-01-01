@@ -63,6 +63,23 @@ _SQLITE_LOCK_RETRY_DELAY = 0.25
 _MAX_MEMORY_NOTICES = 200
 
 
+def _marker_refusal_notice(reason: str, note: str) -> str:
+    """One-line notice for a refused marker save, naming the reason.
+
+    A refused marker must not be silent: the user stated the note
+    explicitly, so they are told why it was not kept.
+    """
+    if reason == "duplicate":
+        return _("[memory] already saved: %(note)s") % {"note": note}
+    if reason == "deleted":
+        return _("[memory] not saved (previously deleted): %(note)s") % {"note": note}
+    if reason == "secret":
+        return _("[memory] not saved (looks like a secret): %(note)s") % {"note": note}
+    if reason == "too_long":
+        return _("[memory] not saved (too long): %(note)s") % {"note": note}
+    return _("[memory] not saved: %(note)s") % {"note": note}
+
+
 def normalize_workdir_key(path: Any) -> str:
     """Return the comparison key for a workdir path (``""`` when unknown).
 
@@ -1278,7 +1295,12 @@ class SessionStore(
 
         Runs after the message transaction commits and never raises: the
         marker fallback must not break message logging. Successful saves
-        queue a one-line notice for the UI (see drain_memory_notices).
+        queue a one-line notice for the UI (see drain_memory_notices),
+        and so do refusals of a fresh (non-replay) marker: the user
+        stated the note explicitly, so a silent refusal would leave
+        them believing it was kept. Replays stay silent -- a history
+        rewrite is mechanical, and its refusals are the forget boundary
+        working as intended, not news for the user.
         ``allow_scoped=False`` and ``replay=True`` are used by history
         rewrites: scoped saves must not re-fire there, and local replays
         stay behind the forget boundary (see replace_messages).
@@ -1294,19 +1316,23 @@ class SessionStore(
             result = save_memory_marker(
                 content, allow_scoped=allow_scoped, replay=replay
             )
-            if result and result.get("saved"):
-                from .identity_context import current_notice_scope_key
+            if not result:
+                return
+            one_line = " ".join(note.split())[:80]
+            if result.get("saved"):
+                text = _("[memory] saved from marker: %(note)s") % {"note": one_line}
+            elif not replay:
+                text = _marker_refusal_notice(str(result.get("reason") or ""), one_line)
+            else:
+                return
+            from .identity_context import current_notice_scope_key
 
-                entry = (
-                    current_notice_scope_key(),
-                    _("[memory] saved from marker: %(note)s")
-                    % {"note": " ".join(note.split())[:80]},
-                )
-                with self._memory_notices_lock:
-                    self._memory_notices.append(entry)
-                    overflow = len(self._memory_notices) - _MAX_MEMORY_NOTICES
-                    if overflow > 0:
-                        del self._memory_notices[:overflow]
+            entry = (current_notice_scope_key(), text)
+            with self._memory_notices_lock:
+                self._memory_notices.append(entry)
+                overflow = len(self._memory_notices) - _MAX_MEMORY_NOTICES
+                if overflow > 0:
+                    del self._memory_notices[:overflow]
         except Exception:
             pass
 

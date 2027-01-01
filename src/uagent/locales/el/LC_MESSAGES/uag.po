@@ -6392,6 +6392,26 @@ msgstr "[WARN] Αποτυχία μεταφοράς του κλειδιού envse
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] αποθηκεύτηκε από δείκτη: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] έχει ήδη αποθηκευτεί: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] δεν αποθηκεύτηκε (είχε διαγραφεί νωρίτερα): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] δεν αποθηκεύτηκε (μοιάζει με μυστικό): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] δεν αποθηκεύτηκε (πολύ μεγάλο): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] δεν αποθηκεύτηκε: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Κατάσταση από %(sender)s: %(status)s"
 

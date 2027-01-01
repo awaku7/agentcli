@@ -6071,6 +6071,26 @@ msgstr "[WARN] 无法将 envsec 密钥迁移到操作系统密钥环: %(err)s"
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] 已从标记保存: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] 已保存过: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] 未保存（之前已删除）: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] 未保存（看起来像机密信息）: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] 未保存（太长）: %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] 未保存: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] 来自 %(sender)s 的状态: %(status)s"
 

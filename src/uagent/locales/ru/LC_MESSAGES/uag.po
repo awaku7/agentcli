@@ -6364,6 +6364,26 @@ msgstr "[WARN] Не удалось перенести ключ envsec в свя�
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] сохранено из маркера: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] уже сохранено: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] не сохранено (ранее удалено): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] не сохранено (похоже на секрет): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] не сохранено (слишком длинно): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] не сохранено: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Состояние от %(sender)s: %(status)s"
 

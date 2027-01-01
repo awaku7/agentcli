@@ -192,7 +192,13 @@ Messages starting with `remember:` or `記憶：` are the fallback for
 models that do not call the tools reliably: the session store saves the
 marked note immediately when the message is written, keyed by a
 content-derived `source_id`, so history rewrites cannot duplicate it
-or resurrect it after it was forgotten. A plain-language request at the
+or resurrect it after it was forgotten. A marker written again as a
+new message after its note was forgotten is fresh intent, not a
+rewrite: it saves again as a new record (the forgotten record keeps
+the `source_id`, so replays of the old message still stop at it).
+When a fresh marker save is refused — already saved, looking like a
+secret, too long — a one-line notice says why, instead of the save
+failing silently. A plain-language request at the
 very start of a message counts as a marker too: an imperative
 "remember" phrase followed by a separator (`、`, `,`, `:`, `：` or a
 space), such as `覚えておいて、…`, `覚えて：…` or `remember that …`.
@@ -269,7 +275,11 @@ history rewrites get the same content check — a re-scanned marker is
 not fresh intent, and it may never have left provenance of its own on
 the record (for example when it was only a duplicate of a
 consolidation save). A note re-stated in conversation and saved by
-the agent tools is fresh intent and is allowed. Tombstones are kept for as long as the memory store itself
+the agent tools is fresh intent and is allowed. The same holds for a
+marker re-stated as a new message: it saves again as a new record
+even when the forgotten record carries the marker's own `source_id`;
+the tombstone is left in place, so replays of the old statement and
+background re-learning stay blocked. Tombstones are kept for as long as the memory store itself
 is kept — the same horizon over which the session logs they guard
 against remain re-readable.
 

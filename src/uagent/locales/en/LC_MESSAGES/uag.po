@@ -4975,6 +4975,26 @@ msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] saved from marker: %(note)s"
 
 #, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] already saved: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] not saved (previously deleted): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] not saved (looks like a secret): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] not saved (too long): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] not saved: %(note)s"
+
+#, python-format
 msgid "[sessions warn] Session persistence disabled for this run: %(error)s"
 msgstr "[sessions warn] Session persistence disabled for this run: %(error)s"
 

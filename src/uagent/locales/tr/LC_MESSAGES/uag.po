@@ -6317,6 +6317,26 @@ msgstr "[WARN] envsec anahtarı işletim sisteminin anahtarlığına taşınamad
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] işaretçiden kaydedildi: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] zaten kaydedildi: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] kaydedilmedi (daha önce silinmiş): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] kaydedilmedi (bir sırra benziyor): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] kaydedilmedi (çok uzun): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] kaydedilmedi: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] %(sender)s durumu: %(status)s"
 

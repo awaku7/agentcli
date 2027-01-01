@@ -6332,6 +6332,26 @@ msgstr "[WARN] envsec түлхүүрийг үйлдлийн системийн �
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] тэмдэглэгээнээс хадгаллаа: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] аль хэдийн хадгалагдсан: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] хадгалаагүй (өмнө нь устгасан): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] хадгалаагүй (нууц шиг харагдаж байна): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] хадгалаагүй (хэт урт): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] хадгалаагүй: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] %(sender)s-ийн төлөв: %(status)s"
 

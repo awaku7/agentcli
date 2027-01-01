@@ -6230,6 +6230,26 @@ msgstr "[WARN] تعذّر نقل مفتاح envsec إلى سلسلة مفاتي�
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] حُفظ من العلامة: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] محفوظ من قبل: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] لم يتم الحفظ (تم حذفه سابقًا): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] لم يتم الحفظ (يبدو وكأنه سر): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] لم يتم الحفظ (طويل جدًا): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] لم يتم الحفظ: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] الحالة من %(sender)s: %(status)s"
 

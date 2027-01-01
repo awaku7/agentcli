@@ -6326,6 +6326,26 @@ msgstr "[WARN] Migreren van de envsec-sleutel naar de sleutelhanger van het best
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] opgeslagen vanuit markering: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] al opgeslagen: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] niet opgeslagen (eerder verwijderd): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] niet opgeslagen (lijkt op een geheim): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] niet opgeslagen (te lang): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] niet opgeslagen: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Status van %(sender)s: %(status)s"
 

@@ -6275,6 +6275,26 @@ msgstr "[WARN] envsec कुंजी को OS कीरिंग में ल
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] मार्कर से सहेजा गया: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] पहले से सहेजा गया: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] सहेजा नहीं गया (पहले हटाया गया था): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] सहेजा नहीं गया (गुप्त जानकारी जैसा लगता है): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] सहेजा नहीं गया (बहुत लंबा है): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] सहेजा नहीं गया: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] %(sender)s से स्थिति: %(status)s"
 

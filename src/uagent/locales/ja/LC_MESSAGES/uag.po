@@ -6646,6 +6646,26 @@ msgstr "[WARN] envsec の鍵を OS のキーリングに移せませんでした
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] マーカーから保存しました: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] 既に保存済みです: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] 保存しませんでした（以前に削除されています）: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] 保存しませんでした（秘密情報のようです）: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] 保存しませんでした（長すぎます）: %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] 保存しませんでした: %(note)s"
+
 msgid "[nostr] %(sender)s: %(text)s"
 msgstr "[nostr] %(sender)s: %(text)s"
 

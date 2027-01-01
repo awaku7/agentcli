@@ -6373,6 +6373,26 @@ msgstr "[WARN] Migration des envsec-Schlüssels in den Schlüsselbund des Betrie
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] Aus Markierung gespeichert: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] Bereits gespeichert: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] Nicht gespeichert (zuvor gelöscht): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] Nicht gespeichert (sieht wie ein Geheimnis aus): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] Nicht gespeichert (zu lang): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] Nicht gespeichert: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Status von %(sender)s: %(status)s"
 

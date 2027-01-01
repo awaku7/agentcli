@@ -6002,6 +6002,26 @@ msgstr "[WARN] Kunne ikke flytte envsec-nøglen til operativsystemets nøglering
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] gemt fra markør: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] allerede gemt: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] ikke gemt (tidligere slettet): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] ikke gemt (ligner en hemmelighed): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] ikke gemt (for lang): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] ikke gemt: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Status fra %(sender)s: %(status)s"
 

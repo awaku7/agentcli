@@ -6189,6 +6189,26 @@ msgstr "[WARN] Imeshindwa kuhamisha ufunguo wa envsec kwenye mnyororo wa funguo 
 msgid "[memory] saved from marker: %(note)s"
 msgstr "[memory] imehifadhiwa kutoka kwenye alama: %(note)s"
 
+#, python-format
+msgid "[memory] already saved: %(note)s"
+msgstr "[memory] tayari imehifadhiwa: %(note)s"
+
+#, python-format
+msgid "[memory] not saved (previously deleted): %(note)s"
+msgstr "[memory] haijahifadhiwa (ilifutwa awali): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (looks like a secret): %(note)s"
+msgstr "[memory] haijahifadhiwa (inaonekana kama siri): %(note)s"
+
+#, python-format
+msgid "[memory] not saved (too long): %(note)s"
+msgstr "[memory] haijahifadhiwa (ndefu sana): %(note)s"
+
+#, python-format
+msgid "[memory] not saved: %(note)s"
+msgstr "[memory] haijahifadhiwa: %(note)s"
+
 msgid "[LOCAL] Status from %(sender)s: %(status)s"
 msgstr "[LOCAL] Hali kutoka kwa %(sender)s: %(status)s"
 
