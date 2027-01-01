@@ -40,7 +40,15 @@ def _access(principal_id: str, *, private_session: bool = True, audiences: tuple
 
 
 def _age(store, memory_id: str, *, days: float) -> None:
-    store.touch_last_used([memory_id], at=time.time() - days * _DAY)
+    aged_at = time.time() - days * _DAY
+    store.touch_last_used([memory_id], at=aged_at)
+    # Aging a record simulates that much time really passing, so the
+    # expiry measurement clock (which starts when the store is first
+    # opened with expiry support) must have started before the aged
+    # timestamp too — otherwise the clock guard would, correctly,
+    # treat the record as measured only since the clock started.
+    if store.expiry_clock_started_at() > aged_at:
+        store.reset_expiry_clock(at=aged_at)
 
 
 def test_record_expires_after_90_unused_days(tmp_path: Path) -> None:
@@ -532,5 +540,265 @@ def test_expire_unused_rechecks_a_use_after_selection(tmp_path: Path) -> None:
         store.db = _InterleavingDB(store.db, use_from_another_connection)
         assert store.expire_unused() == []
         assert store.get(memory_id)["status"] == "active"
+    finally:
+        store.close()
+
+
+def test_pre_tracking_record_gets_90_days_from_the_measurement_clock(
+    tmp_path: Path,
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = tmp_path / "memory.sqlite3"
+    store = MemoryStore(db_path)
+    try:
+        record = store.append("a note from before last-used tracking")
+        memory_id = str(record["memory_id"])
+        # The record's last recorded use is 200 days ago (what the
+        # stage-1 migration wrote for a record saved long before
+        # tracking existed), but measurement only starts now: the
+        # record must survive its first 90 measured days.
+        store.touch_last_used([memory_id], at=time.time() - 200 * _DAY)
+        store.reset_expiry_clock(at=time.time())
+        assert store.expire_unused() == []
+        assert store.get(memory_id)["status"] == "active"
+        # Once 90 days have passed since the clock started, the same
+        # record does expire.
+        store.reset_expiry_clock(at=time.time() - 91 * _DAY)
+        expired = store.expire_unused()
+        assert [str(r["memory_id"]) for r in expired] == [memory_id]
+    finally:
+        store.close()
+
+
+def test_expiry_does_not_advance_the_restriction_generation(
+    tmp_path: Path,
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+
+        def restriction_generation() -> int:
+            row = store.db.execute(
+                "SELECT value FROM memory_metadata "
+                "WHERE key = 'restriction_generation'"
+            ).fetchone()
+            return int(row["value"])
+
+        record = store.append("a note expiring in the background")
+        memory_id = str(record["memory_id"])
+        _age(store, memory_id, days=100)
+        before = restriction_generation()
+        assert len(store.expire_unused()) == 1
+        # Expiry is background bookkeeping, not a restriction change:
+        # it must not invalidate an unrelated in-flight projection.
+        assert restriction_generation() == before
+        # An explicit deletion is a restriction change and still does.
+        other = store.append("a note the user deletes")
+        assert store.tombstone_by_id(str(other["memory_id"])) is True
+        assert restriction_generation() > before
+    finally:
+        store.close()
+
+
+def test_expire_unused_handles_more_ids_than_the_sqlite_variable_limit(
+    tmp_path: Path,
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        now = time.time()
+        old = now - 100 * _DAY
+        store.reset_expiry_clock(at=old)
+        store.db.executemany(
+            "INSERT INTO memories(memory_id, created_at, updated_at, note, "
+            "kind, revision, status, last_used_at, pinned) "
+            "VALUES (?, ?, ?, ?, 'note', 1, 'active', ?, 0)",
+            [(f"bulk-{i}", old, old, f"bulk note {i}", old) for i in range(33_000)],
+        )
+        store.db.commit()
+        expired = store.expire_unused()
+        assert len(expired) == 33_000
+        assert store.records() == []
+    finally:
+        store.close()
+
+
+def test_expiry_notice_counts_records_past_the_text_cap(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    from uagent.runtime import memory_consolidation, memory_notices
+
+    _use_sqlite(monkeypatch, repo_tmp_path)
+    memory_consolidation.record_pending_expiry_notice(
+        [f"古いメモ{i}" for i in range(25)]
+    )
+    texts, total = memory_consolidation.pop_pending_expiry_notices()
+    assert total == 25
+    assert len(texts) == 20
+
+    memory_consolidation.record_pending_expiry_notice(
+        [f"古いメモ{i}" for i in range(25)]
+    )
+    memory_notices.print_memory_notices()
+    out = capsys.readouterr().out
+    assert out.count("[memory] expired:") == 21
+    assert "5 more" in out
+
+
+def test_projection_disabled_stops_expiry_and_restarts_the_clock(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_expiry import expiry_enabled, run_expiry_pass
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    saved = long_memory.save_long_memory("投影なしで使っていたメモ", source="tool")
+    assert saved["saved"] is True
+    store = MemoryStore(db_path)
+    try:
+        _age(store, str(saved["memory_id"]), days=100)
+        clock_before = store.expiry_clock_started_at()
+    finally:
+        store.close()
+
+    monkeypatch.setenv("UAGENT_MEMORY_PROJECTION", "0")
+    assert expiry_enabled() is False
+    assert run_expiry_pass() == []
+    store = MemoryStore(db_path)
+    try:
+        assert store.get(str(saved["memory_id"]))["status"] == "active"
+        # The clock restarted while projection was off, so the
+        # unrecorded period is not counted once projection returns.
+        assert store.expiry_clock_started_at() > clock_before
+    finally:
+        store.close()
+
+    monkeypatch.delenv("UAGENT_MEMORY_PROJECTION")
+    assert run_expiry_pass() == []
+
+
+def test_scoped_expiry_is_not_announced_in_local_notices(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime import memory_consolidation
+    from uagent.runtime.memory_access import ScopedMemoryStore
+    from uagent.runtime.memory_expiry import run_expiry_pass
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    store = MemoryStore(db_path)
+    try:
+        alice = ScopedMemoryStore(
+            store, _access("alice", audiences=(("project", "demo"),))
+        )
+        personal = alice.append("alice private stale note")
+        _age(store, str(personal["memory_id"]), days=100)
+    finally:
+        store.close()
+    legacy = long_memory.save_long_memory("local stale note", source="tool")
+    assert legacy["saved"] is True
+    store = MemoryStore(db_path)
+    try:
+        _age(store, str(legacy["memory_id"]), days=100)
+    finally:
+        store.close()
+
+    expired = run_expiry_pass()
+    assert len(expired) == 2
+    # Only the legacy record's text may reach the local notice file:
+    # Alice's private note must not be printed on a local turn.
+    assert memory_consolidation.pop_pending_expiry_texts() == ["local stale note"]
+
+
+def test_revival_does_not_duplicate_a_fact_saved_again_while_expired(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_consolidation import save_consolidation_notes
+    from uagent.runtime.memory_expiry import run_expiry_pass
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    note = "戻ってきた事実"
+    assert save_consolidation_notes([note]) == 1
+    original_id = str(long_memory.load_long_memory_records()[0]["memory_id"])
+    store = MemoryStore(db_path)
+    try:
+        _age(store, original_id, days=100)
+    finally:
+        store.close()
+    assert len(run_expiry_pass()) == 1
+
+    # Saved again through the tool while expired: a new active record.
+    result = long_memory.save_long_memory(note, source="tool")
+    assert result["saved"] is True
+    newer_id = str(result["memory_id"])
+    assert newer_id != original_id
+
+    # The consolidation source_id still points at the expired
+    # original: saving through it must report the live record as a
+    # duplicate, not revive a second active copy.
+    assert save_consolidation_notes([note]) == 0
+    records = long_memory.load_long_memory_records()
+    assert [str(r["memory_id"]) for r in records] == [newer_id]
+    store = MemoryStore(db_path)
+    try:
+        assert store.get(original_id)["status"] == "expired"
+    finally:
+        store.close()
+
+
+def test_replay_does_not_revive_an_expired_record(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_expiry import run_expiry_pass
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    saved = long_memory.save_long_memory(
+        "マーカーで保存した事実", source="marker", source_id="marker:test-1"
+    )
+    assert saved["saved"] is True
+    memory_id = str(saved["memory_id"])
+    # The user removes the pin, the record goes stale and expires.
+    store = MemoryStore(db_path)
+    try:
+        assert store.set_pinned(memory_id, False) is True
+        _age(store, memory_id, days=100)
+    finally:
+        store.close()
+    assert len(run_expiry_pass()) == 1
+
+    # A history re-scan replays the same marker: not fresh intent, so
+    # the expired record stays expired.
+    replayed = long_memory.save_long_memory(
+        "マーカーで保存した事実",
+        source="marker",
+        source_id="marker:test-1",
+        replay=True,
+    )
+    assert replayed["saved"] is False
+    store = MemoryStore(db_path)
+    try:
+        assert store.get(memory_id)["status"] == "expired"
+    finally:
+        store.close()
+
+    # A fresh marker save of the same fact does bring it back, pinned.
+    fresh = long_memory.save_long_memory(
+        "マーカーで保存した事実", source="marker", source_id="marker:test-1"
+    )
+    assert fresh["saved"] is True
+    store = MemoryStore(db_path)
+    try:
+        record = store.get(memory_id)
+        assert record["status"] == "active"
+        assert record["pinned"]
     finally:
         store.close()

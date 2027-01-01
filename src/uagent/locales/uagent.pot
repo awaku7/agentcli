@@ -5505,6 +5505,9 @@ msgstr ""
 msgid "[memory] expired: %(note)s"
 msgstr ""
 
+msgid "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+msgstr ""
+
 #: src/uagent/runtime/memory_notices.py:63
 #, python-format
 msgid "[memory] auto-saved %(count)d note(s) from past conversations"

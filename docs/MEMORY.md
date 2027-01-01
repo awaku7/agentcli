@@ -131,10 +131,18 @@ past-session search may still surface them (only explicitly deleted
 or superseded notes are screened out). Scoped (V3 personal, project
 and room) records expire by the same rule — a shared record's use by
 any member advances its one timestamp — and the scoped store offers
-an author-only restore for them. The JSONL backend never expires
-records: projection does not advance its timestamps there, so daily
-used records would go stale on paper. Opt out of expiry alone with
-`UAGENT_MEMORY_EXPIRY=0`.
+an author-only restore for them. Only legacy records are announced
+in the local notices, though: a scoped record's text belongs to its
+author and audience, so it is never written into the shared local
+notice file. The 90 days count from when expiry measurement started
+for the database (recorded once in the store), so records that
+predate last-used tracking are not expired in a batch on upgrade.
+The JSONL backend never expires records: projection does not
+advance its timestamps there, so daily used records would go stale
+on paper. Expiry also pauses while projection is disabled
+(`UAGENT_MEMORY_PROJECTION=0`), for the same reason, and the
+measurement clock restarts so the unrecorded period is not counted
+later. Opt out of expiry alone with `UAGENT_MEMORY_EXPIRY=0`.
 
 When long-term memory does not cover something the user says was
 discussed before, the `search_past_sessions` tool is the on-demand

@@ -6346,6 +6346,9 @@ msgstr "[memory] 已自動儲存: %(note)s"
 msgid "[memory] expired: %(note)s"
 msgstr "[memory] 已過期: %(note)s"
 
+msgid "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+msgstr "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] 還有 %(count)d 個定時器未觸發，退出後將不會觸發"
 

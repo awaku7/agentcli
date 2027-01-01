@@ -6654,6 +6654,9 @@ msgstr "[memory] enregistré automatiquement : %(note)s"
 msgid "[memory] expired: %(note)s"
 msgstr "[memory] expiré : %(note)s"
 
+msgid "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+msgstr "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] %(count)d minuteur(s) en attente ne se déclencheront pas après la fermeture"
 

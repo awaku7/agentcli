@@ -14,9 +14,21 @@ respect.
 The pass operates on the SQLite store only. The JSONL backend never
 advances last-used timestamps on projection, so counting 90 days
 there would expire records that are in daily use (see the forgetting
-design). Opt out with ``UAGENT_MEMORY_EXPIRY=0`` (or the master
+design). The same applies while projection itself is disabled
+(``UAGENT_MEMORY_PROJECTION=0``): no use is recorded then, so the
+pass does not run, and it restarts the measurement clock instead so
+the unrecorded period is not counted as unused time when projection
+comes back. Opt out with ``UAGENT_MEMORY_EXPIRY=0`` (or the master
 ``UAGENT_MEMORY=0``); the consolidation opt-outs stop the pass too,
 since expiry only ever rides along with a consolidation pass.
+
+Only legacy (unscoped) records are announced through the local
+pending notices. A scoped record's text belongs to its author and
+its audience: putting it in the shared local notice file would show
+one principal's private memory on another's local turn, and the
+author would never see it there. Scoped records still expire on the
+same rule; their notice and restore surface is the scoped store
+layer (see the forgetting design).
 
 Every failure is swallowed: expiry is background bookkeeping and
 must never disturb a conversation turn. A failed pass simply leaves
@@ -25,6 +37,7 @@ the records for the next one.
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from ..env_utils import env_get
@@ -32,14 +45,29 @@ from ..env_utils import env_get
 #: Days without an actual projected use after which a record expires.
 EXPIRY_DAYS = 90.0
 
+_DISABLED = ("0", "false", "no", "off")
+
+
+def _projection_disabled() -> bool:
+    value = (env_get("UAGENT_MEMORY_PROJECTION") or "1").strip().lower()
+    return value in _DISABLED
+
 
 def expiry_enabled() -> bool:
     """Whether the expiry pass is active."""
     master = (env_get("UAGENT_MEMORY") or "").strip().lower()
-    if master in ("0", "false", "no", "off"):
+    if master in _DISABLED:
+        return False
+    if _projection_disabled():
         return False
     value = (env_get("UAGENT_MEMORY_EXPIRY") or "1").strip().lower()
-    return value not in ("0", "false", "no", "off")
+    return value not in _DISABLED
+
+
+def _is_legacy_record(record: dict[str, Any]) -> bool:
+    """Whether a store row sits on the legacy (local, unscoped) shelf."""
+    audience = str(record.get("audience_type") or "legacy")
+    return audience == "legacy" and not str(record.get("owner_id") or "")
 
 
 def run_expiry_pass(*, now: float | None = None) -> list[dict[str, Any]]:
@@ -47,12 +75,11 @@ def run_expiry_pass(*, now: float | None = None) -> list[dict[str, Any]]:
 
     Returns the records that were expired (empty when the pass is
     disabled, the backend is not SQLite, or anything failed). The
-    expired notes are queued for the pending memory notices through
-    the consolidation notice channel, so they are shown one per line
-    on the next local turn like saved notes are.
+    expired legacy notes are queued for the pending memory notices
+    through the consolidation notice channel, so they are shown one
+    per line on the next local turn like saved notes are; scoped
+    records expire without a local notice (see the module docstring).
     """
-    if not expiry_enabled():
-        return []
     try:
         from ..tools.long_memory import is_sqlite_backend
 
@@ -61,6 +88,24 @@ def run_expiry_pass(*, now: float | None = None) -> list[dict[str, Any]]:
         from ..tools.long_memory import _sqlite_path
         from .memory_store import open_memory_store
 
+        if _projection_disabled():
+            # No use is being recorded while projection is off, so
+            # nothing may expire — and the measurement clock restarts
+            # now, so the silent period is not later counted as
+            # unused time (the JSONL reasoning in the docstring).
+            try:
+                store = open_memory_store(_sqlite_path())
+                try:
+                    store.reset_expiry_clock(
+                        at=time.time() if now is None else float(now)
+                    )
+                finally:
+                    store.close()
+            except Exception:
+                pass
+            return []
+        if not expiry_enabled():
+            return []
         store = open_memory_store(_sqlite_path())
         try:
             expired = store.expire_unused(now=now, max_age_days=EXPIRY_DAYS)
@@ -68,13 +113,14 @@ def run_expiry_pass(*, now: float | None = None) -> list[dict[str, Any]]:
             store.close()
     except Exception:
         return []
-    if expired:
+    legacy_notes = [
+        str(record.get("note") or "") for record in expired if _is_legacy_record(record)
+    ]
+    if legacy_notes:
         try:
             from .memory_consolidation import record_pending_expiry_notice
 
-            record_pending_expiry_notice(
-                [str(record.get("note") or "") for record in expired]
-            )
+            record_pending_expiry_notice(legacy_notes)
         except Exception:
             pass
     return expired

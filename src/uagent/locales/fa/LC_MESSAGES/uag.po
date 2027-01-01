@@ -6508,6 +6508,9 @@ msgstr "[memory] به‌طور خودکار ذخیره شد: %(note)s"
 msgid "[memory] expired: %(note)s"
 msgstr "[memory] منقضی شد: %(note)s"
 
+msgid "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+msgstr "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] %(count)d تایمر در انتظار باقی مانده است؛ پس از خروج فعال نخواهند شد"
 

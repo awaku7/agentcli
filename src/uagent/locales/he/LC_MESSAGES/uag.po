@@ -6460,6 +6460,9 @@ msgstr "[memory] נשמר אוטומטית: %(note)s"
 msgid "[memory] expired: %(note)s"
 msgstr "[memory] פג תוקף: %(note)s"
 
+msgid "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+msgstr "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] נותרו %(count)d טיימרים ממתינים; הם לא יופעלו לאחר היציאה"
 

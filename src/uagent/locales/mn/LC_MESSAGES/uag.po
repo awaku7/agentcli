@@ -6609,6 +6609,9 @@ msgstr "[memory] автоматаар хадгаллаа: %(note)s"
 msgid "[memory] expired: %(note)s"
 msgstr "[memory] хугацаа дууссан: %(note)s"
 
+msgid "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+msgstr "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] %(count)d таймер хүлээгдэж байна; гарсны дараа ажиллахгүй"
 

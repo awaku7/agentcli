@@ -6589,6 +6589,9 @@ msgstr "[memory] automaticky uloženo: %(note)s"
 msgid "[memory] expired: %(note)s"
 msgstr "[memory] vypršelo: %(note)s"
 
+msgid "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+msgstr "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] Zbývá %(count)d časovač(ů); po ukončení se nespustí"
 

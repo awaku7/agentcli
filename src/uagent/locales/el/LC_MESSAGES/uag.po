@@ -6669,6 +6669,9 @@ msgstr "[memory] αποθηκεύτηκε αυτόματα: %(note)s"
 msgid "[memory] expired: %(note)s"
 msgstr "[memory] έληξε: %(note)s"
 
+msgid "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+msgstr "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] Απομένουν %(count)d χρονόμετρα σε εκκρεμότητα· δεν θα ενεργοποιηθούν μετά την έξοδο"
 

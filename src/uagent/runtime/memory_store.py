@@ -126,6 +126,21 @@ class MemoryStore:
             "ON memories(source_id) WHERE source_id IS NOT NULL AND source_id <> ''"
         )
         self._migrate_access_schema()
+        # The moment expiry measurement starts for this database,
+        # recorded once. Records that already existed when the clock
+        # starts get their full 90 days from this moment, however old
+        # their last recorded use is: before last-used tracking
+        # existed there is no evidence a record was unused, and the
+        # stage-1 migration initialized last_used_at from the last
+        # update, so counting from that value would expire records
+        # that were in daily use the day the user upgraded (see the
+        # forgetting design). expire_unused() counts from
+        # max(last_used_at, this timestamp).
+        self.db.execute(
+            "INSERT OR IGNORE INTO memory_metadata(key, value) "
+            "VALUES ('expiry_clock_started_at', ?)",
+            (str(time.time()),),
+        )
         self.db.execute(
             "INSERT OR IGNORE INTO memory_metadata(key, value) "
             "VALUES ('schema_version', ?)",
@@ -350,6 +365,7 @@ class MemoryStore:
             "private_rooms",
         ):
             for operation in ("UPDATE", "DELETE"):
+                trigger_when = ""
                 if table == "private_rooms" and operation == "UPDATE":
                     trigger_operation = "UPDATE OF room_id, principal_id, session_id"
                 elif table == "memories" and operation == "UPDATE":
@@ -368,11 +384,19 @@ class MemoryStore:
                         "UPDATE OF note, aliases, owner, owner_id, project, "
                         "audience_type, audience_id, revision, status"
                     )
+                    # Expiry is not a restriction change either: the
+                    # record was already only projected when its
+                    # evidence matched, and retiring it must not abort
+                    # an unrelated in-flight turn that happens to be
+                    # projecting other records (the consolidation pass
+                    # that expires it runs in the background, alongside
+                    # live turns). Explicit deletion still fires.
+                    trigger_when = "WHEN NEW.status <> 'expired' "
                 else:
                     trigger_operation = operation
                 self.db.execute(
                     f"CREATE TRIGGER IF NOT EXISTS {table}_restriction_{operation} "
-                    f"AFTER {trigger_operation} ON {table} BEGIN "
+                    f"AFTER {trigger_operation} ON {table} {trigger_when}BEGIN "
                     "UPDATE memory_metadata SET value = "
                     "CAST(CAST(value AS INTEGER) + 1 AS TEXT) "
                     "WHERE key = 'restriction_generation'; END"
@@ -674,6 +698,34 @@ class MemoryStore:
             raise
         return True
 
+    def expiry_clock_started_at(self) -> float:
+        """When expiry measurement started for this database (0 if unset)."""
+        try:
+            row = self.db.execute(
+                "SELECT value FROM memory_metadata "
+                "WHERE key = 'expiry_clock_started_at'"
+            ).fetchone()
+            return float(row["value"]) if row is not None else 0.0
+        except Exception:
+            return 0.0
+
+    def reset_expiry_clock(self, *, at: float | None = None) -> None:
+        """Restart the expiry measurement clock at ``at`` (default: now).
+
+        Used when use stopped being recorded for a while (projection
+        disabled): without a restart, the first pass after recording
+        resumes would count the unrecorded period as unused time and
+        expire records in a batch.
+        """
+        started = time.time() if at is None else float(at)
+        self.db.execute(
+            "INSERT INTO memory_metadata(key, value) "
+            "VALUES ('expiry_clock_started_at', ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (str(started),),
+        )
+        self.db.commit()
+
     def expire_unused(
         self, *, now: float | None = None, max_age_days: float = 90.0
     ) -> list[dict[str, Any]]:
@@ -693,45 +745,39 @@ class MemoryStore:
         timestamp is per record: a shared record's use by any member
         already advanced it (see the forgetting design). Returns the
         records that were expired, in row order.
+
+        Two guards keep the pass honest. The eligibility predicates
+        live in the UPDATE itself, so a record another connection
+        pins, edits or projects while the pass runs is rechecked at
+        write time, not at an earlier SELECT. And the age counts from
+        ``max(last_used_at, expiry_clock_started_at)``: records that
+        predate last-used tracking get their 90 days from when the
+        measurement clock started for this database, not from a
+        last-update timestamp that says nothing about use.
         """
         current = time.time() if now is None else float(now)
         cutoff = current - float(max_age_days) * 86400.0
-        rows = self.db.execute(
-            "SELECT memory_id FROM memories WHERE status = 'active' "
-            "AND COALESCE(pinned, 0) = 0 "
-            "AND COALESCE(last_used_at, updated_at, created_at) <= ? "
-            "ORDER BY id",
-            (cutoff,),
-        ).fetchall()
-        memory_ids = [str(row["memory_id"]) for row in rows]
-        if not memory_ids:
-            return []
-        placeholders = ", ".join("?" for _ in memory_ids)
+        clock_start = self.expiry_clock_started_at()
         try:
-            # Recheck the eligibility predicates in the UPDATE itself:
-            # another connection may pin, edit or project a selected
-            # record between the SELECT above and this write (the
-            # background worker uses its own connection), and expiring
-            # it anyway would retire a record that was just pinned or
-            # used. Rows that no longer qualify stay active and are
-            # left out of the returned list by the status check below.
-            self.db.execute(
+            # One UPDATE with every predicate in its WHERE clause and
+            # RETURNING for the retired rows: no id list is built, so
+            # the pass neither races a separate SELECT nor hits the
+            # SQLite variable limit on a large store.
+            rows = self.db.execute(
                 "UPDATE memories SET status = 'expired', updated_at = ?, "
-                f"revision = revision + 1 WHERE memory_id IN ({placeholders}) "
-                "AND status = 'active' "
+                "revision = revision + 1 WHERE status = 'active' "
                 "AND COALESCE(pinned, 0) = 0 "
-                "AND COALESCE(last_used_at, updated_at, created_at) <= ?",
-                (current, *memory_ids, cutoff),
-            )
+                "AND MAX(COALESCE(last_used_at, updated_at, created_at), ?) <= ? "
+                "RETURNING *",
+                (current, clock_start, cutoff),
+            ).fetchall()
             self.db.commit()
         except Exception:
             self.db.rollback()
             raise
-        expired: list[dict[str, Any]] = []
-        for memory_id in memory_ids:
-            record = self._get_by_id(memory_id)
-            if record is not None and record.get("status") == "expired":
-                expired.append(record)
+        expired = [self._record_from_row(row) for row in rows]
+        expired = [record for record in expired if record is not None]
+        expired.sort(key=lambda record: int(record.get("id") or 0))
         return expired
 
     def restore_by_id(self, memory_id: str) -> bool:

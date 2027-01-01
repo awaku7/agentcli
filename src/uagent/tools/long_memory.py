@@ -452,17 +452,28 @@ def _save_long_memory_checked(
                                 # fresh marker save also pins it again,
                                 # like any explicit marker save; a
                                 # replay does not.
-                                # A background/replay save must still
-                                # respect the forget boundary: the same
-                                # fact may have been saved again under a
-                                # new record and then explicitly deleted,
-                                # and reviving this expired record would
+                                # A replay is a mechanical re-scan of old
+                                # history, not the fact coming up again:
+                                # it must not revive a record that went
+                                # stale (the same reason a replay never
+                                # re-pins, in the duplicate path above).
+                                if replay:
+                                    return {
+                                        "saved": False,
+                                        "reason": "duplicate",
+                                        "memory_id": str(record.get("memory_id") or ""),
+                                    }
+                                # A background save must still respect
+                                # the forget boundary: the same fact may
+                                # have been saved again under a new
+                                # record and then explicitly deleted, and
+                                # reviving this expired record would
                                 # resurrect that deletion. Check for a
                                 # tombstone with the same content before
                                 # restoring, like the content-based check
                                 # below (which this branch would
                                 # otherwise return before reaching).
-                                if source in _BACKGROUND_SOURCES or replay:
+                                if source in _BACKGROUND_SOURCES:
                                     for other in store.records(include_inactive=True):
                                         if (
                                             _is_tombstoned(other)
@@ -477,6 +488,42 @@ def _save_long_memory_checked(
                                                     other.get("memory_id") or ""
                                                 ),
                                             }
+                                # The same fact may already be back as a
+                                # different active record (saved again
+                                # while this one was expired): reviving
+                                # this one too would leave two active
+                                # copies. Report the live one as the
+                                # duplicate instead, and bind this
+                                # source to it like the content-based
+                                # duplicate path below does.
+                                for other in store.records():
+                                    if str(other.get("memory_id") or "") == str(
+                                        record.get("memory_id") or ""
+                                    ):
+                                        continue
+                                    if _note_key(
+                                        str(other.get("note") or "")
+                                    ) == key and _same_scope(other, owner, project):
+                                        other_id = str(other.get("memory_id") or "")
+                                        if not str(other.get("source_id") or ""):
+                                            try:
+                                                store.bind_source_id(
+                                                    other_id,
+                                                    source=source,
+                                                    source_id=source_id,
+                                                )
+                                            except Exception:
+                                                pass
+                                        if source == "marker":
+                                            try:
+                                                store.set_pinned(other_id, True)
+                                            except Exception:
+                                                pass
+                                        return {
+                                            "saved": False,
+                                            "reason": "duplicate",
+                                            "memory_id": other_id,
+                                        }
                                 existing_id = str(record.get("memory_id") or "")
                                 try:
                                     revived = store.restore_by_id(existing_id)
@@ -488,15 +535,43 @@ def _save_long_memory_checked(
                                         "reason": "error",
                                         "memory_id": existing_id,
                                     }
-                                if source == "marker" and not replay:
+                                if source == "marker":
                                     try:
                                         store.set_pinned(existing_id, True)
                                     except Exception:
                                         pass
+                                # A revival is a save like any other:
+                                # a supersedes_id the caller named must
+                                # not be silently dropped on this path.
+                                revived_superseded_id = ""
+                                target = _resolve_supersede_target(
+                                    store.records(include_inactive=True),
+                                    supersedes_id,
+                                    owner=owner,
+                                    project=project,
+                                    exclude_id=existing_id,
+                                )
+                                if target:
+                                    try:
+                                        target_record = store.get(target)
+                                        if store.supersede_by_id(target):
+                                            revived_superseded_id = target
+                                            _propagate_memory_forget()
+                                            if (
+                                                target_record is not None
+                                                and target_record.get("pinned")
+                                            ):
+                                                try:
+                                                    store.set_pinned(existing_id, True)
+                                                except Exception:
+                                                    pass
+                                    except Exception:
+                                        revived_superseded_id = ""
                                 return {
                                     "saved": True,
                                     "reason": "saved",
                                     "memory_id": existing_id,
+                                    "superseded_id": revived_superseded_id,
                                 }
                             return {
                                 "saved": False,

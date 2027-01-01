@@ -994,7 +994,12 @@ def record_pending_expiry_notice(expired_texts: list[str]) -> None:
 
     Expiry must not be silent (see the forgetting design), so the
     notes an expiry pass retired are kept next to the pending save
-    notices and drained by the same local-turn notice printing.
+    notices and drained by the same local-turn notice printing. The
+    texts are capped like the save notices, but the total count is
+    kept separately: a pass that retires more records than the cap
+    must still account for every one of them in the notice (the
+    printer adds a one-line summary for the rest), instead of the
+    overflow records vanishing without a word.
     """
     texts = [str(t) for t in expired_texts if str(t or "").strip()]
     if not texts:
@@ -1004,21 +1009,47 @@ def record_pending_expiry_notice(expired_texts: list[str]) -> None:
         pending = state.get("pending_expired_texts")
         if not isinstance(pending, list):
             pending = []
+        try:
+            total = int(state.get("pending_expired_count") or 0)
+        except Exception:
+            total = 0
+        if total < len(pending):
+            # A state file written before the count was kept: the
+            # texts it holds are all that was ever recorded.
+            total = len(pending)
+        state["pending_expired_count"] = total + len(texts)
         pending.extend(texts)
         state["pending_expired_texts"] = pending[-_MAX_PENDING_TEXTS:]
         _write_state(state)
 
 
-def pop_pending_expiry_texts() -> list[str]:
-    """Return and clear the expired note texts not yet shown."""
+def pop_pending_expiry_notices() -> tuple[list[str], int]:
+    """Return and clear the expired note texts and their total count.
+
+    The count covers every record expired since the last drain,
+    including the ones whose texts fell past the display cap.
+    """
     with _state_lock:
         state = _load_state()
         texts = state.get("pending_expired_texts")
         if not isinstance(texts, list) or not texts:
-            return []
+            return [], 0
+        try:
+            total = int(state.get("pending_expired_count") or 0)
+        except Exception:
+            total = 0
+        if total < len(texts):
+            total = len(texts)
         state["pending_expired_texts"] = []
+        state["pending_expired_count"] = 0
         _write_state(state)
-        return [str(t) for t in texts]
+        return [str(t) for t in texts], total
+
+
+def pop_pending_expiry_texts() -> list[str]:
+    """Return and clear the expired note texts not yet shown."""
+    texts, _total = pop_pending_expiry_notices()
+    return texts
 
 
 def pop_pending_consolidation_texts() -> list[str]:

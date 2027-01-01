@@ -6519,6 +6519,9 @@ msgstr "[memory] บันทึกอัตโนมัติแล้ว: %(no
 msgid "[memory] expired: %(note)s"
 msgstr "[memory] หมดอายุแล้ว: %(note)s"
 
+msgid "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+msgstr "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] มีตัวจับเวลา %(count)d รายการที่ยังรออยู่ จะไม่ทำงานหลังจากออก"
 
