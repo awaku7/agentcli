@@ -5644,6 +5644,10 @@ msgstr "Міркування (%(lines)d рядків)"
 msgid "Esc: cancel"
 msgstr "Esc: скасувати"
 
+#: src/uagent/cli_impl/console_view.py
+msgid "Joins this response at its next step.  Enter/y: interrupt and send now   n: next turn"
+msgstr "Долучиться до цієї відповіді на наступному кроці.  Enter/y: перервати й надіслати зараз   n: наступний хід"
+
 msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
 msgstr "Багато інструментів повертають результати у форматі JSON із полями \"ok\" (чи був виклик успішним), \"st\" (код результату: \"ok\", \"err\", \"tout\" у разі тайм-ауту, \"cx\" у разі скасування або \"perm\" у разі відмови в доступі, \"pol\" у разі заборони за політикою, \"args\" у разі неприпустимих аргументів), \"msg\" (стислий опис) і \"d\" (подробиці). Оцінюйте результат за полями \"ok\" і \"st\", а не за текстом усередині \"d\"."
 

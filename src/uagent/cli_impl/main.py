@@ -33,7 +33,7 @@ from ..runtime.local_messaging import (
     stop_host_local_messaging,
 )
 from ..runtime.round_outcome import project_round_outcome
-from ..runtime.time_context import stamp_user_time
+from ..runtime.time_context import TIME_KEY, stamp_user_time
 from ..scheduler import start_background_scheduler, stop_background_scheduler
 from ..scheduler.delivery import (
     hold_timer_for_other_session,
@@ -45,6 +45,8 @@ from ..scheduler.delivery import (
 from ..tools.pybitchat_shared import (
     cancel_bitchat_turn,
     finish_bitchat_turn,
+    forward_to_mesh,
+    is_chat_mode,
     set_active_bitchat_turn,
     set_llm_event_queue,
 )
@@ -81,7 +83,7 @@ from ..tools.exec_background import (
     notice_targets_other_session,
     stash_pending_notice,
 )
-from .state import _CLI_SHUTDOWN
+from .state import _CLI_SHUTDOWN, _STEERING_INBOX
 from .stdin_loop import stdin_loop
 from .sub_agent_receipt_review import dispatch_cli_receipt_command_event
 from .sub_agent_jobs import (
@@ -931,6 +933,53 @@ def main() -> int:
         # worker inherits it through the copied context.
         return run_turn_on_worker(core, llm_util.run_llm_rounds, *args, **kwargs)
 
+    def _prepare_steering_message(
+        text: str, history: list[dict[str, Any]]
+    ) -> dict[str, Any] | None:
+        """Make the history message of a line that joins the running turn.
+
+        It goes the way of a line at the prompt, except that a file named in it
+        is not offered for sending: the question would stop the turn. The model
+        reads such a file with its tools.
+        """
+        _append_prompt_history_entry(text)
+        forward_to_mesh(text)
+        if is_chat_mode() == "on":
+            return None
+        try:
+            from ..hooks_engine import (
+                collect_hook_block_decision,
+                fire_user_prompt_submit,
+                inject_hook_context,
+            )
+
+            results = _run_cli_hook(fire_user_prompt_submit, text)
+            block = collect_hook_block_decision(results)
+            if block is not None:
+                reason = (block.get("reason") or "").strip()
+                print(reason or "Blocked by UserPromptSubmit hook.")
+                return None
+            if inject_hook_context(
+                history, results, event_name="UserPromptSubmit", replace_event=True
+            ):
+                # The cached request holds the earlier system messages.
+                core._gemini_cache_needs_refresh = True
+        except Exception:
+            pass
+        message: dict[str, Any] = {"role": "user", "content": text}
+        stamp_user_time(message, core)
+        if TIME_KEY in message:
+            # There was no pause: the turn is still running.
+            message[TIME_KEY]["gap_sec"] = None
+        return message
+
+    def _run_steerable_rounds_turn(*args, **kwargs):
+        """Run a turn that takes the lines its user types meanwhile."""
+        if is_chat_mode() == "on":
+            return _run_rounds_turn(*args, **kwargs)
+        with _STEERING_INBOX.turn(_prepare_steering_message):
+            return _run_rounds_turn(*args, **kwargs)
+
     def _run_auto_pilot_turn(*args, **kwargs):
         return run_turn_on_worker(
             core, tools_util._run_auto_pilot_loop, *args, **kwargs
@@ -1535,7 +1584,12 @@ def main() -> int:
                             _run_llm_event(
                                 ev,
                                 _run_cli_turn,
-                                _run_rounds_turn,
+                                (
+                                    _run_rounds_turn
+                                    if remote_request_event is not None
+                                    or active_room_ctx is not None
+                                    else _run_steerable_rounds_turn
+                                ),
                                 provider,
                                 client,
                                 depname,
@@ -1844,7 +1898,17 @@ def main() -> int:
                         _run_llm_event(
                             ev,
                             _run_cli_turn,
-                            _run_rounds_turn,
+                            (
+                                # Only the person at this terminal may steer, and
+                                # only their own turn.
+                                _run_rounds_turn
+                                if active_room_ctx is not None
+                                or remote_request_event is not None
+                                or local_request_turn is not None
+                                or ev.get("src") == "bitchat"
+                                or ev.get("run_id")
+                                else _run_steerable_rounds_turn
+                            ),
                             provider,
                             client,
                             depname,

@@ -4750,6 +4750,10 @@ msgstr ""
 msgid "Esc: cancel"
 msgstr ""
 
+#: src/uagent/cli_impl/console_view.py
+msgid "Joins this response at its next step.  Enter/y: interrupt and send now   n: next turn"
+msgstr ""
+
 #: src/uagent/cli_impl/input_ui.py:623
 msgid "getch() fallback to input()"
 msgstr ""

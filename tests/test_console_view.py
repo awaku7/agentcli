@@ -1315,6 +1315,141 @@ def test_view_message_during_generation_enter_interrupts():
             view.stop()
 
 
+def _steerable(inbox):
+    """A turn that takes messages; the history they go to is not needed."""
+    return inbox.turn(lambda text, _messages: {"role": "user", "content": text})
+
+
+def _user_lines(document) -> list[str]:
+    return [s.text.strip() for s in document.snapshot()[0] if s.kind == "user"]
+
+
+def test_view_message_joins_the_running_turn():
+    from prompt_toolkit.input import create_pipe_input
+
+    from uagent.runtime.steering import SteeringInbox
+
+    document = dc.OutputDocument()
+    inbox = SteeringInbox()
+    with create_pipe_input() as pipe, _steerable(inbox):
+        view = _busy_view(pipe, document, steering=inbox)
+        try:
+            pipe.send_text("write tests too\r")
+            assert _wait_for(lambda: view._confirm_text == "write tests too")
+            assert "next step" in view._confirm_fragments()[0][1]
+            assert [item.text for item in inbox.take()] == ["write tests too"]
+            # The question is settled, and the input area is free again.
+            assert _wait_for(
+                lambda: view._confirm_text is None
+                and not view._reset_pending
+                and view._input_buffer.text == ""
+            )
+            assert _user_lines(document) == ["User> write tests too"]
+            view.set_status("[STATE] IDLE", busy=False)
+            assert view._submissions.empty() and not view._front
+        finally:
+            view.stop()
+
+
+def test_view_steering_message_can_interrupt_or_wait_or_be_taken_back():
+    from prompt_toolkit.input import create_pipe_input
+
+    from uagent.runtime.steering import SteeringInbox
+
+    inbox = SteeringInbox()
+    interrupts: list[bool] = []
+    with create_pipe_input() as pipe, _steerable(inbox):
+        view = _busy_view(
+            pipe,
+            dc.OutputDocument(),
+            steering=inbox,
+            on_interrupt=lambda: interrupts.append(True),
+        )
+        try:
+            pipe.send_text("later\rn")
+            assert view.wait_line(abort=lambda: False) == "later"
+            assert interrupts == []
+            pipe.send_text("now\r\r")
+            assert _wait_for(lambda: interrupts == [True])
+            assert view.wait_line(abort=lambda: False) == "now"
+            pipe.send_text("draft\r")
+            assert _wait_for(lambda: view._confirm_text == "draft")
+            pipe.send_text("\x1b")
+            assert _wait_for(lambda: view._confirm_text is None)
+            assert view._input_buffer.text == "draft"
+            # None of them was left for the turn as well.
+            assert inbox.take() == []
+        finally:
+            view.stop()
+
+
+def test_view_typing_on_keeps_the_steering_message():
+    from prompt_toolkit.input import create_pipe_input
+
+    from uagent.runtime.steering import SteeringInbox
+
+    document = dc.OutputDocument()
+    inbox = SteeringInbox()
+    with create_pipe_input() as pipe, _steerable(inbox):
+        view = _busy_view(pipe, document, steering=inbox)
+        try:
+            pipe.send_text("first\rsecond")
+            assert _wait_for(lambda: view._input_buffer.text == "second")
+            assert view._confirm_text is None
+            assert _user_lines(document) == ["User> first (queued)"]
+            pipe.send_text("\r")
+            assert _wait_for(lambda: view._confirm_text == "second")
+            assert [item.text for item in inbox.take()] == ["first", "second"]
+            # The marker is gone, and the line is repeated where it joined.
+            assert _user_lines(document)[0] == "User> first"
+            assert "(queued)" not in "".join(_user_lines(document))
+        finally:
+            view.stop()
+
+
+def test_view_steering_messages_become_the_next_turn_when_this_one_ends():
+    from prompt_toolkit.input import create_pipe_input
+
+    from uagent.runtime.steering import SteeringInbox
+
+    inbox = SteeringInbox()
+    with create_pipe_input() as pipe, _steerable(inbox):
+        view = _busy_view(pipe, dc.OutputDocument(), steering=inbox)
+        try:
+            pipe.send_text("first\rsecond\r")
+            assert _wait_for(lambda: view._confirm_text == "second")
+            view.set_status("[STATE] IDLE", busy=False)
+            assert view.wait_line(abort=lambda: False) == "first"
+            assert view.last_pending_token is not None
+            assert view.wait_line(abort=lambda: False) == "second"
+            assert _wait_for(
+                lambda: not view._reset_pending and view._input_buffer.text == ""
+            )
+            assert inbox.take() == []
+        finally:
+            view.stop()
+
+
+def test_view_question_from_a_tool_keeps_the_steering_message():
+    from prompt_toolkit.input import create_pipe_input
+
+    from uagent.runtime.steering import SteeringInbox
+
+    inbox = SteeringInbox()
+    with create_pipe_input() as pipe, _steerable(inbox):
+        view = _busy_view(pipe, dc.OutputDocument(), steering=inbox)
+        try:
+            pipe.send_text("for this turn\r")
+            assert _wait_for(lambda: view._confirm_text == "for this turn")
+            view.begin_reply("[REPLY] > ")
+            assert _wait_for(lambda: view._reply_armed)
+            assert view._input_buffer.text == ""
+            assert view._submissions.empty()
+            assert [item.text for item in inbox.take()] == ["for this turn"]
+        finally:
+            view.stop()
+
+
 def test_view_command_during_generation_queues_without_confirmation():
     from prompt_toolkit.input import create_pipe_input
 

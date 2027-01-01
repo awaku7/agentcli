@@ -5475,6 +5475,10 @@ msgstr "הנמקה (%(lines)d שורות)"
 msgid "Esc: cancel"
 msgstr "Esc: ביטול"
 
+#: src/uagent/cli_impl/console_view.py
+msgid "Joins this response at its next step.  Enter/y: interrupt and send now   n: next turn"
+msgstr "תצורף לתגובה זו בשלב הבא שלה.  Enter/y: קטיעה ושליחה כעת   n: התור הבא"
+
 msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
 msgstr "כלים רבים מחזירים תוצאות כ-JSON עם \"ok\" (האם הקריאה הצליחה), \"st\" (קוד התוצאה: \"ok\", \"err\", \"tout\" לפג זמן, \"cx\" לבוטל או \"perm\" לסירוב הרשאה, \"pol\" לסירוב מדיניות, \"args\" לארגומנטים לא תקינים), \"msg\" (תקציר) ו-\"d\" (הפרטים). שפטו את התוצאה לפי \"ok\" ו-\"st\", לא לפי הניסוח שבתוך \"d\"."
 

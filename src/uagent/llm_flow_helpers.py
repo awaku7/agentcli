@@ -1708,9 +1708,8 @@ def _execute_tool_calls(
         messages.append(auto_user_msg)
         core.log_message(auto_user_msg)
 
-    # NOTE: Do NOT inject a synthetic user message here.
-    # With Responses API previous_response_id, a user message inserted after
-    # tool results breaks tool-continuation detection and the server rejects
-    # the next turn with "no tool output found". Steering text belongs in the
+    # Do not add a synthetic user message here: guidance for the model belongs in
+    # the tool result. What the user really sent during the turn is added by
+    # ``runtime.steering`` after this function.
 
     return executed_new_tool, fresh_tool_calls

@@ -15,10 +15,19 @@ the legacy prompt (`UAGENT_CLI_VIEW=0`).
 While the agent is working, the full-screen view keeps the input
 line live:
 
-- Pressing Enter on a message asks what to do: press Enter again
-  (or `y`) to interrupt the response and send now, or `n` to
-  queue the message for the next turn. Esc, or Ctrl+C, also
-  queues it.
+- Press Enter on a message and it joins the running response at its
+  next step: after the tools that are running now, before the next
+  request to the model. Until then you can press Enter again (or `y`)
+  to interrupt the response and send now, `n` (or Ctrl+C) to queue the
+  message for the next turn, or Esc to take it back and edit it.
+  You can also just type your next message.
+- If the response ends before its next step, the message is sent as
+  the next turn. A file named in a message that joins a response is
+  not offered for sending; the model reads it with its tools.
+- During Auto-pilot, a command that is not a request to the model, a
+  scheduled run, or a request from a paired device or another UAG,
+  messages do not join: Enter then asks whether to interrupt or to
+  queue.
 - Lines starting with `:` are commands; they are queued without
   asking.
 - Queued messages are shown in the output area as waiting, and

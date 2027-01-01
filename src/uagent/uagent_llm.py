@@ -86,6 +86,7 @@ from .tools._tool_load_util import (
 from .tools import TOOL_SPECS as _TOOL_SPECS
 from .tools import _should_preload_lazy_specs
 from .runtime.spinner import stop_quietly as _spinner_stop_quietly
+from .runtime.steering import add_steering_messages
 from .runtime.telemetry import reconcile_usage
 from .tools.context import get_callbacks
 from .tools.skill_history import make_finish_skill_handler
@@ -226,6 +227,28 @@ def _consume_post_response_interrupt(
     core._last_round_reason = "interrupted"
     _apply_interrupt_cleanup(core)
     return True
+
+
+# The model reads this in the history, so it is not translated.
+_INTERRUPTED_REPLY_NOTE = "[The user interrupted this reply before it was complete.]"
+
+
+def _keep_interrupted_reply(ctx: _RoundContext) -> None:
+    """Store the text of a reply that the user stopped.
+
+    The user has seen it and may refer to it. Its tool calls did not run, so
+    they are left out.
+    """
+    partial = str(getattr(ctx.core, "_interrupted_reply_text", "") or "")
+    text = (ctx.assistant_text or partial).strip()
+    if ctx.judgment_mode or not text:
+        return
+    _append_assistant_message(
+        messages=ctx.messages,
+        core=ctx.core,
+        assistant_text=f"{text}\n\n{_INTERRUPTED_REPLY_NOTE}",
+        tool_calls_list=[],
+    )
 
 
 def _interrupt_pending() -> bool:
@@ -995,6 +1018,7 @@ def _prepare_round(ctx: _RoundContext) -> _RoundOutcome | None:
     # An interrupt that arrived during the provider call must win before any
     # tool runs.
     if _consume_post_response_interrupt(ctx.messages, ctx.core):
+        _keep_interrupted_reply(ctx)
         return _round_outcome(ctx, _RS_BREAK, ctx.assistant_text)
     if getattr(ctx.core, "_registry_empty_reply", False):
         ctx.core._registry_empty_reply = False
@@ -1669,6 +1693,7 @@ def run_llm_rounds(
                 break
             round_count += 1
             core._last_round_reason = ""
+            core._interrupted_reply_text = ""
             round_started = time.perf_counter()
             message_count_before_round = len(messages)
             usage_before_round = getattr(core, "_last_responses_usage", {})
@@ -2014,6 +2039,19 @@ def run_llm_rounds(
                             _au_state.last_round.pop(tname, None)
                             _disable_single_tool(tname)
             # --- end auto-unload ---
+
+            # Every tool call has its result now, so messages the user sent
+            # during the turn can join it. After Stop they wait for the next one.
+            if (
+                round_status == _RS_OK
+                and not judgment_mode
+                and not _interrupt_pending()
+                and add_steering_messages(messages, core)
+            ):
+                # Doing something again may be what the user asked for.
+                tool_round_history.clear()
+                clear_consecutive_tool_call_streak(consecutive_tool_streak)
+                clear_general_tool_loop_streaks()
 
             # Judgment mode: one round only
             if judgment_mode:

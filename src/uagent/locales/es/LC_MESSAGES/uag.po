@@ -5669,6 +5669,10 @@ msgstr "Razonamiento (%(lines)d líneas)"
 msgid "Esc: cancel"
 msgstr "Esc: cancelar"
 
+#: src/uagent/cli_impl/console_view.py
+msgid "Joins this response at its next step.  Enter/y: interrupt and send now   n: next turn"
+msgstr "Se une a esta respuesta en el siguiente paso.  Enter/y: interrumpir y enviar ahora   n: próximo turno"
+
 msgid "Many tools return results as JSON with \"ok\" (whether the call succeeded), \"st\" (the outcome code: \"ok\", \"err\", \"tout\" for timeout, \"cx\" for cancelled, \"perm\" for permission denied, \"pol\" for policy denial, or \"args\" for invalid arguments), \"msg\" (a summary), and \"d\" (the details). Judge the outcome by \"ok\" and \"st\", not by wording inside \"d\"."
 msgstr "Muchas herramientas devuelven los resultados como JSON con \"ok\" (si la llamada tuvo éxito), \"st\" (el código de resultado: \"ok\", \"err\", \"tout\" por tiempo agotado, \"cx\" por cancelado o \"perm\" por permiso denegado, \"pol\" por rechazo de política, \"args\" por argumentos no válidos), \"msg\" (un resumen) y \"d\" (los detalles). Juzgue el resultado por \"ok\" y \"st\", no por el texto dentro de \"d\"."
 
