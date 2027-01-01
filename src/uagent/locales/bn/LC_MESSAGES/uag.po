@@ -6077,8 +6077,38 @@ msgstr "[sessions] আর্টিফ্যাক্ট পরিষ্কার
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] মেমরির রেকর্ড উপলভ্য নয় (%(error_type)s)।"
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (উৎস: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (উৎস: %(source)s, id: %(memory_id)s%(pin)s, শেষ ব্যবহার: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <index>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <index>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-pin error] সূচক int হিসেবে বিশ্লেষণ করতে ব্যর্থ: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-unpin error] সূচক int হিসেবে বিশ্লেষণ করতে ব্যর্থ: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "দীর্ঘমেয়াদী মেমরি এন্ট্রি [%(idx)d] পিন করা হয়েছে।"
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "দীর্ঘমেয়াদী মেমরি এন্ট্রি [%(idx)d] আনপিন করা হয়েছে।"
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] সূচক=%(idx)d পিন করতে ব্যর্থ।"
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] সূচক=%(idx)d আনপিন করতে ব্যর্থ।"
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "সূচক অনুযায়ী একটি দীর্ঘমেয়াদী মেমরি নোট পিন করুন যাতে এটি কখনও মেয়াদোত্তীর্ণ না হয়"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "সূচক অনুযায়ী একটি দীর্ঘমেয়াদী মেমরি নোটের পিন সরান"
 
 msgid "No deleted long-term memory entries."
 msgstr "দীর্ঘমেয়াদি মেমরির কোনো মুছে ফেলা এন্ট্রি নেই।"

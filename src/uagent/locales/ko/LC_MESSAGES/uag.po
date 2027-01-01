@@ -5890,8 +5890,38 @@ msgstr "[sessions] 산출물 정리에 실패했습니다: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] 메모리 기록을 사용할 수 없습니다 (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (출처: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (출처: %(source)s, id: %(memory_id)s%(pin)s, 마지막 사용: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <색인>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <색인>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-pin 오류] 인덱스를 int로 구문 분석하지 못했습니다: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-unpin 오류] 인덱스를 int로 구문 분석하지 못했습니다: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "장기 메모리 항목 [%(idx)d]을(를) 고정했습니다."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "장기 메모리 항목 [%(idx)d]의 고정을 해제했습니다."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] 인덱스=%(idx)d 고정에 실패했습니다."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] 인덱스=%(idx)d 고정 해제에 실패했습니다."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "만료되지 않도록 인덱스로 장기 메모리 노트 고정"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "인덱스로 장기 메모리 노트의 고정 해제"
 
 msgid "No deleted long-term memory entries."
 msgstr "삭제된 장기 메모리 항목이 없습니다."

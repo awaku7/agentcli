@@ -6133,8 +6133,38 @@ msgstr "[sessions] Олдворуудыг цэвэрлэж чадсангүй: %
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Санах ойн бичлэгүүд боломжгүй (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (эх сурвалж: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (эх сурвалж: %(source)s, id: %(memory_id)s%(pin)s, сүүлд ашигласан: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <индекс>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <индекс>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-pin error] Индексийг int гэж задлан шинжилж чадсангүй: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-unpin error] Индексийг int гэж задлан шинжилж чадсангүй: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "Урт хугацааны санах ойн бичлэг [%(idx)d] бэхлэгдлээ."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "Урт хугацааны санах ойн бичлэг [%(idx)d]-ийн бэхэлгээг арилгалаа."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] Индекс=%(idx)d-г бэхэлж чадсангүй."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] Индекс=%(idx)d-ийн бэхэлгээг арилгаж чадсангүй."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "Хугацаа нь дуусахгүйн тулд урт хугацааны санах ойн тэмдэглэлийг индексээр бэхлэх"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "Урт хугацааны санах ойн тэмдэглэлийн бэхэлгээг индексээр арилгах"
 
 msgid "No deleted long-term memory entries."
 msgstr "Устгагдсан урт хугацааны санах ойн бичлэг алга."

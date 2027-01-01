@@ -6127,8 +6127,38 @@ msgstr "[sessions] Opruimen van artefacten mislukt: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Geheugenrecords zijn niet beschikbaar (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (bron: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (bron: %(source)s, id: %(memory_id)s%(pin)s, laatst gebruikt: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <index>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <index>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-pin error] Kan de index niet parseren als int: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-unpin error] Kan de index niet parseren als int: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "Langetermijngeheugenitem [%(idx)d] vastgezet."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "Langetermijngeheugenitem [%(idx)d] losgemaakt."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] Vastzetten van index=%(idx)d mislukt."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] Losmaken van index=%(idx)d mislukt."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "Zet een langetermijngeheugennotitie op index vast zodat deze nooit verloopt"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "Maak het vastzetten van een langetermijngeheugennotitie op index ongedaan"
 
 msgid "No deleted long-term memory entries."
 msgstr "Geen verwijderde items in het langetermijngeheugen."

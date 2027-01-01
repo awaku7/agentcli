@@ -3099,8 +3099,38 @@ msgid "Long-term memory entries:"
 msgstr "Long-term memory entries:"
 
 #, python-format
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <index>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <index>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-pin error] Failed to parse index as int: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-unpin error] Failed to parse index as int: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "Pinned long-term memory entry [%(idx)d]."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "Unpinned long-term memory entry [%(idx)d]."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] Failed to pin index=%(idx)d."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] Failed to unpin index=%(idx)d."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "Pin a long-term memory note by index so it never expires"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "Remove the pin from a long-term memory note by index"
 
 msgid "No deleted long-term memory entries."
 msgstr "No deleted long-term memory entries."

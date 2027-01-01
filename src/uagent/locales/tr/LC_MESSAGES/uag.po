@@ -6118,8 +6118,38 @@ msgstr "[sessions] Yapıtların temizlenmesi başarısız oldu: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Bellek kayıtları kullanılamıyor (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (kaynak: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (kaynak: %(source)s, id: %(memory_id)s%(pin)s, son kullanım: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <dizin>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <dizin>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-pin hatası] Dizin int olarak ayrıştırılamadı: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-unpin hatası] Dizin int olarak ayrıştırılamadı: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "Uzun süreli bellek girdisi [%(idx)d] sabitlendi."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "Uzun süreli bellek girdisi [%(idx)d] sabitlemesi kaldırıldı."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] Dizin=%(idx)d sabitlenemedi."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] Dizin=%(idx)d sabitlemesi kaldırılamadı."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "Hiç sona ermemesi için uzun süreli bellek notunu dizine göre sabitle"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "Uzun süreli bellek notunun sabitlemesini dizine göre kaldır"
 
 msgid "No deleted long-term memory entries."
 msgstr "Silinmiş uzun süreli bellek kaydı yok."

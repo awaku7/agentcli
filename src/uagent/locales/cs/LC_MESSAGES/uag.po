@@ -6113,8 +6113,38 @@ msgstr "[sessions] Úklid artefaktů se nezdařil: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Záznamy paměti nejsou k dispozici (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (zdroj: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (zdroj: %(source)s, id: %(memory_id)s%(pin)s, naposledy použito: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <index>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <index>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[chyba mem-pin] Nepodařilo se analyzovat index jako int: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[chyba mem-unpin] Nepodařilo se analyzovat index jako int: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "Záznam dlouhodobé paměti [%(idx)d] byl připnut."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "Záznam dlouhodobé paměti [%(idx)d] byl odepnut."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] Připnutí indexu=%(idx)d se nezdařilo."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] Odepnutí indexu=%(idx)d se nezdařilo."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "Připnout poznámku dlouhodobé paměti podle indexu, aby nikdy nevypršela"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "Odepnout poznámku dlouhodobé paměti podle indexu"
 
 msgid "No deleted long-term memory entries."
 msgstr "Žádné smazané položky dlouhodobé paměti."

@@ -6193,8 +6193,38 @@ msgstr "[sessions] Αποτυχία εκκαθάρισης τεχνουργημ�
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Οι εγγραφές μνήμης δεν είναι διαθέσιμες (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (πηγή: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (πηγή: %(source)s, id: %(memory_id)s%(pin)s, τελευταία χρήση: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <ευρετήριο>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <ευρετήριο>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[error mem-pin] Απέτυχε η ανάλυση του ευρετηρίου ως int: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[error mem-unpin] Απέτυχε η ανάλυση του ευρετηρίου ως int: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "Η καταχώριση μακροχρόνιας μνήμης [%(idx)d] καρφιτσώθηκε."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "Η καταχώριση μακροχρόνιας μνήμης [%(idx)d] ξεκαρφιτσώθηκε."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] Αποτυχία καρφιτσώματος δείκτη=%(idx)d."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] Αποτυχία ξεκαρφιτσώματος δείκτη=%(idx)d."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "Καρφιτσώστε μια σημείωση μακροχρόνιας μνήμης κατά δείκτη ώστε να μην λήξει ποτέ"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "Αφαιρέστε το καρφίτσωμα από μια σημείωση μακροχρόνιας μνήμης κατά δείκτη"
 
 msgid "No deleted long-term memory entries."
 msgstr "Δεν υπάρχουν διαγραμμένες εγγραφές μακροπρόθεσμης μνήμης."

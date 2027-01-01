@@ -6032,8 +6032,38 @@ msgstr "[sessions] پاک‌سازی فراورده‌ها ناموفق بود: 
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] رکوردهای حافظه در دسترس نیستند (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (منبع: %(source)s، id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (منبع: %(source)s، id: %(memory_id)s%(pin)s, آخرین استفاده: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <index>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <index>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[خطای mem-pin] ایندکس به عنوان int تجزیه نشد: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[خطای mem-unpin] ایندکس به عنوان int تجزیه نشد: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "ورودی حافظه بلندمدت [%(idx)d] سنجاق شد."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "سنجاق ورودی حافظه بلندمدت [%(idx)d] برداشته شد."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] سنجاق کردن شاخص=%(idx)d ناموفق بود."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] برداشتن سنجاق شاخص=%(idx)d ناموفق بود."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "یک یادداشت حافظه بلندمدت را بر اساس شاخص سنجاق کنید تا هرگز منقضی نشود"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "سنجاق یک یادداشت حافظه بلندمدت را بر اساس شاخص بردارید"
 
 msgid "No deleted long-term memory entries."
 msgstr "هیچ مدخل حذف‌شده‌ای در حافظه بلندمدت نیست."

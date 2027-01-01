@@ -48,7 +48,7 @@ def format_help(*, core: Any, topic: str | None = None) -> str:
         "  :otel                 " + tr("Show local OTel delivery status"),
         "  :model                " + tr("Show model configuration"),
         "  :r / :v               " + tr("Reasoning / verbosity"),
-        "  :mem-list / :mem-del / :mem-vacuum  " + tr("Long-term memory"),
+        "  :mem-list / :mem-del / :mem-pin / :mem-vacuum  " + tr("Long-term memory"),
         "  :profile ...          " + tr("User profile show/generate/clear"),
         "  :cp / :mv / :rm       " + tr("Copy, move, delete paths"),
         "  :head / :tail         " + tr("Show file head/tail"),
@@ -316,6 +316,16 @@ def _static_help_catalog(*, tr: Any) -> dict[str, dict[str, Any]]:
         "mem-del": e(
             tr("Delete a long-term memory note by index"),
             usage=(":mem-del <index>"),
+            detail=tr("Index from :mem-list."),
+        ),
+        "mem-pin": e(
+            tr("Pin a long-term memory note by index so it never expires"),
+            usage=(":mem-pin <index>"),
+            detail=tr("Index from :mem-list."),
+        ),
+        "mem-unpin": e(
+            tr("Remove the pin from a long-term memory note by index"),
+            usage=(":mem-unpin <index>"),
             detail=tr("Index from :mem-list."),
         ),
         "mem-restore": e(

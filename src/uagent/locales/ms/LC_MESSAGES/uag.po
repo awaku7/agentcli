@@ -5811,8 +5811,38 @@ msgstr "[sessions] Pembersihan artefak gagal: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Catatan memori tidak tersedia (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (sumber: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (sumber: %(source)s, id: %(memory_id)s%(pin)s, kali terakhir digunakan: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <index>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <index>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-pin error] Gagal menghuraikan indeks sebagai int: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-unpin error] Gagal menghuraikan indeks sebagai int: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "Entri memori jangka panjang [%(idx)d] disematkan."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "Sematan entri memori jangka panjang [%(idx)d] ditanggalkan."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] Gagal menyematkan indeks=%(idx)d."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] Gagal menanggalkan sematan indeks=%(idx)d."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "Sematkan nota memori jangka panjang mengikut indeks supaya ia tidak pernah luput"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "Tanggalkan sematan nota memori jangka panjang mengikut indeks"
 
 msgid "No deleted long-term memory entries."
 msgstr "Tidak ada entri memori jangka panjang yang dipadam."

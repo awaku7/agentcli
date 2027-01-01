@@ -172,8 +172,18 @@ class ScopedMemoryStore:
             )
             # A receiver never gets private source paths, actor claims, or the
             # owner's unrelated supersedes/source record identifiers.
+            # The owner's own bookkeeping (when they last used the record,
+            # whether they pinned it) is private to the owner too.
             if record["shared_reference"]:
-                for field in ("id", "owner", "source", "source_id", "supersedes_id"):
+                for field in (
+                    "id",
+                    "owner",
+                    "source",
+                    "source_id",
+                    "supersedes_id",
+                    "last_used_at",
+                    "pinned",
+                ):
                     record.pop(field, None)
             result.append(record)
         return result
@@ -197,7 +207,7 @@ class ScopedMemoryStore:
         if not self.context.private_session:
             raise MemoryAccessError("personal operations require a private session")
 
-    def append(self, note: str) -> dict[str, Any]:
+    def append(self, note: str, *, pinned: bool = False) -> dict[str, Any]:
         self._require_private()
         if not isinstance(note, str) or not note.strip():
             raise ValueError("note must not be empty")
@@ -206,8 +216,9 @@ class ScopedMemoryStore:
         with _write(self._store):
             self._store.db.execute(
                 "INSERT INTO memories(memory_id, created_at, updated_at, note, "
-                "owner, owner_id, project, audience_type, audience_id) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 'personal', ?)",
+                "owner, owner_id, project, audience_type, audience_id, "
+                "last_used_at, pinned) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, 'personal', ?, ?, ?)",
                 (
                     memory_id,
                     now,
@@ -217,6 +228,8 @@ class ScopedMemoryStore:
                     self.context.principal_id,
                     self.context.project_id,
                     self.context.principal_id,
+                    now,
+                    1 if pinned else 0,
                 ),
             )
             return self.get(memory_id)
@@ -235,8 +248,9 @@ class ScopedMemoryStore:
         with _write(self._store):
             self._store.db.execute(
                 "INSERT INTO memories(memory_id, created_at, updated_at, note, "
-                "owner, owner_id, project, audience_type, audience_id) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "owner, owner_id, project, audience_type, audience_id, "
+                "last_used_at, pinned) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)",
                 (
                     memory_id,
                     now,
@@ -247,6 +261,7 @@ class ScopedMemoryStore:
                     self.context.project_id,
                     audience[0],
                     audience[1],
+                    now,
                 ),
             )
             return self.get(memory_id)
@@ -268,10 +283,12 @@ class ScopedMemoryStore:
             raise ValueError("note must not be empty")
         with _write(self._store):
             self._check_revision(self._audience_record(memory_id), expected_revision)
+            now = time.time()
             self._store.db.execute(
-                "UPDATE memories SET note=?, revision=revision + 1, updated_at=? "
+                "UPDATE memories SET note=?, revision=revision + 1, updated_at=?, "
+                "last_used_at=? "
                 "WHERE memory_id=?",
-                (note, time.time(), memory_id),
+                (note, now, now, memory_id),
             )
             return self.get(memory_id)
 
@@ -304,15 +321,19 @@ class ScopedMemoryStore:
     def update(
         self, memory_id: str, note: str, *, expected_revision: int
     ) -> dict[str, Any]:
+        # Like the local store's update_by_id, an update advances
+        # last_used_at: the forgetting design counts a record's 90
+        # unused days from its last update when it was never projected.
         if not isinstance(note, str) or not note.strip():
             raise ValueError("note must not be empty")
         with _write(self._store):
             current = self._owned(memory_id)
             self._check_revision(current, expected_revision)
+            now = time.time()
             self._store.db.execute(
                 "UPDATE memories SET note = ?, revision = revision + 1, "
-                "updated_at = ? WHERE memory_id = ?",
-                (note, time.time(), memory_id),
+                "updated_at = ?, last_used_at = ? WHERE memory_id = ?",
+                (note, now, now, memory_id),
             )
             return self.get(memory_id)
 
@@ -322,6 +343,58 @@ class ScopedMemoryStore:
             self._store.db.execute(
                 "DELETE FROM memories WHERE memory_id = ?", (memory_id,)
             )
+
+    def set_pinned(
+        self, memory_id: str, pinned: bool, *, expected_revision: int
+    ) -> dict[str, Any]:
+        """Pin or unpin one record; only its author may do this.
+
+        The pin exempts a record from expiry (see the forgetting
+        design). It is metadata, not an edit: the revision is checked
+        but not incremented, so pinning never revokes read grants.
+        Personal records go through the same private-session fence as
+        the other personal operations; audience records must sit in an
+        audience this context is authorized for.
+        """
+        with _write(self._store):
+            row = self._store.db.execute(
+                "SELECT * FROM memories WHERE memory_id = ? " "AND status = 'active'",
+                (memory_id,),
+            ).fetchone()
+            if row is None:
+                raise MemoryAccessError("memory operation is not permitted")
+            record = dict(row)
+            if str(record.get("owner_id") or "") != self.context.principal_id:
+                raise MemoryAccessError("only the author may pin a memory")
+            # The project boundary applies to every record, audience
+            # records included: a context for another project cannot
+            # even read the record through get(), so it must not be
+            # able to pin it (and get its contents back) either. The
+            # personal branch below re-checks this together with the
+            # audience id.
+            if str(record.get("project") or "") != self.context.project_id:
+                raise MemoryAccessError("memory operation is not permitted")
+            audience_type = str(record.get("audience_type") or "")
+            if audience_type == "personal":
+                self._require_private()
+                if not (
+                    str(record.get("audience_id") or "") == self.context.principal_id
+                    and str(record.get("project") or "") == self.context.project_id
+                ):
+                    raise MemoryAccessError("memory operation is not permitted")
+            elif (
+                audience_type,
+                str(record.get("audience_id") or ""),
+            ) not in self.context.readable_audiences:
+                raise MemoryAccessError("memory audience operation is not permitted")
+            self._check_revision(record, expected_revision)
+            self._store.db.execute(
+                "UPDATE memories SET pinned = ? WHERE memory_id = ?",
+                (1 if pinned else 0, memory_id),
+            )
+            record["pinned"] = 1 if pinned else 0
+            record["ts"] = record["created_at"]
+            return record
 
     def list_grants(self, memory_id: str) -> list[dict[str, Any]]:
         """Return active read grants for a memory owned by this principal."""

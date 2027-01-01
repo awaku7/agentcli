@@ -6078,8 +6078,38 @@ msgstr "[sessions] Det gick inte att rensa artefakter: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Minnesposter är inte tillgängliga (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (källa: %(source)s, id: %(memory_id)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (källa: %(source)s, id: %(memory_id)s%(pin)s, senast använd: %(used)s)"
+
+msgid ":mem-pin <index>"
+msgstr ":mem-pin <index>"
+
+msgid ":mem-unpin <index>"
+msgstr ":mem-unpin <index>"
+
+msgid "[mem-pin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-pin error] Det gick inte att analysera index som int: %(arg)r"
+
+msgid "[mem-unpin error] Failed to parse index as int: %(arg)r"
+msgstr "[mem-unpin error] Det gick inte att analysera index som int: %(arg)r"
+
+msgid "Pinned long-term memory entry [%(idx)d]."
+msgstr "Långtidsminnespost [%(idx)d] fäst."
+
+msgid "Unpinned long-term memory entry [%(idx)d]."
+msgstr "Fästet för långtidsminnespost [%(idx)d] borttaget."
+
+msgid "[mem-pin] Failed to pin index=%(idx)d."
+msgstr "[mem-pin] Det gick inte att fästa index=%(idx)d."
+
+msgid "[mem-unpin] Failed to unpin index=%(idx)d."
+msgstr "[mem-unpin] Det gick inte att ta bort fästet för index=%(idx)d."
+
+msgid "Pin a long-term memory note by index so it never expires"
+msgstr "Fäst en långtidsminnesanteckning efter index så att den aldrig går ut"
+
+msgid "Remove the pin from a long-term memory note by index"
+msgstr "Ta bort fästet från en långtidsminnesanteckning efter index"
 
 msgid "No deleted long-term memory entries."
 msgstr "Inga borttagna poster i långtidsminnet."

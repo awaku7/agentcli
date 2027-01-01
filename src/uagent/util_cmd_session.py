@@ -3230,14 +3230,26 @@ def _handle_cmd_mem_list(*, tr: Any) -> bool:
         note = str(rec.get("note", ""))
         source = str(rec.get("source") or "")
         memory_id = str(rec.get("memory_id") or "")
+        pin = ", pinned" if rec.get("pinned") else ""
+        last_used = rec.get("last_used_at")
+        if isinstance(last_used, (int, float)) and last_used:
+            import time as _time
+
+            used = _time.strftime("%Y-%m-%d", _time.localtime(last_used))
+        else:
+            used = "-"
         print(
-            _("[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s)")
+            _(
+                "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+            )
             % {
                 "idx": idx,
                 "dt": dt,
                 "note": note,
                 "source": source or "-",
                 "memory_id": memory_id or "-",
+                "pin": pin,
+                "used": used,
             }
         )
     return True
@@ -3280,6 +3292,38 @@ def _handle_cmd_mem_del(arg: str, *, tr: Any) -> bool:
         print(_("Deleted long-term memory entry [%(idx)d].") % {"idx": idx})
     else:
         print(_("[mem-del] Failed to delete index=%(idx)d.") % {"idx": idx})
+    return True
+
+
+def _handle_cmd_mem_pin(arg: str, *, tr: Any, pinned: bool) -> bool:
+    if not arg:
+        print(_(":mem-pin <index>") if pinned else _(":mem-unpin <index>"))
+        return True
+
+    try:
+        idx = int(arg)
+    except Exception:
+        if pinned:
+            print(
+                _("[mem-pin error] Failed to parse index as int: %(arg)r")
+                % {"arg": arg}
+            )
+        else:
+            print(
+                _("[mem-unpin error] Failed to parse index as int: %(arg)r")
+                % {"arg": arg}
+            )
+        return True
+
+    if personal_long_memory.set_long_memory_pinned(idx, pinned):
+        if pinned:
+            print(_("Pinned long-term memory entry [%(idx)d].") % {"idx": idx})
+        else:
+            print(_("Unpinned long-term memory entry [%(idx)d].") % {"idx": idx})
+    elif pinned:
+        print(_("[mem-pin] Failed to pin index=%(idx)d.") % {"idx": idx})
+    else:
+        print(_("[mem-unpin] Failed to unpin index=%(idx)d.") % {"idx": idx})
     return True
 
 

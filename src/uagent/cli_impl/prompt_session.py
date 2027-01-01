@@ -205,6 +205,8 @@ def _get_prompt_session(*, reply: bool = False) -> Any:
                         ":auto",
                         ":plugin",
                         ":mem-del",
+                        ":mem-pin",
+                        ":mem-unpin",
                         ":profile-fromlog",
                         ":env",
                     }
@@ -362,11 +364,11 @@ def _get_prompt_session(*, reply: bool = False) -> Any:
                                         yield Completion(
                                             value, start_position=-len(last)
                                         )
-                    elif stripped.startswith(":mem-del "):
+                    elif stripped.startswith((":mem-del ", ":mem-pin ", ":mem-unpin ")):
                         # Complete only indexes that currently exist.  This keeps
                         # TAB completion aligned with :mem-list and avoids the old
                         # hard-coded guesses (0, 1, 2, 3, 5, 10).
-                        after_mem = stripped[len(":mem-del ") :]
+                        after_mem = stripped[stripped.index(" ") + 1 :]
                         last = after_mem.split()[-1] if after_mem.split() else ""
                         try:
                             from ..tools import long_memory
@@ -469,6 +471,8 @@ def _get_prompt_session(*, reply: bool = False) -> Any:
                                 "verbosity",
                                 "mem-list",
                                 "mem-del",
+                                "mem-pin",
+                                "mem-unpin",
                                 "mem-restore",
                                 "mem-vacuum",
                                 "profile",
@@ -831,6 +835,8 @@ def _get_prompt_session(*, reply: bool = False) -> Any:
                             "verbosity",
                             "mem-list",
                             "mem-del",
+                            "mem-pin",
+                            "mem-unpin",
                             "mem-restore",
                             "mem-vacuum",
                             "profile",

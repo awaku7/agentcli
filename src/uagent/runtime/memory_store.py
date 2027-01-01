@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Sequence
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 
 class MemoryStoreConflictError(RuntimeError):
@@ -73,7 +73,10 @@ class MemoryStore:
             "owner_id": "TEXT",
             "audience_type": "TEXT NOT NULL DEFAULT 'legacy'",
             "audience_id": "TEXT",
+            "last_used_at": "REAL",
+            "pinned": "INTEGER NOT NULL DEFAULT 0",
         }
+        pinned_column_is_new = "pinned" not in columns
         for name, definition in additions.items():
             if name not in columns:
                 self.db.execute(f"ALTER TABLE memories ADD COLUMN {name} {definition}")
@@ -95,6 +98,25 @@ class MemoryStore:
             "UPDATE memories SET status = 'active' "
             "WHERE status IS NULL OR status = ''"
         )
+        # The forgetting design counts 90 unused days from the last use;
+        # records that predate the column start from their last update
+        # (or creation) so the migration day itself expires nothing.
+        self.db.execute(
+            "UPDATE memories SET last_used_at = COALESCE(updated_at, created_at) "
+            "WHERE last_used_at IS NULL"
+        )
+        self.db.execute("UPDATE memories SET pinned = 0 WHERE pinned IS NULL")
+        if pinned_column_is_new:
+            # One-time only, tied to the introduction of the pinned
+            # column: records saved explicitly through a marker before
+            # pins existed carry the same explicit importance as new
+            # marker saves, so they start pinned. Running this on every
+            # open would resurrect pins the user later removed. Scoped
+            # records store no source, so pre-existing scoped marker
+            # saves cannot be told apart here and stay unpinned (they
+            # can still be pinned explicitly); see the forgetting
+            # design.
+            self.db.execute("UPDATE memories SET pinned = 1 WHERE source = 'marker'")
         self.db.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_memories_memory_id "
             "ON memories(memory_id)"
@@ -330,6 +352,22 @@ class MemoryStore:
             for operation in ("UPDATE", "DELETE"):
                 if table == "private_rooms" and operation == "UPDATE":
                     trigger_operation = "UPDATE OF room_id, principal_id, session_id"
+                elif table == "memories" and operation == "UPDATE":
+                    # Bookkeeping-only updates (last_used_at, pinned) must
+                    # not look like a restriction change: they would
+                    # invalidate other principals' in-flight projections
+                    # and could mask a real revocation that lands while a
+                    # projection is being prepared. Existing databases
+                    # carry the unrestricted trigger, and CREATE TRIGGER
+                    # IF NOT EXISTS would keep it, so drop it first (the
+                    # private_rooms pattern above).
+                    self.db.execute(
+                        "DROP TRIGGER IF EXISTS memories_restriction_UPDATE"
+                    )
+                    trigger_operation = (
+                        "UPDATE OF note, aliases, owner, owner_id, project, "
+                        "audience_type, audience_id, revision, status"
+                    )
                 else:
                     trigger_operation = operation
                 self.db.execute(
@@ -368,7 +406,8 @@ class MemoryStore:
     def _get_by_id(self, memory_id: str) -> dict[str, Any] | None:
         row = self.db.execute(
             "SELECT id, memory_id, created_at, updated_at, note, owner, project, "
-            "kind, source, source_id, revision, status, supersedes_id, aliases "
+            "kind, source, source_id, revision, status, supersedes_id, aliases, "
+            "last_used_at, pinned "
             "FROM memories WHERE memory_id = ?",
             (memory_id,),
         ).fetchone()
@@ -385,6 +424,7 @@ class MemoryStore:
         source_id: str = "",
         supersedes_id: str = "",
         aliases: Sequence[str] = (),
+        pinned: bool = False,
     ) -> dict[str, Any]:
         """Append one record, or return the existing record for a source ID."""
         text = str(note or "")
@@ -406,8 +446,9 @@ class MemoryStore:
             self.db.execute(
                 "INSERT INTO memories("
                 "memory_id, created_at, updated_at, note, owner, project, kind, "
-                "source, source_id, revision, status, supersedes_id, aliases) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'active', ?, ?)",
+                "source, source_id, revision, status, supersedes_id, aliases, "
+                "last_used_at, pinned) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'active', ?, ?, ?, ?)",
                 (
                     memory_id,
                     now,
@@ -427,6 +468,8 @@ class MemoryStore:
                         if aliases
                         else None
                     ),
+                    now,
+                    1 if pinned else 0,
                 ),
             )
             self.db.commit()
@@ -454,7 +497,8 @@ class MemoryStore:
         where = "" if include_inactive else " WHERE status = 'active'"
         rows = self.db.execute(
             "SELECT id, memory_id, created_at, updated_at, note, owner, project, "
-            "kind, source, source_id, revision, status, supersedes_id, aliases "
+            "kind, source, source_id, revision, status, supersedes_id, aliases, "
+            "last_used_at, pinned "
             "FROM memories" + where + " ORDER BY id"
         ).fetchall()
         return [self._record_from_row(row) for row in rows if row is not None]
@@ -473,7 +517,13 @@ class MemoryStore:
         kind: str | None = None,
         source: str | None = None,
     ) -> dict[str, Any] | None:
-        """Update one record atomically and increment its revision."""
+        """Update one record atomically and increment its revision.
+
+        An update also advances ``last_used_at`` to the update time:
+        the forgetting design counts a never-projected record's 90
+        days from its last update, and the user (or agent) touching
+        the record is fresh evidence it still matters.
+        """
         current = self._get_by_id(str(memory_id))
         if current is None or current.get("status") != "active":
             return None
@@ -493,7 +543,7 @@ class MemoryStore:
         try:
             cursor = self.db.execute(
                 "UPDATE memories SET note = ?, owner = ?, project = ?, kind = ?, "
-                "source = ?, updated_at = ?, revision = ? "
+                "source = ?, updated_at = ?, last_used_at = ?, revision = ? "
                 "WHERE memory_id = ? AND status = 'active' AND revision = ?",
                 (
                     fields["note"],
@@ -501,6 +551,7 @@ class MemoryStore:
                     fields["project"],
                     fields["kind"],
                     fields["source"],
+                    now,
                     now,
                     next_revision,
                     str(memory_id),
@@ -624,7 +675,13 @@ class MemoryStore:
         return True
 
     def restore_by_id(self, memory_id: str) -> bool:
-        """Undo a tombstone or a supersede, returning the record to active."""
+        """Undo a tombstone or a supersede, returning the record to active.
+
+        Restoring also advances ``last_used_at`` to the restore time:
+        the user deliberately brought the record back, so its 90
+        unused days count from the restore, not from before the
+        deletion.
+        """
         current = self._get_by_id(str(memory_id))
         if current is None or current.get("status") not in ("deleted", "superseded"):
             return False
@@ -632,9 +689,10 @@ class MemoryStore:
         try:
             cursor = self.db.execute(
                 "UPDATE memories SET status = 'active', updated_at = ?, "
-                "revision = ? WHERE memory_id = ? AND status IN "
+                "last_used_at = ?, revision = ? WHERE memory_id = ? AND status IN "
                 "('deleted', 'superseded') AND revision = ?",
                 (
+                    now,
                     now,
                     int(current.get("revision") or 0) + 1,
                     str(memory_id),
@@ -644,6 +702,57 @@ class MemoryStore:
             if cursor.rowcount != 1:
                 self.db.rollback()
                 raise MemoryStoreConflictError(f"memory revision conflict: {memory_id}")
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        return True
+
+    def touch_last_used(
+        self, memory_ids: Sequence[str], *, at: float | None = None
+    ) -> int:
+        """Record that records were actually used, in one write.
+
+        Called by projection for exactly the records whose evidence was
+        handed to the model; retrieval candidates that were not projected
+        must not be passed here. This is bookkeeping only: it changes no
+        status, revision or content, so it never revokes read grants.
+        Returns the number of rows updated.
+        """
+        ids = [str(memory_id) for memory_id in dict.fromkeys(memory_ids) if memory_id]
+        if not ids:
+            return 0
+        used_at = time.time() if at is None else float(at)
+        placeholders = ", ".join("?" for _ in ids)
+        try:
+            cursor = self.db.execute(
+                f"UPDATE memories SET last_used_at = ? "
+                f"WHERE memory_id IN ({placeholders})",
+                (used_at, *ids),
+            )
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        return cursor.rowcount
+
+    def set_pinned(self, memory_id: str, pinned: bool) -> bool:
+        """Set or clear the pin that exempts a record from expiry.
+
+        The pin is user-owned metadata, not content: the revision and
+        updated_at are left alone so pinning never revokes read grants
+        or looks like an edit. Only active records can be (un)pinned.
+        Returns True when the record exists and is active.
+        """
+        try:
+            cursor = self.db.execute(
+                "UPDATE memories SET pinned = ? "
+                "WHERE memory_id = ? AND status = 'active'",
+                (1 if pinned else 0, str(memory_id)),
+            )
+            if cursor.rowcount != 1:
+                self.db.rollback()
+                return False
             self.db.commit()
         except Exception:
             self.db.rollback()
