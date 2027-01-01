@@ -113,6 +113,18 @@ def test_a_message_can_be_edited_or_kept_for_the_next_turn(room) -> None:
     assert returned == ["edit"]
 
 
+def test_later_messages_wait_with_the_one_kept_for_the_next_turn(room) -> None:
+    ran: list[str] = []
+    pending = room.pending_messages
+    with room.worker_lock, _turn(room):
+        for text in ("one", "two", "three"):
+            pending.add(_message(room, text, ran), may_join=True)
+        pending.withdraw("two", "me")
+        assert _shown(room) == [("one", True), ("two", False), ("three", False)]
+        assert _taken(room) == ["one"]
+    _wait(lambda: ran == ["two", "three"])
+
+
 def test_the_list_is_limited(room) -> None:
     with room.worker_lock:
         for index in range(MAX_PENDING):

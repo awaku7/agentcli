@@ -101,22 +101,34 @@ class RoomPendingMessages:
         """Keep a message from joining the response.
 
         With ``give_back`` it is removed and handed over for editing, otherwise it
-        waits for the next turn. ``principal_id`` None stands for anyone.
+        waits for the next turn, and so do the later ones: they must not overtake
+        it. ``principal_id`` None stands for anyone.
         """
         with self._lock:
             message = self._find(message_id)
             if message is None or principal_id not in (None, message.principal_id):
                 return
             message.give_back = give_back
-            joins, item = message.joins, message.item
-        if not joins:
-            self.report(message_id, "withdrawn")
+            targets = [message]
+            if give_back is None:
+                index = self._messages.index(message)
+                targets += [
+                    later for later in self._messages[index + 1 :] if later.joins
+                ]
+        # The newest first: the response may take the rest at any moment.
+        for target in reversed(targets):
+            self._withdraw(target)
+
+    def _withdraw(self, message: PendingMessage) -> None:
+        item = message.item
+        if not message.joins:
+            self.report(message.message_id, "withdrawn")
         elif item is not None:
             if self._room.steering_inbox.withdraw(item):
-                self.report(message_id, "withdrawn")
+                self.report(message.message_id, "withdrawn")
         else:
             # The child reports it, unless the response has taken it meanwhile.
-            self._send({"type": "unsteer", "id": message_id})
+            self._send({"type": "unsteer", "id": message.message_id})
 
     def report(self, message_id: str, state: str) -> None:
         """Note what became of a message: taken, returned or withdrawn."""
