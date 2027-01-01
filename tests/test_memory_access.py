@@ -298,3 +298,29 @@ def test_unknown_ids_and_stale_versions_do_not_mutate(store):
         a.forget("unknown-memory", expected_revision=1)
     assert a.access_generation == generation
     assert a.get(record["memory_id"])["note"] == "two"
+
+
+def test_personal_append_and_update_refuse_secrets(store):
+    a = ScopedMemoryStore(store, context("A"))
+
+    # The Web personal shelf shares the checked save paths' secret
+    # screen: what session redaction would mask is refused here too.
+    with pytest.raises(ValueError, match="secret"):
+        a.append("postgres://bob:pa55word@db/x")
+    with pytest.raises(ValueError, match="secret"):
+        a.append("パスワード: hunter2secret")
+    assert a.records() == []
+
+    record = a.append("quokka feeding schedule")
+    with pytest.raises(ValueError, match="secret"):
+        a.update(
+            record["memory_id"],
+            "deploy token = abcdef123456",
+            expected_revision=1,
+        )
+    # The refused update left the record untouched.
+    assert a.get(record["memory_id"])["note"] == "quokka feeding schedule"
+
+    # A value-free mention is fine.
+    a.append("トークンの更新は毎月1日")
+    assert len(a.records()) == 2

@@ -6,7 +6,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import shutil
 import tempfile
 import threading
@@ -81,27 +80,21 @@ def _resolve_project(project: str = "") -> str:
 #: Upper bound for one memory note saved through the checked save path.
 NOTE_MAX_CHARS = 1000
 
-_SECRET_LABEL_RE = re.compile(
-    r"(password|passwd|pwd|secret|private[_\s-]?key|api[_\s-]?key|access[_\s-]?token|auth[_\s-]?token)"
-    r"\s*[:=]\s*\S+",
-    re.IGNORECASE,
-)
-_SECRET_SHAPE_RE = re.compile(
-    r"(sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
-    r"AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|"
-    r"-----BEGIN [A-Z ]*PRIVATE KEY-----)"
-)
-
 
 def looks_like_secret(text: str) -> bool:
     """Return True when a note clearly carries a credential value.
 
-    The check is deliberately conservative: it only matches labelled
-    secret assignments and well-known key shapes, so ordinary notes that
-    merely mention passwords or tokens are not rejected.
+    The rule is the session store's redaction rule, shared through
+    :func:`uagent.utils.secret_mask.contains_secret`: anything
+    ``redact_sensitive`` would mask out of a conversation record is
+    refused here, so a credential cannot reach long-term memory by
+    being phrased in a way only one of the two checks recognizes.
+    Ordinary notes that merely mention passwords or tokens, with no
+    value attached, are not rejected.
     """
-    value = str(text or "")
-    return bool(_SECRET_LABEL_RE.search(value) or _SECRET_SHAPE_RE.search(value))
+    from ..utils.secret_mask import contains_secret
+
+    return contains_secret(text)
 
 
 # Sentence punctuation ignored by _note_key: ideographic comma (U+3001),

@@ -366,6 +366,36 @@ def test_cli_mem_pin_unpin_and_list(
     assert "[mem-pin] Failed to pin index=9." in out
 
 
+def test_cli_mem_list_flags_records_that_look_like_secrets(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+    from uagent.util_tools import handle_command
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    saved = long_memory.save_long_memory("quokka feeding schedule", source="tool")
+    assert saved["saved"] is True
+    # A record written before the unified secret screen, straight
+    # into the store: the checked save refuses this text today, but
+    # the old narrower check let it through. It is not removed
+    # automatically; :mem-list flags it so the user can spot it.
+    store = MemoryStore(db_path)
+    try:
+        store.append("postgres://bob:pa55word@db/x", source="tool")
+    finally:
+        store.close()
+
+    assert handle_command(":mem-list", [], None, "", core=SimpleNamespace()) is True
+    out = capsys.readouterr().out
+    flagged = [line for line in out.splitlines() if "may contain a secret" in line]
+    assert len(flagged) == 1
+    assert "postgres://bob:pa55word@db/x" in flagged[0]
+    plain = [line for line in out.splitlines() if "quokka feeding schedule" in line]
+    assert len(plain) == 1
+    assert "may contain a secret" not in plain[0]
+
+
 def _restriction_generation(store) -> int:
     row = store.db.execute(
         "SELECT value FROM memory_metadata WHERE key = 'restriction_generation'"

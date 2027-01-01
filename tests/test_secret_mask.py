@@ -5,6 +5,7 @@ import json
 from uagent.utils.secret_mask import (
     SECRET_MASK,
     _mask_inline_secrets,
+    contains_secret,
     looks_like_password_field,
     looks_like_secret_key,
     mask_args,
@@ -226,3 +227,38 @@ def test_namespaced_environment_secret_assignments_are_masked():
     assert "openai-key-dummy" not in masked
     assert "aws-secret-dummy" not in masked
     assert "uagent-token-dummy" not in masked
+
+
+def test_mask_inline_secrets_japanese_labels():
+    assert (
+        _mask_inline_secrets("パスワード: hunter2secret")
+        == "パスワード: " + SECRET_MASK
+    )
+    assert (
+        _mask_inline_secrets("パスワード：hunter2secret")
+        == "パスワード：" + SECRET_MASK
+    )
+    assert _mask_inline_secrets("暗証番号: 1234") == "暗証番号: " + SECRET_MASK
+    assert _mask_inline_secrets("パスコード: 9876") == "パスコード: " + SECRET_MASK
+    # A mention without a value is left alone.
+    assert (
+        _mask_inline_secrets("パスワードの変更は毎月1日に行う")
+        == "パスワードの変更は毎月1日に行う"
+    )
+
+
+def test_contains_secret_covers_session_redaction_forms():
+    # Labelled assignments, bearer tokens and connection-string
+    # passwords: the forms redact_sensitive masks in session records.
+    assert contains_secret("deploy token = abcdef123456")
+    assert contains_secret("Authorization: Bearer abcdef1234567890")
+    assert contains_secret("postgres://bob:pa55word@db/x")
+    assert contains_secret("パスワード: hunter2secret")
+    # Bare credential shapes the inline masker cannot anchor on.
+    assert contains_secret("sk-abcdefghijklmnopqrstuvwxyz0123456789")
+    assert contains_secret("-----BEGIN RSA PRIVATE KEY-----")
+    # Mentions without a value are not secrets.
+    assert not contains_secret("トークンの更新は毎月1日")
+    assert not contains_secret("パスワードは保存しない方針")
+    assert not contains_secret("テストは pytest を使う")
+    assert not contains_secret("")

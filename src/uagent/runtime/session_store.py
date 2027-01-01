@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import sqlite3
 import threading
 import time
@@ -15,7 +14,7 @@ from typing import Any
 
 from ..i18n import _
 from ..utils.paths import get_state_dir
-from ..utils.secret_mask import mask_args
+from ..utils.secret_mask import SECRET_SHAPE_RE, mask_args
 from .compaction_record import SourceRef
 from .message_text import content_text, restore_user_content
 from .tool_result_persistence import (
@@ -63,16 +62,12 @@ _SQLITE_LOCK_RETRIES = 3
 _SQLITE_LOCK_RETRY_DELAY = 0.25
 _MAX_MEMORY_NOTICES = 200
 
-# Bare credential shapes the memory secret screen also rejects on
-# shape alone (see long_memory.looks_like_secret). redact_sensitive's
+# Bare credential shapes are defined beside the masker
+# (utils.secret_mask.SECRET_SHAPE_RE), shared with the memory secret
+# screen (see long_memory.looks_like_secret). redact_sensitive's
 # inline masker does not cover these, so a notice that echoes a
 # refused note must mask them explicitly or it would leak the very
 # credential the save refused to keep.
-_SECRET_SHAPE_RE = re.compile(
-    r"(sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
-    r"AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|"
-    r"-----BEGIN [A-Z ]*PRIVATE KEY-----)"
-)
 
 
 def _redacted_notice_note(note: str) -> str:
@@ -82,7 +77,7 @@ def _redacted_notice_note(note: str) -> str:
     server logs), so they must carry the same redaction as persisted
     session content, plus the bare shapes above.
     """
-    return _SECRET_SHAPE_RE.sub("[REDACTED]", redact_sensitive(str(note or "")))
+    return SECRET_SHAPE_RE.sub("[REDACTED]", redact_sensitive(str(note or "")))
 
 
 def _marker_refusal_notice(reason: str, note: str) -> str:

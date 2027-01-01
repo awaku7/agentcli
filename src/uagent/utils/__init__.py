@@ -27,6 +27,7 @@ from .paths import (
 )
 from .scan_filters import is_ignored_path, path_has_dirname
 from .secret_mask import (
+    contains_secret,
     looks_like_password_field,
     looks_like_secret_key,
     mask_args,
@@ -53,6 +54,7 @@ __all__ = [
     "path_has_dirname",
     "is_ignored_path",
     # secret_mask
+    "contains_secret",
     "looks_like_secret_key",
     "looks_like_password_field",
     "mask_value",

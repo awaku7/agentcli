@@ -114,17 +114,31 @@ def mask_value(v: Any) -> Any:
     return SECRET_MASK
 
 
+# Japanese secret labels (password / passcode / PIN), written as
+# escapes so this module keeps non-ASCII out of its literals. They take
+# the same "label: value" shape as the English labels; the separator
+# also accepts the fullwidth colon these labels are commonly written
+# with.
+_JA_SECRET_LABELS = (
+    r"\u30d1\u30b9\u30ef\u30fc\u30c9"
+    r"|\u30d1\u30b9\u30b3\u30fc\u30c9"
+    r"|\u6697\u8a3c\u756a\u53f7"
+)
 _INLINE_SECRET_QUOTED_RE = re.compile(
     r"(?i)((?<![A-Za-z0-9])(?:password|passwd|passcode|pwd|token|secret|api[_-]?key|"
     r"access[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|"
-    r"private[_-]?key|bearer|credential|cookie|signature|nsec)\b"
-    r"[\"']?\s*[:=]\s*)([\"'])((?:\\.|(?!\2)[^\r\n])*)\2"
+    r"private[_-]?key|bearer|credential|cookie|signature|nsec|"
+    + _JA_SECRET_LABELS
+    + r")\b"
+    r"[\"']?\s*[:=\uff1a]\s*)([\"'])((?:\\.|(?!\2)[^\r\n])*)\2"
 )
 _INLINE_SECRET_RE = re.compile(
     r"(?i)((?<![A-Za-z0-9])(?:password|passwd|passcode|pwd|token|secret|api[_-]?key|"
     r"access[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|"
     r"private[_-]?key|bearer|credential|"
-    r"cookie|signature|nsec)\b[\"']?\s*[:=]\s*)([\"']?)([^\"'&\s,};]+)",
+    r"cookie|signature|nsec|"
+    + _JA_SECRET_LABELS
+    + r")\b[\"']?\s*[:=\uff1a]\s*)([\"']?)([^\"'&\s,};]+)",
 )
 # Long alphabetic words are common in prose and should not be mistaken for
 # opaque credentials. Require at least one digit or token punctuation.
@@ -209,6 +223,36 @@ def _mask_inline_secrets(text: str) -> str:
     text = _URL_PASSWORD_RE.sub(r"\1" + SECRET_MASK + r"\3", text)
     text = _BARE_API_TOKEN_RE.sub(SECRET_MASK, text)
     return text
+
+
+# Bare credential shapes (provider-issued tokens and private-key
+# headers). The inline masker does not cover these: they carry no
+# label for it to anchor on.
+SECRET_SHAPE_RE = re.compile(
+    r"(sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
+    r"AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|"
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----)"
+)
+
+
+def contains_secret(text: str) -> bool:
+    """Return True when *text* carries a credential value.
+
+    This is the detection counterpart of the masking in this module:
+    it answers "would the persisted-record redaction hide something
+    in this text?" so a caller that must refuse secrets outright
+    (a long-term memory save) shares one rule with the session store
+    instead of keeping a second, narrower list. Bare credential
+    shapes are included because the inline masker does not cover
+    them. A mention without a value (a rotation schedule, a policy
+    note) is not a secret.
+    """
+    value = str(text or "")
+    if not value:
+        return False
+    if SECRET_SHAPE_RE.search(value):
+        return True
+    return _mask_inline_secrets(value) != value
 
 
 def _mask_browser_action(

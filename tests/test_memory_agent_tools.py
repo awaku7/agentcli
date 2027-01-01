@@ -60,6 +60,51 @@ def test_save_duplicate_and_secret_screening(
 
 
 @pytest.mark.parametrize("backend", ["jsonl", "sqlite"])
+def test_save_refuses_what_session_redaction_masks(
+    backend: str, repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The memory screen is the session redaction rule, on every path.
+
+    Forms that redact_sensitive masks out of conversation records
+    (labelled assignments, bearer tokens, connection-string
+    passwords, Japanese labels) must be refused as secrets here too;
+    they used to slip through the narrower memory-only check.
+    """
+    from uagent.runtime.memory_consolidation import save_consolidation_notes
+    from uagent.tools import long_memory
+
+    if backend == "jsonl":
+        _use_jsonl(monkeypatch, repo_tmp_path)
+    else:
+        _use_sqlite(monkeypatch, repo_tmp_path)
+
+    refused = [
+        "deploy token = abcdef123456",
+        "Authorization: Bearer abcdef1234567890",
+        "postgres://bob:pa55word@db/x",
+        "パスワード: hunter2secret",
+        "暗証番号: 1234",
+    ]
+    for note in refused:
+        result = long_memory.save_long_memory(note, source="tool")
+        assert result["saved"] is False, note
+        assert result["reason"] == "secret", note
+        # The consolidation path shares the same checked save.
+        assert save_consolidation_notes([note]) == 0, note
+
+    # A value-free mention still saves, on both paths.
+    mention = long_memory.save_long_memory("トークンの更新は毎月1日", source="tool")
+    assert mention["saved"] is True
+    assert save_consolidation_notes(["会議は毎週月曜10時から"]) == 1
+
+    saved_notes = [
+        str(r.get("note") or "") for r in long_memory.load_long_memory_records()
+    ]
+    for note in refused:
+        assert note not in saved_notes
+
+
+@pytest.mark.parametrize("backend", ["jsonl", "sqlite"])
 def test_tool_save_queues_user_notice(
     backend: str, repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

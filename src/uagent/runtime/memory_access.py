@@ -14,6 +14,7 @@ import time
 from typing import Any, Iterator
 import uuid
 
+from ..utils.secret_mask import contains_secret
 from .identity_context import TurnContext
 from .memory_store import MemoryStore, MemoryStoreConflictError
 
@@ -211,6 +212,8 @@ class ScopedMemoryStore:
         self._require_private()
         if not isinstance(note, str) or not note.strip():
             raise ValueError("note must not be empty")
+        if contains_secret(note):
+            raise ValueError("note looks like a secret and cannot be stored")
         memory_id = uuid.uuid4().hex
         now = time.time()
         with _write(self._store):
@@ -326,6 +329,8 @@ class ScopedMemoryStore:
         # unused days from its last update when it was never projected.
         if not isinstance(note, str) or not note.strip():
             raise ValueError("note must not be empty")
+        if contains_secret(note):
+            raise ValueError("note looks like a secret and cannot be stored")
         with _write(self._store):
             current = self._owned(memory_id)
             self._check_revision(current, expected_revision)
