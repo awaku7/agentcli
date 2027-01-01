@@ -669,6 +669,22 @@ def _child_turn(
     loop_thread = threading.Thread(target=loop.run_forever, daemon=True)
     loop_thread.start()
 
+    offered = {}
+
+    def report_message(message_id, state):
+        send({"steering": {"id": message_id, "state": state}})
+
+    def offer_message(message_id, text):
+        item = room.steering_inbox.offer(
+            text,
+            on_taken=lambda _item: report_message(message_id, "taken"),
+            on_returned=lambda _item: report_message(message_id, "returned"),
+        )
+        if item is None:
+            report_message(message_id, "returned")
+        else:
+            offered[message_id] = item
+
     def controls():
         while not finished.is_set():
             try:
@@ -700,6 +716,12 @@ def _child_turn(
                     room.human_ask_sync_event.set()
                 elif request_type == "connected":
                     room.active_connections = [True] if request.get("value") else []
+                elif request_type == "steer":
+                    offer_message(request["id"], request["text"])
+                elif request_type == "unsteer":
+                    item = offered.get(request["id"])
+                    if item is not None and room.steering_inbox.withdraw(item):
+                        report_message(request["id"], "withdrawn")
             except (EOFError, OSError):
                 with core.interrupt_lock:
                     core.interrupt_requested = True
@@ -751,6 +773,7 @@ def _child_turn(
                 sandbox_scope_override=sandbox_scope,
                 client_message_id=payload.get("client_message_id", ""),
                 host_note=payload.get("host_note", ""),
+                steerable=bool(payload.get("steerable", False)),
             )
         if room.private_session or not room.session_id:
             for name in (
@@ -1154,6 +1177,14 @@ class RoomWorkerPool:
     def interrupt(self, room) -> bool:
         return self._send(room, {"type": "interrupt"})
 
+    @property
+    def closed(self) -> bool:
+        return self._closed.is_set()
+
+    def steer(self, room, value) -> bool:
+        """Pass a message for the running turn, or its withdrawal, to the child."""
+        return self._send(room, value)
+
     def answer(self, room, text) -> bool:
         return self._send(room, {"type": "answer", "text": text})
 
@@ -1244,7 +1275,9 @@ class RoomWorkerPool:
 
         notice_turn = bool(kwargs.pop("notice_turn", False))
         turn_outcome = kwargs.pop("turn_outcome", None)
-        if not room.worker_lock.acquire(blocking=False):
+        steerable = bool(kwargs.pop("steerable", False))
+        wait_for_room = bool(kwargs.pop("wait_for_room", False))
+        if not room.worker_lock.acquire(blocking=wait_for_room):
             if notice_turn:
                 # The turn that won passes the notices on.
                 return
@@ -1261,6 +1294,11 @@ class RoomWorkerPool:
         if notice_turn and not host_note:
             room.worker_lock.release()
             return
+        room.turn_principal_id = (
+            str(getattr(kwargs.get("turn_context"), "principal_id", "") or "")
+            if steerable
+            else None
+        )
         exec_notices: list[dict[str, Any]] = []
         background = 0
         state_received = False
@@ -1372,6 +1410,7 @@ class RoomWorkerPool:
                 "identity_context": kwargs.get("identity_context"),
                 "project_path": kwargs.get("project_path"),
                 "client_message_id": kwargs.get("client_message_id", ""),
+                "steerable": steerable,
                 "bootstrap_only": bootstrap_only,
                 "execution_profile": getattr(
                     web_manager, "execution_profile", "remote"
@@ -1535,6 +1574,11 @@ class RoomWorkerPool:
                         state_received = True
                     elif "event" in value and isinstance(value["event"], dict):
                         self._relay(room, value["event"])
+                    elif "steering" in value and isinstance(value["steering"], dict):
+                        room.pending_messages.report(
+                            str(value["steering"].get("id") or ""),
+                            str(value["steering"].get("state") or ""),
+                        )
                     elif "otel_status" in value:
                         _apply_worker_observability_status(value["otel_status"])
                     elif "exec_notice" in value:

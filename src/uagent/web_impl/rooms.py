@@ -21,6 +21,7 @@ from ..env_utils import env_get
 from ..core_impl.display import usage_display_enabled
 from ..runtime import runtime_init as _runtime_init
 from ..runtime.message_text import content_text
+from ..runtime.steering import SteeringInbox
 from ..runtime.token_ledger import TokenLedger, TokenUsage
 from ..runtime.usage_report import UsageReport
 from ..runtime.room_access import private_room_idle_ttl_seconds
@@ -36,6 +37,7 @@ from .helpers import (
     _load_input_history,
     _split_uploads,
 )
+from .pending_messages import RoomPendingMessages
 
 
 def _prepare_display_message(
@@ -319,6 +321,12 @@ class WebRoom:
 
         # per-room worker serialization (avoid history/tool collisions)
         self.worker_lock = threading.Lock()
+        # Messages sent during a turn. The inbox belongs to the process that runs
+        # the turn, the list to the server.
+        self.steering_inbox = SteeringInbox()
+        self.pending_messages = RoomPendingMessages(self)
+        # Who may add to the running turn; None when nobody may.
+        self.turn_principal_id: str | None = None
 
         # event loop for run_coroutine_threadsafe
         self.loop: Optional[asyncio.AbstractEventLoop] = None
@@ -553,6 +561,7 @@ class WebRoom:
                     "input_history": input_history,
                     "status": self.status,
                     "current_tool": self.current_tool,
+                    "pending_messages": self.pending_messages.snapshot(),
                     "token_usage": self.token_usage,
                     "modes": {
                         "reasoning": tools_util.get_reasoning_mode(),
@@ -1173,6 +1182,7 @@ class WebManager:
             or (not worker_lock_held and room.worker_lock.locked())
             or room.status.get("busy")
             or room.human_ask_pending
+            or getattr(room, "pending_messages", None)
             or active_jobs
         )
 

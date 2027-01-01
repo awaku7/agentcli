@@ -11,8 +11,9 @@ The command-line option takes precedence. The count must be a positive integer;
 the default is 5. Set `--room-workers 1` to use the existing serial implementation.
 
 With a count of 3, A, B and C may execute together. D reports `QUEUED` until a
-slot becomes available. Each room still accepts only one active turn; duplicate
-submissions to that room are rejected. Stop targets only that room's running
+slot becomes available. Each room still runs only one turn at a time. A message
+sent during a turn joins it at its next step, or runs as the next turn (see
+"Messages during a turn" below). Stop targets only that room's running
 child, and confirmation responses are forwarded only to that child. A queued
 room's Stop button remains disabled.
 
@@ -57,6 +58,22 @@ AGENTS.md) ahead of the first user message without changing the server cwd while
 other rooms execute. The bootstrap child returns initialized history to the room
 and exits without running an LLM turn; ordinary foreground turns continue to use
 one child process each.
+
+## Messages during a turn
+
+The server process keeps the messages that a room has received and not used yet
+(`web_impl/pending_messages.py`) and shows them above the input area. The child
+that runs the turn gets a message over its pipe and adds it after the results of
+the current tool calls. It reports each message as taken or returned.
+
+- Only the person who started the turn can add to it. In local use this applies
+  to everyone who has the room open. Another person's message runs as a turn of
+  its own, with that person's identity and access checked again.
+- A message with an attachment, and one sent after a message that waits for its
+  own turn, does not join.
+- Messages that the turn did not take run one after the other when it has ended,
+  also after Stop. The sender can take a message back or keep it from joining.
+- A room keeps at most 20 waiting messages; further ones are rejected.
 
 ## Current limits and verification
 
