@@ -1,3 +1,32 @@
+## [0.8.54] - 2027-01-01
+
+### Added
+
+- Let a message sent during a response join it in the full-screen CLI, the GUI and the Web UI. The response goes on, and the model reads the message after the running tools finish. A message that the response did not take runs as the next turn.
+- Show a message until it is used, and let the user stop the response and send it now, keep it for the next turn, or take it back for editing. In the CLI these are Enter or `y`, `n` and Esc.
+- Keep the Web input area usable during a response. Only the person who started a turn can add to it; a message from someone else in the room runs as that person's next turn.
+
+### Changed
+
+- Keep the text of a reply that the user stopped, with a mark that it is incomplete, so the model can continue from there. Before, it was lost to the model.
+
+### Fixed
+
+- Fix Grok requests through the xAI SDK failing with "got an unexpected keyword argument 'instructions'".
+- Make Grok work in sub-agents, and over REST (`UAGENT_GROK_USE_XAI_SDK=0`, or without `xai-sdk`).
+- Make Z.AI requests with the reasoning setting work without `zai-sdk`.
+
+## [0.8.53] - 2027-01-01
+
+### Changed
+
+- Read up to 1 MB of a response in `fetch_url` by default instead of 4,000 bytes, so ordinary pages and JSON documents are no longer cut off. The length of the returned text is unchanged.
+
+### Fixed
+
+- Say that the response was cut off, and how to read more, when `fetch_url` cannot parse incomplete JSON.
+- Return the answer of the right turn to a local message in the Web UI when the next turn starts at once.
+
 ## [0.8.52] - 2026-12-31
 
 ### Added
