@@ -193,9 +193,11 @@ models that do not call the tools reliably: the session store saves the
 marked note immediately when the message is written, keyed by a
 content-derived `source_id`, so history rewrites cannot duplicate it
 or resurrect it after it was forgotten. A marker written again as a
-new message after its note was forgotten is fresh intent, not a
-rewrite: it saves again as a new record (the forgotten record keeps
-the `source_id`, so replays of the old message still stop at it).
+new message after its note was forgotten — or replaced by a
+correction — is fresh intent, not a rewrite: it saves again as a new
+record (the retired record keeps the `source_id`, so replays of the
+old message still stop at it). The record that replaced it stays
+active; sorting out the contradiction is left to `supersedes_id`.
 When a fresh marker save is refused — already saved, looking like a
 secret, too long — a one-line notice says why, instead of the save
 failing silently. A plain-language request at the

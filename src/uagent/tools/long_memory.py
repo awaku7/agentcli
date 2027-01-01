@@ -399,13 +399,16 @@ def _save_long_memory_checked(
     user pin — it preserves the existing one across the replacement.
     One tombstone exception: a fresh explicit marker save
     (``source="marker"``, not a replay) whose content matches a
-    deleted record that carries the marker's own source_id saves as
-    a new record after all -- the user is stating the fact again, and
-    a deliberate re-statement outranks the earlier forget. The new
-    record does not inherit the tombstone's source_id, so the
-    tombstone keeps blocking replays and background re-learning of
-    the old statement; a superseded record keeps blocking too,
-    because its content was replaced by a correction.
+    tombstoned record (deleted or superseded) that carries the
+    marker's own source_id saves as a new record after all -- the
+    user is stating the fact again, and a deliberate re-statement
+    outranks both the earlier forget and an earlier correction that
+    replaced it. The new record does not inherit the tombstone's
+    source_id, so the tombstone keeps blocking replays and
+    background re-learning of the old statement. The record that
+    replaced it stays active: the re-statement does not retire it,
+    and sorting out the contradiction is left to ``supersedes_id``,
+    as when the same content is saved again through the tool path.
     """
     from ..runtime.memory_scope import resolve_memory_owner
 
@@ -675,14 +678,21 @@ def _save_long_memory_checked(
                             if (
                                 source == "marker"
                                 and not replay
-                                and str(record.get("status") or "").strip().lower()
-                                == "deleted"
+                                and _is_tombstoned(record)
                             ):
                                 # A fresh explicit marker is fresh
                                 # intent, not a re-learn: the user is
-                                # stating the fact again after having
-                                # it forgotten, so it saves below as a
-                                # new record. The tombstone itself is
+                                # stating the fact again, so it saves
+                                # below as a new record. A superseded
+                                # record gets the same fall-through: a
+                                # deliberate re-statement outranks the
+                                # earlier correction that replaced it,
+                                # and the replacement record stays
+                                # active -- sorting out the
+                                # contradiction is left to
+                                # supersedes_id, as when the same
+                                # content is saved again through the
+                                # tool path. The tombstone itself is
                                 # untouched -- replays and background
                                 # saves keep stopping at it -- and the
                                 # new record must not inherit this
@@ -691,10 +701,7 @@ def _save_long_memory_checked(
                                 # old message still stops there. Treat
                                 # the source_id as stale, like an
                                 # edited record's, and fall through to
-                                # the content-based paths. A superseded
-                                # record does not get this fall-through:
-                                # its content was replaced by a
-                                # correction, not simply forgotten.
+                                # the content-based paths.
                                 source_id_stale = True
                                 continue
                             return {
@@ -904,17 +911,14 @@ def _save_long_memory_checked(
                                 "reason": "duplicate",
                                 "memory_id": str(record.get("memory_id") or ""),
                             }
-                        if (
-                            source == "marker"
-                            and not replay
-                            and str(record.get("status") or "").strip().lower()
-                            == "deleted"
-                        ):
+                        if source == "marker" and not replay and _is_tombstoned(record):
                             # Same fresh-marker fall-through as the
                             # SQLite path: a new explicit statement
-                            # after a forget saves as a new record
-                            # without the tombstone's source_id, while
-                            # replays and background saves stay blocked.
+                            # after a forget -- or after a correction
+                            # replaced the note -- saves as a new
+                            # record without the tombstone's
+                            # source_id, while replays and background
+                            # saves stay blocked.
                             source_id_stale = True
                             continue
                         return {

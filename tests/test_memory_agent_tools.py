@@ -559,6 +559,84 @@ def test_marker_resay_after_delete_saves_as_new_record(
     assert len(long_memory.load_long_memory_records()) == 1
 
 
+@pytest.mark.parametrize("backend", ["jsonl", "sqlite"])
+def test_marker_resay_after_supersede_saves_as_new_record(
+    backend: str, repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The note was saved by a marker, then a tool save replaced it
+    # with a correction, leaving the marker record superseded.
+    # Re-stating the original text as a new message is still fresh
+    # intent: a deliberate re-statement outranks the earlier
+    # correction, so it saves as a NEW record, and the correction
+    # stays active alongside it. The superseded record keeps
+    # blocking replays and background re-learning of the old
+    # statement.
+    from uagent.runtime.memory_marker import marker_source_id
+    from uagent.tools import long_memory
+
+    if backend == "jsonl":
+        _use_jsonl(monkeypatch, repo_tmp_path)
+    else:
+        _use_sqlite(monkeypatch, repo_tmp_path)
+
+    note = "勤務先は大阪市"
+    source_id = marker_source_id(note)
+    first = long_memory.save_long_memory(note, source="marker", source_id=source_id)
+    assert first["saved"] is True
+
+    correction = long_memory.save_long_memory(
+        "勤務先は京都市", source="tool", supersedes_id=first["memory_id"]
+    )
+    assert correction["saved"] is True
+    assert correction["superseded_id"] == first["memory_id"]
+    active_notes = {
+        str(record.get("note") or "")
+        for record in long_memory.load_long_memory_records()
+    }
+    assert active_notes == {"勤務先は京都市"}
+
+    # A replay of the old marker still stops at the superseded
+    # record, and so does a background re-learn of the replaced text.
+    replay = long_memory.save_long_memory(
+        note, source="marker", source_id=source_id, replay=True
+    )
+    assert replay["saved"] is False
+    assert replay["reason"] == "deleted"
+    relearn = long_memory.save_long_memory(
+        note, source="consolidation", source_id="consolidation:resay"
+    )
+    assert relearn["saved"] is False
+    assert relearn["reason"] == "deleted"
+    assert len(long_memory.load_long_memory_records()) == 1
+
+    # The fresh re-statement saves as a new record that does not
+    # inherit the superseded record's source_id; the correction that
+    # replaced it is not retired by the re-statement.
+    fresh = long_memory.save_long_memory(note, source="marker", source_id=source_id)
+    assert fresh["saved"] is True
+    assert fresh["memory_id"] != first["memory_id"]
+    assert fresh["memory_id"] != correction["memory_id"]
+
+    records = long_memory.load_long_memory_records()
+    assert len(records) == 2
+    by_id = {str(record.get("memory_id") or ""): record for record in records}
+    assert set(by_id) == {fresh["memory_id"], correction["memory_id"]}
+    record = by_id[fresh["memory_id"]]
+    assert str(record.get("note")) == note
+    assert record.get("source") == "marker"
+    assert record.get("pinned")
+    assert not str(record.get("source_id") or "")
+
+    # The superseded record still fences the old statement: another
+    # replay is refused even though the text is live again.
+    replay2 = long_memory.save_long_memory(
+        note, source="marker", source_id=source_id, replay=True
+    )
+    assert replay2["saved"] is False
+    assert replay2["reason"] == "deleted"
+    assert len(long_memory.load_long_memory_records()) == 2
+
+
 def test_marker_resay_via_store_after_forget(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
