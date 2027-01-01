@@ -91,7 +91,7 @@ class GrokGrpcProviderRuntime(OpenAICompatibleRuntime):
             model=request.model,
             build=build_xai_messages,
         )
-        instructions, xai_messages = prepared.instructions, prepared.messages
+        xai_messages = prepared.messages
         request_tools = build_xai_tools(
             bool(payload.get("tools")),
             call_messages=call_messages,
@@ -102,8 +102,8 @@ class GrokGrpcProviderRuntime(OpenAICompatibleRuntime):
             for key, value in payload.items()
             if key not in {"model", "messages", "tools", "instructions"}
         }
-        if instructions:
-            options["instructions"] = instructions
+        # The SDK's chat.create() has no ``instructions`` argument. The system
+        # prompts are already in ``xai_messages``.
         if request_tools:
             options["tools"] = request_tools
             options.setdefault("tool_choice", "auto")

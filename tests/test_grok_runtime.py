@@ -98,6 +98,35 @@ def test_grok_runtime_passes_registry_tool_projection(monkeypatch) -> None:
     assert client.chat.calls[0]["tools"] == ["native-tool"]
 
 
+def test_grok_runtime_sends_system_prompt_only_as_a_message(monkeypatch) -> None:
+    """The SDK's chat.create() raises TypeError for ``instructions``."""
+    monkeypatch.setattr(
+        "uagent.providers.grok_runtime.build_xai_messages",
+        lambda messages: ("be brief", ["native-system", "native-user"]),
+    )
+    monkeypatch.setattr(
+        "uagent.providers.grok_runtime.build_xai_tools",
+        lambda *args, **kwargs: None,
+    )
+    request = _request()
+    request.payload["instructions"] = "be brief"
+    client = _Client([])
+    runtime = GrokGrpcProviderRuntime(
+        client=client,
+        provider="grok",
+        model="grok-test",
+        identifiers=_identifiers(),
+        streaming=True,
+    )
+
+    events = list(runtime.run(request, _Cancellation()))
+
+    assert events[-1].type == "ResponseCompleted"
+    call = client.chat.calls[0]
+    assert "instructions" not in call
+    assert call["messages"] == ["native-system", "native-user"]
+
+
 def test_build_xai_tools_converts_registry_projection(monkeypatch) -> None:
     monkeypatch.setattr(llm_grok, "_ensure_xai_chat", lambda: None)
     monkeypatch.setattr(
