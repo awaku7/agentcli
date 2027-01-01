@@ -433,7 +433,7 @@ def _save_long_memory_checked(
                                 # revive (or report as a duplicate) a
                                 # different fact than the one being
                                 # saved, so this is not a match for the
-                                # incoming text at all — fall through
+                                # incoming text at all: fall through
                                 # to the content-based paths, and keep
                                 # the stale source_id off whatever they
                                 # save or bind.
