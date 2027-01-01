@@ -411,11 +411,15 @@ def _save_long_memory_checked(
                             record.get("source_id") or ""
                         ) == source_id and _same_scope(record, owner, project):
                             if _is_active(record):
-                                if source == "marker":
+                                if source == "marker" and not replay:
                                     # A repeated explicit marker still
                                     # marks the existing record as
                                     # user-pinned (explicit saves never
                                     # expire under the forgetting design).
+                                    # A replay is a mechanical re-scan of
+                                    # old history, not fresh intent: it
+                                    # must not resurrect a pin the user
+                                    # has since removed.
                                     try:
                                         store.set_pinned(
                                             str(record.get("memory_id") or ""), True
@@ -457,9 +461,10 @@ def _save_long_memory_checked(
                                 source=source,
                                 source_id=source_id,
                             )
-                        if source == "marker":
+                        if source == "marker" and not replay:
                             # Same explicit-marker pin as the source_id
-                            # duplicate path above.
+                            # duplicate path above (fresh intent only:
+                            # a replay must not resurrect a removed pin).
                             try:
                                 store.set_pinned(
                                     str(record.get("memory_id") or ""), True
@@ -482,6 +487,12 @@ def _save_long_memory_checked(
                                 target_record = store.get(target)
                                 if store.supersede_by_id(target):
                                     superseded_id = target
+                                    # The invalidation of the retired
+                                    # fact comes first: the pin carry
+                                    # below must never be able to skip
+                                    # it (or rewrite the result) when
+                                    # the carry itself fails.
+                                    _propagate_memory_forget()
                                     if (
                                         target_record is not None
                                         and target_record.get("pinned")
@@ -489,12 +500,16 @@ def _save_long_memory_checked(
                                     ):
                                         # The duplicate record is the
                                         # replacement: it inherits the
-                                        # retired record's pin.
-                                        store.set_pinned(
-                                            str(record.get("memory_id") or ""),
-                                            True,
-                                        )
-                                    _propagate_memory_forget()
+                                        # retired record's pin. Best
+                                        # effort, in its own try: the
+                                        # supersede already stands.
+                                        try:
+                                            store.set_pinned(
+                                                str(record.get("memory_id") or ""),
+                                                True,
+                                            )
+                                        except Exception:
+                                            pass
                             except Exception:
                                 superseded_id = ""
                         return {
@@ -520,7 +535,17 @@ def _save_long_memory_checked(
                     source_id=source_id,
                     supersedes_id=supersede_target,
                     aliases=cleaned_aliases,
-                    pinned=source == "marker",
+                    # The pin carry is part of the insert itself, not a
+                    # follow-up write: a later failure must not be able
+                    # to lose the pin or mask the supersede (the JSONL
+                    # path builds its record the same way).
+                    pinned=(
+                        source == "marker"
+                        or (
+                            supersede_target_record is not None
+                            and bool(supersede_target_record.get("pinned"))
+                        )
+                    ),
                 )
                 if supersede_target == str(record.get("memory_id") or ""):
                     # append() returned the target itself (its source_id
@@ -528,17 +553,7 @@ def _save_long_memory_checked(
                     supersede_target = ""
                 if supersede_target:
                     try:
-                        if store.supersede_by_id(supersede_target):
-                            if (
-                                supersede_target_record is not None
-                                and supersede_target_record.get("pinned")
-                                and not record.get("pinned")
-                            ):
-                                # The replacement inherits the retired
-                                # record's pin (see the docstring).
-                                store.set_pinned(
-                                    str(record.get("memory_id") or ""), True
-                                )
+                        store.supersede_by_id(supersede_target)
                         _propagate_memory_forget()
                     except Exception:
                         # The save itself already committed; a failed
@@ -565,9 +580,14 @@ def _save_long_memory_checked(
                         record, owner, project
                     ):
                         if _is_active(record):
-                            if source == "marker" and not record.get("pinned"):
+                            if (
+                                source == "marker"
+                                and not replay
+                                and not record.get("pinned")
+                            ):
                                 # Same explicit-marker pin as the
-                                # note-key duplicate path below.
+                                # note-key duplicate path below (fresh
+                                # intent only, as in the SQLite path).
                                 record["pinned"] = 1
                                 _rewrite_jsonl_records(existing)
                             return {
@@ -607,8 +627,9 @@ def _save_long_memory_checked(
                         if source and not str(record.get("source") or ""):
                             record["source"] = source
                         changed = True
-                    if source == "marker" and not record.get("pinned"):
-                        # Same explicit-marker pin as the SQLite path.
+                    if source == "marker" and not replay and not record.get("pinned"):
+                        # Same explicit-marker pin as the SQLite path
+                        # (fresh intent only, as in the SQLite path).
                         record["pinned"] = 1
                         changed = True
                     # Same duplicate-save supersede as the SQLite path.

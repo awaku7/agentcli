@@ -807,6 +807,104 @@ def test_supersede_carries_pin_to_replacement(
     assert records[existing["memory_id"]].get("pinned") == 1
 
 
+@pytest.mark.parametrize("backend", ["sqlite", "jsonl"])
+def test_replay_resave_does_not_resurrect_removed_pin(
+    backend: str, repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.tools import long_memory
+
+    if backend == "sqlite":
+        _use_sqlite(monkeypatch, repo_tmp_path)
+    else:
+        _use_jsonl(monkeypatch, repo_tmp_path)
+
+    saved = long_memory.save_long_memory(
+        "住所は大阪", source="marker", source_id="marker:abc"
+    )
+    assert saved["saved"] is True
+    assert long_memory.set_long_memory_pinned(0, False) is True
+
+    def pinned_now() -> int:
+        records = long_memory.load_long_memory_records()
+        return int(records[0].get("pinned") or 0)
+
+    assert pinned_now() == 0
+    # A history re-scan replays the same marker mechanically; it is not
+    # fresh intent and must not bring the removed pin back, through
+    # either the source_id duplicate path or the note-key one.
+    replayed = long_memory.save_long_memory(
+        "住所は大阪", source="marker", source_id="marker:abc", replay=True
+    )
+    assert replayed["reason"] == "duplicate"
+    assert pinned_now() == 0
+    replayed = long_memory.save_long_memory("住所は大阪", source="marker", replay=True)
+    assert replayed["reason"] == "duplicate"
+    assert pinned_now() == 0
+    # A fresh explicit marker save does re-pin.
+    fresh = long_memory.save_long_memory(
+        "住所は大阪", source="marker", source_id="marker:abc"
+    )
+    assert fresh["reason"] == "duplicate"
+    assert pinned_now() == 1
+
+
+def test_supersede_pin_carry_failure_keeps_result_and_propagation(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    _use_sqlite(monkeypatch, repo_tmp_path)
+
+    marked = long_memory.save_long_memory("住所は大阪", source="marker")
+    assert marked["saved"] is True
+
+    propagations: list[int] = []
+    monkeypatch.setattr(
+        long_memory,
+        "_propagate_memory_forget",
+        lambda core=None: propagations.append(1),
+    )
+
+    def failing_set_pinned(self, memory_id, pinned):  # noqa: ANN001, ANN202
+        raise RuntimeError("database is locked")
+
+    monkeypatch.setattr(MemoryStore, "set_pinned", failing_set_pinned)
+
+    # New-save path: the pin is part of the insert, so a set_pinned
+    # failure cannot lose it, and the supersede result and the forget
+    # propagation still happen.
+    replaced = long_memory.save_long_memory(
+        "住所は京都", source="tool", supersedes_id=marked["memory_id"]
+    )
+    assert replaced["saved"] is True
+    assert replaced["superseded_id"] == marked["memory_id"]
+    assert len(propagations) == 1
+    records = {
+        str(r.get("memory_id") or ""): r for r in long_memory.load_long_memory_records()
+    }
+    assert records[replaced["memory_id"]].get("pinned") == 1
+
+    # Duplicate-save path: the pin carry is best effort in its own
+    # try; its failure leaves the supersede result and propagation
+    # intact (the replacement simply stays unpinned).
+    existing = long_memory.save_long_memory("勤務先は東京", source="tool")
+    assert existing["saved"] is True
+    pinned_old = long_memory.save_long_memory("勤務先は旧社名", source="marker")
+    assert pinned_old["saved"] is True
+    propagations.clear()
+    duplicate = long_memory.save_long_memory(
+        "勤務先は東京", source="tool", supersedes_id=pinned_old["memory_id"]
+    )
+    assert duplicate["reason"] == "duplicate"
+    assert duplicate["superseded_id"] == pinned_old["memory_id"]
+    assert len(propagations) == 1
+    records = {
+        str(r.get("memory_id") or ""): r for r in long_memory.load_long_memory_records()
+    }
+    assert not records[existing["memory_id"]].get("pinned")
+
+
 def test_shared_record_hides_owner_bookkeeping(tmp_path: Path) -> None:
     from uagent.runtime.memory_access import ScopedMemoryStore
     from uagent.runtime.memory_store import MemoryStore

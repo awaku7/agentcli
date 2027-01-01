@@ -106,7 +106,9 @@ restoring a record also advances it to that moment. `:mem-list`
 shows it next to each entry. The pin marks a record as explicitly
 important: notes saved through the `remember:` / `記憶：` markers are
 pinned at save time, records saved through a marker before pins
-existed are pinned once when the pin flag is first added, and any
+existed are pinned once when the pin flag is first added (SQLite
+backend only; JSONL records are not migrated, and they stay outside
+expiry), and any
 entry can be pinned or unpinned later
 with `:mem-pin <index>` / `:mem-unpin <index>` (the index from
 `:mem-list`). When a pinned record is replaced by a newer save that
