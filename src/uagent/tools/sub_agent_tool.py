@@ -36,6 +36,7 @@ from ..runtime.provider_usage import (
     anthropic_usage_to_dict,
     gemini_usage_to_dict,
     openai_compatible_usage_to_dict,
+    xai_usage_to_dict,
 )
 from ..utils.paths import get_state_dir
 from ..utils.secret_mask import _mask_inline_secrets
@@ -1856,7 +1857,38 @@ class SubAgentRunner:
         user_prompt: str,
         timeout: int = 120,
     ) -> tuple[str, Dict[str, int]]:
+        from ..providers.llm_grok import is_xai_sdk_client
+
         max_tokens = _max_output_tokens(model_name, provider, clamp=True)
+
+        if provider == "grok" and is_xai_sdk_client(client):
+            # The default Grok client is the xAI SDK (gRPC), which has no
+            # chat.completions. It carries its own timeout; one cannot be
+            # passed per request.
+            from ..providers.llm_grok import simple_xai_response
+
+            response = simple_xai_response(
+                client,
+                model_name,
+                [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                max_tokens=max_tokens,
+                temperature=0.2,
+            )
+            counts = xai_usage_to_dict(getattr(response, "usage", None))
+            usage: Dict[str, int] = {}
+            if counts:
+                pt = counts.get("input_tokens", 0)
+                ct = counts.get("output_tokens", 0)
+                usage = {
+                    "prompt_tokens": pt,
+                    "completion_tokens": ct,
+                    "total_tokens": counts.get("total_tokens", pt + ct),
+                    **_cached_part(counts),
+                }
+            return (getattr(response, "content", None) or "", usage)
 
         if provider in ("gemini", "vertexai"):
             from google.genai import types as gemini_types

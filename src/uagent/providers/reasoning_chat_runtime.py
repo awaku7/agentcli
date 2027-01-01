@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 from dataclasses import replace
 from typing import Any, Mapping
 
@@ -11,6 +12,20 @@ from ..runtime.round_contracts import (
     SerializedRequest,
 )
 from .collected_chat_runtime import ThreadedChatRuntime
+
+
+def _create_accepts(client: Any, name: str) -> bool:
+    """Whether ``client.chat.completions.create`` accepts the keyword ``name``.
+
+    An unknown signature (a wrapper, for example) counts as accepting it.
+    """
+    try:
+        params = inspect.signature(client.chat.completions.create).parameters
+    except (AttributeError, TypeError, ValueError):
+        return True
+    return name in params or any(
+        param.kind is inspect.Parameter.VAR_KEYWORD for param in params.values()
+    )
 
 
 class ReasoningChatRuntime(ThreadedChatRuntime):
@@ -38,6 +53,13 @@ class ReasoningChatRuntime(ThreadedChatRuntime):
         payload = dict(request.payload)
         if not payload.get("tools"):
             payload.pop("tool_choice", None)
+        if "thinking" in payload and not _create_accepts(self._client, "thinking"):
+            # A parameter of zai-sdk only. Without that SDK the client is
+            # OpenAI's, which sends other fields through extra_body.
+            payload["extra_body"] = {
+                **(payload.get("extra_body") or {}),
+                "thinking": payload.pop("thinking"),
+            }
         if self._streaming:
             # The last chunk then carries the usage. Z.AI and MiMo send it
             # unasked. The Together SDK takes the option only in extra_body.

@@ -85,6 +85,46 @@ def test_registry_builds_grok_specialized_adapter() -> None:
     assert supports_provider_runtime("grok") is True
 
 
+def test_registry_uses_the_openai_runtime_for_grok_over_rest() -> None:
+    """UAGENT_GROK_USE_XAI_SDK=0 makes an OpenAI client, without chat.create."""
+    calls: list[dict] = []
+
+    def create(**kwargs):
+        calls.append(kwargs)
+        message = SimpleNamespace(content="hello", tool_calls=None)
+        return SimpleNamespace(choices=[SimpleNamespace(message=message)], usage=None)
+
+    client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create))
+    )
+    runtime = build_provider_runtime_registry(
+        provider="grok",
+        client=client,
+        model="grok-test",
+        identifiers=_identifiers(),
+        streaming=False,
+    ).resolve("grok")
+    messages = [{"role": "user", "content": "hi"}]
+    request = SerializedRequest(
+        identifiers=_identifiers(),
+        plan_id="plan",
+        projection_id="projection",
+        provider="grok",
+        model="grok-test",
+        payload={"model": "grok-test", "messages": messages},
+    )
+
+    events = list(runtime.run(request, SimpleNamespace(is_cancelled=lambda: False)))
+
+    assert not isinstance(runtime, GrokGrpcProviderRuntime)
+    assert [event.type for event in events] == [
+        "ResponseStarted",
+        "TextDelta",
+        "ResponseCompleted",
+    ]
+    assert calls == [{"model": "grok-test", "messages": messages, "stream": False}]
+
+
 def test_registry_builds_pfn_specialized_adapter() -> None:
     registry = build_provider_runtime_registry(
         provider="pfn",
