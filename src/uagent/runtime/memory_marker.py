@@ -224,6 +224,17 @@ def _save_scoped_marker(note: str) -> dict[str, Any] | None:
                     # block (or stand in for) the principal's own save.
                     continue
                 if note_key_for(str(record.get("note") or "")) == key:
+                    # A repeated explicit marker still marks the existing
+                    # record as user-pinned, matching the local store's
+                    # duplicate handling in save_long_memory.
+                    try:
+                        scoped.set_pinned(
+                            str(record.get("memory_id") or ""),
+                            True,
+                            expected_revision=int(record.get("revision") or 0),
+                        )
+                    except Exception:
+                        pass
                     return {
                         "saved": False,
                         "reason": "duplicate",

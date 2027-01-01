@@ -573,14 +573,14 @@ def prepare_memory_projection(
         existing_system_text=existing_system_text,
     )
     if used_items:
-        # Record the use before the snapshot is sealed: the touch is a
-        # store write, so re-read the restriction generation afterwards
-        # and let the snapshot carry the post-touch value. Otherwise
-        # the snapshot would look stale to its own freshness check.
+        # Record the use before the snapshot is sealed. The touch only
+        # writes last_used_at, which the restriction trigger excludes,
+        # so it does not advance the restriction generation and the
+        # snapshot keeps the generation captured when access was
+        # authorized. Re-reading the generation here would adopt any
+        # revocation that landed while the projection was prepared and
+        # make stale evidence look current.
         _touch_last_used([item.memory_id for item in used_items])
-        refreshed_generation = _current_access_generation()
-        if refreshed_generation is not None:
-            access_generation = refreshed_generation
     owner_label = owner or "unknown"
     session_id = str(
         getattr(core, "_session_store_active_id", "")

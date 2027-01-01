@@ -340,6 +340,22 @@ class MemoryStore:
             for operation in ("UPDATE", "DELETE"):
                 if table == "private_rooms" and operation == "UPDATE":
                     trigger_operation = "UPDATE OF room_id, principal_id, session_id"
+                elif table == "memories" and operation == "UPDATE":
+                    # Bookkeeping-only updates (last_used_at, pinned) must
+                    # not look like a restriction change: they would
+                    # invalidate other principals' in-flight projections
+                    # and could mask a real revocation that lands while a
+                    # projection is being prepared. Existing databases
+                    # carry the unrestricted trigger, and CREATE TRIGGER
+                    # IF NOT EXISTS would keep it, so drop it first (the
+                    # private_rooms pattern above).
+                    self.db.execute(
+                        "DROP TRIGGER IF EXISTS memories_restriction_UPDATE"
+                    )
+                    trigger_operation = (
+                        "UPDATE OF note, aliases, owner, owner_id, project, "
+                        "audience_type, audience_id, revision, status"
+                    )
                 else:
                     trigger_operation = operation
                 self.db.execute(

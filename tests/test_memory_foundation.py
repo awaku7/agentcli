@@ -364,3 +364,246 @@ def test_cli_mem_pin_unpin_and_list(
     assert handle_command(":mem-pin 9", [], None, "", core=core) is True
     out = capsys.readouterr().out
     assert "[mem-pin] Failed to pin index=9." in out
+
+
+def _restriction_generation(store) -> int:
+    row = store.db.execute(
+        "SELECT value FROM memory_metadata WHERE key = 'restriction_generation'"
+    ).fetchone()
+    return int(row["value"])
+
+
+def test_touch_and_pin_do_not_advance_restriction_generation(
+    tmp_path: Path,
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = tmp_path / "memory.sqlite3"
+    store = MemoryStore(db_path)
+    try:
+        record = store.append("bookkeeping target")
+        memory_id = str(record["memory_id"])
+        before = _restriction_generation(store)
+        # Bookkeeping writes must not look like a restriction change:
+        # they run on every projection, for every principal sharing
+        # the database.
+        assert store.touch_last_used([memory_id], at=2000.0) == 1
+        assert _restriction_generation(store) == before
+        assert store.set_pinned(memory_id, True) is True
+        assert _restriction_generation(store) == before
+        # A content change still advances the generation.
+        store.db.execute(
+            "UPDATE memories SET note = 'edited' WHERE memory_id = ?",
+            (memory_id,),
+        )
+        store.db.commit()
+        assert _restriction_generation(store) > before
+    finally:
+        store.close()
+
+    # A database created before the trigger was restricted carries the
+    # old unrestricted trigger; reopening must replace it, because
+    # CREATE TRIGGER IF NOT EXISTS alone would keep the old one.
+    conn = sqlite3.connect(db_path)
+    conn.execute("DROP TRIGGER IF EXISTS memories_restriction_UPDATE")
+    conn.execute(
+        "CREATE TRIGGER memories_restriction_UPDATE AFTER UPDATE ON memories "
+        "BEGIN UPDATE memory_metadata SET value = "
+        "CAST(CAST(value AS INTEGER) + 1 AS TEXT) "
+        "WHERE key = 'restriction_generation'; END"
+    )
+    conn.commit()
+    conn.close()
+
+    store = MemoryStore(db_path)
+    try:
+        trigger_sql = str(
+            store.db.execute(
+                "SELECT sql FROM sqlite_master "
+                "WHERE type = 'trigger' AND name = 'memories_restriction_UPDATE'"
+            ).fetchone()["sql"]
+        )
+        assert "UPDATE OF" in trigger_sql
+        before = _restriction_generation(store)
+        assert store.touch_last_used([memory_id], at=3000.0) == 1
+        assert _restriction_generation(store) == before
+    finally:
+        store.close()
+
+
+def test_other_projection_does_not_invalidate_snapshot(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_projection import (
+        apply_memory_projection,
+        memory_projection_access_is_current,
+        prepare_memory_projection,
+    )
+    from uagent.tools import long_memory
+
+    _use_sqlite(monkeypatch, repo_tmp_path)
+    monkeypatch.setenv("UAGENT_MEMORY_PROJECT", "proj-a")
+    monkeypatch.setenv("UAGENT_MEMORY_PROJECTION", "1")
+
+    assert (
+        long_memory.save_long_memory("quokka feeding schedule is daily", source="tool")[
+            "saved"
+        ]
+        is True
+    )
+    assert (
+        long_memory.save_long_memory("zephyr balloon color is crimson", source="tool")[
+            "saved"
+        ]
+        is True
+    )
+
+    core = type("Core", (), {})()
+    core.workdir = str(repo_tmp_path)
+    core.memory_owner = ""
+    first_messages = [
+        {"role": "user", "content": "tell me the quokka feeding schedule"}
+    ]
+    first = prepare_memory_projection(first_messages, core)
+    assert first is not None
+    assert "quokka feeding schedule" in first.evidence_content
+
+    # Another turn (possibly another principal on the same database)
+    # projecting an unrelated record records its use the same way.
+    second = prepare_memory_projection(
+        [{"role": "user", "content": "what color is the zephyr balloon"}], core
+    )
+    assert second is not None
+    assert "zephyr balloon" in second.evidence_content
+
+    # The second projection's bookkeeping must not invalidate the
+    # first snapshot.
+    assert memory_projection_access_is_current(first, core) is True
+    projected = apply_memory_projection(first_messages, first, core)
+    assert any(
+        "quokka feeding schedule is daily" in str(m.get("content")) for m in projected
+    )
+
+
+def test_revocation_during_projection_touch_is_detected(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import uagent.runtime.memory_projection as projection
+    from uagent.runtime.memory_store import open_memory_store
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    monkeypatch.setenv("UAGENT_MEMORY_PROJECT", "proj-a")
+    monkeypatch.setenv("UAGENT_MEMORY_PROJECTION", "1")
+
+    used = long_memory.save_long_memory(
+        "quokka feeding schedule is daily", source="tool"
+    )
+    assert used["saved"] is True
+
+    original_touch = projection._touch_last_used
+
+    def tombstone_then_touch(memory_ids) -> None:
+        # A revocation landing after the records were loaded but
+        # before the use is recorded: the snapshot must not adopt the
+        # post-revocation generation and call itself current.
+        store = open_memory_store(db_path)
+        try:
+            store.tombstone_by_id(str(used["memory_id"]))
+        finally:
+            store.close()
+        original_touch(memory_ids)
+
+    monkeypatch.setattr(projection, "_touch_last_used", tombstone_then_touch)
+
+    core = type("Core", (), {})()
+    core.workdir = str(repo_tmp_path)
+    core.memory_owner = ""
+    messages = [{"role": "user", "content": "tell me the quokka feeding schedule"}]
+    snapshot = projection.prepare_memory_projection(messages, core)
+    assert snapshot is not None
+    assert "quokka feeding schedule" in snapshot.evidence_content
+    assert projection.memory_projection_access_is_current(snapshot, core) is False
+    projected = projection.apply_memory_projection(messages, snapshot, core)
+    assert not any(
+        "quokka feeding schedule is daily" in str(m.get("content")) for m in projected
+    )
+
+
+def test_scoped_marker_resave_pins_existing_record(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.identity_context import TurnContext, bind_turn_context
+    from uagent.runtime.memory_access import ScopedMemoryStore
+    from uagent.runtime.memory_marker import save_memory_marker
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.runtime.project_access import ProjectAccessPolicy
+    from uagent.runtime.room_access import RoomAccessPolicy
+
+    db_path = tmp_path / "memory.sqlite3"
+    monkeypatch.setenv("UAGENT_MEMORY_BACKEND", "sqlite")
+    monkeypatch.setenv("UAGENT_MEMORY_DB", str(db_path))
+
+    store = MemoryStore(db_path)
+    alice = ScopedMemoryStore(store, _access("alice"))
+    policy = ProjectAccessPolicy(store, admin_principals=frozenset({"root"}))
+    policy.set_membership("root", "demo", "alice", "editor")
+    # Saved without the marker (e.g. by a tool), so it starts unpinned.
+    record = alice.append("walnut harvest checklist for autumn")
+    assert record["pinned"] == 0
+    RoomAccessPolicy(store).create_private_room(
+        "alice", "private-alice", project_id="demo", session_id="session-alice"
+    )
+    store.close()
+
+    turn = TurnContext(
+        principal_id="alice",
+        room_id="private-alice",
+        project_id="demo",
+        session_id="session-alice",
+        entry_point="web",
+        authenticated=True,
+        authn_kind="oidc",
+        private_session=True,
+    )
+    with bind_turn_context(turn):
+        result = save_memory_marker("remember: walnut harvest checklist for autumn")
+    assert result is not None
+    assert result["saved"] is False
+    assert result["reason"] == "duplicate"
+    assert result["memory_id"] == str(record["memory_id"])
+
+    store = MemoryStore(db_path)
+    try:
+        after = store.get(str(record["memory_id"]))
+    finally:
+        store.close()
+    assert after is not None and after["pinned"] == 1
+
+
+def test_shared_record_hides_owner_bookkeeping(tmp_path: Path) -> None:
+    from uagent.runtime.memory_access import ScopedMemoryStore
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        author = ScopedMemoryStore(store, _access("alice"))
+        member = ScopedMemoryStore(store, _access("bob"))
+        record = author.append("alice pinned note", pinned=True)
+        memory_id = str(record["memory_id"])
+        author.share(memory_id, "bob", expected_revision=1)
+
+        shared = member.get(memory_id)
+        assert shared is not None
+        assert shared["shared_reference"] is True
+        # When the owner last used the record and whether they pinned
+        # it are the owner's own bookkeeping, not the receiver's.
+        assert "last_used_at" not in shared
+        assert "pinned" not in shared
+
+        own = author.get(memory_id)
+        assert own is not None
+        assert own["pinned"] == 1
+        assert own["last_used_at"] is not None
+    finally:
+        store.close()

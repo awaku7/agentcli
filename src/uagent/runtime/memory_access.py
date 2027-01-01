@@ -172,8 +172,18 @@ class ScopedMemoryStore:
             )
             # A receiver never gets private source paths, actor claims, or the
             # owner's unrelated supersedes/source record identifiers.
+            # The owner's own bookkeeping (when they last used the record,
+            # whether they pinned it) is private to the owner too.
             if record["shared_reference"]:
-                for field in ("id", "owner", "source", "source_id", "supersedes_id"):
+                for field in (
+                    "id",
+                    "owner",
+                    "source",
+                    "source_id",
+                    "supersedes_id",
+                    "last_used_at",
+                    "pinned",
+                ):
                     record.pop(field, None)
             result.append(record)
         return result
