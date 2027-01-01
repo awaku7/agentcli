@@ -22,13 +22,20 @@ comes back. Opt out with ``UAGENT_MEMORY_EXPIRY=0`` (or the master
 ``UAGENT_MEMORY=0``); the consolidation opt-outs stop the pass too,
 since expiry only ever rides along with a consolidation pass.
 
-Only legacy (unscoped) records are announced through the local
-pending notices. A scoped record's text belongs to its author and
-its audience: putting it in the shared local notice file would show
-one principal's private memory on another's local turn, and the
-author would never see it there. Scoped records still expire on the
-same rule; their notice and restore surface is the scoped store
-layer (see the forgetting design).
+Only legacy (unscoped) records expire, for now. A scoped record's
+text belongs to its author and its audience: putting it in the
+shared local notice file would show one principal's private memory
+on another's local turn, and the author would never see it there —
+and until scoped authors have a notice and restore surface of their
+own, scoped records are not expired at all (decision of
+2027-01-02; see the forgetting design). Legacy expiries are
+announced through the local pending notices.
+
+The pass also guards against long gaps in its own running: if the
+previous pass ran 90 days or more ago — the app unused for months,
+projection and consolidation both stopped, or a stretch on the
+JSONL backend — the measurement clock restarts instead of expiring
+everything at once, because that time recorded no use either way.
 
 Every failure is swallowed: expiry is background bookkeeping and
 must never disturb a conversation turn. A failed pass simply leaves
@@ -84,8 +91,8 @@ def run_expiry_pass(*, now: float | None = None) -> list[dict[str, Any]]:
     disabled, the backend is not SQLite, or anything failed). The
     expired legacy notes are queued for the pending memory notices
     through the consolidation notice channel, so they are shown one
-    per line on the next local turn like saved notes are; scoped
-    records expire without a local notice (see the module docstring).
+    per line on the next local turn like saved notes are (scoped
+    records do not expire yet; see the module docstring).
     """
     try:
         from ..tools.long_memory import is_sqlite_backend

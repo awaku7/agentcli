@@ -332,13 +332,10 @@ def test_forget_boundary_excludes_expired_but_keeps_deleted(
     assert long_memory.note_key_for("古くなった事実") not in keys
 
 
-def test_scoped_records_expire_and_restore(
+def test_scoped_records_do_not_expire_yet(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from uagent.runtime.memory_access import (
-        MemoryAccessError,
-        ScopedMemoryStore,
-    )
+    from uagent.runtime.memory_access import ScopedMemoryStore
     from uagent.runtime.memory_expiry import run_expiry_pass
     from uagent.runtime.memory_store import MemoryStore
 
@@ -356,44 +353,71 @@ def test_scoped_records_expire_and_restore(
     finally:
         store.close()
 
-    expired = run_expiry_pass()
-    expired_ids = {str(r["memory_id"]) for r in expired}
-    assert expired_ids == {
-        str(personal["memory_id"]),
-        str(shared["memory_id"]),
-    }
+    # Scoped records stay out of expiry until their authors have a
+    # notice and a restore surface (decision of 2027-01-02): a pass
+    # must not retire a record its author never hears about.
+    assert run_expiry_pass() == []
 
     store = MemoryStore(db_path)
     try:
         alice = ScopedMemoryStore(
             store, _access("alice", audiences=(("project", "demo"),))
         )
-        # Expired scoped records leave the scoped reads; only the
-        # pinned record is still there.
-        assert [str(r["memory_id"]) for r in alice.records()] == [
-            str(pinned["memory_id"])
-        ]
-        assert store.get(str(pinned["memory_id"]))["status"] == "active"
-
-        # Only the author may restore a scoped record.
-        bob = ScopedMemoryStore(store, _access("bob", audiences=(("project", "demo"),)))
-        current = store.get(str(shared["memory_id"]))
-        with pytest.raises(MemoryAccessError):
-            bob.restore(
-                str(shared["memory_id"]),
-                expected_revision=int(current["revision"]),
-            )
-        restored = alice.restore(
-            str(shared["memory_id"]),
-            expected_revision=int(current["revision"]),
-        )
-        assert restored["status"] == "active"
-        # The restore advanced the last-used timestamp.
-        assert float(restored["last_used_at"]) > time.time() - 60
         assert {str(r["memory_id"]) for r in alice.records()} == {
+            str(personal["memory_id"]),
             str(shared["memory_id"]),
             str(pinned["memory_id"]),
         }
+        for record in (personal, shared, pinned):
+            assert store.get(str(record["memory_id"]))["status"] == "active"
+    finally:
+        store.close()
+
+
+def test_scoped_restore_stays_author_only_and_does_not_restore_grants(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_access import (
+        MemoryAccessError,
+        ScopedMemoryStore,
+    )
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    store = MemoryStore(db_path)
+    try:
+        alice = ScopedMemoryStore(store, _access("alice"))
+        personal = alice.append("alice shared stale note")
+        memory_id = str(personal["memory_id"])
+        alice.share(memory_id, "bob", expected_revision=1)
+        # Place the record in the expired state directly (the state a
+        # scoped record could already be in, and the one its restore
+        # exists for) without going through the pass.
+        store.db.execute(
+            "UPDATE memories SET status = 'expired' WHERE memory_id = ?",
+            (memory_id,),
+        )
+        store.db.commit()
+        grant = store.db.execute(
+            "SELECT status FROM memory_grants WHERE memory_id = ?", (memory_id,)
+        ).fetchone()
+        assert grant["status"] == "active"
+
+        # Only the author may restore a scoped record.
+        bob = ScopedMemoryStore(store, _access("bob"))
+        current = store.get(memory_id)
+        with pytest.raises(MemoryAccessError):
+            bob.restore(memory_id, expected_revision=int(current["revision"]))
+        restored = alice.restore(memory_id, expected_revision=int(current["revision"]))
+        assert restored["status"] == "active"
+        # The restore advanced the last-used timestamp.
+        assert float(restored["last_used_at"]) > time.time() - 60
+        # Restoring does not bring the read grant back: the author
+        # shares the record again explicitly if it is still wanted.
+        grant = store.db.execute(
+            "SELECT status FROM memory_grants WHERE memory_id = ?", (memory_id,)
+        ).fetchone()
+        assert grant["status"] == "revoked"
     finally:
         store.close()
 
@@ -571,6 +595,101 @@ def test_pre_tracking_record_gets_90_days_from_the_measurement_clock(
         store.close()
 
 
+def test_missing_expiry_clock_is_recorded_at_the_first_pass(
+    tmp_path: Path,
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        record = store.append("a note whose clock start was lost")
+        memory_id = str(record["memory_id"])
+        store.touch_last_used([memory_id], at=time.time() - 200 * _DAY)
+        # A migrated database whose measurement start is missing must
+        # not fall back to the migrated last_used_at values: the first
+        # pass records the start instead of expiring anything.
+        store.db.execute(
+            "DELETE FROM memory_metadata WHERE key = 'expiry_clock_started_at'"
+        )
+        store.db.commit()
+        assert store.expiry_clock_started_at() == 0
+        before = time.time()
+        assert store.expire_unused() == []
+        assert store.expiry_clock_started_at() >= before
+        assert store.get(memory_id)["status"] == "active"
+    finally:
+        store.close()
+
+
+def test_long_gap_since_the_last_pass_restarts_the_clock(
+    tmp_path: Path,
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        record = store.append("a note from before a long absence")
+        memory_id = str(record["memory_id"])
+        _age(store, memory_id, days=100)
+        # The previous pass ran 100 days ago: the app was unused (or
+        # projection and consolidation were both stopped, or the
+        # backend was JSONL) for a full window, so no use could have
+        # been recorded either way.
+        store.db.execute(
+            "INSERT INTO memory_metadata(key, value) "
+            "VALUES ('expiry_last_pass_at', ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (str(time.time() - 100 * _DAY),),
+        )
+        store.db.commit()
+        before = time.time()
+        assert store.expire_unused() == []
+        assert store.get(memory_id)["status"] == "active"
+        # Measurement restarts at the returning pass.
+        assert store.expiry_clock_started_at() >= before
+        # The record is not immune afterwards: with a recent last
+        # pass and a clock that started 91 days ago, it expires.
+        store.reset_expiry_clock(at=time.time() - 91 * _DAY)
+        expired = store.expire_unused()
+        assert [str(r["memory_id"]) for r in expired] == [memory_id]
+    finally:
+        store.close()
+
+
+def test_expired_record_can_be_deleted_directly(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_consolidation import save_consolidation_notes
+    from uagent.runtime.memory_expiry import run_expiry_pass
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    note = "期限切れから直接消す事実"
+    saved = long_memory.save_long_memory(note, source="tool")
+    memory_id = str(saved["memory_id"])
+    store = MemoryStore(db_path)
+    try:
+        _age(store, memory_id, days=100)
+    finally:
+        store.close()
+    assert len(run_expiry_pass()) == 1
+
+    # No restore first: the expired record tombstones directly, and
+    # from then on it is an explicit forgetting — the forget boundary
+    # covers it and background re-learning is blocked.
+    assert long_memory.find_deletable_long_memory_by_id(memory_id) is not None
+    assert long_memory.delete_long_memory_by_id(memory_id) is True
+    store = MemoryStore(db_path)
+    try:
+        assert store.get(memory_id)["status"] == "deleted"
+    finally:
+        store.close()
+    assert long_memory.note_key_for(note) in long_memory.forgotten_note_keys_strict()
+    assert save_consolidation_notes([note]) == 0
+    assert long_memory.delete_long_memory_by_id(memory_id) is False
+
+
 def test_expiry_does_not_advance_the_restriction_generation(
     tmp_path: Path,
 ) -> None:
@@ -602,7 +721,7 @@ def test_expiry_does_not_advance_the_restriction_generation(
         store.close()
 
 
-def test_expiry_of_a_shared_record_does_not_advance_restriction_generation(
+def test_scoped_shared_record_is_not_expired_and_keeps_its_grant(
     tmp_path: Path,
 ) -> None:
     from uagent.runtime.memory_access import ScopedMemoryStore
@@ -624,10 +743,10 @@ def test_expiry_of_a_shared_record_does_not_advance_restriction_generation(
         alice.share(memory_id, "bob", expected_revision=1)
         _age(store, memory_id, days=100)
         before = restriction_generation()
-        assert [str(r["memory_id"]) for r in store.expire_unused()] == [memory_id]
-        # The grant revocation an expiry used to trigger must not
-        # advance the generation either: expiry stays invisible to
-        # in-flight projections of unrelated records.
+        # Scoped records are out of expiry for now, so the pass leaves
+        # the record, its grant and the restriction generation alone.
+        assert store.expire_unused() == []
+        assert store.get(memory_id)["status"] == "active"
         assert restriction_generation() == before
         grant = store.db.execute(
             "SELECT status FROM memory_grants WHERE memory_id = ?", (memory_id,)
@@ -744,9 +863,10 @@ def test_scoped_expiry_is_not_announced_in_local_notices(
         store.close()
 
     expired = run_expiry_pass()
-    assert len(expired) == 2
-    # Only the legacy record's text may reach the local notice file:
-    # Alice's private note must not be printed on a local turn.
+    # The scoped record does not expire yet, and only the legacy
+    # record's text may reach the local notice file: Alice's private
+    # note must not be printed on a local turn.
+    assert [str(r["memory_id"]) for r in expired] == [str(legacy["memory_id"])]
     assert memory_consolidation.pop_pending_expiry_texts() == ["local stale note"]
 
 

@@ -128,18 +128,30 @@ and can be restored from there, and when the fact comes up in
 conversation again it saves again instead of being refused as
 forgotten — expired notes also stay out of the forget boundary, so
 past-session search may still surface them (only explicitly deleted
-or superseded notes are screened out). Scoped (V3 personal, project
-and room) records expire by the same rule — a shared record's use by
-any member advances its one timestamp — and the scoped store offers
-an author-only restore for them. Only legacy records are announced
-in the local notices, though: a scoped record's text belongs to its
-author and audience, so it is never written into the shared local
-notice file. The 90 days count from when expiry measurement started
-for the database (recorded once in the store), so records that
-predate last-used tracking are not expired in a batch on upgrade.
-The JSONL backend never expires records: projection does not
-advance its timestamps there, so daily used records would go stale
-on paper. Expiry also pauses while projection is disabled
+or superseded notes are screened out). An expired record can also
+be forgotten for good directly, without restoring it first: the
+delete-by-id paths (`delete_long_memory`, the AG-UI DELETE route)
+accept an expired record and tombstone it, and from then on it is
+an explicit deletion covered by the forget boundary. Only legacy
+(unscoped) records expire for now: scoped (V3 personal, project and
+room) records stay out of expiry until their authors have an expiry
+notice and a restore surface of their own, so a scoped record is
+never retired without its author hearing about it or being able to
+bring it back. (When scoped expiry lands, restoring a record will
+not restore its read grants either — the author shares it again
+explicitly.) The 90 days count from when expiry measurement started
+for the database (recorded in the store; if a migrated database has
+no start recorded, the first expiry pass records one instead of
+counting from the migrated timestamps), so records that predate
+last-used tracking are not expired in a batch on upgrade. If the
+previous expiry check itself ran 90 days or more ago — the app
+unused for months, or a stretch with projection and consolidation
+both stopped or on the JSONL backend — measurement restarts at the
+returning check instead of expiring everything at once: time with
+no chance to be used is not counted as unused. The JSONL backend
+never expires records: projection does not advance its timestamps
+there, so daily used records would go stale on paper. Expiry also
+pauses while projection is disabled
 (`UAGENT_MEMORY_PROJECTION=0`), for the same reason, and the
 measurement clock restarts so the unrecorded period is not counted
 later. Opt out of expiry alone with `UAGENT_MEMORY_EXPIRY=0`.

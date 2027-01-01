@@ -82,7 +82,7 @@ def run_tool(args: dict[str, Any]) -> str:
             ),
             status="invalid_args",
         )
-    target = long_memory.find_long_memory_by_id(memory_id)
+    target = long_memory.find_deletable_long_memory_by_id(memory_id)
     if target is None:
         return make_std_response(
             False,

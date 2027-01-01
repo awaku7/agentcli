@@ -218,7 +218,9 @@ def register_agui_memories_routes(
         # The by-id delete reports only success/failure, so resolve
         # the target first to tell "not found" apart from a store
         # failure -- the same split the delete memory tool makes.
-        target = await asyncio.to_thread(_long_memory.find_long_memory_by_id, memory_id)
+        target = await asyncio.to_thread(
+            _long_memory.find_deletable_long_memory_by_id, memory_id
+        )
         if target is None:
             raise A2AHttpError(
                 status_code=404,

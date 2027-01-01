@@ -1386,6 +1386,48 @@ def find_long_memory_by_id(memory_id: str) -> dict[str, Any] | None:
         return None
 
 
+def find_deletable_long_memory_by_id(memory_id: str) -> dict[str, Any] | None:
+    """Return the record :func:`delete_long_memory_by_id` may tombstone.
+
+    Unlike :func:`find_long_memory_by_id` (active records only), an
+    expired record also resolves: forgetting a stale record for good
+    must not require restoring it first. The legacy-shelf fence is
+    the same — a scoped (V3) id is treated as not found.
+    """
+    target = str(memory_id or "").strip()
+    if not target:
+        return None
+    if _use_sqlite():
+        try:
+            from ..runtime.memory_store import open_memory_store
+
+            store = open_memory_store(_sqlite_path())
+            try:
+                if target not in _legacy_memory_ids(store):
+                    return None
+                record = store.get(target)
+            finally:
+                store.close()
+        except Exception:
+            return None
+        if record is not None and str(record.get("status") or "") in (
+            "active",
+            "expired",
+        ):
+            return record
+        return None
+    try:
+        records = _load_jsonl_records(include_deleted=True)
+    except MemoryLoadError:
+        return None
+    for record in records:
+        if str(record.get("memory_id") or "") == target and (
+            _is_active(record) or str(record.get("status") or "") == "expired"
+        ):
+            return record
+    return None
+
+
 def _jsonl_assign_legacy_id(index: int) -> str | None:
     """Give the legacy JSONL record at active-list ``index`` a stable id.
 
@@ -1499,14 +1541,17 @@ def update_long_memory_by_id(memory_id: str, note: str) -> dict[str, Any]:
 
 
 def delete_long_memory_by_id(memory_id: str, *, core: Any | None = None) -> bool:
-    """Tombstone one active record by memory_id.
+    """Tombstone one active or expired record by memory_id.
 
     The row stays in the store with status ``deleted`` so the deletion can
     be undone with :func:`restore_long_memory_by_id`; projections stop
     using it immediately and the forget propagation invalidates any
-    in-flight snapshot.
+    in-flight snapshot. Expired records are accepted so a stale record
+    can be forgotten for good directly, without restoring it first —
+    once deleted it joins the forget boundary like any other explicit
+    deletion.
     """
-    target = find_long_memory_by_id(memory_id)
+    target = find_deletable_long_memory_by_id(memory_id)
     if target is None:
         return False
     target_id = str(target.get("memory_id") or "")
@@ -1530,7 +1575,9 @@ def delete_long_memory_by_id(memory_id: str, *, core: Any | None = None) -> bool
     with _jsonl_file_lock:
         records = _load_jsonl_records(include_deleted=True)
         for record in records:
-            if str(record.get("memory_id") or "") == target_id and _is_active(record):
+            if str(record.get("memory_id") or "") == target_id and (
+                _is_active(record) or str(record.get("status") or "") == "expired"
+            ):
                 record["status"] = "deleted"
                 record["updated_at"] = time.time()
                 record["revision"] = int(record.get("revision") or 1) + 1

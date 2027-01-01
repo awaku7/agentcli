@@ -637,15 +637,17 @@ class MemoryStore:
     def tombstone_by_id(
         self, memory_id: str, *, expected_revision: int | None = None
     ) -> bool:
-        """Mark one active record deleted without removing its row.
+        """Mark one active or expired record deleted, keeping its row.
 
         Tombstoned records disappear from ``records()`` and projection, but
         the row (including its note) survives so the deletion can be undone
         with :meth:`restore_by_id` and so re-learning paths can still see
-        that the content was deliberately forgotten.
+        that the content was deliberately forgotten. An expired record
+        can be tombstoned directly: the user who wants a stale record
+        forgotten for good must not have to restore it first.
         """
         current = self._get_by_id(str(memory_id))
-        if current is None or current.get("status") != "active":
+        if current is None or current.get("status") not in ("active", "expired"):
             return False
         if expected_revision is not None and int(current.get("revision") or 0) != int(
             expected_revision
@@ -655,7 +657,8 @@ class MemoryStore:
         try:
             cursor = self.db.execute(
                 "UPDATE memories SET status = 'deleted', updated_at = ?, "
-                "revision = ? WHERE memory_id = ? AND status = 'active' "
+                "revision = ? WHERE memory_id = ? "
+                "AND status IN ('active', 'expired') "
                 "AND revision = ?",
                 (
                     now,
@@ -710,16 +713,25 @@ class MemoryStore:
             raise
         return True
 
-    def expiry_clock_started_at(self) -> float:
-        """When expiry measurement started for this database (0 if unset)."""
+    def _metadata_float(self, key: str) -> float:
         try:
             row = self.db.execute(
-                "SELECT value FROM memory_metadata "
-                "WHERE key = 'expiry_clock_started_at'"
+                "SELECT value FROM memory_metadata WHERE key = ?", (key,)
             ).fetchone()
             return float(row["value"]) if row is not None else 0.0
         except Exception:
             return 0.0
+
+    def _set_metadata_float(self, key: str, value: float) -> None:
+        self.db.execute(
+            "INSERT INTO memory_metadata(key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, str(float(value))),
+        )
+
+    def expiry_clock_started_at(self) -> float:
+        """When expiry measurement started for this database (0 if unset)."""
+        return self._metadata_float("expiry_clock_started_at")
 
     def reset_expiry_clock(self, *, at: float | None = None) -> None:
         """Restart the expiry measurement clock at ``at`` (default: now).
@@ -730,12 +742,7 @@ class MemoryStore:
         expire records in a batch.
         """
         started = time.time() if at is None else float(at)
-        self.db.execute(
-            "INSERT INTO memory_metadata(key, value) "
-            "VALUES ('expiry_clock_started_at', ?) "
-            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            (str(started),),
-        )
+        self._set_metadata_float("expiry_clock_started_at", started)
         self.db.commit()
 
     def expire_unused(
@@ -752,37 +759,70 @@ class MemoryStore:
         later save of the same fact is not blocked the way a deleted
         or superseded note blocks background re-learning.
 
-        The whole table is in scope — legacy rows and scoped (V3
-        personal / project / room) rows alike — because the last-used
-        timestamp is per record: a shared record's use by any member
-        already advanced it (see the forgetting design). Returns the
+        Only legacy (unscoped, owner-less) rows are in scope for now.
+        Scoped (V3 personal / project / room) rows stay out until
+        their authors get an expiry notice and a restore surface of
+        their own: expiring them today would retire a record its
+        author never hears about and cannot bring back (see the
+        forgetting design, decision of 2027-01-02). Returns the
         records that were expired, in row order.
 
-        Two guards keep the pass honest. The eligibility predicates
+        Three guards keep the pass honest. The eligibility predicates
         live in the UPDATE itself, so a record another connection
         pins, edits or projects while the pass runs is rechecked at
-        write time, not at an earlier SELECT. And the age counts from
+        write time, not at an earlier SELECT. The age counts from
         ``max(last_used_at, expiry_clock_started_at)``: records that
         predate last-used tracking get their 90 days from when the
         measurement clock started for this database, not from a
-        last-update timestamp that says nothing about use.
+        last-update timestamp that says nothing about use — and if no
+        clock start is recorded at all, this pass records one (now)
+        instead of counting from the migrated timestamps. And if the
+        previous pass ran a full window or more ago — the app unused
+        for months, or projection and consolidation both stopped, or
+        a stretch on the JSONL backend, none of which recorded any
+        use — the clock restarts at this pass and nothing expires:
+        time with no opportunity to be used is not unused time.
         """
         current = time.time() if now is None else float(now)
-        cutoff = current - float(max_age_days) * 86400.0
+        window = float(max_age_days) * 86400.0
+        cutoff = current - window
         clock_start = self.expiry_clock_started_at()
+        clock_missing = clock_start <= 0
         try:
+            if clock_missing:
+                # No measurement start on record (for example the
+                # metadata row was lost after migration): start the
+                # clock at this pass. Counting from the migrated
+                # last_used_at values alone would expire records that
+                # may have been in daily use before tracking existed.
+                clock_start = current
+            last_pass = self._metadata_float("expiry_last_pass_at")
+            if last_pass > 0 and current - last_pass >= window:
+                self._set_metadata_float("expiry_clock_started_at", current)
+                self._set_metadata_float("expiry_last_pass_at", current)
+                self.db.commit()
+                return []
             # One UPDATE with every predicate in its WHERE clause and
             # RETURNING for the retired rows: no id list is built, so
             # the pass neither races a separate SELECT nor hits the
-            # SQLite variable limit on a large store.
+            # SQLite variable limit on a large store. The bookkeeping
+            # writes below ride in the same transaction, after the
+            # UPDATE: writing them first would hold this connection's
+            # write lock across the eligibility recheck and block the
+            # very pin/use writes the recheck exists to observe.
             rows = self.db.execute(
                 "UPDATE memories SET status = 'expired', updated_at = ?, "
                 "revision = revision + 1 WHERE status = 'active' "
                 "AND COALESCE(pinned, 0) = 0 "
+                "AND audience_type = 'legacy' "
+                "AND (owner_id IS NULL OR owner_id = '') "
                 "AND MAX(COALESCE(last_used_at, updated_at, created_at), ?) <= ? "
                 "RETURNING *",
                 (current, clock_start, cutoff),
             ).fetchall()
+            if clock_missing:
+                self._set_metadata_float("expiry_clock_started_at", current)
+            self._set_metadata_float("expiry_last_pass_at", current)
             self.db.commit()
         except Exception:
             self.db.rollback()
