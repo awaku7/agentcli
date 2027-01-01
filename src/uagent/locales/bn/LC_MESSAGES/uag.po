@@ -6550,6 +6550,12 @@ msgstr "[memory] সংরক্ষিত: %(note)s"
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] স্বয়ংক্রিয়ভাবে সংরক্ষিত: %(note)s"
 
+msgid "[memory] expired: %(note)s"
+msgstr "[memory] মেয়াদ শেষ হয়েছে: %(note)s"
+
+msgid "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+msgstr "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] %(count)dটি টাইমার অপেক্ষমাণ আছে; বন্ধ করার পর সেগুলি চলবে না"
 

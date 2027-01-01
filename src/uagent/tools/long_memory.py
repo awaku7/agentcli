@@ -178,6 +178,19 @@ def _is_active(record: dict[str, Any]) -> bool:
     return status in {"", "active"}
 
 
+def _is_tombstoned(record: dict[str, Any]) -> bool:
+    """Whether a record forms the forget boundary (deleted/superseded).
+
+    Expired records are non-active too, but they are NOT tombstones:
+    expiry is the memory quietly going stale, not a deliberate
+    forgetting, so an expired note's content must not block
+    re-learning or hide past-session excerpts (see the forgetting
+    design).
+    """
+    status = str(record.get("status") or "active").strip().lower()
+    return status in {"deleted", "superseded"}
+
+
 def _same_scope(record: dict[str, Any], owner: str, project: str) -> bool:
     """Whether a record lives in the owner/project scope being saved to.
 
@@ -405,11 +418,46 @@ def _save_long_memory_checked(
 
             store = open_memory_store(_sqlite_path())
             try:
+                source_id_stale = False
                 if source_id:
                     for record in store.records(include_inactive=True):
                         if str(
                             record.get("source_id") or ""
                         ) == source_id and _same_scope(record, owner, project):
+                            if _note_key(str(record.get("note") or "")) != key:
+                                # The record was edited after this
+                                # source saved it: the source_id was
+                                # derived from the original text and no
+                                # longer describes the record's current
+                                # content. Matching on it alone would
+                                # revive (or report as a duplicate) a
+                                # different fact than the one being
+                                # saved, so this is not a match for the
+                                # incoming text at all.
+                                if replay or source in _BACKGROUND_SOURCES:
+                                    # A re-scan or a background save is
+                                    # not fresh intent, though: the
+                                    # source_id match is also the fence
+                                    # that keeps the pre-edit text from
+                                    # being re-learned after a
+                                    # correction (or a deletion), so
+                                    # these paths stop here instead of
+                                    # saving the old text as new.
+                                    return {
+                                        "saved": False,
+                                        "reason": (
+                                            "duplicate"
+                                            if _is_active(record)
+                                            else "deleted"
+                                        ),
+                                        "memory_id": str(record.get("memory_id") or ""),
+                                    }
+                                # A fresh save falls through to the
+                                # content-based paths, keeping the
+                                # stale source_id off whatever they
+                                # save or bind.
+                                source_id_stale = True
+                                continue
                             if _is_active(record):
                                 if source == "marker" and not replay:
                                     # A repeated explicit marker still
@@ -431,6 +479,190 @@ def _save_long_memory_checked(
                                     "reason": "duplicate",
                                     "memory_id": str(record.get("memory_id") or ""),
                                 }
+                            if str(record.get("status") or "") == "expired":
+                                # An expired record is not a tombstone:
+                                # the fact came up again, so the record
+                                # simply returns to active use (with a
+                                # fresh 90 days from the restore). A
+                                # fresh marker save also pins it again,
+                                # like any explicit marker save; a
+                                # replay does not.
+                                # A replay is a mechanical re-scan of old
+                                # history, not the fact coming up again:
+                                # it must not revive a record that went
+                                # stale (the same reason a replay never
+                                # re-pins, in the duplicate path above).
+                                if replay:
+                                    return {
+                                        "saved": False,
+                                        "reason": "duplicate",
+                                        "memory_id": str(record.get("memory_id") or ""),
+                                    }
+                                # A background save must still respect
+                                # the forget boundary: the same fact may
+                                # have been saved again under a new
+                                # record and then explicitly deleted, and
+                                # reviving this expired record would
+                                # resurrect that deletion. Check for a
+                                # tombstone with the same content before
+                                # restoring, like the content-based check
+                                # below (which this branch would
+                                # otherwise return before reaching).
+                                if source in _BACKGROUND_SOURCES:
+                                    for other in store.records(include_inactive=True):
+                                        if (
+                                            _is_tombstoned(other)
+                                            and _same_scope(other, owner, project)
+                                            and _note_key(str(other.get("note") or ""))
+                                            == key
+                                        ):
+                                            return {
+                                                "saved": False,
+                                                "reason": "deleted",
+                                                "memory_id": str(
+                                                    other.get("memory_id") or ""
+                                                ),
+                                            }
+                                # The same fact may already be back as a
+                                # different active record (saved again
+                                # while this one was expired): reviving
+                                # this one too would leave two active
+                                # copies. Report the live one as the
+                                # duplicate instead, and bind this
+                                # source to it like the content-based
+                                # duplicate path below does.
+                                for other in store.records():
+                                    if str(other.get("memory_id") or "") == str(
+                                        record.get("memory_id") or ""
+                                    ):
+                                        continue
+                                    if _note_key(
+                                        str(other.get("note") or "")
+                                    ) == key and _same_scope(other, owner, project):
+                                        other_id = str(other.get("memory_id") or "")
+                                        if not str(other.get("source_id") or ""):
+                                            try:
+                                                store.bind_source_id(
+                                                    other_id,
+                                                    source=source,
+                                                    source_id=source_id,
+                                                )
+                                            except Exception:
+                                                pass
+                                        if source == "marker":
+                                            try:
+                                                store.set_pinned(other_id, True)
+                                            except Exception:
+                                                pass
+                                        if cleaned_aliases:
+                                            try:
+                                                store.add_aliases(
+                                                    other_id, cleaned_aliases
+                                                )
+                                            except Exception:
+                                                pass
+                                        # A supersedes_id the caller
+                                        # named must not be dropped on
+                                        # this path either: retire the
+                                        # predecessor in favour of the
+                                        # live duplicate, carrying its
+                                        # pin like the revival path does.
+                                        dup_superseded_id = ""
+                                        target = _resolve_supersede_target(
+                                            store.records(include_inactive=True),
+                                            supersedes_id,
+                                            owner=owner,
+                                            project=project,
+                                            exclude_id=other_id,
+                                        )
+                                        if target:
+                                            try:
+                                                target_record = store.get(target)
+                                                if store.supersede_by_id(target):
+                                                    dup_superseded_id = target
+                                                    _propagate_memory_forget()
+                                                    if (
+                                                        target_record is not None
+                                                        and target_record.get("pinned")
+                                                    ):
+                                                        try:
+                                                            store.set_pinned(
+                                                                other_id, True
+                                                            )
+                                                        except Exception:
+                                                            pass
+                                            except Exception:
+                                                dup_superseded_id = ""
+                                        return {
+                                            "saved": False,
+                                            "reason": "duplicate",
+                                            "memory_id": other_id,
+                                            "superseded_id": dup_superseded_id,
+                                        }
+                                existing_id = str(record.get("memory_id") or "")
+                                try:
+                                    # The expiry-specific restore
+                                    # fences on the observed status and
+                                    # revision: a foreground deletion
+                                    # landing after the read above must
+                                    # not be undone by this save.
+                                    revived = store.restore_expired_by_id(
+                                        existing_id,
+                                        expected_revision=int(
+                                            record.get("revision") or 0
+                                        ),
+                                    )
+                                except Exception:
+                                    revived = False
+                                if not revived:
+                                    return {
+                                        "saved": False,
+                                        "reason": "error",
+                                        "memory_id": existing_id,
+                                    }
+                                if source == "marker":
+                                    try:
+                                        store.set_pinned(existing_id, True)
+                                    except Exception:
+                                        pass
+                                if cleaned_aliases:
+                                    try:
+                                        store.add_aliases(existing_id, cleaned_aliases)
+                                    except Exception:
+                                        pass
+                                # A revival is a save like any other:
+                                # a supersedes_id the caller named must
+                                # not be silently dropped on this path.
+                                revived_superseded_id = ""
+                                target = _resolve_supersede_target(
+                                    store.records(include_inactive=True),
+                                    supersedes_id,
+                                    owner=owner,
+                                    project=project,
+                                    exclude_id=existing_id,
+                                )
+                                if target:
+                                    try:
+                                        target_record = store.get(target)
+                                        if store.supersede_by_id(target):
+                                            revived_superseded_id = target
+                                            _propagate_memory_forget()
+                                            if (
+                                                target_record is not None
+                                                and target_record.get("pinned")
+                                            ):
+                                                try:
+                                                    store.set_pinned(existing_id, True)
+                                                except Exception:
+                                                    pass
+                                    except Exception:
+                                        revived_superseded_id = ""
+                                return {
+                                    "saved": True,
+                                    "reason": "saved",
+                                    "memory_id": existing_id,
+                                    "superseded_id": revived_superseded_id,
+                                }
                             return {
                                 "saved": False,
                                 "reason": "deleted",
@@ -439,7 +671,7 @@ def _save_long_memory_checked(
                 if source in _BACKGROUND_SOURCES or replay:
                     for record in store.records(include_inactive=True):
                         if (
-                            not _is_active(record)
+                            _is_tombstoned(record)
                             and _same_scope(record, owner, project)
                             and _note_key(str(record.get("note") or "")) == key
                         ):
@@ -448,11 +680,36 @@ def _save_long_memory_checked(
                                 "reason": "deleted",
                                 "memory_id": str(record.get("memory_id") or ""),
                             }
+                if replay:
+                    # A re-scan must not bring back a fact that went
+                    # stale, whatever source_id the original save
+                    # carried: the source_id branch above only sees
+                    # records saved from the same origin, so a fact
+                    # first saved by consolidation and later marked
+                    # by the user would otherwise be appended again
+                    # (pinned, for a marker replay) by the fall-through
+                    # below. An expired record with the same content
+                    # in scope ends the replay save here.
+                    for record in store.records(include_inactive=True):
+                        if (
+                            str(record.get("status") or "") == "expired"
+                            and _same_scope(record, owner, project)
+                            and _note_key(str(record.get("note") or "")) == key
+                        ):
+                            return {
+                                "saved": False,
+                                "reason": "duplicate",
+                                "memory_id": str(record.get("memory_id") or ""),
+                            }
                 for record in store.records():
                     if _note_key(str(record.get("note") or "")) == key and _same_scope(
                         record, owner, project
                     ):
-                        if source_id and not str(record.get("source_id") or ""):
+                        if (
+                            source_id
+                            and not source_id_stale
+                            and not str(record.get("source_id") or "")
+                        ):
                             # Remember where this content also came from, so
                             # a later tombstone still blocks replays of that
                             # source even though this save added no record.
@@ -532,7 +789,7 @@ def _save_long_memory_checked(
                     owner=owner,
                     project=project,
                     source=source,
-                    source_id=source_id,
+                    source_id="" if source_id_stale else source_id,
                     supersedes_id=supersede_target,
                     aliases=cleaned_aliases,
                     # The pin carry is part of the insert itself, not a
@@ -574,11 +831,29 @@ def _save_long_memory_checked(
         memory_file = get_memory_file_path()
         try:
             existing = _load_jsonl_records(include_deleted=True)
+            source_id_stale = False
             if source_id:
                 for record in existing:
                     if str(record.get("source_id") or "") == source_id and _same_scope(
                         record, owner, project
                     ):
+                        if _note_key(str(record.get("note") or "")) != key:
+                            # Same stale-source guard as the SQLite
+                            # path: the record was edited after this
+                            # source saved it, so the source_id no
+                            # longer describes its current content.
+                            # Replays and background saves stop here;
+                            # only a fresh save falls through.
+                            if replay or source in _BACKGROUND_SOURCES:
+                                return {
+                                    "saved": False,
+                                    "reason": (
+                                        "duplicate" if _is_active(record) else "deleted"
+                                    ),
+                                    "memory_id": str(record.get("memory_id") or ""),
+                                }
+                            source_id_stale = True
+                            continue
                         if _is_active(record):
                             if (
                                 source == "marker"
@@ -603,7 +878,7 @@ def _save_long_memory_checked(
             if source in _BACKGROUND_SOURCES or replay:
                 for record in existing:
                     if (
-                        not _is_active(record)
+                        _is_tombstoned(record)
                         and _same_scope(record, owner, project)
                         and _note_key(str(record.get("note") or "")) == key
                     ):
@@ -619,7 +894,11 @@ def _save_long_memory_checked(
                     and _same_scope(record, owner, project)
                 ):
                     changed = False
-                    if source_id and not str(record.get("source_id") or ""):
+                    if (
+                        source_id
+                        and not source_id_stale
+                        and not str(record.get("source_id") or "")
+                    ):
                         # Same provenance binding as the SQLite path: record
                         # where this content also came from so a later
                         # tombstone still blocks replays of that source.
@@ -694,7 +973,7 @@ def _save_long_memory_checked(
                 "project": project,
                 "kind": "note",
                 "source": source,
-                "source_id": source_id,
+                "source_id": "" if source_id_stale else source_id,
                 "revision": 1,
                 "status": "active",
                 "supersedes_id": supersede_target,
@@ -1082,7 +1361,11 @@ def _rewrite_jsonl_records(records: list[dict[str, Any]]) -> bool:
 
 
 def list_deleted_long_memory_records() -> list[dict[str, Any]]:
-    """Return tombstoned records (status ``deleted``), newest first."""
+    """Return non-active records (deleted, superseded, expired), newest first.
+
+    This is the ``:mem-restore`` listing: everything the user can
+    bring back, including records that only went stale and expired.
+    """
     if _use_sqlite():
         try:
             from ..runtime.memory_store import open_memory_store
@@ -1151,7 +1434,8 @@ def _read_forgotten_note_keys() -> set[str]:
         store = open_memory_store(_sqlite_path())
         try:
             rows = store.db.execute(
-                "SELECT note FROM memories WHERE status <> 'active' "
+                "SELECT note FROM memories "
+                "WHERE status IN ('deleted', 'superseded') "
                 "AND (owner_id IS NULL OR owner_id = '')"
             ).fetchall()
         finally:
@@ -1166,7 +1450,7 @@ def _read_forgotten_note_keys() -> set[str]:
     # failure this reader exists to propagate.
     records = _load_jsonl_records(include_deleted=True)
     for record in records:
-        if _is_active(record):
+        if not _is_tombstoned(record):
             continue
         note = str(record.get("note") or "")
         if note:
@@ -1204,6 +1488,48 @@ def find_long_memory_by_id(memory_id: str) -> dict[str, Any] | None:
             if resolved is not None and resolved == target:
                 return {**record, "memory_id": resolved}
         return None
+
+
+def find_deletable_long_memory_by_id(memory_id: str) -> dict[str, Any] | None:
+    """Return the record :func:`delete_long_memory_by_id` may tombstone.
+
+    Unlike :func:`find_long_memory_by_id` (active records only), an
+    expired record also resolves: forgetting a stale record for good
+    must not require restoring it first. The legacy-shelf fence is
+    the same — a scoped (V3) id is treated as not found.
+    """
+    target = str(memory_id or "").strip()
+    if not target:
+        return None
+    if _use_sqlite():
+        try:
+            from ..runtime.memory_store import open_memory_store
+
+            store = open_memory_store(_sqlite_path())
+            try:
+                if target not in _legacy_memory_ids(store):
+                    return None
+                record = store.get(target)
+            finally:
+                store.close()
+        except Exception:
+            return None
+        if record is not None and str(record.get("status") or "") in (
+            "active",
+            "expired",
+        ):
+            return record
+        return None
+    try:
+        records = _load_jsonl_records(include_deleted=True)
+    except MemoryLoadError:
+        return None
+    for record in records:
+        if str(record.get("memory_id") or "") == target and (
+            _is_active(record) or str(record.get("status") or "") == "expired"
+        ):
+            return record
+    return None
 
 
 def _jsonl_assign_legacy_id(index: int) -> str | None:
@@ -1319,14 +1645,17 @@ def update_long_memory_by_id(memory_id: str, note: str) -> dict[str, Any]:
 
 
 def delete_long_memory_by_id(memory_id: str, *, core: Any | None = None) -> bool:
-    """Tombstone one active record by memory_id.
+    """Tombstone one active or expired record by memory_id.
 
     The row stays in the store with status ``deleted`` so the deletion can
     be undone with :func:`restore_long_memory_by_id`; projections stop
     using it immediately and the forget propagation invalidates any
-    in-flight snapshot.
+    in-flight snapshot. Expired records are accepted so a stale record
+    can be forgotten for good directly, without restoring it first —
+    once deleted it joins the forget boundary like any other explicit
+    deletion.
     """
-    target = find_long_memory_by_id(memory_id)
+    target = find_deletable_long_memory_by_id(memory_id)
     if target is None:
         return False
     target_id = str(target.get("memory_id") or "")
@@ -1350,7 +1679,9 @@ def delete_long_memory_by_id(memory_id: str, *, core: Any | None = None) -> bool
     with _jsonl_file_lock:
         records = _load_jsonl_records(include_deleted=True)
         for record in records:
-            if str(record.get("memory_id") or "") == target_id and _is_active(record):
+            if str(record.get("memory_id") or "") == target_id and (
+                _is_active(record) or str(record.get("status") or "") == "expired"
+            ):
                 record["status"] = "deleted"
                 record["updated_at"] = time.time()
                 record["revision"] = int(record.get("revision") or 1) + 1
@@ -1365,7 +1696,11 @@ def restore_long_memory_by_id(memory_id: str) -> bool:
     """Undo a tombstone, returning the record to active status.
 
     Restoring advances the record's last-used timestamp to the
-    restore time, like the SQLite store's restore_by_id.
+    restore time, like the SQLite store's restore_by_id. A record is
+    not restored when the same fact is already active again under a
+    different record (saved again while this one was deleted or
+    expired): restoring would leave two active copies of one fact,
+    so the restore is refused and the live copy stays the only one.
     """
     target_id = str(memory_id or "").strip()
     if not target_id:
@@ -1382,6 +1717,19 @@ def restore_long_memory_by_id(memory_id: str) -> bool:
                 # left untouched.
                 if target_id not in _legacy_memory_ids(store):
                     return False
+                target = store.get(target_id)
+                if target is not None and not _is_active(target):
+                    key = _note_key(str(target.get("note") or ""))
+                    for other in store.records():
+                        if str(other.get("memory_id") or "") == target_id:
+                            continue
+                        if _note_key(str(other.get("note") or "")) == key and (
+                            str(other.get("owner") or "")
+                            == str(target.get("owner") or "")
+                            and str(other.get("project") or "")
+                            == str(target.get("project") or "")
+                        ):
+                            return False
                 return store.restore_by_id(target_id)
             finally:
                 store.close()
@@ -1389,6 +1737,30 @@ def restore_long_memory_by_id(memory_id: str) -> bool:
             return False
     with _jsonl_file_lock:
         records = _load_jsonl_records(include_deleted=True)
+        target_record = next(
+            (
+                record
+                for record in records
+                if str(record.get("memory_id") or "") == target_id
+                and not _is_active(record)
+            ),
+            None,
+        )
+        if target_record is not None:
+            key = _note_key(str(target_record.get("note") or ""))
+            for other in records:
+                if str(other.get("memory_id") or "") == target_id:
+                    continue
+                if (
+                    _is_active(other)
+                    and _note_key(str(other.get("note") or "")) == key
+                    and _same_scope(
+                        other,
+                        str(target_record.get("owner") or ""),
+                        str(target_record.get("project") or ""),
+                    )
+                ):
+                    return False
         for record in records:
             if str(record.get("memory_id") or "") == target_id and not _is_active(
                 record

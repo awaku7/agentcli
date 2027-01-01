@@ -11,6 +11,10 @@ from typing import Any, Sequence
 
 SCHEMA_VERSION = 6
 
+#: Days without an expiry pass after which the pass restarts the
+#: measurement clock instead of expiring (see MemoryStore.expire_unused).
+_EXPIRY_GAP_RESET_DAYS = 30.0
+
 
 class MemoryStoreConflictError(RuntimeError):
     """Raised when an update does not match the record revision."""
@@ -126,6 +130,21 @@ class MemoryStore:
             "ON memories(source_id) WHERE source_id IS NOT NULL AND source_id <> ''"
         )
         self._migrate_access_schema()
+        # The moment expiry measurement starts for this database,
+        # recorded once. Records that already existed when the clock
+        # starts get their full 90 days from this moment, however old
+        # their last recorded use is: before last-used tracking
+        # existed there is no evidence a record was unused, and the
+        # stage-1 migration initialized last_used_at from the last
+        # update, so counting from that value would expire records
+        # that were in daily use the day the user upgraded (see the
+        # forgetting design). expire_unused() counts from
+        # max(last_used_at, this timestamp).
+        self.db.execute(
+            "INSERT OR IGNORE INTO memory_metadata(key, value) "
+            "VALUES ('expiry_clock_started_at', ?)",
+            (str(time.time()),),
+        )
         self.db.execute(
             "INSERT OR IGNORE INTO memory_metadata(key, value) "
             "VALUES ('schema_version', ?)",
@@ -304,10 +323,22 @@ class MemoryStore:
             "VALUES ('restriction_generation', '0')"
         )
         # Include legacy writes: they must not leave a valid grant to new text.
+        # The expiry transition is exempt: expiry is background
+        # bookkeeping, not a content or rights change, and revoking the
+        # grant here would itself fire the grants restriction trigger
+        # and advance restriction_generation, aborting unrelated
+        # in-flight turns — the very thing the memories restriction
+        # trigger's expiry exemption prevents. The grant row stays, but
+        # it is bound to the record's revision, which expiry advances,
+        # so it no longer matches while the record is expired.
+        # Existing databases carry the unrestricted trigger, and
+        # CREATE TRIGGER IF NOT EXISTS would keep it, so drop it first.
+        self.db.execute("DROP TRIGGER IF EXISTS memory_grants_invalidate")
         self.db.execute(
-            "CREATE TRIGGER IF NOT EXISTS memory_grants_invalidate "
+            "CREATE TRIGGER memory_grants_invalidate "
             "AFTER UPDATE OF note, owner, owner_id, project, audience_type, "
-            "audience_id, revision, status ON memories BEGIN "
+            "audience_id, revision, status ON memories "
+            "WHEN NOT (OLD.status = 'active' AND NEW.status = 'expired') BEGIN "
             "UPDATE memory_grants SET status = 'revoked', revision = revision + 1, "
             "revoked_at = CAST(strftime('%s', 'now') AS REAL) "
             "WHERE memory_id = OLD.memory_id AND status = 'active'; END"
@@ -350,6 +381,7 @@ class MemoryStore:
             "private_rooms",
         ):
             for operation in ("UPDATE", "DELETE"):
+                trigger_when = ""
                 if table == "private_rooms" and operation == "UPDATE":
                     trigger_operation = "UPDATE OF room_id, principal_id, session_id"
                 elif table == "memories" and operation == "UPDATE":
@@ -368,11 +400,19 @@ class MemoryStore:
                         "UPDATE OF note, aliases, owner, owner_id, project, "
                         "audience_type, audience_id, revision, status"
                     )
+                    # Expiry is not a restriction change either: the
+                    # record was already only projected when its
+                    # evidence matched, and retiring it must not abort
+                    # an unrelated in-flight turn that happens to be
+                    # projecting other records (the consolidation pass
+                    # that expires it runs in the background, alongside
+                    # live turns). Explicit deletion still fires.
+                    trigger_when = "WHEN NEW.status <> 'expired' "
                 else:
                     trigger_operation = operation
                 self.db.execute(
                     f"CREATE TRIGGER IF NOT EXISTS {table}_restriction_{operation} "
-                    f"AFTER {trigger_operation} ON {table} BEGIN "
+                    f"AFTER {trigger_operation} ON {table} {trigger_when}BEGIN "
                     "UPDATE memory_metadata SET value = "
                     "CAST(CAST(value AS INTEGER) + 1 AS TEXT) "
                     "WHERE key = 'restriction_generation'; END"
@@ -601,15 +641,17 @@ class MemoryStore:
     def tombstone_by_id(
         self, memory_id: str, *, expected_revision: int | None = None
     ) -> bool:
-        """Mark one active record deleted without removing its row.
+        """Mark one active or expired record deleted, keeping its row.
 
         Tombstoned records disappear from ``records()`` and projection, but
         the row (including its note) survives so the deletion can be undone
         with :meth:`restore_by_id` and so re-learning paths can still see
-        that the content was deliberately forgotten.
+        that the content was deliberately forgotten. An expired record
+        can be tombstoned directly: the user who wants a stale record
+        forgotten for good must not have to restore it first.
         """
         current = self._get_by_id(str(memory_id))
-        if current is None or current.get("status") != "active":
+        if current is None or current.get("status") not in ("active", "expired"):
             return False
         if expected_revision is not None and int(current.get("revision") or 0) != int(
             expected_revision
@@ -619,7 +661,8 @@ class MemoryStore:
         try:
             cursor = self.db.execute(
                 "UPDATE memories SET status = 'deleted', updated_at = ?, "
-                "revision = ? WHERE memory_id = ? AND status = 'active' "
+                "revision = ? WHERE memory_id = ? "
+                "AND status IN ('active', 'expired') "
                 "AND revision = ?",
                 (
                     now,
@@ -674,8 +717,171 @@ class MemoryStore:
             raise
         return True
 
+    def _metadata_float(self, key: str) -> float:
+        try:
+            row = self.db.execute(
+                "SELECT value FROM memory_metadata WHERE key = ?", (key,)
+            ).fetchone()
+            return float(row["value"]) if row is not None else 0.0
+        except Exception:
+            return 0.0
+
+    def _set_metadata_float(self, key: str, value: float) -> None:
+        self.db.execute(
+            "INSERT INTO memory_metadata(key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, str(float(value))),
+        )
+
+    def expiry_clock_started_at(self) -> float:
+        """When expiry measurement started for this database (0 if unset)."""
+        return self._metadata_float("expiry_clock_started_at")
+
+    def reset_expiry_clock(self, *, at: float | None = None) -> None:
+        """Restart the expiry measurement clock at ``at`` (default: now).
+
+        Used when use stopped being recorded for a while (projection
+        disabled): without a restart, the first pass after recording
+        resumes would count the unrecorded period as unused time and
+        expire records in a batch.
+        """
+        started = time.time() if at is None else float(at)
+        self._set_metadata_float("expiry_clock_started_at", started)
+        self.db.commit()
+
+    def expire_unused(
+        self, *, now: float | None = None, max_age_days: float = 90.0
+    ) -> list[dict[str, Any]]:
+        """Mark stale, unpinned active records as ``expired``.
+
+        A record expires when its ``last_used_at`` — the last time its
+        evidence was actually projected, or its last update or restore
+        — is at least ``max_age_days`` in the past. Pinned records are
+        the user's explicit "do not forget this" mark and never
+        expire. Expiry is not a tombstone: the row stays with status
+        ``expired`` so :meth:`restore_by_id` can bring it back, and a
+        later save of the same fact is not blocked the way a deleted
+        or superseded note blocks background re-learning.
+
+        Only legacy (unscoped, owner-less) rows are in scope for now.
+        Scoped (V3 personal / project / room) rows stay out until
+        their authors get an expiry notice and a restore surface of
+        their own: expiring them today would retire a record its
+        author never hears about and cannot bring back (see the
+        forgetting design, decision of 2027-01-02). Returns the
+        records that were expired, in row order.
+
+        Three guards keep the pass honest. The eligibility predicates
+        live in the UPDATE itself, so a record another connection
+        pins, edits or projects while the pass runs is rechecked at
+        write time, not at an earlier SELECT. The age counts from
+        ``max(last_used_at, expiry_clock_started_at)``: records that
+        predate last-used tracking get their 90 days from when the
+        measurement clock started for this database, not from a
+        last-update timestamp that says nothing about use — and if no
+        clock start is recorded at all, this pass records one (now)
+        instead of counting from the migrated timestamps. And if the
+        previous pass ran long ago — the app unused for months, or
+        projection and consolidation both stopped, or a stretch on
+        the JSONL backend, none of which recorded any use — the clock
+        restarts at this pass and nothing expires: time with no
+        opportunity to be used is not unused time. The restart
+        threshold is 30 days, not the full window: with a 90-day
+        threshold, an 89-day absence would retire almost everything
+        while a 90-day absence retired nothing. When no pass has
+        ever run, the clock start stands in for the last pass (the
+        app may have been updated and then left unused before any
+        pass ran).
+        """
+        current = time.time() if now is None else float(now)
+        window = float(max_age_days) * 86400.0
+        cutoff = current - window
+        clock_start = self.expiry_clock_started_at()
+        clock_missing = clock_start <= 0
+        try:
+            if clock_missing:
+                # No measurement start on record (for example the
+                # metadata row was lost after migration): start the
+                # clock at this pass. Counting from the migrated
+                # last_used_at values alone would expire records that
+                # may have been in daily use before tracking existed.
+                clock_start = current
+            last_pass = self._metadata_float("expiry_last_pass_at")
+            last_activity = last_pass if last_pass > 0 else clock_start
+            gap_threshold = min(window, _EXPIRY_GAP_RESET_DAYS * 86400.0)
+            if last_activity > 0 and current - last_activity >= gap_threshold:
+                self._set_metadata_float("expiry_clock_started_at", current)
+                self._set_metadata_float("expiry_last_pass_at", current)
+                self.db.commit()
+                return []
+            # One UPDATE with every predicate in its WHERE clause and
+            # RETURNING for the retired rows: no id list is built, so
+            # the pass neither races a separate SELECT nor hits the
+            # SQLite variable limit on a large store. The bookkeeping
+            # writes below ride in the same transaction, after the
+            # UPDATE: writing them first would hold this connection's
+            # write lock across the eligibility recheck and block the
+            # very pin/use writes the recheck exists to observe.
+            rows = self.db.execute(
+                "UPDATE memories SET status = 'expired', updated_at = ?, "
+                "revision = revision + 1 WHERE status = 'active' "
+                "AND COALESCE(pinned, 0) = 0 "
+                "AND audience_type = 'legacy' "
+                "AND (owner_id IS NULL OR owner_id = '') "
+                "AND MAX(COALESCE(last_used_at, updated_at, created_at), ?) <= ? "
+                "RETURNING *",
+                (current, clock_start, cutoff),
+            ).fetchall()
+            if clock_missing:
+                self._set_metadata_float("expiry_clock_started_at", current)
+            self._set_metadata_float("expiry_last_pass_at", current)
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        expired = [self._record_from_row(row) for row in rows]
+        expired = [record for record in expired if record is not None]
+        expired.sort(key=lambda record: int(record.get("id") or 0))
+        return expired
+
+    def restore_expired_by_id(self, memory_id: str, *, expected_revision: int) -> bool:
+        """Return one expired record to active, atomically.
+
+        Unlike :meth:`restore_by_id` — the user's own undo, which
+        deliberately accepts tombstones — this is for the background
+        revival path in the save flow: the caller read the record as
+        expired, and only that exact state may come back. If a
+        foreground deletion (or any other write) landed in between,
+        the status/revision fence fails and the record is left as it
+        is, so an explicitly forgotten fact is never resurrected by a
+        save that started before the deletion. Restoring advances
+        ``last_used_at`` like :meth:`restore_by_id` does.
+        """
+        now = time.time()
+        try:
+            cursor = self.db.execute(
+                "UPDATE memories SET status = 'active', updated_at = ?, "
+                "last_used_at = ?, revision = ? WHERE memory_id = ? "
+                "AND status = 'expired' AND revision = ?",
+                (
+                    now,
+                    now,
+                    int(expected_revision) + 1,
+                    str(memory_id),
+                    int(expected_revision),
+                ),
+            )
+            if cursor.rowcount != 1:
+                self.db.rollback()
+                return False
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        return True
+
     def restore_by_id(self, memory_id: str) -> bool:
-        """Undo a tombstone or a supersede, returning the record to active.
+        """Undo a tombstone, a supersede or an expiry, back to active.
 
         Restoring also advances ``last_used_at`` to the restore time:
         the user deliberately brought the record back, so its 90
@@ -683,14 +889,18 @@ class MemoryStore:
         deletion.
         """
         current = self._get_by_id(str(memory_id))
-        if current is None or current.get("status") not in ("deleted", "superseded"):
+        if current is None or current.get("status") not in (
+            "deleted",
+            "superseded",
+            "expired",
+        ):
             return False
         now = time.time()
         try:
             cursor = self.db.execute(
                 "UPDATE memories SET status = 'active', updated_at = ?, "
                 "last_used_at = ?, revision = ? WHERE memory_id = ? AND status IN "
-                "('deleted', 'superseded') AND revision = ?",
+                "('deleted', 'superseded', 'expired') AND revision = ?",
                 (
                     now,
                     now,
@@ -753,6 +963,41 @@ class MemoryStore:
             if cursor.rowcount != 1:
                 self.db.rollback()
                 return False
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        return True
+
+    def add_aliases(self, memory_id: str, aliases: Sequence[str]) -> bool:
+        """Merge additional aliases into an existing record.
+
+        Used when a save resolves to a record that already exists
+        (a revival or a duplicate): the caller's alternative phrasings
+        belong to the fact, so dropping them would lose retrieval
+        coverage the writer supplied. Existing aliases are kept, and
+        the note itself is never added as its own alias. Returns True
+        when the record was updated.
+        """
+        target = str(memory_id or "").strip()
+        if not target or not aliases:
+            return False
+        current = self._get_by_id(target)
+        if current is None:
+            return False
+        existing = [str(item) for item in (current.get("aliases") or [])]
+        merged = list(existing)
+        for item in aliases:
+            text = str(item or "").strip()
+            if text and text not in merged and text != str(current.get("note") or ""):
+                merged.append(text)
+        if merged == existing:
+            return False
+        try:
+            self.db.execute(
+                "UPDATE memories SET aliases = ? WHERE memory_id = ?",
+                (json.dumps(merged, ensure_ascii=False), target),
+            )
             self.db.commit()
         except Exception:
             self.db.rollback()

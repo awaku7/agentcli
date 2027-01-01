@@ -6638,6 +6638,12 @@ msgstr "[memory] сохранено: %(note)s"
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] сохранено автоматически: %(note)s"
 
+msgid "[memory] expired: %(note)s"
+msgstr "[memory] срок действия истёк: %(note)s"
+
+msgid "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+msgstr "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] Осталось таймеров: %(count)d; после выхода они не сработают"
 

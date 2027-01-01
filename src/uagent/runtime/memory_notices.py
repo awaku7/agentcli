@@ -50,6 +50,7 @@ def print_memory_notices(store: Any = None) -> None:
         from .memory_consolidation import (
             pop_pending_consolidation_count,
             pop_pending_consolidation_texts,
+            pop_pending_expiry_notices,
         )
 
         texts = pop_pending_consolidation_texts()
@@ -63,5 +64,17 @@ def print_memory_notices(store: Any = None) -> None:
                     _("[memory] auto-saved %(count)d note(s) from past conversations")
                     % {"count": auto_saved}
                 )
+        # Expiry is shown the same way, one line per record: retiring
+        # a memory must never be silent (see the forgetting design).
+        # When more records expired than the kept texts, a summary
+        # line accounts for the rest instead of dropping them quietly.
+        expiry_texts, expiry_total = pop_pending_expiry_notices()
+        for note in expiry_texts:
+            print(_("[memory] expired: %(note)s") % {"note": _one_line(note)})
+        if expiry_total > len(expiry_texts):
+            print(
+                _("[memory] expired: %(count)d more note(s) (see :mem-restore)")
+                % {"count": expiry_total - len(expiry_texts)}
+            )
     except Exception:
         pass

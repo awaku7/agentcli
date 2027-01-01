@@ -6353,6 +6353,12 @@ msgstr "[memory] na-save: %(note)s"
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] awtomatikong na-save: %(note)s"
 
+msgid "[memory] expired: %(note)s"
+msgstr "[memory] nag-expire na: %(note)s"
+
+msgid "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+msgstr "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] %(count)d timer ang nakabinbin; hindi sila gagana pagkatapos lumabas"
 

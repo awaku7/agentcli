@@ -6520,6 +6520,12 @@ msgstr "[memory] जतन केले: %(note)s"
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] स्वयंचलितपणे जतन केले: %(note)s"
 
+msgid "[memory] expired: %(note)s"
+msgstr "[memory] कालबाह्य झाले: %(note)s"
+
+msgid "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+msgstr "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] %(count)d टायमर प्रलंबित आहेत; बाहेर पडल्यानंतर ते सुरू होणार नाहीत"
 

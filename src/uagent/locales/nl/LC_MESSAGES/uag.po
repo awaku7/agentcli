@@ -6600,6 +6600,12 @@ msgstr "[memory] opgeslagen: %(note)s"
 msgid "[memory] auto-saved: %(note)s"
 msgstr "[memory] automatisch opgeslagen: %(note)s"
 
+msgid "[memory] expired: %(note)s"
+msgstr "[memory] verlopen: %(note)s"
+
+msgid "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+msgstr "[memory] expired: %(count)d more note(s) (see :mem-restore)"
+
 msgid "[timer] %(count)d pending timer(s) will not fire after exit"
 msgstr "[timer] %(count)d timer(s) staan nog open en worden na afsluiten niet uitgevoerd"
 

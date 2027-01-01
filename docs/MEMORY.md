@@ -114,10 +114,53 @@ with `:mem-pin <index>` / `:mem-unpin <index>` (the index from
 `:mem-list`). When a pinned record is replaced by a newer save that
 supersedes it, the replacement inherits the pin. Pins are a user
 operation only; the agent tools have no
-pin argument. Nothing expires yet: expiry of unpinned records that go
-unused for 90 days is a later stage of the design. Last-used tracking
+pin argument. Last-used tracking
 on projection is SQLite-backend only: with the JSONL backend,
 projection never advances the timestamp (edits and restores still do).
+
+Unpinned records that go unused for 90 days expire. The check rides
+along with the background consolidation pass: a record whose
+last-used timestamp is at least 90 days old is marked `expired`. It
+leaves projection, search and listings at once, and each expiry is
+surfaced as a one-line notice next to the save notices. Expiry is
+not a tombstone: the record appears in the `:mem-restore` listing
+and can be restored from there, and when the fact comes up in
+conversation again it saves again instead of being refused as
+forgotten — expired notes also stay out of the forget boundary, so
+past-session search may still surface them (only explicitly deleted
+or superseded notes are screened out). An expired record can also
+be forgotten for good directly, without restoring it first: the
+delete-by-id paths (`delete_long_memory`, the AG-UI DELETE route)
+accept an expired record and tombstone it, and from then on it is
+an explicit deletion covered by the forget boundary. Only legacy
+(unscoped) records expire for now: scoped (V3 personal, project and
+room) records stay out of expiry until their authors have an expiry
+notice and a restore surface of their own, so a scoped record is
+never retired without its author hearing about it or being able to
+bring it back. (When scoped expiry lands, restoring a record will
+not restore its read grants either — the author shares it again
+explicitly.) The 90 days count from when expiry measurement started
+for the database (recorded in the store; if a migrated database has
+no start recorded, the first expiry pass records one instead of
+counting from the migrated timestamps), so records that predate
+last-used tracking are not expired in a batch on upgrade. If the
+previous expiry check itself ran 30 days or more ago (or never
+ran, counting from when measurement started) — the app unused for
+months, or a stretch with projection and consolidation both
+stopped or on the JSONL backend — measurement restarts at the
+returning check instead of expiring everything at once: time with
+no chance to be used is not counted as unused. (The restart
+threshold is 30 days, not 90: with a 90-day threshold an 89-day
+absence would retire almost everything while a 90-day absence
+retired nothing. The 90-day expiry window itself is unchanged.)
+The id an expired record is deleted by is shown in the
+`:mem-restore` listing. The JSONL backend
+never expires records: projection does not advance its timestamps
+there, so daily used records would go stale on paper. Expiry also
+pauses while projection is disabled
+(`UAGENT_MEMORY_PROJECTION=0`), for the same reason, and the
+measurement clock restarts so the unrecorded period is not counted
+later. Opt out of expiry alone with `UAGENT_MEMORY_EXPIRY=0`.
 
 When long-term memory does not cover something the user says was
 discussed before, the `search_past_sessions` tool is the on-demand
@@ -233,7 +276,8 @@ against remain re-readable.
 Opt out per feature: `UAGENT_MEMORY_TOOL_SAVE=0` unregisters the three
 write tools, `UAGENT_MEMORY_MARKER=0` disables the marker fallback,
 `UAGENT_MEMORY_CONSOLIDATION=0` disables the background consolidation
-pass, and `UAGENT_MEMORY=0` disables all of them. Opting out stops
+pass, `UAGENT_MEMORY_EXPIRY=0` disables the 90-day expiry that rides
+along with it, and `UAGENT_MEMORY=0` disables all of them. Opting out stops
 future writes only; already-saved notes remain until deleted.
 
 Local V2 scope defaults are:
