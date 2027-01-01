@@ -49,6 +49,18 @@ def _age(store, memory_id: str, *, days: float) -> None:
     # treat the record as measured only since the clock started.
     if store.expiry_clock_started_at() > aged_at:
         store.reset_expiry_clock(at=aged_at)
+    # The passes kept running while that time passed (the last one
+    # just now): without a recent last pass, the long-gap guard
+    # would, correctly, read the aged clock as a database that was
+    # left unused and restart the measurement instead of expiring.
+    # Tests for the guard itself overwrite or delete this row.
+    store.db.execute(
+        "INSERT INTO memory_metadata(key, value) "
+        "VALUES ('expiry_last_pass_at', ?) "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (str(time.time()),),
+    )
+    store.db.commit()
 
 
 def test_record_expires_after_90_unused_days(tmp_path: Path) -> None:
@@ -656,6 +668,147 @@ def test_long_gap_since_the_last_pass_restarts_the_clock(
         store.close()
 
 
+def test_first_pass_after_a_long_absence_restarts_the_clock(
+    tmp_path: Path,
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        record = store.append("a note in a database that never ran a pass")
+        memory_id = str(record["memory_id"])
+        _age(store, memory_id, days=100)
+        # No pass has ever run: remove the last-pass row _age leaves
+        # behind. The clock start then stands in for the last pass,
+        # so a database that was updated and then left unused for
+        # 100 days does not lose everything at its first pass.
+        store.db.execute(
+            "DELETE FROM memory_metadata WHERE key = 'expiry_last_pass_at'"
+        )
+        store.db.commit()
+        row = store.db.execute(
+            "SELECT value FROM memory_metadata WHERE key = 'expiry_last_pass_at'"
+        ).fetchone()
+        assert row is None
+        before = time.time()
+        assert store.expire_unused() == []
+        assert store.get(memory_id)["status"] == "active"
+        assert store.expiry_clock_started_at() >= before
+    finally:
+        store.close()
+
+
+def test_gap_of_40_days_since_the_last_pass_restarts_the_clock(
+    tmp_path: Path,
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        record = store.append("a note from before a 40 day absence")
+        memory_id = str(record["memory_id"])
+        _age(store, memory_id, days=100)
+        store.db.execute(
+            "INSERT INTO memory_metadata(key, value) "
+            "VALUES ('expiry_last_pass_at', ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (str(time.time() - 40 * _DAY),),
+        )
+        store.db.commit()
+        # The restart threshold is 30 days, not the 90-day window:
+        # with a 90-day threshold an 89-day absence would retire
+        # almost everything while a 90-day absence retired nothing.
+        assert store.expire_unused() == []
+        assert store.get(memory_id)["status"] == "active"
+    finally:
+        store.close()
+
+
+def test_restore_expired_by_id_leaves_a_record_deleted_in_between(
+    tmp_path: Path,
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        record = store.append("a note deleted while a save was reviving it")
+        memory_id = str(record["memory_id"])
+        _age(store, memory_id, days=100)
+        expired = store.expire_unused()
+        assert [str(r["memory_id"]) for r in expired] == [memory_id]
+        observed_revision = int(expired[0]["revision"])
+        # A foreground deletion lands after the background save read
+        # the expired record: the revival's atomic fence must fail
+        # instead of resurrecting the explicitly forgotten fact.
+        assert store.tombstone_by_id(memory_id) is True
+        assert (
+            store.restore_expired_by_id(memory_id, expected_revision=observed_revision)
+            is False
+        )
+        assert store.get(memory_id)["status"] == "deleted"
+        # A wrong revision fails too, and the matching one succeeds
+        # on a record that is still expired.
+        other = store.append("a note that simply expired")
+        other_id = str(other["memory_id"])
+        _age(store, other_id, days=100)
+        expired = store.expire_unused()
+        assert [str(r["memory_id"]) for r in expired] == [other_id]
+        revision = int(expired[0]["revision"])
+        assert (
+            store.restore_expired_by_id(other_id, expected_revision=revision + 5)
+            is False
+        )
+        assert store.restore_expired_by_id(other_id, expected_revision=revision) is True
+        assert store.get(other_id)["status"] == "active"
+    finally:
+        store.close()
+
+
+def test_replay_and_background_saves_do_not_resurrect_pre_edit_text(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_consolidation import save_consolidation_notes
+    from uagent.tools import long_memory
+
+    _use_sqlite(monkeypatch, repo_tmp_path)
+    saved = long_memory.save_long_memory(
+        "address is osaka", source="marker", source_id="marker:edit-3"
+    )
+    original_id = str(saved["memory_id"])
+    assert long_memory.update_long_memory_by_id(original_id, "address is kyoto")[
+        "saved"
+    ]
+
+    # A history re-scan replays the original marker: the pre-edit
+    # text must not come back as a new pinned record next to the
+    # correction.
+    replayed = long_memory.save_long_memory(
+        "address is osaka",
+        source="marker",
+        source_id="marker:edit-3",
+        replay=True,
+    )
+    assert replayed["saved"] is False
+    assert [str(r["note"]) for r in long_memory.load_long_memory_records()] == [
+        "address is kyoto"
+    ]
+
+    # Same for a background (consolidation) save whose record was
+    # edited after the consolidation pass first saved it.
+    assert save_consolidation_notes(["work is in osaka"]) == 1
+    work = next(
+        r
+        for r in long_memory.load_long_memory_records()
+        if str(r["note"]) == "work is in osaka"
+    )
+    assert long_memory.update_long_memory_by_id(
+        str(work["memory_id"]), "work is in kyoto"
+    )["saved"]
+    assert save_consolidation_notes(["work is in osaka"]) == 0
+    notes = {str(r["note"]) for r in long_memory.load_long_memory_records()}
+    assert notes == {"address is kyoto", "work is in kyoto"}
+
+
 def test_expired_record_can_be_deleted_directly(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -766,6 +919,17 @@ def test_expire_unused_handles_more_ids_than_the_sqlite_variable_limit(
         now = time.time()
         old = now - 100 * _DAY
         store.reset_expiry_clock(at=old)
+        # Passes have been running all along (the last one just now):
+        # this test is about the variable limit, not the long-gap
+        # restart, which would otherwise — correctly — reset the
+        # clock on a database whose passes stopped 100 days ago.
+        store.db.execute(
+            "INSERT INTO memory_metadata(key, value) "
+            "VALUES ('expiry_last_pass_at', ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (str(now),),
+        )
+        store.db.commit()
         store.db.executemany(
             "INSERT INTO memories(memory_id, created_at, updated_at, note, "
             "kind, revision, status, last_used_at, pinned) "

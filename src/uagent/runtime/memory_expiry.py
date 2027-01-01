@@ -32,10 +32,11 @@ own, scoped records are not expired at all (decision of
 announced through the local pending notices.
 
 The pass also guards against long gaps in its own running: if the
-previous pass ran 90 days or more ago — the app unused for months,
-projection and consolidation both stopped, or a stretch on the
-JSONL backend — the measurement clock restarts instead of expiring
-everything at once, because that time recorded no use either way.
+previous pass ran 30 days or more ago (or never ran, counting from
+when measurement started) — the app unused for months, projection
+and consolidation both stopped, or a stretch on the JSONL backend
+— the measurement clock restarts instead of expiring everything at
+once, because that time recorded no use either way.
 
 Every failure is swallowed: expiry is background bookkeeping and
 must never disturb a conversation turn. A failed pass simply leaves

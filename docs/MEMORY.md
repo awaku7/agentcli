@@ -144,11 +144,17 @@ for the database (recorded in the store; if a migrated database has
 no start recorded, the first expiry pass records one instead of
 counting from the migrated timestamps), so records that predate
 last-used tracking are not expired in a batch on upgrade. If the
-previous expiry check itself ran 90 days or more ago — the app
-unused for months, or a stretch with projection and consolidation
-both stopped or on the JSONL backend — measurement restarts at the
+previous expiry check itself ran 30 days or more ago (or never
+ran, counting from when measurement started) — the app unused for
+months, or a stretch with projection and consolidation both
+stopped or on the JSONL backend — measurement restarts at the
 returning check instead of expiring everything at once: time with
-no chance to be used is not counted as unused. The JSONL backend
+no chance to be used is not counted as unused. (The restart
+threshold is 30 days, not 90: with a 90-day threshold an 89-day
+absence would retire almost everything while a 90-day absence
+retired nothing. The 90-day expiry window itself is unchanged.)
+The id an expired record is deleted by is shown in the
+`:mem-restore` listing. The JSONL backend
 never expires records: projection does not advance its timestamps
 there, so daily used records would go stale on paper. Expiry also
 pauses while projection is disabled

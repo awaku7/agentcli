@@ -11,6 +11,10 @@ from typing import Any, Sequence
 
 SCHEMA_VERSION = 6
 
+#: Days without an expiry pass after which the pass restarts the
+#: measurement clock instead of expiring (see MemoryStore.expire_unused).
+_EXPIRY_GAP_RESET_DAYS = 30.0
+
 
 class MemoryStoreConflictError(RuntimeError):
     """Raised when an update does not match the record revision."""
@@ -777,11 +781,17 @@ class MemoryStore:
         last-update timestamp that says nothing about use — and if no
         clock start is recorded at all, this pass records one (now)
         instead of counting from the migrated timestamps. And if the
-        previous pass ran a full window or more ago — the app unused
-        for months, or projection and consolidation both stopped, or
-        a stretch on the JSONL backend, none of which recorded any
-        use — the clock restarts at this pass and nothing expires:
-        time with no opportunity to be used is not unused time.
+        previous pass ran long ago — the app unused for months, or
+        projection and consolidation both stopped, or a stretch on
+        the JSONL backend, none of which recorded any use — the clock
+        restarts at this pass and nothing expires: time with no
+        opportunity to be used is not unused time. The restart
+        threshold is 30 days, not the full window: with a 90-day
+        threshold, an 89-day absence would retire almost everything
+        while a 90-day absence retired nothing. When no pass has
+        ever run, the clock start stands in for the last pass (the
+        app may have been updated and then left unused before any
+        pass ran).
         """
         current = time.time() if now is None else float(now)
         window = float(max_age_days) * 86400.0
@@ -797,7 +807,9 @@ class MemoryStore:
                 # may have been in daily use before tracking existed.
                 clock_start = current
             last_pass = self._metadata_float("expiry_last_pass_at")
-            if last_pass > 0 and current - last_pass >= window:
+            last_activity = last_pass if last_pass > 0 else clock_start
+            gap_threshold = min(window, _EXPIRY_GAP_RESET_DAYS * 86400.0)
+            if last_activity > 0 and current - last_activity >= gap_threshold:
                 self._set_metadata_float("expiry_clock_started_at", current)
                 self._set_metadata_float("expiry_last_pass_at", current)
                 self.db.commit()
@@ -831,6 +843,42 @@ class MemoryStore:
         expired = [record for record in expired if record is not None]
         expired.sort(key=lambda record: int(record.get("id") or 0))
         return expired
+
+    def restore_expired_by_id(self, memory_id: str, *, expected_revision: int) -> bool:
+        """Return one expired record to active, atomically.
+
+        Unlike :meth:`restore_by_id` — the user's own undo, which
+        deliberately accepts tombstones — this is for the background
+        revival path in the save flow: the caller read the record as
+        expired, and only that exact state may come back. If a
+        foreground deletion (or any other write) landed in between,
+        the status/revision fence fails and the record is left as it
+        is, so an explicitly forgotten fact is never resurrected by a
+        save that started before the deletion. Restoring advances
+        ``last_used_at`` like :meth:`restore_by_id` does.
+        """
+        now = time.time()
+        try:
+            cursor = self.db.execute(
+                "UPDATE memories SET status = 'active', updated_at = ?, "
+                "last_used_at = ?, revision = ? WHERE memory_id = ? "
+                "AND status = 'expired' AND revision = ?",
+                (
+                    now,
+                    now,
+                    int(expected_revision) + 1,
+                    str(memory_id),
+                    int(expected_revision),
+                ),
+            )
+            if cursor.rowcount != 1:
+                self.db.rollback()
+                return False
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        return True
 
     def restore_by_id(self, memory_id: str) -> bool:
         """Undo a tombstone, a supersede or an expiry, back to active.

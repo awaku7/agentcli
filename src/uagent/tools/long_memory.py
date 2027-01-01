@@ -433,9 +433,28 @@ def _save_long_memory_checked(
                                 # revive (or report as a duplicate) a
                                 # different fact than the one being
                                 # saved, so this is not a match for the
-                                # incoming text at all: fall through
-                                # to the content-based paths, and keep
-                                # the stale source_id off whatever they
+                                # incoming text at all.
+                                if replay or source in _BACKGROUND_SOURCES:
+                                    # A re-scan or a background save is
+                                    # not fresh intent, though: the
+                                    # source_id match is also the fence
+                                    # that keeps the pre-edit text from
+                                    # being re-learned after a
+                                    # correction (or a deletion), so
+                                    # these paths stop here instead of
+                                    # saving the old text as new.
+                                    return {
+                                        "saved": False,
+                                        "reason": (
+                                            "duplicate"
+                                            if _is_active(record)
+                                            else "deleted"
+                                        ),
+                                        "memory_id": str(record.get("memory_id") or ""),
+                                    }
+                                # A fresh save falls through to the
+                                # content-based paths, keeping the
+                                # stale source_id off whatever they
                                 # save or bind.
                                 source_id_stale = True
                                 continue
@@ -549,7 +568,17 @@ def _save_long_memory_checked(
                                         }
                                 existing_id = str(record.get("memory_id") or "")
                                 try:
-                                    revived = store.restore_by_id(existing_id)
+                                    # The expiry-specific restore
+                                    # fences on the observed status and
+                                    # revision: a foreground deletion
+                                    # landing after the read above must
+                                    # not be undone by this save.
+                                    revived = store.restore_expired_by_id(
+                                        existing_id,
+                                        expected_revision=int(
+                                            record.get("revision") or 0
+                                        ),
+                                    )
                                 except Exception:
                                     revived = False
                                 if not revived:
@@ -780,6 +809,16 @@ def _save_long_memory_checked(
                             # path: the record was edited after this
                             # source saved it, so the source_id no
                             # longer describes its current content.
+                            # Replays and background saves stop here;
+                            # only a fresh save falls through.
+                            if replay or source in _BACKGROUND_SOURCES:
+                                return {
+                                    "saved": False,
+                                    "reason": (
+                                        "duplicate" if _is_active(record) else "deleted"
+                                    ),
+                                    "memory_id": str(record.get("memory_id") or ""),
+                                }
                             source_id_stale = True
                             continue
                         if _is_active(record):
