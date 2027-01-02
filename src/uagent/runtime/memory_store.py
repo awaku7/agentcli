@@ -726,6 +726,7 @@ class MemoryStore:
         expected_survivor_revision: int | None = None,
         expected_loser_pinned: bool | None = None,
         expected_survivor_pinned: bool | None = None,
+        metadata_entry: tuple[str, str, Any] | None = None,
     ) -> bool:
         """Retire one record into another, atomically (a dedup merge).
 
@@ -789,6 +790,19 @@ class MemoryStore:
         back and returns False, leaving the added aliases intact
         for the caller's next attempt instead of overwriting them
         with the stale list read here.
+
+        ``metadata_entry`` is an optional (metadata key, entry key,
+        entry value) triple naming one entry of a JSON-object
+        metadata value to set inside this same transaction. The
+        stored object is read inside the transaction, the one entry
+        is added or replaced, and the object is written back before
+        the commit — so the entry lands exactly when the merge
+        lands, never without it and never before it, and entries a
+        concurrent writer added in the meantime survive. The dedup
+        pass uses this for its merge record, which protects a
+        restored record from being re-merged: a crash between the
+        merge and a later metadata write would otherwise lose the
+        protection while keeping the merge.
         """
         loser_key = str(loser_id or "")
         survivor_key = str(survivor_id or "")
@@ -895,6 +909,29 @@ class MemoryStore:
             if cursor.rowcount != 1:
                 self.db.rollback()
                 return False
+            if metadata_entry is not None:
+                meta_key, entry_key, entry_value = metadata_entry
+                row = self.db.execute(
+                    "SELECT value FROM memory_metadata WHERE key = ?",
+                    (str(meta_key),),
+                ).fetchone()
+                payload: dict[str, Any] = {}
+                if row is not None:
+                    try:
+                        parsed = json.loads(str(row["value"]))
+                    except Exception:
+                        parsed = None
+                    if isinstance(parsed, dict):
+                        payload = parsed
+                payload[str(entry_key)] = entry_value
+                self.db.execute(
+                    "INSERT INTO memory_metadata(key, value) VALUES (?, ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    (
+                        str(meta_key),
+                        json.dumps(payload, ensure_ascii=False, sort_keys=True),
+                    ),
+                )
             self.db.commit()
         except Exception:
             self.db.rollback()

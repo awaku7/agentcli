@@ -178,6 +178,23 @@ measurement clock restarts so the unrecorded period is not counted
 later. Opt out of expiry alone with `UAGENT_MEMORY_EXPIRY=0`.
 Opt out of the duplicate cleanup alone with `UAGENT_MEMORY_DEDUP=0`.
 
+The duplicate cleanup rides along with the same consolidation
+pass. It looks for records that state the same fact in different
+words — or an old wording of a fact that has since changed —
+among legacy (unscoped) records in the same scope, and asks the
+model to judge each candidate pair. Pairs the model calls the
+same fact, or an updated wording, are merged: one record stays,
+the other becomes `superseded` and its aliases move to the record
+that stays, so the old phrasings keep finding it. Pairs the model
+calls different facts, or cannot tell apart, are both kept, and a
+pinned record is never retired in favour of an unpinned one. Each
+merge is announced with one notice line, like an expiry, and a
+merged record can be brought back from the `:mem-restore`
+listing; a restored record is not merged again while its text is
+unchanged. Scoped records are left out for now, under the same
+condition as expiry. Opt out of the duplicate cleanup alone with
+`UAGENT_MEMORY_DEDUP=0`.
+
 When long-term memory does not cover something the user says was
 discussed before, the `search_past_sessions` tool is the on-demand
 fallback: it searches stored session logs (the same FTS/LIKE search

@@ -1309,6 +1309,84 @@ def test_merge_notice_is_queued(
     assert memory_consolidation.pop_pending_dedup_notices() == ([], 0)
 
 
+def test_interrupted_pass_keeps_the_landed_merges_notice_and_protection(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime import memory_consolidation
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    calls = {"count": 0}
+
+    def verdict(_prompt: str) -> str:
+        calls["count"] += 1
+        if calls["count"] == 1:
+            return "same"
+        # The process ends while the second pair is being judged
+        # (the pass runs on a daemon thread, so an exit really does
+        # cut it off mid-pair).
+        raise SystemExit(3)
+
+    _install_judge(monkeypatch, verdict)
+    notes = [
+        "alpha bravo charlie delta echo",
+        "alpha bravo charlie delta foxtrot",
+        "golf hotel india juliet kilo",
+        "golf hotel india juliet lima",
+    ]
+    store = MemoryStore(db_path)
+    try:
+        ids = [str(store.append(note)["memory_id"]) for note in notes]
+    finally:
+        store.close()
+
+    assert memory_consolidation.pop_pending_dedup_notices() == ([], 0)
+    with pytest.raises(SystemExit):
+        _run_pass()
+    assert calls["count"] == 2
+
+    # The first pair's merge landed before the interruption, and
+    # everything that belongs to a merge landed with it: the merge
+    # record (restore protection), the judged mark, and the notice.
+    store = MemoryStore(db_path)
+    try:
+        statuses = {memory_id: store.get(memory_id)["status"] for memory_id in ids}
+        loser_id = next(
+            mid for mid, status in statuses.items() if status == "superseded"
+        )
+        merged_pairs = json.loads(store.metadata_text("dedup_merged_pairs") or "{}")
+        assert len(merged_pairs) == 1
+        pair_key, pair_texts = next(iter(merged_pairs.items()))
+        assert set(pair_key.split("|")) == set(pair_texts)
+        assert loser_id in pair_texts
+        survivor_id = next(mid for mid in pair_texts if mid != loser_id)
+        judged = json.loads(store.metadata_text("dedup_judged_pairs") or "{}")
+        assert list(judged) == [pair_key]
+        loser_note = str(store.get(loser_id)["note"])
+        survivor_note = str(store.get(survivor_id)["note"])
+        assert store.restore_by_id(loser_id) is True
+    finally:
+        store.close()
+    pairs, total = memory_consolidation.pop_pending_dedup_notices()
+    assert total == 1
+    assert pairs == [(loser_note, survivor_note)]
+
+    # The restored record is still protected on the next pass: the
+    # pair is skipped without a judge call, while the pair that was
+    # never judged is judged and merged as usual.
+    judge = _install_judge(monkeypatch, "same")
+    merged = _run_pass()
+    assert len(judge.prompts) == 1
+    assert loser_note not in judge.prompts[0]
+    assert len(merged) == 1
+    assert loser_id not in (merged[0]["survivor"], merged[0]["loser"])
+    store = MemoryStore(db_path)
+    try:
+        assert store.get(loser_id)["status"] == "active"
+    finally:
+        store.close()
+
+
 def test_secret_carrying_records_never_reach_the_judge(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

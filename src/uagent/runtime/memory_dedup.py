@@ -69,6 +69,15 @@ either side reopens the pair. Merges are also announced like
 expiries are, one line per merge through the pending notices, so
 a wrong merge can be noticed and restored in the first place.
 
+A merge is recorded in full at the moment it lands, not at the
+end of the pass: the merge record is written inside the merge
+transaction itself, the judged-pair mark is saved pair by pair,
+and the notice is queued per merge. The pass runs on a daemon
+thread and a judge call can take a while, so the process ending
+mid-pass is a realistic case — a merge that already landed must
+not be left without its restore protection and its notice, and
+pairs already judged must not be billed again on the next pass.
+
 The pass operates on the SQLite store only: the merge is a
 revision-checked transaction in that store, and the JSONL backend
 has no equivalent. Unlike expiry, dedup does not depend on usage
@@ -538,7 +547,6 @@ def run_dedup_pass(
     already landed stay landed, and nothing further is marked.
     """
     merged: list[dict[str, Any]] = []
-    notice_pairs: list[tuple[dict[str, Any], dict[str, Any]]] = []
     try:
         if not dedup_enabled() or client is None:
             return []
@@ -562,6 +570,70 @@ def run_dedup_pass(
 
         store = open_memory_store(_sqlite_path())
         try:
+
+            def _persist_judged() -> None:
+                # Save the judged-pair marks after every pair, not
+                # at the end of the pass: if the process ends
+                # mid-pass, the pairs already judged keep their
+                # marks and are not billed again on the next pass.
+                # The stored map is re-read and merged into rather
+                # than overwritten from the snapshot this pass
+                # started with, so marks another process wrote in
+                # the meantime survive; the only stored entries
+                # dropped are pairs that can no longer form — a
+                # side this pass retired, or a record that is no
+                # longer active.
+                try:
+                    try:
+                        stored = json.loads(
+                            store.metadata_text(_JUDGED_PAIRS_KEY) or "{}"
+                        )
+                    except Exception:
+                        stored = {}
+                    if not isinstance(stored, dict):
+                        stored = {}
+                    merged_marks: dict[str, Any] = {}
+                    for stored_key, stored_value in stored.items():
+                        stored_ids = str(stored_key).split("|")
+                        if len(stored_ids) != 2:
+                            continue
+                        if any(
+                            part in retired or part not in active_ids
+                            for part in stored_ids
+                        ):
+                            continue
+                        merged_marks[str(stored_key)] = stored_value
+                    merged_marks.update(judged)
+                    store.set_metadata_text(
+                        _JUDGED_PAIRS_KEY,
+                        json.dumps(merged_marks, ensure_ascii=False, sort_keys=True),
+                    )
+                except Exception:
+                    pass
+
+            def _record_notice(loser: dict[str, Any], survivor: dict[str, Any]) -> None:
+                # Queue the merge's notice the moment the merge
+                # lands, not at the end of the pass: a merge the
+                # process ends after must not stay silent. Only
+                # legacy records are announced — the same filter
+                # expiry applies; scoped records never reach this
+                # pass at all, but the check keeps the invariant
+                # local.
+                try:
+                    from .memory_consolidation import record_pending_dedup_notice
+
+                    if _is_legacy_record(loser):
+                        record_pending_dedup_notice(
+                            [
+                                (
+                                    str(loser.get("note") or ""),
+                                    str(survivor.get("note") or ""),
+                                )
+                            ]
+                        )
+                except Exception:
+                    pass
+
             records = [
                 record
                 for record in store.records()
@@ -646,6 +718,7 @@ def run_dedup_pass(
                         _UNANSWERED,
                         unanswered_attempts + 1,
                     ]
+                    _persist_judged()
                     continue
                 judged_count += 1
                 judged[pair_key] = [first_revision, second_revision, verdict]
@@ -665,7 +738,16 @@ def run_dedup_pass(
                     # pair is kept, and the mark above keeps it from
                     # being re-judged until a revision moves.
                 if survivor is None or loser is None:
+                    _persist_judged()
                     continue
+                merged_texts = {
+                    str(loser.get("memory_id") or ""): note_key_for(
+                        str(loser.get("note") or "")
+                    ),
+                    str(survivor.get("memory_id") or ""): note_key_for(
+                        str(survivor.get("note") or "")
+                    ),
+                }
                 try:
                     landed = store.mark_superseded(
                         str(loser.get("memory_id") or ""),
@@ -674,6 +756,7 @@ def run_dedup_pass(
                         expected_survivor_revision=int(survivor.get("revision") or 0),
                         expected_loser_pinned=bool(loser.get("pinned")),
                         expected_survivor_pinned=bool(survivor.get("pinned")),
+                        metadata_entry=(_MERGED_PAIRS_KEY, pair_key, merged_texts),
                     )
                 except Exception:
                     landed = False
@@ -689,15 +772,12 @@ def run_dedup_pass(
                     judged.pop(pair_key, None)
                     continue
                 retired.add(str(loser.get("memory_id") or ""))
-                merged_pairs[pair_key] = {
-                    str(loser.get("memory_id") or ""): note_key_for(
-                        str(loser.get("note") or "")
-                    ),
-                    str(survivor.get("memory_id") or ""): note_key_for(
-                        str(survivor.get("note") or "")
-                    ),
-                }
-                notice_pairs.append((loser, survivor))
+                # The merge record itself was already written by
+                # mark_superseded, inside the merge transaction;
+                # this in-memory copy only serves the restore
+                # protection checks of the pairs still to come in
+                # this pass.
+                merged_pairs[pair_key] = merged_texts
                 merged.append(
                     {
                         "survivor": str(survivor.get("memory_id") or ""),
@@ -705,43 +785,21 @@ def run_dedup_pass(
                         "verdict": verdict,
                     }
                 )
-            try:
-                store.set_metadata_text(
-                    _JUDGED_PAIRS_KEY,
-                    json.dumps(judged, ensure_ascii=False, sort_keys=True),
-                )
-            except Exception:
-                pass
-            try:
-                store.set_metadata_text(
-                    _MERGED_PAIRS_KEY,
-                    json.dumps(merged_pairs, ensure_ascii=False, sort_keys=True),
-                )
-            except Exception:
-                pass
+                _persist_judged()
+                _record_notice(loser, survivor)
+            # The judged marks were saved pair by pair above; this
+            # final write catches any mark set since the last save
+            # and drops stored marks for pairs this pass retired.
+            # The merged pairs are NOT written here: each merge
+            # record already landed inside its merge transaction,
+            # and overwriting the whole map from the snapshot read
+            # at the start of the pass could erase a merge another
+            # process recorded in the meantime.
+            _persist_judged()
         finally:
             store.close()
     except Exception:
         return merged
-    if notice_pairs:
-        # A merge must not be silent: queue one notice line per
-        # merge through the consolidation notice channel, like
-        # expiry does. Only legacy records are announced — the same
-        # filter expiry applies; scoped records never reach this
-        # pass at all, but the check keeps the invariant local.
-        try:
-            from .memory_consolidation import record_pending_dedup_notice
-            from .memory_expiry import _is_legacy_record
-
-            record_pending_dedup_notice(
-                [
-                    (str(loser.get("note") or ""), str(survivor.get("note") or ""))
-                    for loser, survivor in notice_pairs
-                    if _is_legacy_record(loser)
-                ]
-            )
-        except Exception:
-            pass
     return merged
 
 
