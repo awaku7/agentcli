@@ -35,7 +35,12 @@ notices. Opt out with ``UAGENT_MEMORY_CONSOLIDATION=0`` (or the master
 Each pass also runs the memory expiry step (``memory_expiry``):
 unpinned records unused for 90 days are marked expired and surfaced
 through the same pending notices. Opt out of expiry alone with
-``UAGENT_MEMORY_EXPIRY=0``.
+``UAGENT_MEMORY_EXPIRY=0``. After the extraction save, each pass
+also runs the duplicate cleanup (``memory_dedup``, stage 3 of the
+same design): candidate pairs narrowed deterministically within a
+scope are judged by the model, and duplicates are merged into a
+survivor with the loser marked superseded. Opt out of the cleanup
+alone with ``UAGENT_MEMORY_DEDUP=0``.
 """
 
 from __future__ import annotations
@@ -767,6 +772,17 @@ def _consolidation_worker(
             return False
         if notes:
             save_consolidation_notes(notes, owner=owner, project=project)
+        # Duplicate cleanup rides the same pass (forgetting design,
+        # stage 3): unlike expiry it needs the provider client, so it
+        # runs here, after the extraction save — and also when the
+        # extraction found nothing, as long as a client exists. Its
+        # own failures never change the pass outcome.
+        try:
+            from .memory_dedup import run_dedup_pass
+
+            run_dedup_pass(provider, client, model_name)
+        except Exception:
+            pass
         return True
     except Exception:
         # Fail silently in background thread to avoid interrupting the user

@@ -176,6 +176,7 @@ pauses while projection is disabled
 (`UAGENT_MEMORY_PROJECTION=0`), for the same reason, and the
 measurement clock restarts so the unrecorded period is not counted
 later. Opt out of expiry alone with `UAGENT_MEMORY_EXPIRY=0`.
+Opt out of the duplicate cleanup alone with `UAGENT_MEMORY_DEDUP=0`.
 
 When long-term memory does not cover something the user says was
 discussed before, the `search_past_sessions` tool is the on-demand
@@ -314,7 +315,8 @@ Opt out per feature: `UAGENT_MEMORY_TOOL_SAVE=0` unregisters the three
 write tools, `UAGENT_MEMORY_MARKER=0` disables the marker fallback,
 `UAGENT_MEMORY_CONSOLIDATION=0` disables the background consolidation
 pass, `UAGENT_MEMORY_EXPIRY=0` disables the 90-day expiry that rides
-along with it, and `UAGENT_MEMORY=0` disables all of them. Opting out stops
+along with it, `UAGENT_MEMORY_DEDUP=0` disables the duplicate cleanup
+that rides along with it, and `UAGENT_MEMORY=0` disables all of them. Opting out stops
 future writes only; already-saved notes remain until deleted.
 
 Local V2 scope defaults are:

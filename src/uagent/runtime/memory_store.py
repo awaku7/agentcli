@@ -447,7 +447,7 @@ class MemoryStore:
         row = self.db.execute(
             "SELECT id, memory_id, created_at, updated_at, note, owner, project, "
             "kind, source, source_id, revision, status, supersedes_id, aliases, "
-            "last_used_at, pinned "
+            "last_used_at, pinned, owner_id, audience_type, audience_id "
             "FROM memories WHERE memory_id = ?",
             (memory_id,),
         ).fetchone()
@@ -538,7 +538,7 @@ class MemoryStore:
         rows = self.db.execute(
             "SELECT id, memory_id, created_at, updated_at, note, owner, project, "
             "kind, source, source_id, revision, status, supersedes_id, aliases, "
-            "last_used_at, pinned "
+            "last_used_at, pinned, owner_id, audience_type, audience_id "
             "FROM memories" + where + " ORDER BY id"
         ).fetchall()
         return [self._record_from_row(row) for row in rows if row is not None]
@@ -717,6 +717,103 @@ class MemoryStore:
             raise
         return True
 
+    def mark_superseded(
+        self,
+        loser_id: str,
+        survivor_id: str,
+        *,
+        expected_loser_revision: int | None = None,
+        expected_survivor_revision: int | None = None,
+    ) -> bool:
+        """Retire one record into another, atomically (a dedup merge).
+
+        The loser becomes ``superseded`` (as in :meth:`supersede_by_id`)
+        and its aliases move to the survivor, so the phrasings that
+        used to find the retired fact keep finding it on the record
+        that stays. The survivor's ``supersedes_id`` is set to the
+        loser's id only when it is still empty: the survivor may
+        already point at an earlier retirement, and that link is the
+        older history. The survivor's revision is left alone — an
+        alias move is retrieval metadata, not a content change, so
+        it must not revoke read grants bound to the revision (the
+        same reasoning as :meth:`add_aliases`).
+
+        Both updates run in one transaction, fenced on the records'
+        revisions: when expected revisions are supplied they must
+        still match, and each UPDATE re-checks status and revision
+        in its WHERE clause. Any mismatch — a record edited, pinned
+        state aside, retired or deleted by another connection since
+        the caller read it — rolls everything back and returns
+        False, so the caller can skip the pair quietly instead of
+        merging over a change it never saw. Returns True when the
+        merge landed.
+
+        Pin policy is the caller's business, not this method's: the
+        dedup pass never names a pinned record as the loser unless
+        the survivor is pinned too, so a merge here never drops the
+        only pin on a fact.
+        """
+        loser_key = str(loser_id or "")
+        survivor_key = str(survivor_id or "")
+        if not loser_key or not survivor_key or loser_key == survivor_key:
+            return False
+        loser = self._get_by_id(loser_key)
+        survivor = self._get_by_id(survivor_key)
+        if loser is None or survivor is None:
+            return False
+        if loser.get("status") != "active" or survivor.get("status") != "active":
+            return False
+        loser_revision = int(loser.get("revision") or 0)
+        survivor_revision = int(survivor.get("revision") or 0)
+        if expected_loser_revision is not None and loser_revision != int(
+            expected_loser_revision
+        ):
+            return False
+        if expected_survivor_revision is not None and survivor_revision != int(
+            expected_survivor_revision
+        ):
+            return False
+        merged_aliases = [str(item) for item in (survivor.get("aliases") or [])]
+        for item in loser.get("aliases") or []:
+            text = str(item)
+            if text and text not in merged_aliases:
+                merged_aliases.append(text)
+        now = time.time()
+        try:
+            cursor = self.db.execute(
+                "UPDATE memories SET status = 'superseded', updated_at = ?, "
+                "revision = ? WHERE memory_id = ? AND status = 'active' "
+                "AND revision = ?",
+                (now, loser_revision + 1, loser_key, loser_revision),
+            )
+            if cursor.rowcount != 1:
+                self.db.rollback()
+                return False
+            cursor = self.db.execute(
+                "UPDATE memories SET aliases = ?, "
+                "supersedes_id = CASE WHEN supersedes_id IS NULL "
+                "OR supersedes_id = '' THEN ? ELSE supersedes_id END "
+                "WHERE memory_id = ? AND status = 'active' AND revision = ?",
+                (
+                    (
+                        json.dumps(merged_aliases, ensure_ascii=False)
+                        if merged_aliases
+                        else None
+                    ),
+                    loser_key,
+                    survivor_key,
+                    survivor_revision,
+                ),
+            )
+            if cursor.rowcount != 1:
+                self.db.rollback()
+                return False
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        return True
+
     def _metadata_float(self, key: str) -> float:
         try:
             row = self.db.execute(
@@ -732,6 +829,32 @@ class MemoryStore:
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (key, str(float(value))),
         )
+
+    def metadata_text(self, key: str) -> str:
+        """Read one free-text value from ``memory_metadata`` ("" if unset)."""
+        try:
+            row = self.db.execute(
+                "SELECT value FROM memory_metadata WHERE key = ?", (key,)
+            ).fetchone()
+            return str(row["value"]) if row is not None else ""
+        except Exception:
+            return ""
+
+    def set_metadata_text(self, key: str, value: str) -> None:
+        """Store one free-text value in ``memory_metadata``.
+
+        Unlike the float helpers above — which ride inside larger
+        transactions whose owners commit — this commits on its own:
+        its callers keep standalone bookkeeping (the dedup pass's
+        judged-pair marks) that must survive even when the pass
+        writes nothing else.
+        """
+        self.db.execute(
+            "INSERT INTO memory_metadata(key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, str(value)),
+        )
+        self.db.commit()
 
     def expiry_clock_started_at(self) -> float:
         """When expiry measurement started for this database (0 if unset)."""
