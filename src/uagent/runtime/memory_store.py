@@ -15,6 +15,15 @@ SCHEMA_VERSION = 6
 #: measurement clock instead of expiring (see MemoryStore.expire_unused).
 _EXPIRY_GAP_RESET_DAYS = 30.0
 
+#: Metadata key marking a dedup merge transaction in progress. While
+#: a row with this key exists, the restriction triggers do not advance
+#: ``restriction_generation`` (see MemoryStore.mark_superseded). The
+#: row only ever exists uncommitted, inside the merge transaction, so
+#: no other connection can see it — and no other connection can write
+#: while that transaction holds the write lock, so a real restriction
+#: change can never be masked by it.
+_DEDUP_MERGE_MARKER_KEY = "dedup_merge_in_progress"
+
 
 class MemoryStoreConflictError(RuntimeError):
     """Raised when an update does not match the record revision."""
@@ -382,6 +391,14 @@ class MemoryStore:
         ):
             for operation in ("UPDATE", "DELETE"):
                 trigger_when = ""
+                # Existing databases carry the previous trigger body,
+                # which lacks the dedup-merge exemption below, and
+                # CREATE TRIGGER IF NOT EXISTS would keep it, so drop
+                # every restriction trigger first (the private_rooms
+                # pattern above).
+                self.db.execute(
+                    f"DROP TRIGGER IF EXISTS {table}_restriction_{operation}"
+                )
                 if table == "private_rooms" and operation == "UPDATE":
                     trigger_operation = "UPDATE OF room_id, principal_id, session_id"
                 elif table == "memories" and operation == "UPDATE":
@@ -389,13 +406,7 @@ class MemoryStore:
                     # not look like a restriction change: they would
                     # invalidate other principals' in-flight projections
                     # and could mask a real revocation that lands while a
-                    # projection is being prepared. Existing databases
-                    # carry the unrestricted trigger, and CREATE TRIGGER
-                    # IF NOT EXISTS would keep it, so drop it first (the
-                    # private_rooms pattern above).
-                    self.db.execute(
-                        "DROP TRIGGER IF EXISTS memories_restriction_UPDATE"
-                    )
+                    # projection is being prepared.
                     trigger_operation = (
                         "UPDATE OF note, aliases, owner, owner_id, project, "
                         "audience_type, audience_id, revision, status"
@@ -410,12 +421,25 @@ class MemoryStore:
                     trigger_when = "WHEN NEW.status <> 'expired' "
                 else:
                     trigger_operation = operation
+                # A dedup merge is not a restriction change either (see
+                # mark_superseded): while its transaction marker row
+                # exists, this connection's own merge writes — the
+                # loser's retirement, the survivor's alias move and any
+                # grant revocation they cascade into — must not advance
+                # the generation and abort unrelated in-flight turns.
+                # The marker only exists uncommitted inside that one
+                # transaction, and SQLite serializes writers, so a
+                # change from any other connection still fires: it
+                # either committed before the merge started or lands
+                # after the marker is gone.
                 self.db.execute(
                     f"CREATE TRIGGER IF NOT EXISTS {table}_restriction_{operation} "
                     f"AFTER {trigger_operation} ON {table} {trigger_when}BEGIN "
                     "UPDATE memory_metadata SET value = "
                     "CAST(CAST(value AS INTEGER) + 1 AS TEXT) "
-                    "WHERE key = 'restriction_generation'; END"
+                    "WHERE key = 'restriction_generation' AND NOT EXISTS ("
+                    "SELECT 1 FROM memory_metadata "
+                    f"WHERE key = '{_DEDUP_MERGE_MARKER_KEY}'); END"
                 )
 
     def close(self) -> None:
@@ -447,7 +471,7 @@ class MemoryStore:
         row = self.db.execute(
             "SELECT id, memory_id, created_at, updated_at, note, owner, project, "
             "kind, source, source_id, revision, status, supersedes_id, aliases, "
-            "last_used_at, pinned "
+            "last_used_at, pinned, owner_id, audience_type, audience_id "
             "FROM memories WHERE memory_id = ?",
             (memory_id,),
         ).fetchone()
@@ -538,7 +562,7 @@ class MemoryStore:
         rows = self.db.execute(
             "SELECT id, memory_id, created_at, updated_at, note, owner, project, "
             "kind, source, source_id, revision, status, supersedes_id, aliases, "
-            "last_used_at, pinned "
+            "last_used_at, pinned, owner_id, audience_type, audience_id "
             "FROM memories" + where + " ORDER BY id"
         ).fetchall()
         return [self._record_from_row(row) for row in rows if row is not None]
@@ -717,6 +741,280 @@ class MemoryStore:
             raise
         return True
 
+    def mark_superseded(
+        self,
+        loser_id: str,
+        survivor_id: str,
+        *,
+        expected_loser_revision: int | None = None,
+        expected_survivor_revision: int | None = None,
+        expected_loser_pinned: bool | None = None,
+        expected_survivor_pinned: bool | None = None,
+        metadata_entry: tuple[str, str, Any] | None = None,
+        metadata_entries: Sequence[tuple[str, str, Any]] = (),
+    ) -> bool:
+        """Retire one record into another, atomically (a dedup merge).
+
+        The loser becomes ``superseded`` (as in :meth:`supersede_by_id`)
+        and its aliases move to the survivor, together with its note
+        text as an extra alias, so the phrasings that used to find
+        the retired fact keep finding it on the record that stays:
+        retrieval only matches active records' notes and aliases, so
+        a wording carried only by the loser's note would otherwise
+        stop finding the fact the moment it is retired. The note
+        text is skipped when it is the survivor's own note — a
+        record never carries its own note as an alias (the same
+        rule as :meth:`add_aliases`).
+
+        The survivor's ``supersedes_id`` is set to the loser's id
+        only when it is still empty: the survivor may already point
+        at an earlier retirement, and that link is the older history.
+        The survivor's revision is left alone — an alias move is
+        retrieval metadata, not a content change, so
+        it must not revoke read grants bound to the revision (the
+        same reasoning as :meth:`add_aliases`). The survivor does
+        inherit the loser's last use, taking the later of the two:
+        the fact stays the same fact however it was phrased, so a
+        heavily used wording merged into a stale survivor must not
+        leave the survivor itself one day from expiring as unused.
+        The loser's timestamp is read by a subquery inside the
+        survivor UPDATE itself, under a SQL ``MAX``: a projection
+        touch landing between the read above and the update —
+        which changes neither revisions nor aliases, so no fence
+        can see it — is still inherited, never overwritten by the
+        stale value the caller read earlier.
+
+        Both updates run in one transaction, fenced on the records'
+        revisions: when expected revisions are supplied they must
+        still match, and each UPDATE re-checks status and revision
+        in its WHERE clause. Expected pin states are fenced the
+        same way: :meth:`set_pinned` deliberately leaves revisions
+        unchanged, so a revision fence alone cannot see a pin that
+        landed while the caller was deciding — when expected pin
+        states are supplied they must still match, and each UPDATE
+        re-checks the pin in its WHERE clause. Any mismatch — a
+        record edited, pinned or unpinned, retired or deleted by
+        another connection since the caller read it — rolls
+        everything back and returns False, so the caller can skip
+        the pair quietly instead of merging over a change it never
+        saw. Returns True when the merge landed.
+
+        Pin policy is the caller's business, not this method's: the
+        dedup pass never names a pinned record as the loser unless
+        the survivor is pinned too, so a merge here never drops the
+        only pin on a fact. This method only enforces that the pin
+        states the caller's decision was based on have not changed.
+
+        The aliases are fenced the same way, on their raw stored
+        values: :meth:`add_aliases` deliberately leaves revisions
+        unchanged, so a revision fence cannot see a foreground save
+        adding aliases to either record while the caller decides.
+        Both rows are read in one statement (one snapshot), and
+        each UPDATE re-checks the aliases it read in its WHERE
+        clause — a concurrent addition mismatches, rolls the merge
+        back and returns False, leaving the added aliases intact
+        for the caller's next attempt instead of overwriting them
+        with the stale list read here.
+
+        ``metadata_entry`` is an optional (metadata key, entry key,
+        entry value) triple naming one entry of a JSON-object
+        metadata value to set inside this same transaction. The
+        stored object is read inside the transaction, the one entry
+        is added or replaced, and the object is written back before
+        the commit — so the entry lands exactly when the merge
+        lands, never without it and never before it, and entries a
+        concurrent writer added in the meantime survive. The dedup
+        pass uses this for its merge record, which protects a
+        restored record from being re-merged: a crash between the
+        merge and a later metadata write would otherwise lose the
+        protection while keeping the merge.
+        ``metadata_entries`` carries further triples under the same
+        terms, for bookkeeping that must land with the merge just
+        as atomically (the dedup pass's record of the verdict that
+        merged the pair, which the forget-boundary readers consult).
+
+        A landed merge does not advance ``restriction_generation``:
+        it is background duplicate cleanup, the loser's text stays
+        retrievable on the survivor, and no access narrows, so an
+        in-flight projection built from other records — or even from
+        these two — stays current, exactly as with expiry. That
+        exemption is only safe on the legacy shelf, so scoped
+        records are refused above. The
+        transaction carries the dedup-merge marker row while it runs
+        so the restriction triggers can tell this retirement apart
+        from a foreground :meth:`supersede_by_id`, which still
+        advances the generation.
+        """
+        loser_key = str(loser_id or "")
+        survivor_key = str(survivor_id or "")
+        if not loser_key or not survivor_key or loser_key == survivor_key:
+            return False
+        rows = self.db.execute(
+            "SELECT id, memory_id, created_at, updated_at, note, owner, project, "
+            "kind, source, source_id, revision, status, supersedes_id, aliases, "
+            "last_used_at, pinned, owner_id, audience_type, audience_id "
+            "FROM memories WHERE memory_id IN (?, ?)",
+            (loser_key, survivor_key),
+        ).fetchall()
+        by_id: dict[str, dict[str, Any]] = {}
+        raw_aliases: dict[str, Any] = {}
+        for row in rows:
+            record = self._record_from_row(row)
+            if record is None:
+                continue
+            by_id[str(record.get("memory_id") or "")] = record
+            raw_aliases[str(record.get("memory_id") or "")] = row["aliases"]
+        loser = by_id.get(loser_key)
+        survivor = by_id.get(survivor_key)
+        if loser is None or survivor is None:
+            return False
+        if loser.get("status") != "active" or survivor.get("status") != "active":
+            return False
+        # The merge exemption from restriction_generation is only
+        # safe on the legacy shelf: a scoped record can carry grants
+        # and an author who is never told about a background merge,
+        # so this method refuses scoped records outright instead of
+        # letting a future caller merge one under the exemption. The
+        # dedup pass already filters to legacy records; this check
+        # keeps the invariant on the store side as well.
+        for record in (loser, survivor):
+            if str(record.get("audience_type") or "legacy") != "legacy" or str(
+                record.get("owner_id") or ""
+            ):
+                return False
+        loser_revision = int(loser.get("revision") or 0)
+        survivor_revision = int(survivor.get("revision") or 0)
+        if expected_loser_revision is not None and loser_revision != int(
+            expected_loser_revision
+        ):
+            return False
+        if expected_survivor_revision is not None and survivor_revision != int(
+            expected_survivor_revision
+        ):
+            return False
+        if expected_loser_pinned is not None and bool(loser.get("pinned")) != bool(
+            expected_loser_pinned
+        ):
+            return False
+        if expected_survivor_pinned is not None and bool(
+            survivor.get("pinned")
+        ) != bool(expected_survivor_pinned):
+            return False
+        merged_aliases = [str(item) for item in (survivor.get("aliases") or [])]
+        for item in loser.get("aliases") or []:
+            text = str(item)
+            if text and text not in merged_aliases:
+                merged_aliases.append(text)
+        loser_note = str(loser.get("note") or "")
+        if (
+            loser_note
+            and loser_note != str(survivor.get("note") or "")
+            and loser_note not in merged_aliases
+        ):
+            merged_aliases.append(loser_note)
+        now = time.time()
+        try:
+            # A merge is background bookkeeping, not a restriction
+            # change: no fact is withdrawn (the loser's text survives
+            # on the survivor) and no right narrows, so it must not
+            # advance restriction_generation and abort an unrelated
+            # in-flight turn — the same reasoning that exempts expiry.
+            # The marker row tells the restriction triggers apart
+            # from a foreground supersede (supersede_by_id carries no
+            # marker and still advances the generation): it is written
+            # here, inside the merge transaction, and deleted again
+            # before the commit, so it never becomes visible to other
+            # connections, and a rollback removes it too.
+            self.db.execute(
+                "INSERT INTO memory_metadata(key, value) VALUES (?, '1') "
+                "ON CONFLICT(key) DO UPDATE SET value = '1'",
+                (_DEDUP_MERGE_MARKER_KEY,),
+            )
+            loser_sql = (
+                "UPDATE memories SET status = 'superseded', updated_at = ?, "
+                "revision = ? WHERE memory_id = ? AND status = 'active' "
+                "AND revision = ? AND aliases IS ?"
+            )
+            loser_params: list[Any] = [
+                now,
+                loser_revision + 1,
+                loser_key,
+                loser_revision,
+                raw_aliases.get(loser_key),
+            ]
+            if expected_loser_pinned is not None:
+                loser_sql += " AND COALESCE(pinned, 0) = ?"
+                loser_params.append(1 if expected_loser_pinned else 0)
+            cursor = self.db.execute(loser_sql, tuple(loser_params))
+            if cursor.rowcount != 1:
+                self.db.rollback()
+                return False
+            survivor_sql = (
+                "UPDATE memories SET aliases = ?, "
+                "last_used_at = MAX(COALESCE(last_used_at, 0), "
+                "COALESCE((SELECT last_used_at FROM memories "
+                "WHERE memory_id = ?), 0)), "
+                "supersedes_id = CASE WHEN supersedes_id IS NULL "
+                "OR supersedes_id = '' THEN ? ELSE supersedes_id END "
+                "WHERE memory_id = ? AND status = 'active' AND revision = ? "
+                "AND aliases IS ?"
+            )
+            survivor_params: list[Any] = [
+                (
+                    json.dumps(merged_aliases, ensure_ascii=False)
+                    if merged_aliases
+                    else None
+                ),
+                loser_key,
+                loser_key,
+                survivor_key,
+                survivor_revision,
+                raw_aliases.get(survivor_key),
+            ]
+            if expected_survivor_pinned is not None:
+                survivor_sql += " AND COALESCE(pinned, 0) = ?"
+                survivor_params.append(1 if expected_survivor_pinned else 0)
+            cursor = self.db.execute(survivor_sql, tuple(survivor_params))
+            if cursor.rowcount != 1:
+                self.db.rollback()
+                return False
+            entries = [
+                entry
+                for entry in (metadata_entry, *metadata_entries)
+                if entry is not None
+            ]
+            for meta_key, entry_key, entry_value in entries:
+                row = self.db.execute(
+                    "SELECT value FROM memory_metadata WHERE key = ?",
+                    (str(meta_key),),
+                ).fetchone()
+                payload: dict[str, Any] = {}
+                if row is not None:
+                    try:
+                        parsed = json.loads(str(row["value"]))
+                    except Exception:
+                        parsed = None
+                    if isinstance(parsed, dict):
+                        payload = parsed
+                payload[str(entry_key)] = entry_value
+                self.db.execute(
+                    "INSERT INTO memory_metadata(key, value) VALUES (?, ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    (
+                        str(meta_key),
+                        json.dumps(payload, ensure_ascii=False, sort_keys=True),
+                    ),
+                )
+            self.db.execute(
+                "DELETE FROM memory_metadata WHERE key = ?",
+                (_DEDUP_MERGE_MARKER_KEY,),
+            )
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        return True
+
     def _metadata_float(self, key: str) -> float:
         try:
             row = self.db.execute(
@@ -732,6 +1030,32 @@ class MemoryStore:
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (key, str(float(value))),
         )
+
+    def metadata_text(self, key: str) -> str:
+        """Read one free-text value from ``memory_metadata`` ("" if unset)."""
+        try:
+            row = self.db.execute(
+                "SELECT value FROM memory_metadata WHERE key = ?", (key,)
+            ).fetchone()
+            return str(row["value"]) if row is not None else ""
+        except Exception:
+            return ""
+
+    def set_metadata_text(self, key: str, value: str) -> None:
+        """Store one free-text value in ``memory_metadata``.
+
+        Unlike the float helpers above — which ride inside larger
+        transactions whose owners commit — this commits on its own:
+        its callers keep standalone bookkeeping (the dedup pass's
+        judged-pair marks) that must survive even when the pass
+        writes nothing else.
+        """
+        self.db.execute(
+            "INSERT INTO memory_metadata(key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, str(value)),
+        )
+        self.db.commit()
 
     def expiry_clock_started_at(self) -> float:
         """When expiry measurement started for this database (0 if unset)."""

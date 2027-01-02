@@ -1453,6 +1453,21 @@ def forgotten_note_keys() -> set[str]:
     as the memory store itself is kept, which is also how long the
     session logs they guard against remain re-readable.
 
+    One superseded shape is NOT on the boundary: a record retired
+    by a dedup merge judged ``same``, for as long as the survivor
+    end of its merge chain is still kept. That retirement is
+    automatic duplicate cleanup, not a forget — the loser's fact
+    still lives, word for word in information, on the survivor —
+    so its text must not suppress past-session excerpts or profile
+    items that carry the still-active fact. Deleting that survivor
+    puts the loser's wording back on the boundary with it, so the
+    deleted fact cannot resurface in its older phrasing. A merge
+    judged ``updated`` is a replacement and stays on the boundary,
+    as does every ``deleted`` record and every foreground
+    supersede. The background-save tombstone refusal is a separate
+    check on the rows themselves and is unaffected: a merged
+    loser's text still cannot be silently re-saved.
+
     Read failures are swallowed and reported as an empty boundary;
     callers that must not proceed without the boundary use
     :func:`forgotten_note_keys_strict` instead.
@@ -1473,6 +1488,76 @@ def forgotten_note_keys_strict() -> set[str]:
     return _read_forgotten_note_keys()
 
 
+def _verdict_revision(value: Any) -> int:
+    """An int revision from stored bookkeeping (0 when unusable).
+
+    The dedup verdict map is machine-written JSON, but a hand-edited
+    or corrupted value must exempt nothing rather than raise: the
+    forget boundary fails closed by treating the entry as absent.
+    """
+    try:
+        return int(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return 0
+
+
+def _same_merge_chain_still_kept(
+    merge_verdicts: dict[str, Any],
+    records_by_id: dict[str, tuple[str, int]],
+    loser_id: str,
+    loser_revision: int,
+) -> bool:
+    """Whether a superseded row's retirement was a ``same`` dedup
+    merge whose fact is still kept at the end of the merge chain.
+
+    ``merge_verdicts`` maps a merge's loser id to ``[the loser's
+    revision right after that merge, the verdict, the survivor's
+    id]`` (written by the dedup pass inside the merge transaction).
+    The row itself must match the recorded revision and verdict
+    first; then the survivor link is followed — a survivor later
+    merged onward under ``same`` hands the fact to the next record,
+    so chains are judged by the record that finally holds it. The
+    chain keeps the fact only when that final record is still kept
+    (``active``, or ``expired`` like the survivor's own wording,
+    which expiry deliberately leaves unscreened). Anything else —
+    no verdict, a stale revision, an ``updated`` link, a deleted or
+    replaced final record, a broken or cyclic chain — means the
+    retirement stands as a forget.
+    """
+    verdict = merge_verdicts.get(loser_id)
+    if not (
+        isinstance(verdict, (list, tuple))
+        and len(verdict) == 3
+        and _verdict_revision(verdict[0]) == loser_revision
+        and loser_revision > 0
+        and str(verdict[1]) == "same"
+    ):
+        return False
+    survivor_id = str(verdict[2] or "")
+    seen: set[str] = set()
+    while survivor_id and survivor_id not in seen:
+        seen.add(survivor_id)
+        target = records_by_id.get(survivor_id)
+        if target is None:
+            return False
+        status, revision = target
+        if status in ("active", "expired"):
+            return True
+        if status != "superseded":
+            return False
+        verdict = merge_verdicts.get(survivor_id)
+        if not (
+            isinstance(verdict, (list, tuple))
+            and len(verdict) == 3
+            and _verdict_revision(verdict[0]) == revision
+            and revision > 0
+            and str(verdict[1]) == "same"
+        ):
+            return False
+        survivor_id = str(verdict[2] or "")
+    return False
+
+
 def _read_forgotten_note_keys() -> set[str]:
     keys: set[str] = set()
     if _use_sqlite():
@@ -1484,14 +1569,56 @@ def _read_forgotten_note_keys() -> set[str]:
         store = open_memory_store(_sqlite_path())
         try:
             rows = store.db.execute(
-                "SELECT note FROM memories "
+                "SELECT memory_id, note, status, revision FROM memories "
                 "WHERE status IN ('deleted', 'superseded') "
                 "AND (owner_id IS NULL OR owner_id = '')"
             ).fetchall()
+            # The dedup pass records the verdict each merge landed
+            # under (see memory_dedup), keyed by loser id and fenced
+            # by the loser's post-merge revision. An unreadable or
+            # malformed map exempts nothing: the boundary fails
+            # closed, exactly as a missing verdict does.
+            merge_verdicts: dict[str, Any] = {}
+            try:
+                parsed = json.loads(store.metadata_text("dedup_merge_verdicts") or "{}")
+            except Exception:
+                parsed = None
+            if isinstance(parsed, dict):
+                merge_verdicts = parsed
+            # Statuses and revisions of every record, for following
+            # a merge chain to the record that finally holds the
+            # fact (see _same_merge_chain_still_kept).
+            records_by_id: dict[str, tuple[str, int]] = {}
+            for entry in store.db.execute(
+                "SELECT memory_id, status, revision FROM memories"
+            ).fetchall():
+                entry = dict(entry)
+                records_by_id[str(entry.get("memory_id") or "")] = (
+                    str(entry.get("status") or ""),
+                    _verdict_revision(entry.get("revision")),
+                )
         finally:
             store.close()
         for row in rows:
-            note = str(dict(row).get("note") or "")
+            record = dict(row)
+            if str(record.get("status") or "") == "superseded" and (
+                _same_merge_chain_still_kept(
+                    merge_verdicts,
+                    records_by_id,
+                    str(record.get("memory_id") or ""),
+                    _verdict_revision(record.get("revision")),
+                )
+            ):
+                # Retired by a ``same`` dedup merge whose survivor
+                # end is still kept: the fact still lives there, so
+                # this row is not a forget. Any later retirement of
+                # this record (a restore moves the revision, then a
+                # genuine supersede or delete lands on top) no
+                # longer matches the recorded revision and stays on
+                # the boundary, as does a chain whose survivor the
+                # user deleted in the meantime.
+                continue
+            note = str(record.get("note") or "")
             if note:
                 keys.add(_note_key(note))
         return keys

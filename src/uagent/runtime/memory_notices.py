@@ -50,6 +50,7 @@ def print_memory_notices(store: Any = None) -> None:
         from .memory_consolidation import (
             pop_pending_consolidation_count,
             pop_pending_consolidation_texts,
+            pop_pending_dedup_notices,
             pop_pending_expiry_notices,
         )
 
@@ -75,6 +76,21 @@ def print_memory_notices(store: Any = None) -> None:
             print(
                 _("[memory] expired: %(count)d more note(s) (see :mem-restore)")
                 % {"count": expiry_total - len(expiry_texts)}
+            )
+        # Dedup merges are shown the same way, one line per merge,
+        # naming the note that was folded in and the one that stays:
+        # a merge the user never hears about is a merge they can
+        # never restore.
+        merged_pairs, merged_total = pop_pending_dedup_notices()
+        for loser, survivor in merged_pairs:
+            print(
+                _("[memory] merged: %(loser)s -> %(survivor)s")
+                % {"loser": _one_line(loser), "survivor": _one_line(survivor)}
+            )
+        if merged_total > len(merged_pairs):
+            print(
+                _("[memory] merged: %(count)d more note(s) (see :mem-restore)")
+                % {"count": merged_total - len(merged_pairs)}
             )
     except Exception:
         pass

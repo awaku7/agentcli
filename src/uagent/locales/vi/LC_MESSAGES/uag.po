@@ -7086,3 +7086,11 @@ msgid ""
 "- When the user explicitly asks you to remember something, in any language, save it in the same turn with add_long_memory (load it with tool_load if it is not loaded). Do not say you will remember it unless the save succeeded.\n"
 msgstr ""
 "- Khi người dùng yêu cầu rõ ràng ghi nhớ điều gì đó, bằng bất kỳ ngôn ngữ nào, hãy lưu ngay trong cùng lượt bằng add_long_memory (tải nó bằng tool_load nếu chưa được tải). Đừng nói rằng bạn sẽ ghi nhớ trừ khi việc lưu đã thành công.\n"
+
+#: src/uagent/runtime/memory_notices.py
+msgid "[memory] merged: %(loser)s -> %(survivor)s"
+msgstr "[memory] đã hợp nhất: %(loser)s -> %(survivor)s"
+
+#: src/uagent/runtime/memory_notices.py
+msgid "[memory] merged: %(count)d more note(s) (see :mem-restore)"
+msgstr "[memory] merged: %(count)d more note(s) (see :mem-restore)"
