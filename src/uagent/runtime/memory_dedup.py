@@ -177,7 +177,11 @@ _JUDGE_PROMPT = (
     "the other lacks — including when one note packs two facts "
     'and the other holds only one of them — that is not "same".\n'
     '- "updated": the newer note replaces or changes the fact in '
-    "the older note (a move, a new job, a corrected detail).\n"
+    "the older note (a move, a new job, a corrected detail). "
+    'Answer "updated" only when every fact in the older note is '
+    "either replaced by the newer note or still present in it. "
+    "If the older note holds a fact that is still valid and the "
+    'newer note lacks it, that is "different", not "updated".\n'
     '- "different": the notes state different facts, even if they '
     "are about the same topic — including whenever one note holds "
     "a fact the other lacks, without replacing it.\n"
