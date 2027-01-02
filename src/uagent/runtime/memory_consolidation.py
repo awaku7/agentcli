@@ -1070,6 +1070,68 @@ def pop_pending_expiry_texts() -> list[str]:
     return texts
 
 
+def record_pending_dedup_notice(merged_pairs: list[tuple[str, str]]) -> None:
+    """Accumulate merged note pairs until they are shown to the user.
+
+    A dedup merge must not be silent either (see the forgetting
+    design): the user can only restore a merge they know happened.
+    Each pair is kept as (loser text, survivor text) so the notice
+    can say which note was folded into which, one line per merge.
+    The texts are capped like the expiry notices, with the total
+    count kept separately so merges past the cap are still
+    accounted for by a summary line.
+    """
+    pairs = [
+        (str(loser), str(survivor))
+        for loser, survivor in merged_pairs
+        if str(loser or "").strip() and str(survivor or "").strip()
+    ]
+    if not pairs:
+        return
+    with _state_lock:
+        state = _load_state()
+        pending = state.get("pending_merged_pairs")
+        if not isinstance(pending, list):
+            pending = []
+        try:
+            total = int(state.get("pending_merged_count") or 0)
+        except Exception:
+            total = 0
+        if total < len(pending):
+            total = len(pending)
+        state["pending_merged_count"] = total + len(pairs)
+        pending.extend([list(pair) for pair in pairs])
+        state["pending_merged_pairs"] = pending[-_MAX_PENDING_TEXTS:]
+        _write_state(state)
+
+
+def pop_pending_dedup_notices() -> tuple[list[tuple[str, str]], int]:
+    """Return and clear the merged note pairs and their total count.
+
+    The count covers every merge since the last drain, including
+    the ones whose texts fell past the display cap.
+    """
+    with _state_lock:
+        state = _load_state()
+        pending = state.get("pending_merged_pairs")
+        if not isinstance(pending, list) or not pending:
+            return [], 0
+        try:
+            total = int(state.get("pending_merged_count") or 0)
+        except Exception:
+            total = 0
+        if total < len(pending):
+            total = len(pending)
+        state["pending_merged_pairs"] = []
+        state["pending_merged_count"] = 0
+        _write_state(state)
+        pairs: list[tuple[str, str]] = []
+        for entry in pending:
+            if isinstance(entry, (list, tuple)) and len(entry) == 2:
+                pairs.append((str(entry[0]), str(entry[1])))
+        return pairs, total
+
+
 def pop_pending_consolidation_texts() -> list[str]:
     """Return and clear the auto-saved note texts not yet shown.
 

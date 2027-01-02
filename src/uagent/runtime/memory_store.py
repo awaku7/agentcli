@@ -738,7 +738,13 @@ class MemoryStore:
         older history. The survivor's revision is left alone — an
         alias move is retrieval metadata, not a content change, so
         it must not revoke read grants bound to the revision (the
-        same reasoning as :meth:`add_aliases`).
+        same reasoning as :meth:`add_aliases`). The survivor does
+        inherit the loser's last use, taking the later of the two:
+        the fact stays the same fact however it was phrased, so a
+        heavily used wording merged into a stale survivor must not
+        leave the survivor itself one day from expiring as unused.
+        The SQL ``MAX`` keeps the value monotonic against a
+        projection touch landing between the read and the update.
 
         Both updates run in one transaction, fenced on the records'
         revisions: when expected revisions are supplied they must
@@ -816,6 +822,7 @@ class MemoryStore:
                 return False
             survivor_sql = (
                 "UPDATE memories SET aliases = ?, "
+                "last_used_at = MAX(COALESCE(last_used_at, 0), ?), "
                 "supersedes_id = CASE WHEN supersedes_id IS NULL "
                 "OR supersedes_id = '' THEN ? ELSE supersedes_id END "
                 "WHERE memory_id = ? AND status = 'active' AND revision = ?"
@@ -826,6 +833,7 @@ class MemoryStore:
                     if merged_aliases
                     else None
                 ),
+                float(loser.get("last_used_at") or 0.0),
                 loser_key,
                 survivor_key,
                 survivor_revision,

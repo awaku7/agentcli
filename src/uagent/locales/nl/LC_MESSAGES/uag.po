@@ -7286,3 +7286,11 @@ msgid ""
 "- When the user explicitly asks you to remember something, in any language, save it in the same turn with add_long_memory (load it with tool_load if it is not loaded). Do not say you will remember it unless the save succeeded.\n"
 msgstr ""
 "- Wanneer de gebruiker je uitdrukkelijk vraagt iets te onthouden, in welke taal dan ook, sla het dan in dezelfde beurt op met add_long_memory (laad het met tool_load als het niet geladen is). Zeg niet dat je het zult onthouden, tenzij het opslaan is gelukt.\n"
+
+#: src/uagent/runtime/memory_notices.py
+msgid "[memory] merged: %(loser)s -> %(survivor)s"
+msgstr "[memory] samengevoegd: %(loser)s -> %(survivor)s"
+
+#: src/uagent/runtime/memory_notices.py
+msgid "[memory] merged: %(count)d more note(s) (see :mem-restore)"
+msgstr "[memory] merged: %(count)d more note(s) (see :mem-restore)"

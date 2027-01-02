@@ -556,7 +556,7 @@ def test_dedup_is_blocked_for_jsonl_backend(
     assert _run_pass() == []
 
 
-def test_unparseable_judge_response_counts_as_unknown(
+def test_unparseable_judge_response_is_retried_then_given_up(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from uagent import profile_manager
@@ -572,13 +572,16 @@ def test_unparseable_judge_response_counts_as_unknown(
     monkeypatch.setattr(profile_manager, "_llm_simple_text", garbage)
     store = MemoryStore(db_path)
     try:
-        store.append("user works at acme logistics in osaka")
+        first = store.append("user works at acme logistics in osaka")
         store.append("user works at acme logistics in kyoto")
+        first_id = str(first["memory_id"])
     finally:
         store.close()
 
-    # Not JSON: the pair counts as unknown, both records stay, and
-    # the pair is still marked judged.
+    # Not JSON: no verdict came back, so the pair is NOT judged —
+    # both records stay, and the next pass asks again instead of
+    # the pair being silently disabled forever (a reasoning model
+    # that returns an empty answer must not stop the cleanup).
     assert _run_pass() == []
     assert len(calls) == 1
     store = MemoryStore(db_path)
@@ -587,7 +590,51 @@ def test_unparseable_judge_response_counts_as_unknown(
     finally:
         store.close()
     assert _run_pass() == []
-    assert len(calls) == 1
+    assert len(calls) == 2
+    # After a few unanswered attempts the pair is left alone, so a
+    # systematically unanswering pair cannot be re-billed forever.
+    assert _run_pass() == []
+    assert len(calls) == 3
+    assert _run_pass() == []
+    assert len(calls) == 3
+    # A revision change reopens the pair even after giving up.
+    store = MemoryStore(db_path)
+    try:
+        assert store.update_by_id(first_id, "user works at acme logistics in nagoya")
+    finally:
+        store.close()
+    assert _run_pass() == []
+    assert len(calls) == 4
+
+
+def test_judge_call_uses_the_answer_token_budget(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent import profile_manager
+    from uagent.profile_manager import _PROFILE_ANSWER_TOKENS
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    seen: list[dict] = []
+
+    def judge(**kwargs) -> str:
+        seen.append(kwargs)
+        return '{"verdict": "different"}'
+
+    monkeypatch.setattr(profile_manager, "_llm_simple_text", judge)
+    store = MemoryStore(db_path)
+    try:
+        store.append("user works at acme logistics in osaka")
+        store.append("user works at acme logistics in kyoto")
+    finally:
+        store.close()
+
+    # Reasoning models spend tokens thinking before answering; the
+    # judge call needs the same margin the profile answers use, or
+    # the answer comes back empty.
+    assert _run_pass() == []
+    assert len(seen) == 1
+    assert seen[0]["max_tokens"] == _PROFILE_ANSWER_TOKENS
 
 
 def test_mark_superseded_conflict_returns_false(tmp_path: Path) -> None:
@@ -697,5 +744,345 @@ def test_consolidation_worker_runs_dedup_after_extraction(
     try:
         assert store.get(older_id)["status"] == "superseded"
         assert store.get(newer_id)["status"] == "active"
+    finally:
+        store.close()
+
+
+def test_scoped_records_are_never_judged(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_access import ScopedMemoryStore
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    judge = _install_judge(monkeypatch, "updated")
+    store = MemoryStore(db_path)
+    try:
+        alice = ScopedMemoryStore(
+            store, _access("alice", audiences=(("project", "demo"),))
+        )
+        bob = ScopedMemoryStore(store, _access("bob", audiences=(("project", "demo"),)))
+        # Two personal records of one author that would pair at
+        # once on the legacy shelf.
+        alice.append("alice keeps her notes in a red binder")
+        alice.append("alice keeps her notes in a red binder daily")
+        # Two authors on one shared project shelf, near-identical
+        # texts: one member's record must never be merged into
+        # another member's.
+        alice.append_audience("project", "demo", "the standup is at nine")
+        bob.append_audience("project", "demo", "the standup is at nine sharp")
+    finally:
+        store.close()
+
+    # Scoped records are out of the pass entirely (the expiry
+    # condition): they never pair, and their text is never sent to
+    # the judge model.
+    assert _run_pass() == []
+    assert judge.prompts == []
+    store = MemoryStore(db_path)
+    try:
+        assert len(store.records()) == 4
+    finally:
+        store.close()
+
+
+def test_updated_verdict_keeps_the_most_recently_edited_record(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    judge = _install_judge(monkeypatch, "updated")
+    store = MemoryStore(db_path)
+    try:
+        first = store.append("User lives in Osaka city")
+        second = store.append("User lives in Tokyo city")
+        first_id = str(first["memory_id"])
+        second_id = str(second["memory_id"])
+        _set_created(store, first_id, days_ago=30)
+        _set_created(store, second_id, days_ago=10)
+        # The older record is edited afterwards: its content is now
+        # the newest of the two, whatever the creation order says.
+        assert store.update_by_id(first_id, "User lives in Nagoya city") is not None
+    finally:
+        store.close()
+
+    merged = _run_pass()
+    assert merged == [{"survivor": first_id, "loser": second_id, "verdict": "updated"}]
+    # The judge also saw them in freshness order: Tokyo is NOTE 1
+    # (the older content), Nagoya NOTE 2.
+    assert len(judge.prompts) == 1
+    assert "Tokyo" in judge.prompts[0].split("NOTE 2")[0]
+    assert "Nagoya" in judge.prompts[0].split("NOTE 2")[1]
+    store = MemoryStore(db_path)
+    try:
+        assert store.get(first_id)["status"] == "active"
+        assert store.get(second_id)["status"] == "superseded"
+    finally:
+        store.close()
+
+
+def test_japanese_short_and_long_forms_become_candidates(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    judge = _install_judge(monkeypatch, "different")
+    store = MemoryStore(db_path)
+    try:
+        # The pair recorded on Issue #1007: whitespace tokenization
+        # sees one token per sentence and never reaches 0.6, so the
+        # narrowing must compare character bigrams for Japanese.
+        store.append("好きな色は青")
+        store.append("ユーザーの好きな色は青。")
+    finally:
+        store.close()
+
+    assert _run_pass() == []
+    assert len(judge.prompts) == 1
+
+
+def test_japanese_combined_and_split_notes_become_candidates(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    judge = _install_judge(monkeypatch, "different")
+    store = MemoryStore(db_path)
+    try:
+        # The other pair from Issue #1007: the combined note packs
+        # two facts, the split note holds one of them. Whole-note
+        # containment is diluted by the phone half, so the clauses
+        # must be compared too.
+        store.append("住所は大阪、電話は06-1234")
+        store.append("ユーザーの住所は大阪")
+    finally:
+        store.close()
+
+    assert _run_pass() == []
+    assert len(judge.prompts) == 1
+
+
+def test_japanese_politeness_variants_become_candidates(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    judge = _install_judge(monkeypatch, "different")
+    store = MemoryStore(db_path)
+    try:
+        store.append("好きな飲み物は緑茶です")
+        store.append("好きな飲み物は緑茶")
+    finally:
+        store.close()
+
+    assert _run_pass() == []
+    assert len(judge.prompts) == 1
+
+
+def test_chinese_notes_become_candidates(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    judge = _install_judge(monkeypatch, "different")
+    store = MemoryStore(db_path)
+    try:
+        # Chinese has no whitespace word boundaries either: the
+        # bigram comparison is script-based, not language-based.
+        store.append("我住在仙台")
+        store.append("用户住在仙台")
+    finally:
+        store.close()
+
+    assert _run_pass() == []
+    assert len(judge.prompts) == 1
+
+
+def test_japanese_unrelated_notes_do_not_become_candidates(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    judge = _install_judge(monkeypatch, "same")
+    store = MemoryStore(db_path)
+    try:
+        # A shared subject prefix alone (ユーザーの) is not enough:
+        # bigram containment stays under the threshold.
+        store.append("ユーザーの住所は大阪")
+        store.append("ユーザーの電話は京都")
+    finally:
+        store.close()
+
+    assert _run_pass() == []
+    assert judge.prompts == []
+
+
+def test_restored_merge_is_not_redone_until_a_text_changes(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    judge = _install_judge(monkeypatch, "same")
+    store = MemoryStore(db_path)
+    try:
+        older = store.append(
+            "user works at acme logistics in osaka", aliases=["link-x"]
+        )
+        newer = store.append(
+            "user works at acme logistics in kyoto", aliases=["link-x"]
+        )
+        older_id = str(older["memory_id"])
+        newer_id = str(newer["memory_id"])
+        _set_created(store, older_id, days_ago=10)
+    finally:
+        store.close()
+
+    assert _run_pass() == [{"survivor": newer_id, "loser": older_id, "verdict": "same"}]
+    assert len(judge.prompts) == 1
+
+    # The user restores the merged record. Restoring moves its
+    # revision, which reopens the judged-pair mark — but the merge
+    # record protects the pair: no new judge call, no re-merge,
+    # while neither note's text has changed.
+    store = MemoryStore(db_path)
+    try:
+        assert store.restore_by_id(older_id) is True
+    finally:
+        store.close()
+    assert _run_pass() == []
+    assert len(judge.prompts) == 1
+    store = MemoryStore(db_path)
+    try:
+        assert store.get(older_id)["status"] == "active"
+        assert store.get(newer_id)["status"] == "active"
+    finally:
+        store.close()
+
+    # Once a text changes, the pair is judged again on its merits.
+    # The edit also makes the restored record the fresher content,
+    # so this time it is the one that stays.
+    store = MemoryStore(db_path)
+    try:
+        assert (
+            store.update_by_id(older_id, "user works at acme logistics in nagoya")
+            is not None
+        )
+    finally:
+        store.close()
+    assert _run_pass() == [{"survivor": older_id, "loser": newer_id, "verdict": "same"}]
+    assert len(judge.prompts) == 2
+
+
+def test_merge_notice_is_queued(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime import memory_consolidation
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    _install_judge(monkeypatch, "same")
+    store = MemoryStore(db_path)
+    try:
+        store.append("user works at acme logistics in osaka")
+        store.append("user works at acme logistics in kyoto")
+    finally:
+        store.close()
+
+    # A merge must not be silent: the notice names the note that
+    # was folded in and the note that stays, and drains once.
+    assert memory_consolidation.pop_pending_dedup_notices() == ([], 0)
+    assert len(_run_pass()) == 1
+    pairs, total = memory_consolidation.pop_pending_dedup_notices()
+    assert total == 1
+    assert pairs == [
+        (
+            "user works at acme logistics in osaka",
+            "user works at acme logistics in kyoto",
+        )
+    ]
+    assert memory_consolidation.pop_pending_dedup_notices() == ([], 0)
+
+
+def test_secret_carrying_records_never_reach_the_judge(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    judge = _install_judge(monkeypatch, "same")
+    store = MemoryStore(db_path)
+    try:
+        # A secret in the note text: the pair would form through
+        # the shared alias if the record were eligible.
+        store.append("server login password: hunter2", aliases=["office access"])
+        store.append("office door code is on the wiki", aliases=["office access"])
+        # A secret in an alias: the pair would form through the
+        # notes' containment if the record were eligible.
+        store.append(
+            "the gym locker code changed",
+            aliases=["server login password: hunter2"],
+        )
+        store.append("the gym locker code changed yesterday")
+    finally:
+        store.close()
+
+    # The pass runs unattended: credential text must not be sent
+    # to the judge model, so neither pair is ever formed.
+    assert _run_pass() == []
+    assert judge.prompts == []
+    store = MemoryStore(db_path)
+    try:
+        assert len(store.records()) == 4
+    finally:
+        store.close()
+
+
+def test_mark_superseded_inherits_the_later_last_use(tmp_path: Path) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        loser = store.append("the wording in daily use")
+        survivor = store.append("the stale wording that stays")
+        loser_id = str(loser["memory_id"])
+        survivor_id = str(survivor["memory_id"])
+        store.db.execute(
+            "UPDATE memories SET last_used_at = ? WHERE memory_id = ?",
+            (5000.0, loser_id),
+        )
+        store.db.execute(
+            "UPDATE memories SET last_used_at = ? WHERE memory_id = ?",
+            (100.0, survivor_id),
+        )
+        store.db.commit()
+
+        # The fact was in daily use under the loser's phrasing: the
+        # survivor must not inherit the stale timestamp and expire
+        # as if the fact itself had gone unused.
+        assert store.mark_superseded(loser_id, survivor_id) is True
+        assert float(store.get(survivor_id)["last_used_at"]) == 5000.0
+
+        # And the survivor's own later use is never moved backwards
+        # when the record folded into it was used even longer ago.
+        third = store.append("a third wording")
+        third_id = str(third["memory_id"])
+        store.db.execute(
+            "UPDATE memories SET last_used_at = ? WHERE memory_id = ?",
+            (9000.0, survivor_id),
+        )
+        store.db.execute(
+            "UPDATE memories SET last_used_at = ? WHERE memory_id = ?",
+            (50.0, third_id),
+        )
+        store.db.commit()
+        assert store.mark_superseded(third_id, survivor_id) is True
+        assert float(store.get(survivor_id)["last_used_at"]) == 9000.0
     finally:
         store.close()

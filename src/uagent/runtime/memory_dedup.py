@@ -9,17 +9,31 @@ save failure surface); until the next consolidation pass, duplicates
 simply stay.
 
 The pass works in two stages, per the forgetting design. First a
-deterministic narrowing picks candidate pairs inside one scope —
-never across scopes, since the same words in a personal record and
-a project record are different facts owned by different audiences.
-A pair is a candidate when the normalized note texts are equal (the
-save-time duplicate normalization), when the records share a
-normalized alias, or when the notes' token containment reaches 0.6.
-Only then does the model judge each pair: ``same`` fact,
-``different`` facts, ``updated`` (the newer note replaces the older
-one's fact), or ``unknown``. ``different`` and ``unknown`` keep both
-records — the pass must never fall on the side of deleting something
-it could not tell apart.
+deterministic narrowing picks candidate pairs. For now the pass
+covers legacy (unscoped) records only, under the same condition as
+expiry: a scoped record's text belongs to its author and its
+audience, and until scoped authors have a notice and restore
+surface of their own, scoped records are left out entirely — they
+never pair, and their text is never sent to the judge. Within the
+legacy shelf, pairs form only inside one owner/project scope (the
+boundary ``long_memory._same_scope`` enforces for saves), and a
+record whose note or aliases carry a likely secret never becomes
+a candidate either: the pass runs unattended, so credential text
+must not reach the judge model. A pair is a candidate when the
+normalized note texts are equal (the save-time duplicate
+normalization), when the records share a normalized alias, or when
+the notes' containment reaches 0.6 — word tokens, or character
+bigrams for scripts where whitespace is not a word boundary, with
+clauses compared as well as whole notes so a combined note still
+matches the split note holding one of its facts. Only then does
+the model judge each pair: ``same`` fact, ``different`` facts,
+``updated`` (the newer note replaces the older one's fact), or
+``unknown``. ``different`` and ``unknown`` keep both records — the
+pass must never fall on the side of deleting something it could
+not tell apart. An empty or unparseable judge answer is not a
+verdict at all: the pair stays unmarked and is retried on a later
+pass (a pair that keeps coming back unanswered is given up on
+after a few attempts, until a revision moves).
 
 The survivor rule is fixed: for ``same``, the pinned record wins,
 else the newer one; for ``updated``, the newer one wins. The loser
@@ -38,6 +52,18 @@ record whose revision moves (an edit, a restore) reopens its pairs.
 At most ``max_pairs`` pairs are judged per pass; the rest wait for
 the next one.
 
+Merged pairs are remembered separately (key
+``dedup_merged_pairs``), by the two notes' normalized texts at
+merge time: the judged-pair marks are pruned when a record leaves
+the active set, so they cannot protect a merge the user undid.
+When a merged record is restored, the pair forms again — but as
+long as neither note's text has changed since the merge, the pair
+is skipped without a judge call, so an automatic pass never
+reverses a restore the user chose. A text change on either side
+reopens the pair. Merges are also announced like expiries are,
+one line per merge through the pending notices, so a wrong merge
+can be noticed and restored in the first place.
+
 The pass operates on the SQLite store only: the merge is a
 revision-checked transaction in that store, and the JSONL backend
 has no equivalent. Unlike expiry, dedup does not depend on usage
@@ -54,6 +80,7 @@ the duplicates for the next one.
 from __future__ import annotations
 
 import json
+import re
 import time
 from typing import Any
 
@@ -67,6 +94,19 @@ MAX_PAIRS_PER_PASS = 10
 
 _JUDGED_PAIRS_KEY = "dedup_judged_pairs"
 
+_MERGED_PAIRS_KEY = "dedup_merged_pairs"
+
+#: Marker stored in place of a verdict for a pair the judge call
+#: answered with nothing parseable. Such a pair is not judged — it
+#: is retried on later passes, up to the attempt cap.
+_UNANSWERED = "unanswered"
+
+#: How many passes may return no verdict for one pair before the
+#: pair is left alone until a revision moves. Without a cap, a
+#: pair the model systematically fails to answer would be re-billed
+#: on every pass forever.
+_MAX_UNANSWERED_ATTEMPTS = 3
+
 _DISABLED = ("0", "false", "no", "off")
 
 _VERDICTS = ("same", "different", "updated", "unknown")
@@ -74,13 +114,19 @@ _VERDICTS = ("same", "different", "updated", "unknown")
 _JUDGE_PROMPT = (
     "You are a memory deduplication judge. You are given two notes "
     "from a user's long-term memory, oldest first, each with the "
-    "date it was saved and whether the user pinned it as important. "
-    "Decide how the two notes relate:\n"
-    '- "same": both notes state the same fact, in different words.\n'
+    "date its content last changed and whether the user pinned it "
+    "as important. Decide how the two notes relate:\n"
+    '- "same": the two notes carry exactly the same information, '
+    'in different words. Answer "same" only when discarding '
+    "either note loses nothing: every fact in both notes must be "
+    "present in the note that stays. If either note holds a fact "
+    "the other lacks — including when one note packs two facts "
+    'and the other holds only one of them — that is not "same".\n'
     '- "updated": the newer note replaces or changes the fact in '
     "the older note (a move, a new job, a corrected detail).\n"
     '- "different": the notes state different facts, even if they '
-    "are about the same topic.\n"
+    "are about the same topic — including whenever one note holds "
+    "a fact the other lacks, without replacing it.\n"
     '- "unknown": you cannot tell.\n'
     "You MUST respond ONLY with a valid JSON object matching this "
     "schema:\n"
@@ -115,13 +161,99 @@ def _scope_key(record: dict[str, Any]) -> tuple[str, str, str]:
     return (audience, str(record.get("audience_id") or ""), project)
 
 
-def _newness(record: dict[str, Any]) -> tuple[float, int, int]:
-    """Ordering key for "the newer one": creation, then revision, then id."""
+def _newness(record: dict[str, Any]) -> tuple[float, float, int, int]:
+    """Ordering key for "the newer one": content freshness first.
+
+    ``updated_at`` advances on edits and restores — the changes
+    that make a note's content newer — and stays put for pins,
+    alias additions and projection touches, so it is the timestamp
+    that says which wording is current. An older record edited
+    most recently is the newer one; ordering by creation alone
+    would retire its fresh content in favour of a stale record
+    that merely happens to have been saved later. ``created_at``
+    only breaks the tie between records whose content never moved
+    after saving, then revision and row id.
+    """
+    created = float(record.get("created_at") or 0.0)
+    updated = float(record.get("updated_at") or 0.0) or created
     return (
-        float(record.get("created_at") or 0.0),
+        updated,
+        created,
         int(record.get("revision") or 0),
         int(record.get("id") or 0),
     )
+
+
+#: Sentence punctuation a note's clauses are split on for the
+#: clause-level containment comparison.
+_CLAUSE_SPLIT_RE = re.compile(r"[、。・.!?！？;；\n]+")
+
+#: One prepared text: (word tokens, character bigrams, uses-ngram).
+_Grams = tuple[set[str], set[str], bool]
+
+#: One prepared record: (record, normalized note key, normalized
+#: alias keys, whole-note grams, per-clause grams).
+_Prepared = tuple[dict[str, Any], str, set[str], _Grams, tuple[_Grams, ...]]
+
+
+def _grams(text: str) -> _Grams:
+    """The comparison sets for one text, mirroring memory_retrieval.
+
+    Retrieval scores word tokens, except for scripts where
+    whitespace is not a reliable word boundary (Japanese, Chinese,
+    Korean, ...), where it falls back to character bigrams. The
+    narrowing needs the same split: tokenizing a Japanese note on
+    whitespace yields one giant token per sentence, so two wordings
+    of the same fact would never reach the containment threshold.
+    """
+    from .memory_retrieval import _char_ngrams, _tokens, _uses_script_ngram
+
+    return _tokens(text), _char_ngrams(text), _uses_script_ngram(text)
+
+
+def _pick_grams(first: _Grams, second: _Grams) -> tuple[set[str], set[str]]:
+    """Choose one comparable set per side for a pair of texts.
+
+    If either side needs the bigram treatment, both sides use
+    bigrams, so the sets stay comparable — the same rule retrieval
+    applies when the query is in such a script.
+    """
+    if first[2] or second[2]:
+        return first[1], second[1]
+    return first[0], second[0]
+
+
+def _containment(first: set[str], second: set[str]) -> float:
+    if not first or not second:
+        return 0.0
+    return len(first & second) / min(len(first), len(second))
+
+
+def _pair_score(first: _Prepared, second: _Prepared) -> float:
+    """Best containment between two notes, whole and per clause.
+
+    Whole-note containment alone misses the combined/split shape —
+    one note packing two facts, another holding just one of them —
+    because the packed note's extra words dilute the ratio (the
+    address half of an address-and-phone note scores under the
+    threshold against the address-only note). So the notes'
+    clauses, split on sentence punctuation, are also compared
+    pairwise and the best score wins: one strongly matching clause
+    is enough to ask the judge, which sees both full notes and
+    makes the actual call. Clause pairs whose smaller side has
+    fewer than two grams are ignored — a two-character clause
+    matching is too weak to spend a model call on.
+    """
+    first_set, second_set = _pick_grams(first[3], second[3])
+    best = _containment(first_set, second_set)
+    if len(first[4]) > 1 or len(second[4]) > 1:
+        for first_clause in first[4]:
+            for second_clause in second[4]:
+                clause_first, clause_second = _pick_grams(first_clause, second_clause)
+                if min(len(clause_first), len(clause_second)) < 2:
+                    continue
+                best = max(best, _containment(clause_first, clause_second))
+    return best
 
 
 def _candidate_pairs(
@@ -137,11 +269,8 @@ def _candidate_pairs(
     order.
     """
     from ..tools.long_memory import note_key_for
-    from .memory_retrieval import _tokens
 
-    prepared: dict[
-        tuple[str, str, str], list[tuple[dict[str, Any], str, set[str], set[str]]]
-    ] = {}
+    prepared: dict[tuple[str, str, str], list[_Prepared]] = {}
     for record in records:
         note = str(record.get("note") or "")
         alias_keys = {
@@ -149,28 +278,29 @@ def _candidate_pairs(
             for alias in record.get("aliases") or []
             if (key := note_key_for(str(alias)))
         }
+        clauses = tuple(
+            _grams(part) for part in _CLAUSE_SPLIT_RE.split(note) if part.strip()
+        )
         prepared.setdefault(_scope_key(record), []).append(
-            (record, note_key_for(note), alias_keys, _tokens(note))
+            (record, note_key_for(note), alias_keys, _grams(note), clauses)
         )
     pairs: list[tuple[float, str, dict[str, Any], dict[str, Any]]] = []
     for group in prepared.values():
-        for index, (first, first_key, first_aliases, first_tokens) in enumerate(group):
-            for second, second_key, second_aliases, second_tokens in group[index + 1 :]:
+        for index, first in enumerate(group):
+            for second in group[index + 1 :]:
                 score: float | None = None
-                if first_key and first_key == second_key:
+                if first[1] and first[1] == second[1]:
                     score = 1.0
-                elif first_aliases & second_aliases:
+                elif first[2] & second[2]:
                     score = 1.0
-                elif first_tokens and second_tokens:
-                    containment = len(first_tokens & second_tokens) / min(
-                        len(first_tokens), len(second_tokens)
-                    )
+                else:
+                    containment = _pair_score(first, second)
                     if containment >= CONTAINMENT_THRESHOLD:
                         score = containment
                 if score is None:
                     continue
                 low, high = sorted(
-                    (first, second),
+                    (first[0], second[0]),
                     key=lambda record: str(record.get("memory_id") or ""),
                 )
                 pair_key = f"{low.get('memory_id') or ''}|{high.get('memory_id') or ''}"
@@ -183,9 +313,11 @@ def _load_judged_pairs(store: Any, active_ids: set[str]) -> dict[str, list[Any]]
     """Read the judged-pair marks, dropping pairs no longer active.
 
     The map is ``"idA|idB"`` (ids sorted) -> ``[revision_a,
-    revision_b, verdict]``. A pair whose records left the active set
-    can never form again, so its mark is pruned instead of letting
-    the map grow with the store's history.
+    revision_b, verdict]``, or ``[revision_a, revision_b,
+    "unanswered", attempts]`` for a pair whose judge calls have so
+    far returned nothing parseable. A pair whose records left the
+    active set can never form again, so its mark is pruned instead
+    of letting the map grow with the store's history.
     """
     try:
         payload = json.loads(store.metadata_text(_JUDGED_PAIRS_KEY) or "{}")
@@ -195,21 +327,62 @@ def _load_judged_pairs(store: Any, active_ids: set[str]) -> dict[str, list[Any]]
         return {}
     judged: dict[str, list[Any]] = {}
     for pair_key, entry in payload.items():
-        if not isinstance(entry, (list, tuple)) or len(entry) != 3:
+        if not isinstance(entry, (list, tuple)) or len(entry) not in (3, 4):
             continue
         ids = str(pair_key).split("|")
         if len(ids) != 2 or not all(part in active_ids for part in ids):
             continue
         try:
-            judged[str(pair_key)] = [int(entry[0]), int(entry[1]), str(entry[2])]
+            mark: list[Any] = [int(entry[0]), int(entry[1]), str(entry[2])]
+            if len(entry) == 4:
+                mark.append(int(entry[3]))
         except Exception:
             continue
+        judged[str(pair_key)] = mark
     return judged
 
 
-def _parse_verdict(raw_response: str) -> str:
-    """Parse the judge response; anything unusable counts as unknown."""
+def _load_merged_pairs(store: Any, known_ids: set[str]) -> dict[str, list[str]]:
+    """Read the merge records, dropping pairs whose records are gone.
+
+    The map is ``"idA|idB"`` (ids sorted) -> the two notes'
+    normalized texts at merge time, sorted. Unlike the judged-pair
+    marks this map is keyed on records in ANY state and pruned only
+    when a record no longer exists at all: a merged record the user
+    restored must stay protected, and a superseded record is by
+    definition not active, so pruning by the active set would drop
+    exactly the entries that matter.
+    """
+    try:
+        payload = json.loads(store.metadata_text(_MERGED_PAIRS_KEY) or "{}")
+    except Exception:
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    merged: dict[str, list[str]] = {}
+    for pair_key, entry in payload.items():
+        if not isinstance(entry, (list, tuple)) or len(entry) != 2:
+            continue
+        ids = str(pair_key).split("|")
+        if len(ids) != 2 or not all(part in known_ids for part in ids):
+            continue
+        merged[str(pair_key)] = sorted([str(entry[0]), str(entry[1])])
+    return merged
+
+
+def _parse_verdict(raw_response: str) -> str | None:
+    """Parse the judge response; None when there is no verdict in it.
+
+    An empty or unparseable answer is not the model saying
+    "unknown" — it is the model not answering at all (a reasoning
+    model that spent its whole budget thinking, a truncated call).
+    The caller keeps the two apart: a parsed ``unknown`` is a
+    judgement and is marked, while no verdict leaves the pair
+    unmarked so a later pass can ask again.
+    """
     cleaned = str(raw_response or "").strip()
+    if not cleaned:
+        return None
     if cleaned.startswith("```"):
         lines = cleaned.splitlines()
         if lines[0].startswith("```"):
@@ -220,19 +393,21 @@ def _parse_verdict(raw_response: str) -> str:
     try:
         payload = json.loads(cleaned)
     except Exception:
-        return "unknown"
+        return None
     if isinstance(payload, dict):
         verdict = str(payload.get("verdict") or "").strip().lower()
         if verdict in _VERDICTS:
             return verdict
-    return "unknown"
+    return None
 
 
-def _saved_date(record: dict[str, Any]) -> str:
+def _last_changed_date(record: dict[str, Any]) -> str:
+    """The date the note's content last changed (the _newness date)."""
+    stamp = float(record.get("updated_at") or 0.0) or float(
+        record.get("created_at") or 0.0
+    )
     try:
-        return time.strftime(
-            "%Y-%m-%d", time.gmtime(float(record.get("created_at") or 0.0))
-        )
+        return time.strftime("%Y-%m-%d", time.gmtime(stamp))
     except Exception:
         return "unknown date"
 
@@ -243,15 +418,22 @@ def _judge_pair(
     model_name: str,
     older: dict[str, Any],
     newer: dict[str, Any],
-) -> str:
-    """Ask the model how two notes relate (oldest first)."""
-    from ..profile_manager import _llm_simple_text
+) -> str | None:
+    """Ask the model how two notes relate (oldest first).
+
+    Returns the verdict, or None when the response held no usable
+    verdict. The token budget is the profile manager's answer
+    margin: reasoning models spend tokens thinking before they
+    answer, and a tight budget comes back empty — which must not
+    be mistaken for a judgement.
+    """
+    from ..profile_manager import _PROFILE_ANSWER_TOKENS, _llm_simple_text
 
     user_prompt = (
-        f"NOTE 1 (saved {_saved_date(older)}, "
+        f"NOTE 1 (last changed {_last_changed_date(older)}, "
         f"pinned: {'yes' if older.get('pinned') else 'no'}):\n"
         f"{older.get('note') or ''}\n\n"
-        f"NOTE 2 (saved {_saved_date(newer)}, "
+        f"NOTE 2 (last changed {_last_changed_date(newer)}, "
         f"pinned: {'yes' if newer.get('pinned') else 'no'}):\n"
         f"{newer.get('note') or ''}"
     )
@@ -261,7 +443,7 @@ def _judge_pair(
         model_name=model_name,
         system_prompt=_JUDGE_PROMPT,
         user_prompt=user_prompt,
-        max_tokens=200,
+        max_tokens=_PROFILE_ANSWER_TOKENS,
         temperature=0.0,
     )
     return _parse_verdict(raw_response)
@@ -280,19 +462,32 @@ def run_dedup_pass(
     Returns one dict per pair actually merged, with the survivor and
     loser memory ids and the verdict that merged them. ``now`` is
     accepted for symmetry with the expiry pass; the pass itself is
-    time-independent (the judge sees the records' own saved dates).
-    A pair the model call fails on aborts the pass quietly — merges
+    time-independent (the judge sees the records' own dates). A pair
+    the model call fails on aborts the pass quietly — merges
     already landed stay landed, and nothing further is marked.
     """
     merged: list[dict[str, Any]] = []
+    notice_pairs: list[tuple[dict[str, Any], dict[str, Any]]] = []
     try:
         if not dedup_enabled() or client is None:
             return []
-        from ..tools.long_memory import _sqlite_path, is_sqlite_backend
+        from ..tools.long_memory import _sqlite_path, is_sqlite_backend, note_key_for
+        from ..utils.secret_mask import contains_secret
+        from .memory_expiry import _is_legacy_record
 
         if not is_sqlite_backend():
             return []
         from .memory_store import open_memory_store
+
+        def _carries_secret(record: dict[str, Any]) -> bool:
+            # A record holding a likely credential (saved before
+            # the save paths learned to refuse them, say) must never
+            # be sent to the judge model by an unattended pass.
+            if contains_secret(str(record.get("note") or "")):
+                return True
+            return any(
+                contains_secret(str(alias)) for alias in record.get("aliases") or []
+            )
 
         store = open_memory_store(_sqlite_path())
         try:
@@ -300,13 +495,22 @@ def run_dedup_pass(
                 record
                 for record in store.records()
                 if str(record.get("memory_id") or "")
+                and _is_legacy_record(record)
+                and not _carries_secret(record)
             ]
             active_ids = {str(record["memory_id"]) for record in records}
+            known_ids = {
+                str(record["memory_id"])
+                for record in store.records(include_inactive=True)
+                if str(record.get("memory_id") or "")
+            }
             judged = _load_judged_pairs(store, active_ids)
+            merged_pairs = _load_merged_pairs(store, known_ids)
             retired: set[str] = set()
             judged_count = 0
+            unanswered_count = 0
             for _score, pair_key, first, second in _candidate_pairs(records):
-                if judged_count >= max_pairs:
+                if judged_count >= max_pairs or unanswered_count >= max_pairs:
                     break
                 first_id = str(first.get("memory_id") or "")
                 second_id = str(second.get("memory_id") or "")
@@ -314,17 +518,38 @@ def run_dedup_pass(
                     # One side was merged away earlier in this pass;
                     # the pair no longer exists as two active records.
                     continue
+                recorded_merge = merged_pairs.get(pair_key)
+                if recorded_merge is not None and recorded_merge == sorted(
+                    [
+                        note_key_for(str(first.get("note") or "")),
+                        note_key_for(str(second.get("note") or "")),
+                    ]
+                ):
+                    # This pair was merged once and the loser was
+                    # restored, with neither note's text changed
+                    # since: the user chose to keep both, so the
+                    # pair is skipped without spending a judge call.
+                    # A text change on either side reopens it.
+                    continue
                 first_revision = int(first.get("revision") or 0)
                 second_revision = int(second.get("revision") or 0)
+                unanswered_attempts = 0
                 stored = judged.get(pair_key)
                 if (
                     stored is not None
                     and stored[0] == first_revision
                     and stored[1] == second_revision
                 ):
-                    # Judged at these very revisions already: do not
-                    # spend another model call on the same pair.
-                    continue
+                    if stored[2] != _UNANSWERED:
+                        # Judged at these very revisions already: do
+                        # not spend another model call on the pair.
+                        continue
+                    unanswered_attempts = int(stored[3]) if len(stored) > 3 else 1
+                    if unanswered_attempts >= _MAX_UNANSWERED_ATTEMPTS:
+                        # The judge kept returning nothing usable
+                        # for this pair: leave it alone until a
+                        # revision moves.
+                        continue
                 older, newer = (
                     (first, second)
                     if _newness(first) <= _newness(second)
@@ -336,6 +561,20 @@ def run_dedup_pass(
                     # The provider call itself failed: abort the pass
                     # quietly, marking nothing further.
                     break
+                if verdict is None:
+                    # No verdict came back: the pair is NOT judged.
+                    # Count the attempt so a later pass retries it,
+                    # up to the attempt cap, and keep it out of the
+                    # judged budget so one unanswering pair cannot
+                    # starve the pairs behind it.
+                    unanswered_count += 1
+                    judged[pair_key] = [
+                        first_revision,
+                        second_revision,
+                        _UNANSWERED,
+                        unanswered_attempts + 1,
+                    ]
+                    continue
                 judged_count += 1
                 judged[pair_key] = [first_revision, second_revision, verdict]
                 survivor: dict[str, Any] | None = None
@@ -378,6 +617,13 @@ def run_dedup_pass(
                     judged.pop(pair_key, None)
                     continue
                 retired.add(str(loser.get("memory_id") or ""))
+                merged_pairs[pair_key] = sorted(
+                    [
+                        note_key_for(str(loser.get("note") or "")),
+                        note_key_for(str(survivor.get("note") or "")),
+                    ]
+                )
+                notice_pairs.append((loser, survivor))
                 merged.append(
                     {
                         "survivor": str(survivor.get("memory_id") or ""),
@@ -392,10 +638,36 @@ def run_dedup_pass(
                 )
             except Exception:
                 pass
+            try:
+                store.set_metadata_text(
+                    _MERGED_PAIRS_KEY,
+                    json.dumps(merged_pairs, ensure_ascii=False, sort_keys=True),
+                )
+            except Exception:
+                pass
         finally:
             store.close()
     except Exception:
         return merged
+    if notice_pairs:
+        # A merge must not be silent: queue one notice line per
+        # merge through the consolidation notice channel, like
+        # expiry does. Only legacy records are announced — the same
+        # filter expiry applies; scoped records never reach this
+        # pass at all, but the check keeps the invariant local.
+        try:
+            from .memory_consolidation import record_pending_dedup_notice
+            from .memory_expiry import _is_legacy_record
+
+            record_pending_dedup_notice(
+                [
+                    (str(loser.get("note") or ""), str(survivor.get("note") or ""))
+                    for loser, survivor in notice_pairs
+                    if _is_legacy_record(loser)
+                ]
+            )
+        except Exception:
+            pass
     return merged
 
 

@@ -7583,3 +7583,11 @@ msgstr "[sessions] 会話の記録: %(size)d MB、未使用: %(unused)d MB、古
 #: src/uagent/util_help.py
 msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
 msgstr "\n:sessions size             会話の記録の内訳を表示します。\n:sessions compact          会話を消さずに記録を小さくします。"
+
+#: src/uagent/runtime/memory_notices.py
+msgid "[memory] merged: %(loser)s -> %(survivor)s"
+msgstr "[memory] 統合しました: %(loser)s -> %(survivor)s"
+
+#: src/uagent/runtime/memory_notices.py
+msgid "[memory] merged: %(count)d more note(s) (see :mem-restore)"
+msgstr "[memory] 統合しました: ほか %(count)d 件（:mem-restore で確認できます）"
