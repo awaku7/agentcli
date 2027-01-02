@@ -26,6 +26,54 @@ def _parallel_edits_offered() -> bool:
     )
 
 
+def _memory_save_offered() -> bool:
+    """False where the agent cannot actually call add_long_memory.
+
+    That is the case when the memory save tools are opted out
+    (UAGENT_MEMORY_TOOL_SAVE=0), in sandboxed sessions (the tool and
+    tool_load are both hidden there), and in embedded mode unless
+    the tool was enabled with --enable-tool.
+    """
+    try:
+        from ..tools.long_memory import tool_save_enabled
+
+        if not tool_save_enabled():
+            return False
+    except Exception:
+        pass
+    from ..runtime.execution_broker import current_sandbox_enabled
+
+    if getattr(_core, "_sandbox_enabled", False) or current_sandbox_enabled():
+        return False
+    embedded = (env_get("UAGENT_EMBEDDED") or "").strip().lower()
+    if embedded in ("1", "true", "yes", "on"):
+        try:
+            from ..tools._tool_load_util import is_tool_pinned
+
+            return bool(is_tool_pinned("add_long_memory"))
+        except Exception:
+            return False
+    return True
+
+
+def _strip_exact_line(text: str, line_text: str) -> str:
+    """Remove the one bullet whose whole text is ``line_text``.
+
+    Unlike :func:`_strip_steering_lines` this matches the complete line, so
+    other bullets that merely mention the same tool name stay.
+    """
+    target = line_text.strip()
+    if not text or not target:
+        return text
+    out_lines = [line for line in text.splitlines() if line.strip() != target]
+    result = "\n".join(out_lines)
+    while "\n\n\n" in result:
+        result = result.replace("\n\n\n", "\n\n")
+    if text.endswith("\n") and not result.endswith("\n"):
+        result += "\n"
+    return result
+
+
 def _strip_steering_lines(text: str, tool_name: str) -> str:
     """Remove the bullets that steer the model to ``tool_name``.
 
@@ -75,6 +123,7 @@ def _build_system_prompt_full() -> str:
         "",
         _core.SYSTEM_PROMPT_FULL_RULES.rstrip("\n"),
         _core.SYSTEM_PROMPT_PARALLEL_EDITS,
+        _core.SYSTEM_PROMPT_MEMORY_SAVE,
         "",
         _core.SYSTEM_PROMPT_FULL_NOTES,
         "",
@@ -93,6 +142,7 @@ def _build_system_prompt_compact() -> str:
         "",
         _core.SYSTEM_PROMPT_COMPACT_RULES.rstrip("\n"),
         _core.SYSTEM_PROMPT_PARALLEL_EDITS,
+        _core.SYSTEM_PROMPT_MEMORY_SAVE,
         "",
         _core.SYSTEM_PROMPT_COMPACT_NOTES,
         "",
@@ -134,6 +184,8 @@ def get_system_prompt(
         text = _strip_catalog_steering_text(text)
     if not _parallel_edits_offered():
         text = _strip_steering_lines(text, "parallel_edits")
+    if not _memory_save_offered():
+        text = _strip_exact_line(text, _core.SYSTEM_PROMPT_MEMORY_SAVE)
     return text
 
 

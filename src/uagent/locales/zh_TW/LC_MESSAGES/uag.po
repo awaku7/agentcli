@@ -7023,3 +7023,9 @@ msgstr "[sessions] 對話儲存：%(size)d MB，未使用：%(unused)d MB，舊�
 #: src/uagent/util_help.py
 msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
 msgstr "\n:sessions size             顯示對話儲存的內容組成。\n:sessions compact          在不刪除對話的情況下縮小對話儲存。"
+
+#: src/uagent/core.py
+msgid ""
+"- When the user explicitly asks you to remember something, in any language, save it in the same turn with add_long_memory (load it with tool_load if it is not loaded). Do not say you will remember it unless the save succeeded.\n"
+msgstr ""
+"- 當使用者以任何語言明確要求你記住某事時，請在同一輪使用 add_long_memory 保存（如果尚未載入，請用 tool_load 載入）。在保存成功之前，不要說你會記住它。\n"

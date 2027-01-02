@@ -1360,3 +1360,97 @@ def test_natural_phrase_saves_immediately_through_the_store(
     notices = store.drain_memory_notices()
     assert len(notices) == 1 and "締切は金曜" in notices[0]
     store.close()
+
+
+def test_add_long_memory_description_instructs_explicit_remember_requests() -> None:
+    from uagent.tools.add_long_memory_tool import TOOL_SPEC
+
+    description = TOOL_SPEC["function"]["description"]
+    assert "call this tool in the same turn" in description
+    assert "standalone sentence" in description
+    assert "ask the user instead of saving" in description
+    assert "Never save secrets, even when asked" in description
+    note = TOOL_SPEC["function"]["parameters"]["properties"]["note"]["description"]
+    assert "language of the conversation" in note
+    assert "standalone sentence" in note
+
+
+def test_add_long_memory_translations_carry_remember_instructions() -> None:
+    import json
+
+    import uagent.tools.add_long_memory_tool as tool_module
+
+    data = json.loads(
+        Path(tool_module.__file__).with_suffix(".json").read_text(encoding="utf-8")
+    )
+    assert len(data) == 37
+    for locale, block in data.items():
+        # Every locale carries the explicit-request instruction (the
+        # language-neutral "remember that ..." example is part of it)
+        # and a non-empty standalone-note description.
+        assert "remember that" in block["tool.description"], locale
+        assert block["param.note.description"], locale
+    assert "その場でこのツールを呼んで" in data["ja"]["tool.description"]
+    assert "独立した文" in data["ja"]["param.note.description"]
+
+
+def test_consolidation_prompt_prioritizes_explicit_remember_requests() -> None:
+    from uagent.runtime.memory_consolidation import _EXTRACTION_PROMPT
+
+    assert "explicitly asked for something to be remembered" in _EXTRACTION_PROMPT
+    assert "prioritize that content" in _EXTRACTION_PROMPT
+
+
+def test_system_prompt_carries_the_remember_instruction(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The add_long_memory description is not visible on the first turn
+    # (the tool is not initially loaded), so the trigger instruction
+    # also lives in the system prompt, and leaves it when the save
+    # tools are opted out.
+    from uagent.core_impl import prompt
+
+    line = "save it in the same turn with add_long_memory"
+    assert line in prompt.get_system_prompt()
+    monkeypatch.setenv("UAGENT_SYSTEM_PROMPT", "full")
+    assert line in prompt.get_system_prompt()
+    monkeypatch.setenv("UAGENT_MEMORY_TOOL_SAVE", "0")
+    assert line not in prompt.get_system_prompt()
+    monkeypatch.delenv("UAGENT_MEMORY_TOOL_SAVE")
+    # Sandboxed sessions hide the tool and tool_load, so the
+    # instruction leaves the prompt there too.
+    monkeypatch.setattr(prompt._core, "_sandbox_enabled", True, raising=False)
+    assert line not in prompt.get_system_prompt()
+    monkeypatch.setattr(prompt._core, "_sandbox_enabled", False, raising=False)
+    # Embedded mode has no tool_load either; the instruction stays
+    # only when the tool was enabled with --enable-tool.
+    monkeypatch.setenv("UAGENT_EMBEDDED", "1")
+    assert line not in prompt.get_system_prompt()
+    from uagent.tools._tool_load_util import pin_tool, unpin_tool
+
+    pin_tool("add_long_memory", reason="test")
+    try:
+        assert line in prompt.get_system_prompt()
+    finally:
+        unpin_tool("add_long_memory")
+
+
+def test_every_language_keeps_the_remember_hint_on_one_line() -> None:
+    from gettext import GNUTranslations
+
+    import uagent
+
+    locales = Path(uagent.__file__).parent / "locales"
+    files = list(locales.glob("*/LC_MESSAGES/uag.mo"))
+    assert len(files) == 38
+    for path in files:
+        with path.open("rb") as file:
+            catalog = GNUTranslations(file)
+        (message,) = [
+            text
+            for text in catalog._catalog.values()
+            if isinstance(text, str)
+            and "add_long_memory" in text
+            and "tool_load" in text
+        ]
+        assert message.startswith("- ") and message.count("\n") == 1, path

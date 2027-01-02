@@ -7229,3 +7229,9 @@ msgstr "[sessions] वार्तालाप भंडार: %(size)d MB, अ
 #: src/uagent/util_help.py
 msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
 msgstr "\n:sessions size             वार्तालाप भंडार की सामग्री दिखाता है।\n:sessions compact          वार्तालाप हटाए बिना भंडार को छोटा करता है।"
+
+#: src/uagent/core.py
+msgid ""
+"- When the user explicitly asks you to remember something, in any language, save it in the same turn with add_long_memory (load it with tool_load if it is not loaded). Do not say you will remember it unless the save succeeded.\n"
+msgstr ""
+"- जब उपयोगकर्ता किसी भी भाषा में स्पष्ट रूप से कुछ याद रखने के लिए कहे, तो उसी टर्न में add_long_memory से उसे सहेजें (यदि लोड न हो तो tool_load से लोड करें)। जब तक सहेजना सफल न हो, यह न कहें कि आप याद रखेंगे।\n"

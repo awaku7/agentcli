@@ -7080,3 +7080,9 @@ msgstr "[sessions] Kho hội thoại: %(size)d MB, chưa dùng: %(unused)d MB, t
 #: src/uagent/util_help.py
 msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
 msgstr "\n:sessions size             Hiển thị những gì có trong kho hội thoại.\n:sessions compact          Thu nhỏ kho mà không xóa hội thoại."
+
+#: src/uagent/core.py
+msgid ""
+"- When the user explicitly asks you to remember something, in any language, save it in the same turn with add_long_memory (load it with tool_load if it is not loaded). Do not say you will remember it unless the save succeeded.\n"
+msgstr ""
+"- Khi người dùng yêu cầu rõ ràng ghi nhớ điều gì đó, bằng bất kỳ ngôn ngữ nào, hãy lưu ngay trong cùng lượt bằng add_long_memory (tải nó bằng tool_load nếu chưa được tải). Đừng nói rằng bạn sẽ ghi nhớ trừ khi việc lưu đã thành công.\n"

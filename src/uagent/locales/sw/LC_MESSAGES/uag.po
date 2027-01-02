@@ -7143,3 +7143,9 @@ msgstr "[sessions] Hifadhi ya mazungumzo: %(size)d MB, isiyotumika: %(unused)d M
 #: src/uagent/util_help.py
 msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
 msgstr "\n:sessions size             Huonyesha yaliyomo katika hifadhi ya mazungumzo.\n:sessions compact          Hupunguza hifadhi bila kufuta mazungumzo."
+
+#: src/uagent/core.py
+msgid ""
+"- When the user explicitly asks you to remember something, in any language, save it in the same turn with add_long_memory (load it with tool_load if it is not loaded). Do not say you will remember it unless the save succeeded.\n"
+msgstr ""
+"- Wakati mtumiaji anakuomba waziwazi ukumbuke jambo fulani, kwa lugha yoyote, lihifadhi katika zamu hiyo hiyo kwa add_long_memory (lipakie kwa tool_load ikiwa halijapakiwa). Usiseme utalikumbuka isipokuwa uhifadhi umefaulu.\n"

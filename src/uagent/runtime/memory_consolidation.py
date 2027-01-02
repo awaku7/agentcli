@@ -92,6 +92,8 @@ _EXTRACTION_PROMPT = (
     "chit-chat, or sensitive credentials.\n"
     "Only include facts the user themselves stated or clearly "
     "confirmed.\n"
+    "When the user explicitly asked for something to be remembered, "
+    "prioritize that content.\n"
     "Write each note as one short sentence in the same language as "
     "the conversation.\n"
     "You MUST respond ONLY with a valid JSON object matching this "

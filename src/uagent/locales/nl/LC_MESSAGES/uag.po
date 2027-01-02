@@ -7280,3 +7280,9 @@ msgstr "[sessions] Gespreksopslag: %(size)d MB, ongebruikt: %(unused)d MB, beric
 #: src/uagent/util_help.py
 msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
 msgstr "\n:sessions size             Toont wat de gespreksopslag bevat.\n:sessions compact          Verkleint de opslag zonder gesprekken te verwijderen."
+
+#: src/uagent/core.py
+msgid ""
+"- When the user explicitly asks you to remember something, in any language, save it in the same turn with add_long_memory (load it with tool_load if it is not loaded). Do not say you will remember it unless the save succeeded.\n"
+msgstr ""
+"- Wanneer de gebruiker je uitdrukkelijk vraagt iets te onthouden, in welke taal dan ook, sla het dan in dezelfde beurt op met add_long_memory (laad het met tool_load als het niet geladen is). Zeg niet dat je het zult onthouden, tenzij het opslaan is gelukt.\n"

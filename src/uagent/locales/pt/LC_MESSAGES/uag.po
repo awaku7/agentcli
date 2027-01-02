@@ -7279,3 +7279,9 @@ msgstr "[sessions] Armazenamento de conversas: %(size)d MB, não utilizado: %(un
 #: src/uagent/util_help.py
 msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
 msgstr "\n:sessions size             Mostra o que contém o armazenamento de conversas.\n:sessions compact          Reduz o armazenamento sem eliminar conversas."
+
+#: src/uagent/core.py
+msgid ""
+"- When the user explicitly asks you to remember something, in any language, save it in the same turn with add_long_memory (load it with tool_load if it is not loaded). Do not say you will remember it unless the save succeeded.\n"
+msgstr ""
+"- Quando o utilizador pedir explicitamente para te lembrares de algo, em qualquer idioma, guarda-o no mesmo turno com add_long_memory (carrega-o com tool_load se não estiver carregado). Não digas que vais lembrar-te a menos que a gravação tenha sido bem-sucedida.\n"
