@@ -708,6 +708,68 @@ def test_mark_superseded_pin_conflict_returns_false(tmp_path: Path) -> None:
         store.close()
 
 
+def test_mark_superseded_alias_race_is_fenced(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import uagent.runtime.memory_store as memory_store_module
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = tmp_path / "memory.sqlite3"
+    store = MemoryStore(db_path)
+    try:
+        loser = store.append("the older wording", aliases=["old phrase"])
+        survivor = store.append("the newer wording", aliases=["new phrase"])
+        loser_id = str(loser["memory_id"])
+        survivor_id = str(survivor["memory_id"])
+    finally:
+        store.close()
+
+    real_time = memory_store_module.time.time
+    injected: list[bool] = []
+
+    class _InjectingTime:
+        @staticmethod
+        def time() -> float:
+            if not injected:
+                injected.append(True)
+                # A foreground save adds an alias to the survivor
+                # after mark_superseded read it but before its
+                # updates land. add_aliases leaves the revision
+                # unchanged, so only the alias fence can see this.
+                other = MemoryStore(db_path)
+                try:
+                    assert other.add_aliases(survivor_id, ["concurrent phrase"])
+                finally:
+                    other.close()
+            return real_time()
+
+    store = MemoryStore(db_path)
+    # Patch only after the store is open: opening a store also
+    # reads the clock, and the injection must land inside the
+    # mark_superseded call below, not before it.
+    monkeypatch.setattr(memory_store_module, "time", _InjectingTime)
+    try:
+        # The merge must refuse rather than overwrite the alias
+        # that landed concurrently, and nothing else may change.
+        assert store.mark_superseded(loser_id, survivor_id) is False
+        assert store.get(loser_id)["status"] == "active"
+        assert store.get(survivor_id)["aliases"] == [
+            "new phrase",
+            "concurrent phrase",
+        ]
+        # A fresh attempt reads the new alias list and lands,
+        # keeping the concurrent alias alongside the loser's.
+        assert store.mark_superseded(loser_id, survivor_id) is True
+        assert store.get(loser_id)["status"] == "superseded"
+        assert store.get(survivor_id)["aliases"] == [
+            "new phrase",
+            "concurrent phrase",
+            "old phrase",
+        ]
+    finally:
+        store.close()
+
+
 def test_consolidation_worker_runs_dedup_after_extraction(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -978,6 +1040,78 @@ def test_restored_merge_is_not_redone_until_a_text_changes(
         store.close()
     assert _run_pass() == [{"survivor": older_id, "loser": newer_id, "verdict": "same"}]
     assert len(judge.prompts) == 2
+
+
+def test_restored_record_stays_protected_across_a_merge_chain(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    judge = _install_judge(monkeypatch, "same")
+    store = MemoryStore(db_path)
+    try:
+        first = store.append("user works at acme logistics in osaka")
+        second = store.append("user works at acme logistics in osaka")
+        first_id = str(first["memory_id"])
+        second_id = str(second["memory_id"])
+        _set_created(store, first_id, days_ago=30)
+        _set_created(store, second_id, days_ago=20)
+    finally:
+        store.close()
+
+    # Step one of the chain: the first record folds into the second.
+    assert _run_pass() == [
+        {"survivor": second_id, "loser": first_id, "verdict": "same"}
+    ]
+    assert len(judge.prompts) == 1
+
+    store = MemoryStore(db_path)
+    try:
+        third = store.append("user works at acme logistics in osaka")
+        third_id = str(third["memory_id"])
+        _set_created(store, third_id, days_ago=10)
+    finally:
+        store.close()
+
+    # Step two: the second record folds into the third. The merge
+    # records now hold first->second and second->third, but no
+    # direct first->third entry.
+    assert _run_pass() == [
+        {"survivor": third_id, "loser": second_id, "verdict": "same"}
+    ]
+    assert len(judge.prompts) == 2
+
+    # Restoring the first record pairs it with the third — a pair
+    # that was never merged directly. The chain still protects it:
+    # no judge call, no re-merge, while its text is unchanged.
+    store = MemoryStore(db_path)
+    try:
+        assert store.restore_by_id(first_id) is True
+    finally:
+        store.close()
+    assert _run_pass() == []
+    assert len(judge.prompts) == 2
+    store = MemoryStore(db_path)
+    try:
+        assert store.get(first_id)["status"] == "active"
+        assert store.get(third_id)["status"] == "active"
+    finally:
+        store.close()
+
+    # A text change on the restored record reopens the pair, as in
+    # the direct case: it is judged again and merges on its merits
+    # (the edit also makes it the fresher record, so it stays).
+    store = MemoryStore(db_path)
+    try:
+        assert (
+            store.update_by_id(first_id, "user works at acme logistics in nagoya")
+            is not None
+        )
+    finally:
+        store.close()
+    assert _run_pass() == [{"survivor": first_id, "loser": third_id, "verdict": "same"}]
+    assert len(judge.prompts) == 3
 
 
 def test_merge_notice_is_queued(

@@ -59,10 +59,14 @@ the active set, so they cannot protect a merge the user undid.
 When a merged record is restored, the pair forms again — but as
 long as neither note's text has changed since the merge, the pair
 is skipped without a judge call, so an automatic pass never
-reverses a restore the user chose. A text change on either side
-reopens the pair. Merges are also announced like expiries are,
-one line per merge through the pending notices, so a wrong merge
-can be noticed and restored in the first place.
+reverses a restore the user chose. The protection follows merge
+chains: when three records merged A -> B -> C in steps, restoring
+A pairs it with C, a pair that was never merged directly, so the
+check walks the merge graph — A and C stay protected while both
+notes still carry a text the chain recorded, and a text change
+on either side reopens the pair. Merges are also announced like
+expiries are, one line per merge through the pending notices, so
+a wrong merge can be noticed and restored in the first place.
 
 The pass operates on the SQLite store only: the merge is a
 revision-checked transaction in that store, and the JSONL backend
@@ -370,6 +374,54 @@ def _load_merged_pairs(store: Any, known_ids: set[str]) -> dict[str, list[str]]:
     return merged
 
 
+def _merge_protects_restore(
+    merged_pairs: dict[str, list[str]],
+    first_id: str,
+    second_id: str,
+    first_key: str,
+    second_key: str,
+) -> bool:
+    """Whether a past merge protects this pair from being re-merged.
+
+    The direct case is the pair that was itself merged, with both
+    notes unchanged since. The chain case is a restored record
+    pairing with the final survivor of a stepwise merge (A merged
+    into B, B later into C, then A is restored and pairs with C):
+    the pair itself was never merged, so the merge records are
+    walked as a graph, and the pair is protected while both notes
+    still carry one of the texts recorded along the chain that
+    connects them. A note whose text is no longer any of those
+    recorded texts has changed since its merge, which reopens the
+    pair — the same rule the direct case applies.
+    """
+    pair_key = f"{first_id}|{second_id}"
+    if merged_pairs.get(pair_key) == sorted([first_key, second_key]):
+        return True
+    neighbours: dict[str, set[str]] = {}
+    for merged_key in merged_pairs:
+        ids = merged_key.split("|")
+        if len(ids) != 2:
+            continue
+        neighbours.setdefault(ids[0], set()).add(ids[1])
+        neighbours.setdefault(ids[1], set()).add(ids[0])
+    connected: set[str] = set()
+    frontier = [first_id]
+    while frontier:
+        current = frontier.pop()
+        if current in connected:
+            continue
+        connected.add(current)
+        frontier.extend(neighbours.get(current, ()))
+    if second_id not in connected:
+        return False
+    recorded_texts: set[str] = set()
+    for merged_key, texts in merged_pairs.items():
+        ids = merged_key.split("|")
+        if len(ids) == 2 and ids[0] in connected and ids[1] in connected:
+            recorded_texts.update(texts)
+    return first_key in recorded_texts and second_key in recorded_texts
+
+
 def _parse_verdict(raw_response: str) -> str | None:
     """Parse the judge response; None when there is no verdict in it.
 
@@ -518,14 +570,15 @@ def run_dedup_pass(
                     # One side was merged away earlier in this pass;
                     # the pair no longer exists as two active records.
                     continue
-                recorded_merge = merged_pairs.get(pair_key)
-                if recorded_merge is not None and recorded_merge == sorted(
-                    [
-                        note_key_for(str(first.get("note") or "")),
-                        note_key_for(str(second.get("note") or "")),
-                    ]
+                if _merge_protects_restore(
+                    merged_pairs,
+                    first_id,
+                    second_id,
+                    note_key_for(str(first.get("note") or "")),
+                    note_key_for(str(second.get("note") or "")),
                 ):
-                    # This pair was merged once and the loser was
+                    # This pair was merged once — directly, or as
+                    # the ends of a merge chain — and the loser was
                     # restored, with neither note's text changed
                     # since: the user chose to keep both, so the
                     # pair is skipped without spending a judge call.

@@ -766,13 +766,39 @@ class MemoryStore:
         the survivor is pinned too, so a merge here never drops the
         only pin on a fact. This method only enforces that the pin
         states the caller's decision was based on have not changed.
+
+        The aliases are fenced the same way, on their raw stored
+        values: :meth:`add_aliases` deliberately leaves revisions
+        unchanged, so a revision fence cannot see a foreground save
+        adding aliases to either record while the caller decides.
+        Both rows are read in one statement (one snapshot), and
+        each UPDATE re-checks the aliases it read in its WHERE
+        clause — a concurrent addition mismatches, rolls the merge
+        back and returns False, leaving the added aliases intact
+        for the caller's next attempt instead of overwriting them
+        with the stale list read here.
         """
         loser_key = str(loser_id or "")
         survivor_key = str(survivor_id or "")
         if not loser_key or not survivor_key or loser_key == survivor_key:
             return False
-        loser = self._get_by_id(loser_key)
-        survivor = self._get_by_id(survivor_key)
+        rows = self.db.execute(
+            "SELECT id, memory_id, created_at, updated_at, note, owner, project, "
+            "kind, source, source_id, revision, status, supersedes_id, aliases, "
+            "last_used_at, pinned, owner_id, audience_type, audience_id "
+            "FROM memories WHERE memory_id IN (?, ?)",
+            (loser_key, survivor_key),
+        ).fetchall()
+        by_id: dict[str, dict[str, Any]] = {}
+        raw_aliases: dict[str, Any] = {}
+        for row in rows:
+            record = self._record_from_row(row)
+            if record is None:
+                continue
+            by_id[str(record.get("memory_id") or "")] = record
+            raw_aliases[str(record.get("memory_id") or "")] = row["aliases"]
+        loser = by_id.get(loser_key)
+        survivor = by_id.get(survivor_key)
         if loser is None or survivor is None:
             return False
         if loser.get("status") != "active" or survivor.get("status") != "active":
@@ -805,13 +831,14 @@ class MemoryStore:
             loser_sql = (
                 "UPDATE memories SET status = 'superseded', updated_at = ?, "
                 "revision = ? WHERE memory_id = ? AND status = 'active' "
-                "AND revision = ?"
+                "AND revision = ? AND aliases IS ?"
             )
             loser_params: list[Any] = [
                 now,
                 loser_revision + 1,
                 loser_key,
                 loser_revision,
+                raw_aliases.get(loser_key),
             ]
             if expected_loser_pinned is not None:
                 loser_sql += " AND COALESCE(pinned, 0) = ?"
@@ -825,7 +852,8 @@ class MemoryStore:
                 "last_used_at = MAX(COALESCE(last_used_at, 0), ?), "
                 "supersedes_id = CASE WHEN supersedes_id IS NULL "
                 "OR supersedes_id = '' THEN ? ELSE supersedes_id END "
-                "WHERE memory_id = ? AND status = 'active' AND revision = ?"
+                "WHERE memory_id = ? AND status = 'active' AND revision = ? "
+                "AND aliases IS ?"
             )
             survivor_params: list[Any] = [
                 (
@@ -837,6 +865,7 @@ class MemoryStore:
                 loser_key,
                 survivor_key,
                 survivor_revision,
+                raw_aliases.get(survivor_key),
             ]
             if expected_survivor_pinned is not None:
                 survivor_sql += " AND COALESCE(pinned, 0) = ?"
