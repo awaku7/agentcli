@@ -1416,6 +1416,23 @@ def test_system_prompt_carries_the_remember_instruction(
     assert line in prompt.get_system_prompt()
     monkeypatch.setenv("UAGENT_MEMORY_TOOL_SAVE", "0")
     assert line not in prompt.get_system_prompt()
+    monkeypatch.delenv("UAGENT_MEMORY_TOOL_SAVE")
+    # Sandboxed sessions hide the tool and tool_load, so the
+    # instruction leaves the prompt there too.
+    monkeypatch.setattr(prompt._core, "_sandbox_enabled", True, raising=False)
+    assert line not in prompt.get_system_prompt()
+    monkeypatch.setattr(prompt._core, "_sandbox_enabled", False, raising=False)
+    # Embedded mode has no tool_load either; the instruction stays
+    # only when the tool was enabled with --enable-tool.
+    monkeypatch.setenv("UAGENT_EMBEDDED", "1")
+    assert line not in prompt.get_system_prompt()
+    from uagent.tools._tool_load_util import pin_tool, unpin_tool
+
+    pin_tool("add_long_memory", reason="test")
+    try:
+        assert line in prompt.get_system_prompt()
+    finally:
+        unpin_tool("add_long_memory")
 
 
 def test_every_language_keeps_the_remember_hint_on_one_line() -> None:

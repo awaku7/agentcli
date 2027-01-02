@@ -27,13 +27,33 @@ def _parallel_edits_offered() -> bool:
 
 
 def _memory_save_offered() -> bool:
-    """False where the memory save tools are opted out (UAGENT_MEMORY_TOOL_SAVE=0)."""
+    """False where the agent cannot actually call add_long_memory.
+
+    That is the case when the memory save tools are opted out
+    (UAGENT_MEMORY_TOOL_SAVE=0), in sandboxed sessions (the tool and
+    tool_load are both hidden there), and in embedded mode unless
+    the tool was enabled with --enable-tool.
+    """
     try:
         from ..tools.long_memory import tool_save_enabled
 
-        return bool(tool_save_enabled())
+        if not tool_save_enabled():
+            return False
     except Exception:
-        return True
+        pass
+    from ..runtime.execution_broker import current_sandbox_enabled
+
+    if getattr(_core, "_sandbox_enabled", False) or current_sandbox_enabled():
+        return False
+    embedded = (env_get("UAGENT_EMBEDDED") or "").strip().lower()
+    if embedded in ("1", "true", "yes", "on"):
+        try:
+            from ..tools._tool_load_util import is_tool_pinned
+
+            return bool(is_tool_pinned("add_long_memory"))
+        except Exception:
+            return False
+    return True
 
 
 def _strip_exact_line(text: str, line_text: str) -> str:
