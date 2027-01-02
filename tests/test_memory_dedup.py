@@ -1522,3 +1522,98 @@ def test_mark_superseded_inherits_a_touch_landing_mid_merge(
         assert float(store.get(survivor_id)["last_used_at"]) == 9000.0
     finally:
         store.close()
+
+
+def _restriction_generation(store) -> int:
+    row = store.db.execute(
+        "SELECT value FROM memory_metadata " "WHERE key = 'restriction_generation'"
+    ).fetchone()
+    return int(row["value"])
+
+
+def test_dedup_merge_does_not_advance_the_restriction_generation(
+    tmp_path: Path,
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        loser = store.append("the duplicate wording")
+        survivor = store.append("the wording that stays")
+        loser_id = str(loser["memory_id"])
+        survivor_id = str(survivor["memory_id"])
+        before = _restriction_generation(store)
+        # A dedup merge is background bookkeeping, not a restriction
+        # change: the loser's text survives on the survivor, so the
+        # merge must not invalidate an unrelated in-flight projection
+        # the way a content or rights change does.
+        assert store.mark_superseded(loser_id, survivor_id) is True
+        assert _restriction_generation(store) == before
+        # The merge marker is transaction-local: nothing of it may
+        # stay behind once the merge has committed.
+        marker = store.db.execute(
+            "SELECT value FROM memory_metadata " "WHERE key = 'dedup_merge_in_progress'"
+        ).fetchone()
+        assert marker is None
+        # A failed merge leaves the generation and the marker alone.
+        other = store.append("another duplicate wording")
+        other_id = str(other["memory_id"])
+        assert (
+            store.mark_superseded(other_id, survivor_id, expected_loser_revision=99)
+            is False
+        )
+        assert _restriction_generation(store) == before
+        marker = store.db.execute(
+            "SELECT value FROM memory_metadata " "WHERE key = 'dedup_merge_in_progress'"
+        ).fetchone()
+        assert marker is None
+        # A foreground supersede is a real replacement, not cleanup:
+        # it still advances the generation.
+        assert store.supersede_by_id(other_id) is True
+        assert _restriction_generation(store) > before
+    finally:
+        store.close()
+
+
+def test_dedup_merge_exemption_reaches_databases_with_the_old_trigger(
+    tmp_path: Path,
+) -> None:
+    import sqlite3
+
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = tmp_path / "memory.sqlite3"
+    store = MemoryStore(db_path)
+    try:
+        loser = store.append("the duplicate wording")
+        survivor = store.append("the wording that stays")
+        loser_id = str(loser["memory_id"])
+        survivor_id = str(survivor["memory_id"])
+    finally:
+        store.close()
+
+    # A database created before the exemption carries the old
+    # trigger body, and CREATE TRIGGER IF NOT EXISTS alone would
+    # keep it: plant that body, reopen, and the merge must still
+    # leave the generation alone.
+    conn = sqlite3.connect(db_path)
+    conn.execute("DROP TRIGGER IF EXISTS memories_restriction_UPDATE")
+    conn.execute(
+        "CREATE TRIGGER memories_restriction_UPDATE "
+        "AFTER UPDATE OF note, aliases, owner, owner_id, project, "
+        "audience_type, audience_id, revision, status ON memories "
+        "WHEN NEW.status <> 'expired' BEGIN "
+        "UPDATE memory_metadata SET value = "
+        "CAST(CAST(value AS INTEGER) + 1 AS TEXT) "
+        "WHERE key = 'restriction_generation'; END"
+    )
+    conn.commit()
+    conn.close()
+
+    store = MemoryStore(db_path)
+    try:
+        before = _restriction_generation(store)
+        assert store.mark_superseded(loser_id, survivor_id) is True
+        assert _restriction_generation(store) == before
+    finally:
+        store.close()

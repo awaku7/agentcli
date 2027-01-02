@@ -15,6 +15,15 @@ SCHEMA_VERSION = 6
 #: measurement clock instead of expiring (see MemoryStore.expire_unused).
 _EXPIRY_GAP_RESET_DAYS = 30.0
 
+#: Metadata key marking a dedup merge transaction in progress. While
+#: a row with this key exists, the restriction triggers do not advance
+#: ``restriction_generation`` (see MemoryStore.mark_superseded). The
+#: row only ever exists uncommitted, inside the merge transaction, so
+#: no other connection can see it — and no other connection can write
+#: while that transaction holds the write lock, so a real restriction
+#: change can never be masked by it.
+_DEDUP_MERGE_MARKER_KEY = "dedup_merge_in_progress"
+
 
 class MemoryStoreConflictError(RuntimeError):
     """Raised when an update does not match the record revision."""
@@ -382,6 +391,14 @@ class MemoryStore:
         ):
             for operation in ("UPDATE", "DELETE"):
                 trigger_when = ""
+                # Existing databases carry the previous trigger body,
+                # which lacks the dedup-merge exemption below, and
+                # CREATE TRIGGER IF NOT EXISTS would keep it, so drop
+                # every restriction trigger first (the private_rooms
+                # pattern above).
+                self.db.execute(
+                    f"DROP TRIGGER IF EXISTS {table}_restriction_{operation}"
+                )
                 if table == "private_rooms" and operation == "UPDATE":
                     trigger_operation = "UPDATE OF room_id, principal_id, session_id"
                 elif table == "memories" and operation == "UPDATE":
@@ -389,13 +406,7 @@ class MemoryStore:
                     # not look like a restriction change: they would
                     # invalidate other principals' in-flight projections
                     # and could mask a real revocation that lands while a
-                    # projection is being prepared. Existing databases
-                    # carry the unrestricted trigger, and CREATE TRIGGER
-                    # IF NOT EXISTS would keep it, so drop it first (the
-                    # private_rooms pattern above).
-                    self.db.execute(
-                        "DROP TRIGGER IF EXISTS memories_restriction_UPDATE"
-                    )
+                    # projection is being prepared.
                     trigger_operation = (
                         "UPDATE OF note, aliases, owner, owner_id, project, "
                         "audience_type, audience_id, revision, status"
@@ -410,12 +421,25 @@ class MemoryStore:
                     trigger_when = "WHEN NEW.status <> 'expired' "
                 else:
                     trigger_operation = operation
+                # A dedup merge is not a restriction change either (see
+                # mark_superseded): while its transaction marker row
+                # exists, this connection's own merge writes — the
+                # loser's retirement, the survivor's alias move and any
+                # grant revocation they cascade into — must not advance
+                # the generation and abort unrelated in-flight turns.
+                # The marker only exists uncommitted inside that one
+                # transaction, and SQLite serializes writers, so a
+                # change from any other connection still fires: it
+                # either committed before the merge started or lands
+                # after the marker is gone.
                 self.db.execute(
                     f"CREATE TRIGGER IF NOT EXISTS {table}_restriction_{operation} "
                     f"AFTER {trigger_operation} ON {table} {trigger_when}BEGIN "
                     "UPDATE memory_metadata SET value = "
                     "CAST(CAST(value AS INTEGER) + 1 AS TEXT) "
-                    "WHERE key = 'restriction_generation'; END"
+                    "WHERE key = 'restriction_generation' AND NOT EXISTS ("
+                    "SELECT 1 FROM memory_metadata "
+                    f"WHERE key = '{_DEDUP_MERGE_MARKER_KEY}'); END"
                 )
 
     def close(self) -> None:
@@ -803,6 +827,16 @@ class MemoryStore:
         restored record from being re-merged: a crash between the
         merge and a later metadata write would otherwise lose the
         protection while keeping the merge.
+
+        A landed merge does not advance ``restriction_generation``:
+        it is background duplicate cleanup, the loser's text stays
+        retrievable on the survivor, and no access narrows, so an
+        in-flight projection built from other records — or even from
+        these two — stays current, exactly as with expiry. The
+        transaction carries the dedup-merge marker row while it runs
+        so the restriction triggers can tell this retirement apart
+        from a foreground :meth:`supersede_by_id`, which still
+        advances the generation.
         """
         loser_key = str(loser_id or "")
         survivor_key = str(survivor_id or "")
@@ -861,6 +895,22 @@ class MemoryStore:
             merged_aliases.append(loser_note)
         now = time.time()
         try:
+            # A merge is background bookkeeping, not a restriction
+            # change: no fact is withdrawn (the loser's text survives
+            # on the survivor) and no right narrows, so it must not
+            # advance restriction_generation and abort an unrelated
+            # in-flight turn — the same reasoning that exempts expiry.
+            # The marker row tells the restriction triggers apart
+            # from a foreground supersede (supersede_by_id carries no
+            # marker and still advances the generation): it is written
+            # here, inside the merge transaction, and deleted again
+            # before the commit, so it never becomes visible to other
+            # connections, and a rollback removes it too.
+            self.db.execute(
+                "INSERT INTO memory_metadata(key, value) VALUES (?, '1') "
+                "ON CONFLICT(key) DO UPDATE SET value = '1'",
+                (_DEDUP_MERGE_MARKER_KEY,),
+            )
             loser_sql = (
                 "UPDATE memories SET status = 'superseded', updated_at = ?, "
                 "revision = ? WHERE memory_id = ? AND status = 'active' "
@@ -932,6 +982,10 @@ class MemoryStore:
                         json.dumps(payload, ensure_ascii=False, sort_keys=True),
                     ),
                 )
+            self.db.execute(
+                "DELETE FROM memory_metadata WHERE key = ?",
+                (_DEDUP_MERGE_MARKER_KEY,),
+            )
             self.db.commit()
         except Exception:
             self.db.rollback()
