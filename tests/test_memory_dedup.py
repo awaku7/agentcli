@@ -216,6 +216,122 @@ def test_cross_scope_pairs_are_never_formed(
         store.close()
 
 
+def test_cross_project_and_owner_pairs_are_never_formed(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    judge = _install_judge(monkeypatch, "same")
+    store = MemoryStore(db_path)
+    try:
+        # Same note, same owner, different projects. The two note
+        # texts are token-disjoint, so no cross-pair can form either.
+        store.append("alpha bravo charlie", owner="alice", project="project-a")
+        store.append("alpha bravo charlie", owner="alice", project="project-b")
+        # Same note, same project, different legacy owners.
+        store.append("delta echo foxtrot", owner="alice", project="project-a")
+        store.append("delta echo foxtrot", owner="bob", project="project-a")
+    finally:
+        store.close()
+
+    # Retrieval is project-filtered and legacy saves are
+    # owner/project-scoped, so neither pair may merge.
+    assert _run_pass() == []
+    assert judge.prompts == []
+    store = MemoryStore(db_path)
+    try:
+        assert len(store.records()) == 4
+    finally:
+        store.close()
+
+
+def test_scoped_personal_cross_project_pairs_are_never_formed(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_access import MemoryAccessContext, ScopedMemoryStore
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    judge = _install_judge(monkeypatch, "same")
+    store = MemoryStore(db_path)
+    try:
+        for project_id in ("project-a", "project-b"):
+            access = MemoryAccessContext(
+                principal_id="alice",
+                project_id=project_id,
+                authenticated=True,
+                private_session=True,
+                readable_audiences=(),
+            )
+            ScopedMemoryStore(store, access).append("the personal rule")
+    finally:
+        store.close()
+
+    # The same principal's personal record in another project is a
+    # different shelf: no pair may form across projects.
+    assert _run_pass() == []
+    assert judge.prompts == []
+    store = MemoryStore(db_path)
+    try:
+        assert len(store.records()) == 2
+    finally:
+        store.close()
+
+
+def test_pin_landing_during_judgement_blocks_the_merge(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent import profile_manager
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    store = MemoryStore(db_path)
+    try:
+        older = store.append("user works at acme logistics in osaka")
+        newer = store.append("user works at acme logistics in kyoto")
+        older_id = str(older["memory_id"])
+        newer_id = str(newer["memory_id"])
+        _set_created(store, older_id, days_ago=30)
+    finally:
+        store.close()
+
+    calls: list[str] = []
+
+    def pinning_judge(**kwargs) -> str:
+        calls.append(str(kwargs.get("user_prompt") or ""))
+        if len(calls) == 1:
+            # The user pins the older record while the model call
+            # is running; set_pinned leaves revisions unchanged.
+            pin_store = MemoryStore(db_path)
+            try:
+                assert pin_store.set_pinned(older_id, True) is True
+            finally:
+                pin_store.close()
+        return json.dumps({"verdict": "updated"})
+
+    monkeypatch.setattr(profile_manager, "_llm_simple_text", pinning_judge)
+
+    # The merge decision was made from the pre-pin snapshot, so the
+    # pin fence in mark_superseded must refuse it.
+    assert _run_pass() == []
+    store = MemoryStore(db_path)
+    try:
+        older_after = store.get(older_id)
+        assert older_after["status"] == "active"
+        assert older_after["pinned"]
+        assert store.get(newer_id)["status"] == "active"
+    finally:
+        store.close()
+    # The failed merge must not leave a judged mark behind: the
+    # next pass re-judges, now sees the pinned older record, and
+    # keeps both — and only then is the pair marked.
+    assert _run_pass() == []
+    assert len(calls) == 2
+    assert _run_pass() == []
+    assert len(calls) == 2
+
+
 def test_same_verdict_pinned_older_survives(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -500,6 +616,47 @@ def test_mark_superseded_conflict_returns_false(tmp_path: Path) -> None:
 
         # The loser is no longer active: a second merge is refused.
         assert store.mark_superseded(loser_id, survivor_id) is False
+    finally:
+        store.close()
+
+
+def test_mark_superseded_pin_conflict_returns_false(tmp_path: Path) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        loser = store.append("the older wording", pinned=True)
+        survivor = store.append("the newer wording")
+        loser_id = str(loser["memory_id"])
+        survivor_id = str(survivor["memory_id"])
+
+        # The caller decided from an unpinned snapshot: the pin
+        # fence must refuse, even though revisions still match.
+        assert (
+            store.mark_superseded(
+                loser_id,
+                survivor_id,
+                expected_loser_revision=int(loser["revision"]),
+                expected_survivor_revision=int(survivor["revision"]),
+                expected_loser_pinned=False,
+                expected_survivor_pinned=False,
+            )
+            is False
+        )
+        assert store.get(loser_id)["status"] == "active"
+        assert store.get(survivor_id)["aliases"] == []
+
+        # With the pin states the caller actually saw, it lands.
+        assert (
+            store.mark_superseded(
+                loser_id,
+                survivor_id,
+                expected_loser_pinned=True,
+                expected_survivor_pinned=False,
+            )
+            is True
+        )
+        assert store.get(loser_id)["status"] == "superseded"
     finally:
         store.close()
 

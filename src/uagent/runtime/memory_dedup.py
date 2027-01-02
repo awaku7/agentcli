@@ -99,12 +99,20 @@ def dedup_enabled() -> bool:
     return value not in _DISABLED
 
 
-def _scope_key(record: dict[str, Any]) -> tuple[str, str]:
-    """The scope a record belongs to; pairs form only within one key."""
+def _scope_key(record: dict[str, Any]) -> tuple[str, str, str]:
+    """The scope a record belongs to; pairs form only within one key.
+
+    The project is part of every key: retrieval is project-filtered,
+    so merging across projects would leave one project without its
+    memory. Legacy records also keep the owner boundary that
+    ``long_memory._same_scope`` enforces for saves — the same note
+    under another owner is a different fact.
+    """
     audience = str(record.get("audience_type") or "legacy")
+    project = str(record.get("project") or "")
     if audience == "legacy":
-        return ("legacy", "")
-    return (audience, str(record.get("audience_id") or ""))
+        return ("legacy", str(record.get("owner") or ""), project)
+    return (audience, str(record.get("audience_id") or ""), project)
 
 
 def _newness(record: dict[str, Any]) -> tuple[float, int, int]:
@@ -132,7 +140,7 @@ def _candidate_pairs(
     from .memory_retrieval import _tokens
 
     prepared: dict[
-        tuple[str, str], list[tuple[dict[str, Any], str, set[str], set[str]]]
+        tuple[str, str, str], list[tuple[dict[str, Any], str, set[str], set[str]]]
     ] = {}
     for record in records:
         note = str(record.get("note") or "")
@@ -353,14 +361,21 @@ def run_dedup_pass(
                         str(survivor.get("memory_id") or ""),
                         expected_loser_revision=int(loser.get("revision") or 0),
                         expected_survivor_revision=int(survivor.get("revision") or 0),
+                        expected_loser_pinned=bool(loser.get("pinned")),
+                        expected_survivor_pinned=bool(survivor.get("pinned")),
                     )
                 except Exception:
                     landed = False
                 if not landed:
                     # The records changed under the pass: skip the
-                    # pair quietly. The judged mark holds the
-                    # revisions read here, so the pair reopens on
-                    # the next pass once its revisions settle.
+                    # pair quietly and drop the judged mark just
+                    # set. A revision change reopens the pair on
+                    # its own (the mark holds the revisions read
+                    # here), but a pin change leaves revisions
+                    # untouched — keeping the mark would suppress
+                    # the pair forever even though the merge never
+                    # landed and the decision may now differ.
+                    judged.pop(pair_key, None)
                     continue
                 retired.add(str(loser.get("memory_id") or ""))
                 merged.append(

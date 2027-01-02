@@ -724,6 +724,8 @@ class MemoryStore:
         *,
         expected_loser_revision: int | None = None,
         expected_survivor_revision: int | None = None,
+        expected_loser_pinned: bool | None = None,
+        expected_survivor_pinned: bool | None = None,
     ) -> bool:
         """Retire one record into another, atomically (a dedup merge).
 
@@ -741,17 +743,23 @@ class MemoryStore:
         Both updates run in one transaction, fenced on the records'
         revisions: when expected revisions are supplied they must
         still match, and each UPDATE re-checks status and revision
-        in its WHERE clause. Any mismatch — a record edited, pinned
-        state aside, retired or deleted by another connection since
-        the caller read it — rolls everything back and returns
-        False, so the caller can skip the pair quietly instead of
-        merging over a change it never saw. Returns True when the
-        merge landed.
+        in its WHERE clause. Expected pin states are fenced the
+        same way: :meth:`set_pinned` deliberately leaves revisions
+        unchanged, so a revision fence alone cannot see a pin that
+        landed while the caller was deciding — when expected pin
+        states are supplied they must still match, and each UPDATE
+        re-checks the pin in its WHERE clause. Any mismatch — a
+        record edited, pinned or unpinned, retired or deleted by
+        another connection since the caller read it — rolls
+        everything back and returns False, so the caller can skip
+        the pair quietly instead of merging over a change it never
+        saw. Returns True when the merge landed.
 
         Pin policy is the caller's business, not this method's: the
         dedup pass never names a pinned record as the loser unless
         the survivor is pinned too, so a merge here never drops the
-        only pin on a fact.
+        only pin on a fact. This method only enforces that the pin
+        states the caller's decision was based on have not changed.
         """
         loser_key = str(loser_id or "")
         survivor_key = str(survivor_id or "")
@@ -773,6 +781,14 @@ class MemoryStore:
             expected_survivor_revision
         ):
             return False
+        if expected_loser_pinned is not None and bool(loser.get("pinned")) != bool(
+            expected_loser_pinned
+        ):
+            return False
+        if expected_survivor_pinned is not None and bool(
+            survivor.get("pinned")
+        ) != bool(expected_survivor_pinned):
+            return False
         merged_aliases = [str(item) for item in (survivor.get("aliases") or [])]
         for item in loser.get("aliases") or []:
             text = str(item)
@@ -780,31 +796,44 @@ class MemoryStore:
                 merged_aliases.append(text)
         now = time.time()
         try:
-            cursor = self.db.execute(
+            loser_sql = (
                 "UPDATE memories SET status = 'superseded', updated_at = ?, "
                 "revision = ? WHERE memory_id = ? AND status = 'active' "
-                "AND revision = ?",
-                (now, loser_revision + 1, loser_key, loser_revision),
+                "AND revision = ?"
             )
+            loser_params: list[Any] = [
+                now,
+                loser_revision + 1,
+                loser_key,
+                loser_revision,
+            ]
+            if expected_loser_pinned is not None:
+                loser_sql += " AND COALESCE(pinned, 0) = ?"
+                loser_params.append(1 if expected_loser_pinned else 0)
+            cursor = self.db.execute(loser_sql, tuple(loser_params))
             if cursor.rowcount != 1:
                 self.db.rollback()
                 return False
-            cursor = self.db.execute(
+            survivor_sql = (
                 "UPDATE memories SET aliases = ?, "
                 "supersedes_id = CASE WHEN supersedes_id IS NULL "
                 "OR supersedes_id = '' THEN ? ELSE supersedes_id END "
-                "WHERE memory_id = ? AND status = 'active' AND revision = ?",
-                (
-                    (
-                        json.dumps(merged_aliases, ensure_ascii=False)
-                        if merged_aliases
-                        else None
-                    ),
-                    loser_key,
-                    survivor_key,
-                    survivor_revision,
-                ),
+                "WHERE memory_id = ? AND status = 'active' AND revision = ?"
             )
+            survivor_params: list[Any] = [
+                (
+                    json.dumps(merged_aliases, ensure_ascii=False)
+                    if merged_aliases
+                    else None
+                ),
+                loser_key,
+                survivor_key,
+                survivor_revision,
+            ]
+            if expected_survivor_pinned is not None:
+                survivor_sql += " AND COALESCE(pinned, 0) = ?"
+                survivor_params.append(1 if expected_survivor_pinned else 0)
+            cursor = self.db.execute(survivor_sql, tuple(survivor_params))
             if cursor.rowcount != 1:
                 self.db.rollback()
                 return False
