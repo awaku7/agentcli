@@ -41,7 +41,7 @@ TOOL_SPEC: dict[str, Any] = {
         "description": _(
             "tool.description",
             default=(
-                "Store durable user/environment facts as long-term memory. Do not save secrets or one-off details; update duplicates and set supersedes when facts change."
+                "Store durable user/environment facts as long-term memory. Do not save secrets or one-off details; update duplicates and set supersedes when facts change. When the user explicitly asks you to remember something, in any language (for example 'remember that ...' or a sentence ending in a request to remember), call this tool in the same turn. Resolve references such as 'this' or 'both' from the conversation and save each fact as a standalone sentence that makes sense without the conversation. If you cannot pin down what should be saved, ask the user instead of saving. Never save secrets, even when asked."
             ),
         ),
         "x_search_terms": _(
@@ -72,7 +72,7 @@ TOOL_SPEC: dict[str, Any] = {
                     "description": _(
                         "param.note.description",
                         default=(
-                            "Write exactly one concise note (Japanese preferred) that should be reusable in future conversations."
+                            "Write exactly one concise note, in the language of the conversation, that should be reusable in future conversations. Make it a standalone sentence: resolve references such as 'this' or 'both' so the note makes sense without the conversation."
                         ),
                     ),
                 },

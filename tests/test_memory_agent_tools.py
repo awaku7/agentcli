@@ -1360,3 +1360,42 @@ def test_natural_phrase_saves_immediately_through_the_store(
     notices = store.drain_memory_notices()
     assert len(notices) == 1 and "締切は金曜" in notices[0]
     store.close()
+
+
+def test_add_long_memory_description_instructs_explicit_remember_requests() -> None:
+    from uagent.tools.add_long_memory_tool import TOOL_SPEC
+
+    description = TOOL_SPEC["function"]["description"]
+    assert "call this tool in the same turn" in description
+    assert "standalone sentence" in description
+    assert "ask the user instead of saving" in description
+    assert "Never save secrets, even when asked" in description
+    note = TOOL_SPEC["function"]["parameters"]["properties"]["note"]["description"]
+    assert "language of the conversation" in note
+    assert "standalone sentence" in note
+
+
+def test_add_long_memory_translations_carry_remember_instructions() -> None:
+    import json
+
+    import uagent.tools.add_long_memory_tool as tool_module
+
+    data = json.loads(
+        Path(tool_module.__file__).with_suffix(".json").read_text(encoding="utf-8")
+    )
+    assert len(data) == 37
+    for locale, block in data.items():
+        # Every locale carries the explicit-request instruction (the
+        # language-neutral "remember that ..." example is part of it)
+        # and a non-empty standalone-note description.
+        assert "remember that" in block["tool.description"], locale
+        assert block["param.note.description"], locale
+    assert "その場でこのツールを呼んで" in data["ja"]["tool.description"]
+    assert "独立した文" in data["ja"]["param.note.description"]
+
+
+def test_consolidation_prompt_prioritizes_explicit_remember_requests() -> None:
+    from uagent.runtime.memory_consolidation import _EXTRACTION_PROMPT
+
+    assert "explicitly asked for something to be remembered" in _EXTRACTION_PROMPT
+    assert "prioritize that content" in _EXTRACTION_PROMPT

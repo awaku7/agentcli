@@ -222,7 +222,15 @@ space), such as `覚えておいて、…`, `覚えて：…` or `remember that 
 Questions do not match (`覚えてる？` has no separator, and a note ending
 in `?` or `？` is not saved), and a bare `please remember:` is not a
 marker. The phrases are matched in English and Japanese whatever the
-UI locale; other languages rely on the agent's memory tools. The
+UI locale. For other languages, and for requests that do not match
+the marker forms, the `add_long_memory` tool description instructs
+the agent in every UI language: when the user explicitly asks for
+something to be remembered, in any language, call the tool in the
+same turn, resolve references such as "this" or "both" into a
+standalone sentence, ask the user when the content cannot be pinned
+down, and never save secrets even when asked. Records saved this way
+are ordinary tool saves (not pinned); use a marker or `:mem-pin` for
+a save that must never expire. The
 former
 `:sessions candidates` / `:sessions approve` flow no longer exists.
 Marker saves under the local identity land in the legacy unscoped
