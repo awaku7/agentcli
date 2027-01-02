@@ -6133,8 +6133,11 @@ msgstr "[sessions] Олдворуудыг цэвэрлэж чадсангүй: %
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Санах ойн бичлэгүүд боломжгүй (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (эх сурвалж: %(source)s, id: %(memory_id)s%(pin)s, сүүлд ашигласан: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (эх сурвалж: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, сүүлд ашигласан: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", нууц агуулж болзошгүй"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <индекс>"

@@ -1403,7 +1403,13 @@ async def add_memory(req: Request):
     note = str(body.get("note", "")).strip()
     if not note:
         return JSONResponse(status_code=400, content={"error": "note is required"})
-    _long_memory_mod.append_long_memory(note)
+    if _long_memory_mod.looks_like_secret(note):
+        return JSONResponse(
+            status_code=400,
+            content={"error": "note looks like a secret and cannot be stored"},
+        )
+    if not _long_memory_mod.append_long_memory(note):
+        return JSONResponse(status_code=500, content={"error": "failed to save memory"})
     return {"ok": True}
 
 

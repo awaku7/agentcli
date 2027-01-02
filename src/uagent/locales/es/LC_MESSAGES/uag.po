@@ -6178,8 +6178,11 @@ msgstr "[sessions] Falló la limpieza de artefactos: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Los registros de memoria no están disponibles (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (origen: %(source)s, id: %(memory_id)s%(pin)s, último uso: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (origen: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, último uso: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", puede contener un secreto"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <índice>"

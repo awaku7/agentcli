@@ -5,6 +5,7 @@ import json
 from uagent.utils.secret_mask import (
     SECRET_MASK,
     _mask_inline_secrets,
+    contains_secret,
     looks_like_password_field,
     looks_like_secret_key,
     mask_args,
@@ -226,3 +227,143 @@ def test_namespaced_environment_secret_assignments_are_masked():
     assert "openai-key-dummy" not in masked
     assert "aws-secret-dummy" not in masked
     assert "uagent-token-dummy" not in masked
+
+
+def test_mask_inline_secrets_japanese_labels():
+    assert (
+        _mask_inline_secrets("パスワード: hunter2secret")
+        == "パスワード: " + SECRET_MASK
+    )
+    assert (
+        _mask_inline_secrets("パスワード：hunter2secret")
+        == "パスワード：" + SECRET_MASK
+    )
+    assert _mask_inline_secrets("暗証番号: 1234") == "暗証番号: " + SECRET_MASK
+    assert _mask_inline_secrets("パスコード: 9876") == "パスコード: " + SECRET_MASK
+    # A mention without a value is left alone.
+    assert (
+        _mask_inline_secrets("パスワードの変更は毎月1日に行う")
+        == "パスワードの変更は毎月1日に行う"
+    )
+
+
+def test_inline_secret_mask_covers_space_separated_compound_labels():
+    assert _mask_inline_secrets("api key: dummycredential123") == (
+        "api key: " + SECRET_MASK
+    )
+    assert _mask_inline_secrets("private key = dummycredential123") == (
+        "private key = " + SECRET_MASK
+    )
+    assert _mask_inline_secrets("access key: dummycredential123") == (
+        "access key: " + SECRET_MASK
+    )
+    assert _mask_inline_secrets("api key: 'dummy credential 123'") == (
+        "api key: '" + SECRET_MASK + "'"
+    )
+    # A mention without a labelled value is left alone.
+    assert (
+        _mask_inline_secrets("the api key rotation is monthly")
+        == "the api key rotation is monthly"
+    )
+
+
+def test_inline_secret_mask_covers_prefixed_and_auth_labels():
+    # Distinctive labels match even with a word character directly in
+    # front of them, as the memory screen covered before unification.
+    assert _mask_inline_secrets("dbpassword: hunter2") == "dbpassword: " + SECRET_MASK
+    assert _mask_inline_secrets("mypassword=hunter2") == "mypassword=" + SECRET_MASK
+    assert _mask_inline_secrets("mysecret: hunter2") == "mysecret: " + SECRET_MASK
+    assert _mask_inline_secrets("WiFiパスワード: hunter2secret") == (
+        "WiFiパスワード: " + SECRET_MASK
+    )
+    # The auth-token compound, in its concatenated and camelCase forms.
+    assert _mask_inline_secrets("authToken: dummycredential123") == (
+        "authToken: " + SECRET_MASK
+    )
+    assert _mask_inline_secrets("authtoken = dummycredential123") == (
+        "authtoken = " + SECRET_MASK
+    )
+    # The fullwidth equals sign is a separator too.
+    assert _mask_inline_secrets("パスワード＝hunter2secret") == (
+        "パスワード＝" + SECRET_MASK
+    )
+    # Ordinary words that merely contain a distinctive label do not
+    # match: the boundary after the label still has to be there.
+    assert _mask_inline_secrets("secretary: John Smith") == "secretary: John Smith"
+    assert _mask_inline_secrets("passwordless: enabled") == "passwordless: enabled"
+
+
+def test_contains_secret_covers_session_redaction_forms():
+    # Labelled assignments, bearer tokens and connection-string
+    # passwords: the forms redact_sensitive masks in session records.
+    assert contains_secret("deploy token = abcdef123456")
+    # Space-separated compound labels, as the memory screen covered
+    # before it shared this rule.
+    assert contains_secret("api key: dummycredential123")
+    assert contains_secret("private key = dummycredential123")
+    assert contains_secret("access key: dummycredential123")
+    assert contains_secret("authToken: dummycredential123")
+    assert contains_secret("dbpassword: hunter2")
+    assert contains_secret("WiFiパスワード: hunter2secret")
+    assert contains_secret("パスワード＝hunter2secret")
+    # Prefixed compound labels: detection is broader than masking
+    # here on purpose (refusing is cheaper than leaking), while
+    # prefixed single common-word labels still pass.
+    assert contains_secret("openaiApiKey: dummycredential123")
+    assert contains_secret("githubAuthToken = dummycredential123")
+    assert contains_secret("githubAccessToken= dummycredential123")
+    assert contains_secret("sshPrivateKey: dummycredential123")
+    assert contains_secret("myauthtoken: dummycredential123")
+    assert contains_secret("someAccessKey: dummycredential123")
+    assert contains_secret("xRefreshToken: dummycredential123")
+    assert contains_secret("myClientSecret: dummycredential123")
+    assert not contains_secret("mytoken: dummycredential123")
+    assert not contains_secret("API keys rotate monthly")
+    # Labelled values starting with a delimiter character: the masker
+    # stops at those characters, so detection needs its own pattern.
+    assert contains_secret("password: &hunter2")
+    assert contains_secret("password: ,hunter2")
+    assert contains_secret("token: ;abc123")
+    assert contains_secret("パスワード: }hunter2")
+    # A label with no value at all is still just a mention.
+    assert not contains_secret("password:")
+    assert not contains_secret("secretary: John Smith")
+    assert not contains_secret("passwordless: enabled")
+    assert contains_secret("Authorization: Bearer abcdef1234567890")
+    assert contains_secret("postgres://bob:pa55word@db/x")
+    assert contains_secret("パスワード: hunter2secret")
+    # Bare credential shapes the inline masker cannot anchor on.
+    assert contains_secret("sk-abcdefghijklmnopqrstuvwxyz0123456789")
+    assert contains_secret("-----BEGIN RSA PRIVATE KEY-----")
+    # Structured JSON: the session redactor parses JSON and masks
+    # the values of secret-looking keys, including key forms the
+    # inline label patterns do not anchor on.
+    assert contains_secret('{"authorization": "Basic dXNlcjpwYXNz"}')
+    assert contains_secret('{"session_key": "dummycredential123"}')
+    assert contains_secret('{"nested": {"session_token": "dummycredential123"}}')
+    assert contains_secret('[{"authorization": "Basic dXNlcjpwYXNz"}]')
+    assert contains_secret('note: {"session_key": "dummycredential123"}')
+    # JSON decoding restores escaped separators, so a decoded string
+    # value can carry an inline credential under an ordinary key.
+    assert contains_secret(r'{"normal": "password\u003a hunter2"}')
+    assert contains_secret(r'{"normal": "password\u003d hunter2"}')
+    assert contains_secret(r'[{"normal": "api_key\u003a dummycredential123"}]')
+    assert contains_secret(r'{"outer": {"normal": "token\u003a dummycredential123"}}')
+    assert not contains_secret(r'{"normal": "password\u003a"}')
+    assert not contains_secret(r'{"normal": "colon\u003a inside a sentence"}')
+    # The session redactor strips keys before classifying them, so
+    # whitespace-padded secret keys are masked there too.
+    assert contains_secret('{" authorization ": "Basic dXNlcjpwYXNz"}')
+    assert contains_secret('{"authorization ": "Basic dXNlcjpwYXNz"}')
+    assert contains_secret('{" session_key": "dummycredential123"}')
+    assert not contains_secret('{" normal ": "hello"}')
+    # A secret-looking key with no value, and ordinary JSON, pass.
+    assert not contains_secret('{"authorization": null}')
+    assert not contains_secret('{"session_key": ""}')
+    assert not contains_secret('{"session_id": "abc123"}')
+    assert not contains_secret('{"normal": "hello"}')
+    # Mentions without a value are not secrets.
+    assert not contains_secret("トークンの更新は毎月1日")
+    assert not contains_secret("パスワードは保存しない方針")
+    assert not contains_secret("テストは pytest を使う")
+    assert not contains_secret("")

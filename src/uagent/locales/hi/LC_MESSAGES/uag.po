@@ -6076,8 +6076,11 @@ msgstr "[sessions] आर्टिफ़ैक्ट साफ़ करना �
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] मेमोरी रिकॉर्ड उपलब्ध नहीं हैं (%(error_type)s)।"
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (स्रोत: %(source)s, id: %(memory_id)s%(pin)s, अंतिम उपयोग: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (स्रोत: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, अंतिम उपयोग: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", इसमें गुप्त जानकारी हो सकती है"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <सूचकांक>"

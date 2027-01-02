@@ -41,6 +41,10 @@ class MemoryManager:
         if not text:
             raise ValueError("note must not be empty")
         if scope == "personal":
+            from ..utils.secret_mask import contains_secret
+
+            if contains_secret(text):
+                raise ValueError("note looks like a secret and cannot be stored")
             self.personal.append_long_memory(text)
         elif scope in ("profile", "session"):
             raise RuntimeError(f"{scope} memory is read-only through MemoryManager")

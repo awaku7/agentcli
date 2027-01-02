@@ -6118,8 +6118,11 @@ msgstr "[sessions] Yapıtların temizlenmesi başarısız oldu: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Bellek kayıtları kullanılamıyor (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (kaynak: %(source)s, id: %(memory_id)s%(pin)s, son kullanım: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (kaynak: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, son kullanım: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", gizli bilgi içerebilir"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <dizin>"

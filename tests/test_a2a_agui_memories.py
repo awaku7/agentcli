@@ -97,6 +97,18 @@ def test_add_then_list_round_trip(monkeypatch) -> None:
     assert payload["memories"][1]["memory_id"] != first["memory_id"]
 
 
+def test_add_memory_rejects_a_credential_looking_note(monkeypatch) -> None:
+    client = _serve(monkeypatch)
+
+    response = client.post("/agui/memories", json={"note": SECRET_NOTE})
+
+    assert response.status_code == 400
+    error = response.json()["error"]
+    assert error["status"] == "INVALID_ARGUMENT"
+    assert "credential" in error["message"]
+    assert client.get("/agui/memories").json()["memories"] == []
+
+
 def test_add_memory_strips_and_requires_a_note(monkeypatch) -> None:
     client = _serve(monkeypatch)
 

@@ -3231,6 +3231,15 @@ def _handle_cmd_mem_list(*, tr: Any) -> bool:
         source = str(rec.get("source") or "")
         memory_id = str(rec.get("memory_id") or "")
         pin = ", pinned" if rec.get("pinned") else ""
+        # Records saved before the unified secret screen can still
+        # hold a credential the narrower check let through. They are
+        # not removed automatically; flag them here, at display time,
+        # so the user can spot and delete them.
+        secret = (
+            _(", may contain a secret")
+            if personal_long_memory.looks_like_secret(note)
+            else ""
+        )
         last_used = rec.get("last_used_at")
         if isinstance(last_used, (int, float)) and last_used:
             import time as _time
@@ -3240,7 +3249,7 @@ def _handle_cmd_mem_list(*, tr: Any) -> bool:
             used = "-"
         print(
             _(
-                "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
+                "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
             )
             % {
                 "idx": idx,
@@ -3249,6 +3258,7 @@ def _handle_cmd_mem_list(*, tr: Any) -> bool:
                 "source": source or "-",
                 "memory_id": memory_id or "-",
                 "pin": pin,
+                "secret": secret,
                 "used": used,
             }
         )

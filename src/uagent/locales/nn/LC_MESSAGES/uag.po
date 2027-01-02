@@ -5804,8 +5804,11 @@ msgstr "[sessions] Opprydding av artefakter mislukkast: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Minneposter er ikkje tilgjengelege (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (kilde: %(source)s, id: %(memory_id)s%(pin)s, sist brukt: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (kilde: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, sist brukt: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", kan innehalde ein løyndom"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <index>"

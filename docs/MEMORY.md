@@ -70,7 +70,18 @@ tools: `add_long_memory`, `get_long_memory`, `update_long_memory` and
 through a checked path (`save_long_memory`): notes that look like they
 contain credentials are rejected, exact duplicates are not stored twice,
 and every record keeps its `source` (`tool`, `marker`, `web`, ...)
-provenance. Deletion is a tombstone — the record stops being used
+provenance. The credential screen is one shared rule, not a
+memory-only list: anything the session store would mask out of a
+conversation record — labelled assignments (`password:`, `token =`,
+Japanese labels such as `パスワード:` and `暗証番号:`), bearer tokens,
+passwords inside connection strings, bare provider key shapes — is
+refused as a secret on every save path (the agent tools, the markers,
+background consolidation, the Web personal-memory API, the shared
+project and room shelves, and the local Web and AG-UI memory
+endpoints alike), so a
+credential cannot slip in by being phrased in a way only one of the
+two checks recognizes. A note that merely mentions passwords or
+tokens, with no value attached, still saves. Deletion is a tombstone — the record stops being used
 immediately but can be restored with `:mem-restore <memory_id>` (`:mem`
 lists source and id for each entry). There is no approval step.
 
@@ -103,7 +114,11 @@ foundation for the forgetting design in
 advances when a record's evidence is actually projected to the
 model — being a retrieval candidate is not a use — and editing or
 restoring a record also advances it to that moment. `:mem-list`
-shows it next to each entry. The pin marks a record as explicitly
+shows it next to each entry, and also flags entries whose text looks
+like it contains a secret (`may contain a secret`): records saved
+before the screen was unified can still hold a credential the older,
+narrower check let through, and they are not removed automatically —
+the flag is how the user spots them and deletes them by hand. The pin marks a record as explicitly
 important: notes saved through the `remember:` / `記憶：` markers are
 pinned at save time, records saved through a marker before pins
 existed are pinned once when the pin flag is first added (SQLite

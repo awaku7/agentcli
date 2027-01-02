@@ -14,6 +14,7 @@ import time
 from typing import Any, Iterator
 import uuid
 
+from ..utils.secret_mask import contains_secret
 from .identity_context import TurnContext
 from .memory_store import MemoryStore, MemoryStoreConflictError
 
@@ -207,10 +208,22 @@ class ScopedMemoryStore:
         if not self.context.private_session:
             raise MemoryAccessError("personal operations require a private session")
 
+    @staticmethod
+    def _refuse_secret(note: str) -> None:
+        """The one secret screen every write path on this store shares.
+
+        Personal and audience (project / room) writes alike: a
+        credential must not reach a shared shelf by choosing the
+        audience entry point instead of the personal one.
+        """
+        if contains_secret(note):
+            raise ValueError("note looks like a secret and cannot be stored")
+
     def append(self, note: str, *, pinned: bool = False) -> dict[str, Any]:
         self._require_private()
         if not isinstance(note, str) or not note.strip():
             raise ValueError("note must not be empty")
+        self._refuse_secret(note)
         memory_id = uuid.uuid4().hex
         now = time.time()
         with _write(self._store):
@@ -243,6 +256,7 @@ class ScopedMemoryStore:
             raise MemoryAccessError("memory audience is not authorized")
         if not isinstance(note, str) or not note.strip():
             raise ValueError("note must not be empty")
+        self._refuse_secret(note)
         memory_id = uuid.uuid4().hex
         now = time.time()
         with _write(self._store):
@@ -281,6 +295,7 @@ class ScopedMemoryStore:
     ) -> dict[str, Any]:
         if not isinstance(note, str) or not note.strip():
             raise ValueError("note must not be empty")
+        self._refuse_secret(note)
         with _write(self._store):
             self._check_revision(self._audience_record(memory_id), expected_revision)
             now = time.time()
@@ -326,6 +341,7 @@ class ScopedMemoryStore:
         # unused days from its last update when it was never projected.
         if not isinstance(note, str) or not note.strip():
             raise ValueError("note must not be empty")
+        self._refuse_secret(note)
         with _write(self._store):
             current = self._owned(memory_id)
             self._check_revision(current, expected_revision)

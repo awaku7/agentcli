@@ -5927,8 +5927,11 @@ msgstr "[sessions] Dọn dẹp tạo phẩm thất bại: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Không có bản ghi bộ nhớ (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (nguồn: %(source)s, id: %(memory_id)s%(pin)s, lần dùng gần nhất: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (nguồn: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, lần dùng gần nhất: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", có thể chứa bí mật"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <chỉ mục>"

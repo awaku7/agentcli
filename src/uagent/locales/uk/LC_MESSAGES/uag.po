@@ -6153,8 +6153,11 @@ msgstr "[sessions] Не вдалося очистити артефакти: %(er
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Записи пам'яті недоступні (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (джерело: %(source)s, id: %(memory_id)s%(pin)s, останнє використання: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (джерело: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, останнє використання: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", можливо, містить секрет"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <індекс>"

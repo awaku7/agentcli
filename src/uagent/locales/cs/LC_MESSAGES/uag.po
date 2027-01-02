@@ -6113,8 +6113,11 @@ msgstr "[sessions] Úklid artefaktů se nezdařil: %(err)s"
 msgid "[mem error] Memory records are unavailable (%(error_type)s)."
 msgstr "[mem error] Záznamy paměti nejsou k dispozici (%(error_type)s)."
 
-msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s, last used: %(used)s)"
-msgstr "[%(idx)s] %(dt)s  %(note)s (zdroj: %(source)s, id: %(memory_id)s%(pin)s, naposledy použito: %(used)s)"
+msgid "[%(idx)s] %(dt)s  %(note)s (source: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, last used: %(used)s)"
+msgstr "[%(idx)s] %(dt)s  %(note)s (zdroj: %(source)s, id: %(memory_id)s%(pin)s%(secret)s, naposledy použito: %(used)s)"
+
+msgid ", may contain a secret"
+msgstr ", může obsahovat tajné údaje"
 
 msgid ":mem-pin <index>"
 msgstr ":mem-pin <index>"
