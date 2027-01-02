@@ -1741,3 +1741,100 @@ def test_merge_of_unrelated_records_keeps_an_in_flight_projection_current(
     finally:
         store.close()
     assert memory_projection_access_is_current(snapshot, core) is False
+
+
+def test_same_merge_keeps_the_fact_off_the_forget_boundary(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    _install_judge(monkeypatch, "same")
+    store = MemoryStore(db_path)
+    try:
+        older = store.append("Always write responses in Japanese please")
+        newer = store.append("Always write responses in Japanese")
+        older_id = str(older["memory_id"])
+        newer_id = str(newer["memory_id"])
+        _set_created(store, older_id, days_ago=10)
+    finally:
+        store.close()
+
+    merged = _run_pass()
+    assert merged == [{"survivor": newer_id, "loser": older_id, "verdict": "same"}]
+
+    # A ``same`` merge is duplicate cleanup, not a forget: the
+    # loser's wording carries exactly the survivor's still-active
+    # fact, so it must not land on the forget boundary that screens
+    # past-session excerpts and profile extraction.
+    keys = long_memory.forgotten_note_keys_strict()
+    assert (
+        long_memory.note_key_for("Always write responses in Japanese please")
+        not in keys
+    )
+    assert long_memory.note_key_for("Always write responses in Japanese") not in keys
+
+
+def test_updated_merge_puts_the_old_fact_on_the_forget_boundary(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    _install_judge(monkeypatch, "updated")
+    store = MemoryStore(db_path)
+    try:
+        older = store.append("Always write responses in Japanese please")
+        newer = store.append("Always write responses in Japanese")
+        older_id = str(older["memory_id"])
+        newer_id = str(newer["memory_id"])
+        _set_created(store, older_id, days_ago=10)
+    finally:
+        store.close()
+
+    merged = _run_pass()
+    assert merged == [{"survivor": newer_id, "loser": older_id, "verdict": "updated"}]
+
+    # An ``updated`` merge is a replacement: the loser's fact is
+    # genuinely gone, so its wording stays on the forget boundary
+    # like any other retirement.
+    keys = long_memory.forgotten_note_keys_strict()
+    assert long_memory.note_key_for("Always write responses in Japanese please") in keys
+    assert long_memory.note_key_for("Always write responses in Japanese") not in keys
+
+
+def test_deleting_the_survivor_returns_a_same_merged_fact_to_the_boundary(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    _install_judge(monkeypatch, "same")
+    store = MemoryStore(db_path)
+    try:
+        older = store.append("Always write responses in Japanese please")
+        newer = store.append("Always write responses in Japanese")
+        older_id = str(older["memory_id"])
+        newer_id = str(newer["memory_id"])
+        _set_created(store, older_id, days_ago=10)
+    finally:
+        store.close()
+
+    merged = _run_pass()
+    assert merged == [{"survivor": newer_id, "loser": older_id, "verdict": "same"}]
+    keys = long_memory.forgotten_note_keys_strict()
+    assert (
+        long_memory.note_key_for("Always write responses in Japanese please")
+        not in keys
+    )
+
+    # The user forgets the survivor: the merged loser's wording
+    # joins its own on the boundary, so the deleted fact cannot
+    # resurface in the older phrasing.
+    assert long_memory.delete_long_memory_by_id(newer_id) is True
+    keys = long_memory.forgotten_note_keys_strict()
+    assert long_memory.note_key_for("Always write responses in Japanese") in keys
+    assert long_memory.note_key_for("Always write responses in Japanese please") in keys

@@ -76,6 +76,19 @@ either side reopens the pair. Merges are also announced like
 expiries are, one line per merge through the pending notices, so
 a wrong merge can be noticed and restored in the first place.
 
+The verdict each merge landed under is recorded with it (key
+``dedup_merge_verdicts``, keyed by loser id and fenced by the
+loser's post-merge revision). A merge is duplicate cleanup, not
+a deliberate forget: a loser retired under ``same`` carries
+exactly the survivor's fact, so the forget-boundary readers
+(past-session screening, profile extraction) must not treat its
+text as forgotten while the survivor end of the merge chain is
+still kept — deleting that survivor puts the loser's wording
+back on the boundary with it. A loser retired under ``updated``
+is a replacement: its fact was superseded, so it stays on the
+boundary like a foreground supersede. Genuine forgets
+(``deleted``) are never exempted.
+
 A merge is recorded in full at the moment it lands, not at the
 end of the pass: the merge record is written inside the merge
 transaction itself, the judged-pair mark is saved pair by pair,
@@ -116,6 +129,26 @@ MAX_PAIRS_PER_PASS = 10
 _JUDGED_PAIRS_KEY = "dedup_judged_pairs"
 
 _MERGED_PAIRS_KEY = "dedup_merged_pairs"
+
+#: Metadata key for the verdict each merge landed under, as
+#: ``{loser id: [loser revision after the merge, verdict, survivor
+#: id]}``. The forget-boundary readers consult it: a loser retired
+#: by a ``same`` merge was not forgotten — its fact still lives on
+#: the survivor — so it must not suppress past-session excerpts or
+#: profile items carrying that fact, while an ``updated`` loser's
+#: fact was replaced and stays suppressed like any other
+#: retirement. The exemption lasts only while the survivor end of
+#: the chain is still kept: the reader follows the recorded
+#: survivor links through later ``same`` merges, and a survivor
+#: the user deleted (or replaced by an ``updated`` merge) puts the
+#: loser's text back on the boundary, so a deleted fact cannot
+#: resurface in its older wording. The revision fences the verdict
+#: to that one retirement: a record restored and later retired
+#: again (or deleted) has moved past the recorded revision, so a
+#: stale verdict can never exempt a genuine forget. Written inside
+#: the merge transaction, like the merge record itself, so it can
+#: never be lost behind the merge.
+_MERGE_VERDICTS_KEY = "dedup_merge_verdicts"
 
 #: Marker stored in place of a verdict for a pair the judge call
 #: answered with nothing parseable. Such a pair is not judged — it
@@ -795,6 +828,17 @@ def run_dedup_pass(
                         expected_loser_pinned=bool(loser.get("pinned")),
                         expected_survivor_pinned=bool(survivor.get("pinned")),
                         metadata_entry=(_MERGED_PAIRS_KEY, pair_key, merged_texts),
+                        metadata_entries=(
+                            (
+                                _MERGE_VERDICTS_KEY,
+                                str(loser.get("memory_id") or ""),
+                                [
+                                    int(loser.get("revision") or 0) + 1,
+                                    verdict,
+                                    str(survivor.get("memory_id") or ""),
+                                ],
+                            ),
+                        ),
                     )
                 except Exception:
                     landed = False

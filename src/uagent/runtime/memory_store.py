@@ -751,6 +751,7 @@ class MemoryStore:
         expected_loser_pinned: bool | None = None,
         expected_survivor_pinned: bool | None = None,
         metadata_entry: tuple[str, str, Any] | None = None,
+        metadata_entries: Sequence[tuple[str, str, Any]] = (),
     ) -> bool:
         """Retire one record into another, atomically (a dedup merge).
 
@@ -827,6 +828,10 @@ class MemoryStore:
         restored record from being re-merged: a crash between the
         merge and a later metadata write would otherwise lose the
         protection while keeping the merge.
+        ``metadata_entries`` carries further triples under the same
+        terms, for bookkeeping that must land with the merge just
+        as atomically (the dedup pass's record of the verdict that
+        merged the pair, which the forget-boundary readers consult).
 
         A landed merge does not advance ``restriction_generation``:
         it is background duplicate cleanup, the loser's text stays
@@ -973,8 +978,12 @@ class MemoryStore:
             if cursor.rowcount != 1:
                 self.db.rollback()
                 return False
-            if metadata_entry is not None:
-                meta_key, entry_key, entry_value = metadata_entry
+            entries = [
+                entry
+                for entry in (metadata_entry, *metadata_entries)
+                if entry is not None
+            ]
+            for meta_key, entry_key, entry_value in entries:
                 row = self.db.execute(
                     "SELECT value FROM memory_metadata WHERE key = ?",
                     (str(meta_key),),
