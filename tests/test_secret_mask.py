@@ -351,6 +351,12 @@ def test_contains_secret_covers_session_redaction_forms():
     assert contains_secret(r'{"outer": {"normal": "token\u003a dummycredential123"}}')
     assert not contains_secret(r'{"normal": "password\u003a"}')
     assert not contains_secret(r'{"normal": "colon\u003a inside a sentence"}')
+    # The session redactor strips keys before classifying them, so
+    # whitespace-padded secret keys are masked there too.
+    assert contains_secret('{" authorization ": "Basic dXNlcjpwYXNz"}')
+    assert contains_secret('{"authorization ": "Basic dXNlcjpwYXNz"}')
+    assert contains_secret('{" session_key": "dummycredential123"}')
+    assert not contains_secret('{" normal ": "hello"}')
     # A secret-looking key with no value, and ordinary JSON, pass.
     assert not contains_secret('{"authorization": null}')
     assert not contains_secret('{"session_key": ""}')

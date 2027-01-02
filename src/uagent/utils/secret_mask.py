@@ -310,7 +310,12 @@ def _structured_secret_in_value(value: Any) -> bool:
     """
     if isinstance(value, dict):
         for key, item in value.items():
-            if looks_like_secret_key(str(key)) and _secret_value_has_content(item):
+            # The session redactor strips a key before classifying it,
+            # so a whitespace-padded secret key is masked there; strip
+            # here too, on the detection side only.
+            if looks_like_secret_key(str(key).strip()) and _secret_value_has_content(
+                item
+            ):
                 return True
             if _structured_secret_in_value(item):
                 return True
