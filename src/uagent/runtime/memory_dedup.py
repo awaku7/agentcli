@@ -53,18 +53,19 @@ At most ``max_pairs`` pairs are judged per pass; the rest wait for
 the next one.
 
 Merged pairs are remembered separately (key
-``dedup_merged_pairs``), by the two notes' normalized texts at
-merge time: the judged-pair marks are pruned when a record leaves
-the active set, so they cannot protect a merge the user undid.
-When a merged record is restored, the pair forms again — but as
-long as neither note's text has changed since the merge, the pair
-is skipped without a judge call, so an automatic pass never
-reverses a restore the user chose. The protection follows merge
-chains: when three records merged A -> B -> C in steps, restoring
-A pairs it with C, a pair that was never merged directly, so the
-check walks the merge graph — A and C stay protected while both
-notes still carry a text the chain recorded, and a text change
-on either side reopens the pair. Merges are also announced like
+``dedup_merged_pairs``), each record's own normalized text at
+merge time kept under its id: the judged-pair marks are pruned
+when a record leaves the active set, so they cannot protect a
+merge the user undid. When a merged record is restored, the pair
+forms again — but as long as neither note's text has changed
+since the merge, the pair is skipped without a judge call, so an
+automatic pass never reverses a restore the user chose. The
+protection follows merge chains: when three records merged
+A -> B -> C in steps, restoring A pairs it with C, a pair that
+was never merged directly, so the check walks the merge graph —
+A and C stay protected while each note still carries the text
+recorded for that record along the chain, and a text change on
+either side reopens the pair. Merges are also announced like
 expiries are, one line per merge through the pending notices, so
 a wrong merge can be noticed and restored in the first place.
 
@@ -346,16 +347,20 @@ def _load_judged_pairs(store: Any, active_ids: set[str]) -> dict[str, list[Any]]
     return judged
 
 
-def _load_merged_pairs(store: Any, known_ids: set[str]) -> dict[str, list[str]]:
+def _load_merged_pairs(store: Any, known_ids: set[str]) -> dict[str, dict[str, str]]:
     """Read the merge records, dropping pairs whose records are gone.
 
-    The map is ``"idA|idB"`` (ids sorted) -> the two notes'
-    normalized texts at merge time, sorted. Unlike the judged-pair
-    marks this map is keyed on records in ANY state and pruned only
-    when a record no longer exists at all: a merged record the user
-    restored must stay protected, and a superseded record is by
-    definition not active, so pruning by the active set would drop
-    exactly the entries that matter.
+    The map is ``"idA|idB"`` (ids sorted) -> ``{record id: that
+    record's normalized note text at merge time}``. The text stays
+    attached to its own record: a component-wide set of texts
+    cannot tell which note a text belonged to, so a record edited
+    to match its partner's merge-time text would look unchanged.
+    Unlike the judged-pair marks this map is keyed on records in
+    ANY state and pruned only when a record no longer exists at
+    all: a merged record the user restored must stay protected,
+    and a superseded record is by definition not active, so
+    pruning by the active set would drop exactly the entries that
+    matter.
     """
     try:
         payload = json.loads(store.metadata_text(_MERGED_PAIRS_KEY) or "{}")
@@ -363,19 +368,24 @@ def _load_merged_pairs(store: Any, known_ids: set[str]) -> dict[str, list[str]]:
         return {}
     if not isinstance(payload, dict):
         return {}
-    merged: dict[str, list[str]] = {}
+    merged: dict[str, dict[str, str]] = {}
     for pair_key, entry in payload.items():
-        if not isinstance(entry, (list, tuple)) or len(entry) != 2:
+        if not isinstance(entry, dict):
             continue
         ids = str(pair_key).split("|")
         if len(ids) != 2 or not all(part in known_ids for part in ids):
             continue
-        merged[str(pair_key)] = sorted([str(entry[0]), str(entry[1])])
+        if set(entry) != set(ids):
+            continue
+        merged[str(pair_key)] = {
+            str(ids[0]): str(entry[ids[0]]),
+            str(ids[1]): str(entry[ids[1]]),
+        }
     return merged
 
 
 def _merge_protects_restore(
-    merged_pairs: dict[str, list[str]],
+    merged_pairs: dict[str, dict[str, str]],
     first_id: str,
     second_id: str,
     first_key: str,
@@ -388,14 +398,20 @@ def _merge_protects_restore(
     pairing with the final survivor of a stepwise merge (A merged
     into B, B later into C, then A is restored and pairs with C):
     the pair itself was never merged, so the merge records are
-    walked as a graph, and the pair is protected while both notes
-    still carry one of the texts recorded along the chain that
-    connects them. A note whose text is no longer any of those
-    recorded texts has changed since its merge, which reopens the
-    pair — the same rule the direct case applies.
+    walked as a graph, and the pair is protected while each note
+    still carries a text recorded for that very record along the
+    chain that connects them. The texts stay attached to their
+    records: a note edited to match its partner's merge-time text
+    HAS changed since its own merge, so the pair reopens — the
+    same rule the direct case applies.
     """
     pair_key = f"{first_id}|{second_id}"
-    if merged_pairs.get(pair_key) == sorted([first_key, second_key]):
+    direct = merged_pairs.get(pair_key)
+    if (
+        direct is not None
+        and direct.get(first_id) == first_key
+        and direct.get(second_id) == second_key
+    ):
         return True
     neighbours: dict[str, set[str]] = {}
     for merged_key in merged_pairs:
@@ -414,12 +430,15 @@ def _merge_protects_restore(
         frontier.extend(neighbours.get(current, ()))
     if second_id not in connected:
         return False
-    recorded_texts: set[str] = set()
+    recorded_by_id: dict[str, set[str]] = {}
     for merged_key, texts in merged_pairs.items():
         ids = merged_key.split("|")
         if len(ids) == 2 and ids[0] in connected and ids[1] in connected:
-            recorded_texts.update(texts)
-    return first_key in recorded_texts and second_key in recorded_texts
+            for record_id, text in texts.items():
+                recorded_by_id.setdefault(record_id, set()).add(text)
+    return first_key in recorded_by_id.get(
+        first_id, set()
+    ) and second_key in recorded_by_id.get(second_id, set())
 
 
 def _parse_verdict(raw_response: str) -> str | None:
@@ -670,12 +689,14 @@ def run_dedup_pass(
                     judged.pop(pair_key, None)
                     continue
                 retired.add(str(loser.get("memory_id") or ""))
-                merged_pairs[pair_key] = sorted(
-                    [
-                        note_key_for(str(loser.get("note") or "")),
-                        note_key_for(str(survivor.get("note") or "")),
-                    ]
-                )
+                merged_pairs[pair_key] = {
+                    str(loser.get("memory_id") or ""): note_key_for(
+                        str(loser.get("note") or "")
+                    ),
+                    str(survivor.get("memory_id") or ""): note_key_for(
+                        str(survivor.get("note") or "")
+                    ),
+                }
                 notice_pairs.append((loser, survivor))
                 merged.append(
                     {

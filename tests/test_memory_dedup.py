@@ -1114,6 +1114,122 @@ def test_restored_record_stays_protected_across_a_merge_chain(
     assert len(judge.prompts) == 3
 
 
+def test_restored_record_edited_to_the_survivors_text_reopens_the_pair(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    judge = _install_judge(monkeypatch, "same")
+    store = MemoryStore(db_path)
+    try:
+        older = store.append(
+            "user works at acme logistics in osaka", aliases=["link-x"]
+        )
+        newer = store.append(
+            "user works at acme logistics in kyoto", aliases=["link-x"]
+        )
+        older_id = str(older["memory_id"])
+        newer_id = str(newer["memory_id"])
+        _set_created(store, older_id, days_ago=10)
+    finally:
+        store.close()
+
+    assert _run_pass() == [{"survivor": newer_id, "loser": older_id, "verdict": "same"}]
+    assert len(judge.prompts) == 1
+
+    store = MemoryStore(db_path)
+    try:
+        assert store.restore_by_id(older_id) is True
+        # The restored record is edited to carry the survivor's
+        # merge-time text word for word. That text was recorded at
+        # the merge — but for the SURVIVOR, not for this record:
+        # this record's own text changed since its merge, so the
+        # pair must reopen instead of staying protected forever
+        # just because both current texts appear somewhere in the
+        # merge record.
+        assert (
+            store.update_by_id(older_id, "user works at acme logistics in kyoto")
+            is not None
+        )
+    finally:
+        store.close()
+    assert _run_pass() == [{"survivor": older_id, "loser": newer_id, "verdict": "same"}]
+    assert len(judge.prompts) == 2
+
+
+def test_chain_endpoint_edited_to_another_recorded_text_reopens_the_pair(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    judge = _install_judge(monkeypatch, "same")
+    store = MemoryStore(db_path)
+    try:
+        first = store.append(
+            "user works at acme logistics in osaka", aliases=["link-x"]
+        )
+        second = store.append(
+            "user works at acme logistics in kyoto", aliases=["link-x"]
+        )
+        first_id = str(first["memory_id"])
+        second_id = str(second["memory_id"])
+        _set_created(store, first_id, days_ago=30)
+        _set_created(store, second_id, days_ago=20)
+    finally:
+        store.close()
+
+    # Step one of the chain: the first record folds into the second.
+    assert _run_pass() == [
+        {"survivor": second_id, "loser": first_id, "verdict": "same"}
+    ]
+    assert len(judge.prompts) == 1
+
+    store = MemoryStore(db_path)
+    try:
+        third = store.append(
+            "user works at acme logistics in nagoya", aliases=["link-x"]
+        )
+        third_id = str(third["memory_id"])
+        _set_created(store, third_id, days_ago=10)
+    finally:
+        store.close()
+
+    # Step two: the second record folds into the third.
+    assert _run_pass() == [
+        {"survivor": third_id, "loser": second_id, "verdict": "same"}
+    ]
+    assert len(judge.prompts) == 2
+
+    # Restoring the first record pairs it with the third. While
+    # each endpoint still carries its own recorded text, the chain
+    # protects the pair: no judge call, no re-merge.
+    store = MemoryStore(db_path)
+    try:
+        assert store.restore_by_id(first_id) is True
+    finally:
+        store.close()
+    assert _run_pass() == []
+    assert len(judge.prompts) == 2
+
+    # Editing the restored record to the third record's text
+    # reopens the pair: that text is recorded along the chain, but
+    # for the third record — this record's own text changed since
+    # its merge. The pair is judged again and merges on its merits
+    # (the edit also makes it the fresher record, so it stays).
+    store = MemoryStore(db_path)
+    try:
+        assert (
+            store.update_by_id(first_id, "user works at acme logistics in nagoya")
+            is not None
+        )
+    finally:
+        store.close()
+    assert _run_pass() == [{"survivor": first_id, "loser": third_id, "verdict": "same"}]
+    assert len(judge.prompts) == 3
+
+
 def test_merge_notice_is_queued(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1217,6 +1333,65 @@ def test_mark_superseded_inherits_the_later_last_use(tmp_path: Path) -> None:
         )
         store.db.commit()
         assert store.mark_superseded(third_id, survivor_id) is True
+        assert float(store.get(survivor_id)["last_used_at"]) == 9000.0
+    finally:
+        store.close()
+
+
+def test_mark_superseded_inherits_a_touch_landing_mid_merge(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import uagent.runtime.memory_store as memory_store_module
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = tmp_path / "memory.sqlite3"
+    store = MemoryStore(db_path)
+    try:
+        loser = store.append("the wording in daily use")
+        survivor = store.append("the stale wording that stays")
+        loser_id = str(loser["memory_id"])
+        survivor_id = str(survivor["memory_id"])
+        store.db.execute(
+            "UPDATE memories SET last_used_at = ? WHERE memory_id = ?",
+            (5000.0, loser_id),
+        )
+        store.db.execute(
+            "UPDATE memories SET last_used_at = ? WHERE memory_id = ?",
+            (100.0, survivor_id),
+        )
+        store.db.commit()
+    finally:
+        store.close()
+
+    real_time = memory_store_module.time.time
+    injected: list[bool] = []
+
+    class _InjectingTime:
+        @staticmethod
+        def time() -> float:
+            if not injected:
+                injected.append(True)
+                # Projection touches the loser after
+                # mark_superseded read it but before its updates
+                # land. The touch changes neither the revision nor
+                # the aliases, so no fence can see it — the merge
+                # must still inherit the touched timestamp, not
+                # the stale one read at the start of the call.
+                other = MemoryStore(db_path)
+                try:
+                    assert other.touch_last_used([loser_id], at=9000.0) == 1
+                finally:
+                    other.close()
+            return real_time()
+
+    store = MemoryStore(db_path)
+    # Patch only after the store is open: opening a store also
+    # reads the clock, and the injection must land inside the
+    # mark_superseded call below, not before it.
+    monkeypatch.setattr(memory_store_module, "time", _InjectingTime)
+    try:
+        assert store.mark_superseded(loser_id, survivor_id) is True
+        assert store.get(loser_id)["status"] == "superseded"
         assert float(store.get(survivor_id)["last_used_at"]) == 9000.0
     finally:
         store.close()
