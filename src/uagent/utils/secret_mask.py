@@ -281,6 +281,68 @@ _LABELLED_SECRET_VALUE_RE = re.compile(
 )
 
 
+def _secret_value_has_content(value: Any) -> bool:
+    """Return True when a structured value carries anything to mask."""
+    if value is None:
+        return False
+    if isinstance(value, str):
+        return bool(value)
+    if isinstance(value, dict):
+        return any(_secret_value_has_content(item) for item in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(_secret_value_has_content(item) for item in value)
+    return True
+
+
+def _structured_secret_in_value(value: Any) -> bool:
+    """Return True when a parsed JSON value hides a credential.
+
+    This mirrors the structured screening the session redactor
+    applies to parsed JSON: a key that :func:`looks_like_secret_key`
+    accepts, holding a value with content, is a credential whatever
+    the key's exact spelling (``authorization``, ``session_key`` and
+    the other key forms the inline label patterns do not anchor on).
+    """
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if looks_like_secret_key(str(key)) and _secret_value_has_content(item):
+                return True
+            if _structured_secret_in_value(item):
+                return True
+        return False
+    if isinstance(value, (list, tuple)):
+        return any(_structured_secret_in_value(item) for item in value)
+    if isinstance(value, str) and value.lstrip()[:1] in {"{", "["}:
+        return _contains_structured_secret(value)
+    return False
+
+
+def _contains_structured_secret(text: str) -> bool:
+    """Return True when JSON embedded in *text* hides a credential.
+
+    The inline patterns cannot see keys such as ``authorization`` or
+    ``session_key`` inside a JSON object, while the session redactor
+    parses JSON and masks those keys' values. Scanning every object
+    or array start with a real JSON parser (rather than a pattern)
+    keeps detection aligned with that redaction, and also covers
+    JSON embedded in a prose note, which detection may do because
+    refusing a save is cheaper than leaking a credential.
+    """
+    if "{" not in text and "[" not in text:
+        return False
+    decoder = json.JSONDecoder()
+    for index, char in enumerate(text):
+        if char not in "{[":
+            continue
+        try:
+            parsed, _end = decoder.raw_decode(text[index:])
+        except ValueError:
+            continue
+        if _structured_secret_in_value(parsed):
+            return True
+    return False
+
+
 def contains_secret(text: str) -> bool:
     """Return True when *text* carries a credential value.
 
@@ -303,6 +365,8 @@ def contains_secret(text: str) -> bool:
     if SECRET_SHAPE_RE.search(value):
         return True
     if _LABELLED_SECRET_VALUE_RE.search(value):
+        return True
+    if _contains_structured_secret(value):
         return True
     return _mask_inline_secrets(value) != value
 

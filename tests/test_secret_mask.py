@@ -335,6 +335,19 @@ def test_contains_secret_covers_session_redaction_forms():
     # Bare credential shapes the inline masker cannot anchor on.
     assert contains_secret("sk-abcdefghijklmnopqrstuvwxyz0123456789")
     assert contains_secret("-----BEGIN RSA PRIVATE KEY-----")
+    # Structured JSON: the session redactor parses JSON and masks
+    # the values of secret-looking keys, including key forms the
+    # inline label patterns do not anchor on.
+    assert contains_secret('{"authorization": "Basic dXNlcjpwYXNz"}')
+    assert contains_secret('{"session_key": "dummycredential123"}')
+    assert contains_secret('{"nested": {"session_token": "dummycredential123"}}')
+    assert contains_secret('[{"authorization": "Basic dXNlcjpwYXNz"}]')
+    assert contains_secret('note: {"session_key": "dummycredential123"}')
+    # A secret-looking key with no value, and ordinary JSON, pass.
+    assert not contains_secret('{"authorization": null}')
+    assert not contains_secret('{"session_key": ""}')
+    assert not contains_secret('{"session_id": "abc123"}')
+    assert not contains_secret('{"normal": "hello"}')
     # Mentions without a value are not secrets.
     assert not contains_secret("トークンの更新は毎月1日")
     assert not contains_secret("パスワードは保存しない方針")
