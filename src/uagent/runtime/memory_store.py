@@ -832,7 +832,9 @@ class MemoryStore:
         it is background duplicate cleanup, the loser's text stays
         retrievable on the survivor, and no access narrows, so an
         in-flight projection built from other records — or even from
-        these two — stays current, exactly as with expiry. The
+        these two — stays current, exactly as with expiry. That
+        exemption is only safe on the legacy shelf, so scoped
+        records are refused above. The
         transaction carries the dedup-merge marker row while it runs
         so the restriction triggers can tell this retirement apart
         from a foreground :meth:`supersede_by_id`, which still
@@ -863,6 +865,18 @@ class MemoryStore:
             return False
         if loser.get("status") != "active" or survivor.get("status") != "active":
             return False
+        # The merge exemption from restriction_generation is only
+        # safe on the legacy shelf: a scoped record can carry grants
+        # and an author who is never told about a background merge,
+        # so this method refuses scoped records outright instead of
+        # letting a future caller merge one under the exemption. The
+        # dedup pass already filters to legacy records; this check
+        # keeps the invariant on the store side as well.
+        for record in (loser, survivor):
+            if str(record.get("audience_type") or "legacy") != "legacy" or str(
+                record.get("owner_id") or ""
+            ):
+                return False
         loser_revision = int(loser.get("revision") or 0)
         survivor_revision = int(survivor.get("revision") or 0)
         if expected_loser_revision is not None and loser_revision != int(

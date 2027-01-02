@@ -1571,6 +1571,10 @@ def test_dedup_merge_does_not_advance_the_restriction_generation(
         # it still advances the generation.
         assert store.supersede_by_id(other_id) is True
         assert _restriction_generation(store) > before
+        # And an explicit deletion still advances it too.
+        before = _restriction_generation(store)
+        assert store.tombstone_by_id(survivor_id) is True
+        assert _restriction_generation(store) > before
     finally:
         store.close()
 
@@ -1617,3 +1621,80 @@ def test_dedup_merge_exemption_reaches_databases_with_the_old_trigger(
         assert _restriction_generation(store) == before
     finally:
         store.close()
+
+
+def test_mark_superseded_refuses_scoped_records(tmp_path: Path) -> None:
+    from uagent.runtime.memory_access import ScopedMemoryStore
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        alice = ScopedMemoryStore(
+            store, _access("alice", audiences=(("project", "demo"),))
+        )
+        first = alice.append("alice keeps her notes in a red binder")
+        second = alice.append("alice keeps her notes in a red binder daily")
+        first_id = str(first["memory_id"])
+        second_id = str(second["memory_id"])
+        # The restriction exemption a merge carries is only safe on
+        # the legacy shelf: a scoped record must never be merged
+        # under it, whatever the caller asks.
+        assert store.mark_superseded(first_id, second_id) is False
+        assert store.get(first_id)["status"] == "active"
+        assert store.get(second_id)["status"] == "active"
+    finally:
+        store.close()
+
+
+def test_merge_of_unrelated_records_keeps_an_in_flight_projection_current(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_projection import (
+        memory_projection_access_is_current,
+        prepare_memory_projection,
+    )
+    from uagent.runtime.memory_store import MemoryStore
+    from uagent.tools import long_memory
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    monkeypatch.setenv("UAGENT_MEMORY_PROJECT", "proj-a")
+    monkeypatch.setenv("UAGENT_MEMORY_PROJECTION", "1")
+
+    saved = long_memory.save_long_memory(
+        "the user's favourite color is blue", source="tool"
+    )
+    assert saved["saved"] is True
+
+    core = type("Core", (), {})()
+    core.workdir = str(repo_tmp_path)
+    core.memory_owner = ""
+    messages = [{"role": "user", "content": "what is the user's favourite color"}]
+    snapshot = prepare_memory_projection(messages, core)
+    assert snapshot is not None
+    assert "favourite color is blue" in snapshot.evidence_content
+    assert memory_projection_access_is_current(snapshot, core) is True
+
+    # A background merge of two records the in-flight turn never
+    # used must not invalidate its snapshot: with the generation
+    # advanced, the round loop would break with
+    # memory_access_changed and the turn would end mid-task.
+    store = MemoryStore(db_path)
+    try:
+        loser = store.append("green tea is served in the morning")
+        survivor = store.append("green tea is served in the morning daily")
+        assert (
+            store.mark_superseded(str(loser["memory_id"]), str(survivor["memory_id"]))
+            is True
+        )
+    finally:
+        store.close()
+    assert memory_projection_access_is_current(snapshot, core) is True
+
+    # The save-time replacement of the projected record itself is a
+    # real change: the snapshot must go stale.
+    store = MemoryStore(db_path)
+    try:
+        assert store.supersede_by_id(str(saved["memory_id"])) is True
+    finally:
+        store.close()
+    assert memory_projection_access_is_current(snapshot, core) is False
