@@ -730,13 +730,21 @@ class MemoryStore:
         """Retire one record into another, atomically (a dedup merge).
 
         The loser becomes ``superseded`` (as in :meth:`supersede_by_id`)
-        and its aliases move to the survivor, so the phrasings that
-        used to find the retired fact keep finding it on the record
-        that stays. The survivor's ``supersedes_id`` is set to the
-        loser's id only when it is still empty: the survivor may
-        already point at an earlier retirement, and that link is the
-        older history. The survivor's revision is left alone — an
-        alias move is retrieval metadata, not a content change, so
+        and its aliases move to the survivor, together with its note
+        text as an extra alias, so the phrasings that used to find
+        the retired fact keep finding it on the record that stays:
+        retrieval only matches active records' notes and aliases, so
+        a wording carried only by the loser's note would otherwise
+        stop finding the fact the moment it is retired. The note
+        text is skipped when it is the survivor's own note — a
+        record never carries its own note as an alias (the same
+        rule as :meth:`add_aliases`).
+
+        The survivor's ``supersedes_id`` is set to the loser's id
+        only when it is still empty: the survivor may already point
+        at an earlier retirement, and that link is the older history.
+        The survivor's revision is left alone — an alias move is
+        retrieval metadata, not a content change, so
         it must not revoke read grants bound to the revision (the
         same reasoning as :meth:`add_aliases`). The survivor does
         inherit the loser's last use, taking the later of the two:
@@ -830,6 +838,13 @@ class MemoryStore:
             text = str(item)
             if text and text not in merged_aliases:
                 merged_aliases.append(text)
+        loser_note = str(loser.get("note") or "")
+        if (
+            loser_note
+            and loser_note != str(survivor.get("note") or "")
+            and loser_note not in merged_aliases
+        ):
+            merged_aliases.append(loser_note)
         now = time.time()
         try:
             loser_sql = (

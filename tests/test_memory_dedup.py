@@ -113,8 +113,14 @@ def test_candidate_by_alias_match_merges_with_aliases_moved(
         assert loser["status"] == "superseded"
         survivor = store.get(newer_id)
         assert survivor["status"] == "active"
-        # The loser's aliases moved over, in order, without dupes.
-        assert survivor["aliases"] == ["運送会社勤務", "大阪の運送会社"]
+        # The loser's aliases moved over, in order, without dupes,
+        # and its note text follows as an alias so its wording keeps
+        # finding the survivor.
+        assert survivor["aliases"] == [
+            "運送会社勤務",
+            "大阪の運送会社",
+            "勤務先は大阪の物流会社",
+        ]
         assert survivor["supersedes_id"] == older_id
         assert [str(r["memory_id"]) for r in store.records()] == [newer_id]
     finally:
@@ -658,11 +664,53 @@ def test_mark_superseded_conflict_returns_false(tmp_path: Path) -> None:
         assert store.mark_superseded(loser_id, survivor_id) is True
         assert store.get(loser_id)["status"] == "superseded"
         merged = store.get(survivor_id)
-        assert merged["aliases"] == ["new phrase", "old phrase"]
+        assert merged["aliases"] == ["new phrase", "old phrase", "the older wording"]
         assert merged["supersedes_id"] == loser_id
 
         # The loser is no longer active: a second merge is refused.
         assert store.mark_superseded(loser_id, survivor_id) is False
+    finally:
+        store.close()
+
+
+def test_merged_loser_wording_still_finds_the_survivor(tmp_path: Path) -> None:
+    from uagent.runtime.memory_retrieval import shadow_retrieve_memories
+    from uagent.runtime.memory_store import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    try:
+        loser = store.append(
+            "I work as an otolaryngologist", aliases=["medical career"]
+        )
+        survivor = store.append(
+            "My occupation is an ENT doctor", aliases=["medical career"]
+        )
+        loser_id = str(loser["memory_id"])
+        survivor_id = str(survivor["memory_id"])
+
+        # Before the merge, the loser's own term finds its note.
+        before = shadow_retrieve_memories(
+            store.records(), query="otolaryngologist", scope="personal"
+        )
+        assert [candidate.content for candidate in before.candidates] == [
+            "I work as an otolaryngologist"
+        ]
+
+        assert store.mark_superseded(loser_id, survivor_id) is True
+
+        # The retired wording survives as a survivor alias, so the
+        # same query now finds the survivor instead of nothing.
+        merged = store.get(survivor_id)
+        assert merged["aliases"] == [
+            "medical career",
+            "I work as an otolaryngologist",
+        ]
+        after = shadow_retrieve_memories(
+            store.records(), query="otolaryngologist", scope="personal"
+        )
+        assert [candidate.content for candidate in after.candidates] == [
+            "My occupation is an ENT doctor"
+        ]
     finally:
         store.close()
 
@@ -765,6 +813,7 @@ def test_mark_superseded_alias_race_is_fenced(
             "new phrase",
             "concurrent phrase",
             "old phrase",
+            "the older wording",
         ]
     finally:
         store.close()
