@@ -46,9 +46,16 @@ must not retire a pinned record just because a newer wording
 appeared.
 
 Judged pairs are remembered in ``memory_metadata`` (key
-``dedup_judged_pairs``) with the revisions they were judged at, so
-the same pair is not re-judged — and re-billed — on every pass. A
-record whose revision moves (an edit, a restore) reopens its pairs.
+``dedup_judged_pairs``) with the revisions and pin states they
+were judged at, so the same pair is not re-judged — and re-billed
+— on every pass. A record whose revision moves (an edit, a
+restore) reopens its pairs, and so does a pin change:
+``set_pinned`` leaves revisions untouched, but the judge sees the
+pins and the rules after a verdict depend on them (an ``updated``
+pair with a pinned older record is kept, a ``same`` pair's
+survivor is the pinned record), so a pair judged while a record
+was pinned must be reconsidered once that pin is lifted — and
+the other way round.
 At most ``max_pairs`` pairs are judged per pass; the rest wait for
 the next one.
 
@@ -327,11 +334,17 @@ def _load_judged_pairs(store: Any, active_ids: set[str]) -> dict[str, list[Any]]
     """Read the judged-pair marks, dropping pairs no longer active.
 
     The map is ``"idA|idB"`` (ids sorted) -> ``[revision_a,
-    revision_b, verdict]``, or ``[revision_a, revision_b,
-    "unanswered", attempts]`` for a pair whose judge calls have so
-    far returned nothing parseable. A pair whose records left the
-    active set can never form again, so its mark is pruned instead
-    of letting the map grow with the store's history.
+    revision_b, verdict, pinned_a, pinned_b]``, or
+    ``[revision_a, revision_b, "unanswered", attempts]`` for a
+    pair whose judge calls have so far returned nothing parseable.
+    The pin states ride in the verdict marks because a pin change
+    leaves both revisions untouched yet can change the outcome:
+    a verdict mark written before pin states were recorded (the
+    old three-element form) carries no pins, so the caller treats
+    it as stale and re-judges the pair once. A pair whose records
+    left the active set can never form again, so its mark is
+    pruned instead of letting the map grow with the store's
+    history.
     """
     try:
         payload = json.loads(store.metadata_text(_JUDGED_PAIRS_KEY) or "{}")
@@ -341,15 +354,17 @@ def _load_judged_pairs(store: Any, active_ids: set[str]) -> dict[str, list[Any]]
         return {}
     judged: dict[str, list[Any]] = {}
     for pair_key, entry in payload.items():
-        if not isinstance(entry, (list, tuple)) or len(entry) not in (3, 4):
+        if not isinstance(entry, (list, tuple)) or len(entry) not in (3, 4, 5):
             continue
         ids = str(pair_key).split("|")
         if len(ids) != 2 or not all(part in active_ids for part in ids):
             continue
         try:
             mark: list[Any] = [int(entry[0]), int(entry[1]), str(entry[2])]
-            if len(entry) == 4:
+            if len(entry) in (4, 5):
                 mark.append(int(entry[3]))
+            if len(entry) == 5:
+                mark.append(int(entry[4]))
         except Exception:
             continue
         judged[str(pair_key)] = mark
@@ -677,6 +692,8 @@ def run_dedup_pass(
                     continue
                 first_revision = int(first.get("revision") or 0)
                 second_revision = int(second.get("revision") or 0)
+                first_pinned = bool(first.get("pinned"))
+                second_pinned = bool(second.get("pinned"))
                 unanswered_attempts = 0
                 stored = judged.get(pair_key)
                 if (
@@ -684,15 +701,29 @@ def run_dedup_pass(
                     and stored[0] == first_revision
                     and stored[1] == second_revision
                 ):
-                    if stored[2] != _UNANSWERED:
-                        # Judged at these very revisions already: do
-                        # not spend another model call on the pair.
-                        continue
-                    unanswered_attempts = int(stored[3]) if len(stored) > 3 else 1
-                    if unanswered_attempts >= _MAX_UNANSWERED_ATTEMPTS:
-                        # The judge kept returning nothing usable
-                        # for this pair: leave it alone until a
-                        # revision moves.
+                    if stored[2] == _UNANSWERED:
+                        unanswered_attempts = int(stored[3]) if len(stored) > 3 else 1
+                        if unanswered_attempts >= _MAX_UNANSWERED_ATTEMPTS:
+                            # The judge kept returning nothing usable
+                            # for this pair: leave it alone until a
+                            # revision moves.
+                            continue
+                    elif (
+                        len(stored) >= 5
+                        and int(stored[3]) == int(first_pinned)
+                        and int(stored[4]) == int(second_pinned)
+                    ):
+                        # Judged at these very revisions and pin
+                        # states already: do not spend another model
+                        # call on the pair. A pin change leaves the
+                        # revisions untouched, so it is checked
+                        # separately — an ``updated`` pair kept only
+                        # because its older record was pinned must
+                        # be reconsidered once the pin is lifted.
+                        # A mark without pin states (written before
+                        # they were recorded) cannot prove the pins
+                        # still match, so it falls through and the
+                        # pair is re-judged once.
                         continue
                 older, newer = (
                     (first, second)
@@ -721,7 +752,13 @@ def run_dedup_pass(
                     _persist_judged()
                     continue
                 judged_count += 1
-                judged[pair_key] = [first_revision, second_revision, verdict]
+                judged[pair_key] = [
+                    first_revision,
+                    second_revision,
+                    verdict,
+                    int(first_pinned),
+                    int(second_pinned),
+                ]
                 survivor: dict[str, Any] | None = None
                 loser: dict[str, Any] | None = None
                 if verdict == "same":
@@ -736,7 +773,8 @@ def run_dedup_pass(
                     # A pinned older record is never auto-superseded
                     # by an update (owner decision, 2027-01-02): the
                     # pair is kept, and the mark above keeps it from
-                    # being re-judged until a revision moves.
+                    # being re-judged until a revision or a pin
+                    # moves — unpinning the older record reopens it.
                 if survivor is None or loser is None:
                     _persist_judged()
                     continue

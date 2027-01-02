@@ -427,6 +427,49 @@ def test_updated_verdict_with_pinned_older_keeps_both(
     assert len(judge.prompts) == 1
 
 
+def test_unpinning_the_older_record_reopens_an_updated_pair(
+    repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from uagent.runtime.memory_store import MemoryStore
+
+    db_path = _use_sqlite(monkeypatch, repo_tmp_path)
+    judge = _install_judge(monkeypatch, "updated")
+    store = MemoryStore(db_path)
+    try:
+        older = store.append("user works at acme logistics in osaka", pinned=True)
+        newer = store.append("user works at acme logistics in kyoto")
+        older_id = str(older["memory_id"])
+        newer_id = str(newer["memory_id"])
+        _set_created(store, older_id, days_ago=30)
+    finally:
+        store.close()
+
+    # The pinned older record is kept, as in the test above.
+    assert _run_pass() == []
+    assert len(judge.prompts) == 1
+
+    # Unpinning changes neither revision: set_pinned is
+    # bookkeeping, not an edit. The judged mark must still reopen,
+    # because the only reason the pair was kept — the pin — is
+    # gone. A mark keyed on revisions alone would skip the pair
+    # forever and the stale wording would never be consolidated.
+    store = MemoryStore(db_path)
+    try:
+        assert store.set_pinned(older_id, False) is True
+        assert store.get(older_id)["revision"] == older["revision"]
+    finally:
+        store.close()
+    merged = _run_pass()
+    assert merged == [{"survivor": newer_id, "loser": older_id, "verdict": "updated"}]
+    assert len(judge.prompts) == 2
+    store = MemoryStore(db_path)
+    try:
+        assert store.get(older_id)["status"] == "superseded"
+        assert store.get(newer_id)["status"] == "active"
+    finally:
+        store.close()
+
+
 def test_kept_pairs_are_not_rejudged_on_the_next_pass(
     repo_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
