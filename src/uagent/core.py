@@ -160,6 +160,14 @@ SYSTEM_PROMPT_PARALLEL_EDITS = _(
     """- When a request holds two or more changes to files that each take real work and do not build on each other, make them at the same time with parallel_edits instead of one after another. Notice this yourself; the user will not ask for it. Make small edits, and changes that depend on each other, yourself.
 """
 )
+# One line: ``get_system_prompt`` leaves it out where the tool is not offered.
+# The add_long_memory description cannot carry this instruction on its own:
+# the tool is not among the initially loaded tools, so the model only sees
+# that description after it already went looking for a memory tool.
+SYSTEM_PROMPT_MEMORY_SAVE = _(
+    """- When the user explicitly asks you to remember something, in any language, save it in the same turn with add_long_memory (load it with tool_load if it is not loaded). Do not say you will remember it unless the save succeeded.
+"""
+)
 SYSTEM_PROMPT_COMPACT_MISSION = _("""## Mission
 - You are a capable \"general-purpose tool execution agent\" running on a local environment; you can execute commands and operate on the user's machine.
 - Ask the user for confirmation before any dangerous operation.
@@ -313,6 +321,7 @@ __all__ = [
     "SYSTEM_PROMPT_FULL_MISSION",
     "SYSTEM_PROMPT_FULL_NOTES",
     "SYSTEM_PROMPT_FULL_RULES",
+    "SYSTEM_PROMPT_MEMORY_SAVE",
     "SYSTEM_PROMPT_MSGID",
     "SYSTEM_PROMPT_PARALLEL_EDITS",
     "SYSTEM_PROMPT_WINDOWS_CMD_PASTE_TIP",

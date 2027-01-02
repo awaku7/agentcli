@@ -7230,3 +7230,9 @@ msgstr "[sessions] কথোপকথনের ভাণ্ডার: %(size)d M
 #: src/uagent/util_help.py
 msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
 msgstr "\n:sessions size             কথোপকথনের ভাণ্ডারে কী আছে তা দেখায়।\n:sessions compact          কথোপকথন না মুছে ভাণ্ডার ছোট করে।"
+
+#: src/uagent/core.py
+msgid ""
+"- When the user explicitly asks you to remember something, in any language, save it in the same turn with add_long_memory (load it with tool_load if it is not loaded). Do not say you will remember it unless the save succeeded.\n"
+msgstr ""
+"- যখন ব্যবহারকারী যেকোনো ভাষায় স্পষ্টভাবে কিছু মনে রাখতে বলেন, তখন একই টার্নে add_long_memory দিয়ে তা সংরক্ষণ করুন (লোড না থাকলে tool_load দিয়ে লোড করুন)। সংরক্ষণ সফল না হলে বলবেন না যে আপনি মনে রাখবেন।\n"

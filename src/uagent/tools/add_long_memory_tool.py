@@ -41,7 +41,7 @@ TOOL_SPEC: dict[str, Any] = {
         "description": _(
             "tool.description",
             default=(
-                "Store durable user/environment facts as long-term memory. Do not save secrets or one-off details; update duplicates and set supersedes when facts change. When the user explicitly asks you to remember something, in any language (for example 'remember that ...' or a sentence ending in a request to remember), call this tool in the same turn. Resolve references such as 'this' or 'both' from the conversation and save each fact as a standalone sentence that makes sense without the conversation. If you cannot pin down what should be saved, ask the user instead of saving. Never save secrets, even when asked."
+                "Store durable user/environment facts as long-term memory. Do not save secrets; on your own initiative, do not save one-off details either, but that limit does not apply when the user explicitly asks you to remember something. Update duplicates and set supersedes when facts change. When the user explicitly asks you to remember something, in any language (for example 'remember that ...' or a sentence ending in a request to remember), call this tool in the same turn. Resolve references such as 'this' or 'both' from the conversation and save each fact as a standalone sentence that makes sense without the conversation. If you cannot pin down what should be saved, ask the user instead of saving. Never save secrets, even when asked."
             ),
         ),
         "x_search_terms": _(

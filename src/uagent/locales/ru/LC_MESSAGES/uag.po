@@ -7318,3 +7318,9 @@ msgstr "[sessions] Хранилище бесед: %(size)d МБ, не испол
 #: src/uagent/util_help.py
 msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
 msgstr "\n:sessions size             Показывает, что содержит хранилище бесед.\n:sessions compact          Уменьшает хранилище без удаления бесед."
+
+#: src/uagent/core.py
+msgid ""
+"- When the user explicitly asks you to remember something, in any language, save it in the same turn with add_long_memory (load it with tool_load if it is not loaded). Do not say you will remember it unless the save succeeded.\n"
+msgstr ""
+"- Когда пользователь явно просит запомнить что-либо на любом языке, сохраните это в том же ходе с помощью add_long_memory (загрузите его через tool_load, если он не загружен). Не говорите, что запомните, пока сохранение не завершится успешно.\n"

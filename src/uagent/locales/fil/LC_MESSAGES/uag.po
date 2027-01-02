@@ -7033,3 +7033,9 @@ msgstr "[sessions] Imbakan ng usapan: %(size)d MB, hindi gamit: %(unused)d MB, m
 #: src/uagent/util_help.py
 msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
 msgstr "\n:sessions size             Ipinapakita ang laman ng imbakan ng usapan.\n:sessions compact          Pinaliliit ang imbakan nang hindi nagbubura ng usapan."
+
+#: src/uagent/core.py
+msgid ""
+"- When the user explicitly asks you to remember something, in any language, save it in the same turn with add_long_memory (load it with tool_load if it is not loaded). Do not say you will remember it unless the save succeeded.\n"
+msgstr ""
+"- Kapag tahasang hiniling ng user na tandaan mo ang isang bagay, sa anumang wika, i-save ito sa parehong turn gamit ang add_long_memory (i-load ito gamit ang tool_load kung hindi pa naka-load). Huwag sabihing tatandaan mo ito maliban kung nagtagumpay ang pag-save.\n"

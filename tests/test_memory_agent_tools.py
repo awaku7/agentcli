@@ -1399,3 +1399,41 @@ def test_consolidation_prompt_prioritizes_explicit_remember_requests() -> None:
 
     assert "explicitly asked for something to be remembered" in _EXTRACTION_PROMPT
     assert "prioritize that content" in _EXTRACTION_PROMPT
+
+
+def test_system_prompt_carries_the_remember_instruction(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The add_long_memory description is not visible on the first turn
+    # (the tool is not initially loaded), so the trigger instruction
+    # also lives in the system prompt, and leaves it when the save
+    # tools are opted out.
+    from uagent.core_impl import prompt
+
+    line = "save it in the same turn with add_long_memory"
+    assert line in prompt.get_system_prompt()
+    monkeypatch.setenv("UAGENT_SYSTEM_PROMPT", "full")
+    assert line in prompt.get_system_prompt()
+    monkeypatch.setenv("UAGENT_MEMORY_TOOL_SAVE", "0")
+    assert line not in prompt.get_system_prompt()
+
+
+def test_every_language_keeps_the_remember_hint_on_one_line() -> None:
+    from gettext import GNUTranslations
+
+    import uagent
+
+    locales = Path(uagent.__file__).parent / "locales"
+    files = list(locales.glob("*/LC_MESSAGES/uag.mo"))
+    assert len(files) == 38
+    for path in files:
+        with path.open("rb") as file:
+            catalog = GNUTranslations(file)
+        (message,) = [
+            text
+            for text in catalog._catalog.values()
+            if isinstance(text, str)
+            and "add_long_memory" in text
+            and "tool_load" in text
+        ]
+        assert message.startswith("- ") and message.count("\n") == 1, path

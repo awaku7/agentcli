@@ -7137,3 +7137,9 @@ msgstr "[sessions] מאגר השיחות: %(size)d MB, לא בשימוש: %(unus
 #: src/uagent/util_help.py
 msgid "\n:sessions size             Show what the conversation store contains.\n:sessions compact          Make the conversation store smaller without deleting conversations."
 msgstr "\n:sessions size             מציג את תוכן מאגר השיחות.\n:sessions compact          מקטין את המאגר בלי למחוק שיחות."
+
+#: src/uagent/core.py
+msgid ""
+"- When the user explicitly asks you to remember something, in any language, save it in the same turn with add_long_memory (load it with tool_load if it is not loaded). Do not say you will remember it unless the save succeeded.\n"
+msgstr ""
+"- כאשר המשתמש מבקש במפורש לזכור משהו, בכל שפה, שמור אותו באותו תור באמצעות add_long_memory (טען אותו באמצעות tool_load אם אינו טעון). אל תאמר שתזכור זאת אלא אם השמירה הצליחה.\n"
