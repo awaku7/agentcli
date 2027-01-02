@@ -302,6 +302,11 @@ def _structured_secret_in_value(value: Any) -> bool:
     accepts, holding a value with content, is a credential whatever
     the key's exact spelling (``authorization``, ``session_key`` and
     the other key forms the inline label patterns do not anchor on).
+    String values are screened with the full detector as well: JSON
+    decoding restores escapes such as ``\\u003a``, so a decoded value
+    can carry an inline credential (``password: …``) that the still
+    escaped text in the original note does not reveal. Each nested
+    JSON layer decodes to a shorter string, so this recursion ends.
     """
     if isinstance(value, dict):
         for key, item in value.items():
@@ -312,8 +317,8 @@ def _structured_secret_in_value(value: Any) -> bool:
         return False
     if isinstance(value, (list, tuple)):
         return any(_structured_secret_in_value(item) for item in value)
-    if isinstance(value, str) and value.lstrip()[:1] in {"{", "["}:
-        return _contains_structured_secret(value)
+    if isinstance(value, str):
+        return contains_secret(value)
     return False
 
 

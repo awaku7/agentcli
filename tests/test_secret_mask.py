@@ -343,6 +343,14 @@ def test_contains_secret_covers_session_redaction_forms():
     assert contains_secret('{"nested": {"session_token": "dummycredential123"}}')
     assert contains_secret('[{"authorization": "Basic dXNlcjpwYXNz"}]')
     assert contains_secret('note: {"session_key": "dummycredential123"}')
+    # JSON decoding restores escaped separators, so a decoded string
+    # value can carry an inline credential under an ordinary key.
+    assert contains_secret(r'{"normal": "password\u003a hunter2"}')
+    assert contains_secret(r'{"normal": "password\u003d hunter2"}')
+    assert contains_secret(r'[{"normal": "api_key\u003a dummycredential123"}]')
+    assert contains_secret(r'{"outer": {"normal": "token\u003a dummycredential123"}}')
+    assert not contains_secret(r'{"normal": "password\u003a"}')
+    assert not contains_secret(r'{"normal": "colon\u003a inside a sentence"}')
     # A secret-looking key with no value, and ordinary JSON, pass.
     assert not contains_secret('{"authorization": null}')
     assert not contains_secret('{"session_key": ""}')
